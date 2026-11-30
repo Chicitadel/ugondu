@@ -30,7 +30,6 @@ import {
     DescribeVpcsCommand,
     DescribeSubnetsCommand,
     DescribeSecurityGroupsCommand,
-    DescribeNetworkInterfacesCommand,
     DeleteSecurityGroupCommand,
     DeleteSubnetCommand,
     DeleteVpcCommand
@@ -150,31 +149,9 @@ export class CorTagVerificationError extends Error {
     }
 }
 
-export interface LegacyCorCleanupAuthorization {
-    approved: boolean;
-    approvedBy: string;
-    reason?: string;
-    allowedTransactionIds?: string[];
-}
-
 export interface CleanupOptions {
     now?: number;
     manifest?: CorResourceManifest;
-    legacyAuthorization?: LegacyCorCleanupAuthorization;
-}
-
-export interface OrphanedCorVpcInfo {
-    vpcId: string;
-    transactionId?: string;
-    runId?: string;
-    owner?: string;
-}
-
-export interface VpcQuotaPreflightResult {
-    ok: boolean;
-    currentCount: number;
-    maxVpcs: number;
-    orphanedCorVpcs: OrphanedCorVpcInfo[];
 }
 
 export interface CleanupResult {
@@ -183,7 +160,7 @@ export interface CleanupResult {
     deletedSecurityGroupIds: string[];
 }
 
-function resolveEc2Client(clientOrRegion: any) {
+export function resolveEc2Client(clientOrRegion: any) {
     if (clientOrRegion && typeof clientOrRegion.send === 'function') {
         return clientOrRegion;
     }
@@ -207,7 +184,7 @@ function isTimeoutError(err: any): boolean {
            msg.includes('timeout');
 }
 
-function tagsToMap(tags?: Array<{ Key?: string; Value?: string }>): Record<string, string> {
+export function tagsToMap(tags?: Array<{ Key?: string; Value?: string }>): Record<string, string> {
     const tagMap: Record<string, string> = {};
     for (const t of tags || []) {
         if (t.Key && t.Value !== undefined) {
@@ -217,7 +194,7 @@ function tagsToMap(tags?: Array<{ Key?: string; Value?: string }>): Record<strin
     return tagMap;
 }
 
-async function deleteVpcAndDirectDependencies(
+export async function deleteVpcAndDirectDependencies(
     ec2: any,
     vpcId: string,
     result: CleanupResult,
@@ -369,111 +346,7 @@ export async function cleanupStaleTestVpcs(
     currentRunIdOrTxId: string,
     options?: CleanupOptions
 ): Promise<CleanupResult> {
-    const result = await cleanupOwnedCorVpcs(regionOrClient, currentRunIdOrTxId, options);
-    const auth = options?.legacyAuthorization;
-    if (!auth || auth.approved !== true || typeof auth.approvedBy !== 'string' || !auth.approvedBy.trim()) {
-        return result;
-    }
-
-    const ec2 = resolveEc2Client(regionOrClient);
-    let legacyVpcsResponse: any;
-    try {
-        legacyVpcsResponse = await ec2.send(new DescribeVpcsCommand({
-            Filters: [{ Name: 'tag:UgonduCOR', Values: ['true'] }]
-        }));
-    } catch (err: any) {
-        throw new CorCleanupExecutionError(
-            __t('cor.cleanup.describe_vpcs_failed', { error: err.message }),
-            { operation: 'DescribeVpcs', originalError: err }
-        );
-    }
-
-    const allowedSet = Array.isArray(auth.allowedTransactionIds) && auth.allowedTransactionIds.length > 0
-        ? new Set(auth.allowedTransactionIds)
-        : null;
-
-    for (const vpc of legacyVpcsResponse?.Vpcs || []) {
-        if (!vpc.VpcId || result.deletedVpcIds.includes(vpc.VpcId)) continue;
-        const tagMap = tagsToMap(vpc.Tags);
-        const corTag = tagMap['UgonduCOR'];
-        const txId = tagMap['UgonduTransactionId'];
-
-        // Never delete non-COR or untagged VPCs, or the active transaction's VPC.
-        if (corTag !== 'true' || !txId || txId === currentRunIdOrTxId) {
-            continue;
-        }
-        if (allowedSet && !allowedSet.has(txId)) {
-            continue;
-        }
-        // If modern ownership tags exist, leave them to cleanupOwnedCorVpcs lease rules.
-        if (tagMap['UgonduOwner'] === 'ugondu-cor' && tagMap['UgonduLeaseExpiresAt']) {
-            continue;
-        }
-
-        // Inspect network interfaces before attempting deletion: fail closed if active ENIs remain.
-        let enisResponse: any;
-        try {
-            enisResponse = await ec2.send(new DescribeNetworkInterfacesCommand({
-                Filters: [{ Name: 'vpc-id', Values: [vpc.VpcId] }]
-            }));
-        } catch (err: any) {
-            throw new CorCleanupExecutionError(
-                `Failed to inspect network interfaces for legacy COR VPC ${vpc.VpcId}: ${err.message}`,
-                { resourceId: vpc.VpcId, operation: 'DescribeNetworkInterfaces', originalError: err }
-            );
-        }
-
-        const activeEnis = (enisResponse?.NetworkInterfaces || []).filter((eni: any) => eni.NetworkInterfaceId);
-        if (activeEnis.length > 0) {
-            throw new CorCleanupExecutionError(
-                `Legacy COR VPC ${vpc.VpcId} (tx=${txId}) has ${activeEnis.length} active network interface(s); clean up attached compute/database dependencies before VPC deletion.`,
-                { resourceId: vpc.VpcId, operation: 'DescribeNetworkInterfaces' }
-            );
-        }
-
-        await deleteVpcAndDirectDependencies(ec2, vpc.VpcId, result, options?.manifest);
-    }
-
-    return result;
-}
-
-export async function checkVpcQuotaPreflight(
-    clientOrRegion: any,
-    options?: { maxVpcs?: number }
-): Promise<VpcQuotaPreflightResult> {
-    const ec2 = resolveEc2Client(clientOrRegion);
-    const maxVpcs = options?.maxVpcs ?? 5;
-    let vpcsResponse: any;
-    try {
-        vpcsResponse = await ec2.send(new DescribeVpcsCommand({}));
-    } catch (err: any) {
-        throw new CorCleanupExecutionError(
-            __t('cor.cleanup.describe_vpcs_failed', { error: err.message }),
-            { operation: 'DescribeVpcs', originalError: err }
-        );
-    }
-
-    const vpcs = vpcsResponse?.Vpcs || [];
-    const orphanedCorVpcs: OrphanedCorVpcInfo[] = [];
-    for (const vpc of vpcs) {
-        if (!vpc.VpcId) continue;
-        const tagMap = tagsToMap(vpc.Tags);
-        if (tagMap['UgonduOwner'] === 'ugondu-cor' || tagMap['UgonduCOR'] === 'true') {
-            orphanedCorVpcs.push({
-                vpcId: vpc.VpcId,
-                transactionId: tagMap['UgonduTransactionId'],
-                runId: tagMap['UgonduRunId'],
-                owner: tagMap['UgonduOwner']
-            });
-        }
-    }
-
-    return {
-        ok: vpcs.length < maxVpcs,
-        currentCount: vpcs.length,
-        maxVpcs,
-        orphanedCorVpcs
-    };
+    return cleanupOwnedCorVpcs(regionOrClient, currentRunIdOrTxId, options);
 }
 
 export interface S3TagVerificationOptions {

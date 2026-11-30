@@ -56,9 +56,7 @@ const {
     CorCleanupExecutionError,
     CorVpcDependencyTimeoutError,
     CorResourceManifest,
-    cleanupOwnedCorVpcs,
-    cleanupStaleTestVpcs,
-    checkVpcQuotaPreflight
+    cleanupOwnedCorVpcs
 } = loadCorContract();
 
 test('F-23 Hardened VPC Cleanup: Provider describe error (AccessDenied) halts cleanup and throws CorCleanupExecutionError', async () => {
@@ -482,112 +480,5 @@ test('F-23 Hardened VPC Cleanup: Delete failure halts and reports residual resou
             assert.strictEqual(err.operation, 'DeleteVpc');
             return true;
         }
-    );
-});
-
-test('Legacy COR VPC reconciliation: skips legacy VPCs without explicit authorization and never deletes customer VPCs', async () => {
-    const deleteCalls = [];
-    const mockEc2 = {
-        send: async (cmd) => {
-            const cmdName = cmd.constructor.name;
-            if (cmdName === 'DescribeVpcsCommand') {
-                const filterName = cmd.input?.Filters?.[0]?.Name;
-                if (filterName === 'tag:UgonduOwner') return { Vpcs: [] };
-                return {
-                    Vpcs: [
-                        { VpcId: 'vpc-customer-1', Tags: [{ Key: 'Name', Value: 'customer-prod' }] },
-                        { VpcId: 'vpc-legacy-1', Tags: [{ Key: 'UgonduCOR', Value: 'true' }, { Key: 'UgonduTransactionId', Value: '40108036338' }] },
-                        { VpcId: 'vpc-current-tx', Tags: [{ Key: 'UgonduCOR', Value: 'true' }, { Key: 'UgonduTransactionId', Value: 'tx-active-999' }] }
-                    ]
-                };
-            }
-            if (cmdName === 'DescribeNetworkInterfacesCommand') return { NetworkInterfaces: [] };
-            if (cmdName === 'DescribeSecurityGroupsCommand') return { SecurityGroups: [] };
-            if (cmdName === 'DescribeSubnetsCommand') return { Subnets: [] };
-            if (cmdName === 'DeleteVpcCommand') {
-                deleteCalls.push(cmd.input.VpcId);
-                return {};
-            }
-            throw new Error(`Unexpected command: ${cmdName}`);
-        }
-    };
-
-    // Without legacyAuthorization: must NOT delete legacy VPC
-    const unauthorizedRes = await cleanupStaleTestVpcs(mockEc2, 'tx-active-999');
-    assert.deepStrictEqual(unauthorizedRes.deletedVpcIds, []);
-    assert.deepStrictEqual(deleteCalls, []);
-
-    // With explicit legacyAuthorization: deletes only approved legacy COR VPC, never customer or active tx VPC
-    const authorizedRes = await cleanupStaleTestVpcs(mockEc2, 'tx-active-999', {
-        legacyAuthorization: {
-            approved: true,
-            approvedBy: 'aws-admin@airroofers.eu',
-            allowedTransactionIds: ['40108036338']
-        }
-    });
-    assert.deepStrictEqual(authorizedRes.deletedVpcIds, ['vpc-legacy-1']);
-    assert.deepStrictEqual(deleteCalls, ['vpc-legacy-1']);
-});
-
-test('Legacy COR VPC reconciliation: fails closed when active ENIs remain on legacy VPC', async () => {
-    const mockEc2 = {
-        send: async (cmd) => {
-            const cmdName = cmd.constructor.name;
-            if (cmdName === 'DescribeVpcsCommand') {
-                const filterName = cmd.input?.Filters?.[0]?.Name;
-                if (filterName === 'tag:UgonduOwner') return { Vpcs: [] };
-                return {
-                    Vpcs: [
-                        { VpcId: 'vpc-legacy-eni', Tags: [{ Key: 'UgonduCOR', Value: 'true' }, { Key: 'UgonduTransactionId', Value: '40115508392' }] }
-                    ]
-                };
-            }
-            if (cmdName === 'DescribeNetworkInterfacesCommand') {
-                return { NetworkInterfaces: [{ NetworkInterfaceId: 'eni-08a960325e67a90ef', Status: 'in-use' }] };
-            }
-            throw new Error(`Unexpected command: ${cmdName}`);
-        }
-    };
-
-    await assert.rejects(
-        async () => {
-            await cleanupStaleTestVpcs(mockEc2, 'tx-active-999', {
-                legacyAuthorization: {
-                    approved: true,
-                    approvedBy: 'aws-admin@airroofers.eu',
-                    allowedTransactionIds: ['40115508392']
-                }
-            });
-        },
-        (err) => {
-            assert.ok(err instanceof CorCleanupExecutionError);
-            assert.strictEqual(err.resourceId, 'vpc-legacy-eni');
-            assert.strictEqual(err.operation, 'DescribeNetworkInterfaces');
-            return true;
-        }
-    );
-});
-
-test('VPC quota preflight: reports ok=false with orphaned COR VPC details when at quota', async () => {
-    const mockEc2AtQuota = {
-        send: async () => ({
-            Vpcs: [
-                { VpcId: 'vpc-default', Tags: [] },
-                { VpcId: 'vpc-app', Tags: [] },
-                { VpcId: 'vpc-cor-1', Tags: [{ Key: 'UgonduCOR', Value: 'true' }, { Key: 'UgonduTransactionId', Value: '40108036338' }] },
-                { VpcId: 'vpc-cor-2', Tags: [{ Key: 'UgonduCOR', Value: 'true' }, { Key: 'UgonduTransactionId', Value: '40115508392' }] },
-                { VpcId: 'vpc-cor-3', Tags: [{ Key: 'UgonduCOR', Value: 'true' }, { Key: 'UgonduTransactionId', Value: '40117045279' }] }
-            ]
-        })
-    };
-
-    const preflight = await checkVpcQuotaPreflight(mockEc2AtQuota, { maxVpcs: 5 });
-    assert.strictEqual(preflight.ok, false);
-    assert.strictEqual(preflight.currentCount, 5);
-    assert.strictEqual(preflight.maxVpcs, 5);
-    assert.strictEqual(preflight.orphanedCorVpcs.length, 3);
-    assert.deepStrictEqual(
-        preflight.orphanedCorVpcs.map((v) => v.vpcId),
-        ['vpc-cor-1', 'vpc-cor-2', 'vpc-cor-3']
     );
 });

@@ -42,14 +42,17 @@ import {
     CorTagVerificationError,
     CleanupOptions,
     CleanupResult,
+    cleanupOwnedCorVpcs,
+    cleanupStaleTestVpcs,
+    verifyS3BucketTags
+} from './src/assurance/cor-cleanup-contract';
+import {
     LegacyCorCleanupAuthorization,
     OrphanedCorVpcInfo,
     VpcQuotaPreflightResult,
-    cleanupOwnedCorVpcs,
-    cleanupStaleTestVpcs,
-    checkVpcQuotaPreflight,
-    verifyS3BucketTags
-} from './src/assurance/cor-cleanup-contract';
+    reconcileStaleTestVpcs,
+    checkVpcQuotaPreflight
+} from './src/assurance/cor-legacy-vpc-reconciler';
 
 export {
     CorResourceOwnership,
@@ -66,6 +69,7 @@ export {
     VpcQuotaPreflightResult,
     cleanupOwnedCorVpcs,
     cleanupStaleTestVpcs,
+    reconcileStaleTestVpcs,
     checkVpcQuotaPreflight,
     verifyS3BucketTags
 };
