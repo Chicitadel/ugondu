@@ -11,7 +11,11 @@
     "resource_authorization_catalogue": "docs/audit/UNIVERSAL_DEPLOYMENT_RESOURCE_AUTHORIZATION_CATALOGUE_2026-10-26.md",
     "implementation_specification": "docs/audit/UNIVERSAL_BOOTSTRAP_CLOUD_PROVISIONING_REMEDIATION_2026-10-26.md",
     "change_guardrail": "docs/governance/ANTIGRAVITY_CHANGE_GUARDRAIL.md",
-    "gcp_one_step_bootstrap": "scripts/bootstrap/gcp-one-step-bootstrap.mjs"
+    "gcp_one_step_bootstrap": "scripts/bootstrap/gcp-one-step-bootstrap.mjs",
+    "universal_bootstrap_compiler": "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts",
+    "universal_bootstrap_runtime": "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts",
+    "aws_ecs_ecr_discovery_policy": ".governance/platform/bootstrap/aws-ecs-ecr-discovery-policy.json",
+    "dynamic_ecs_ecr_remediation": "docs/audit/UGONDU_DYNAMIC_ECS_ECR_BOOTSTRAP_REMEDIATION_2026-11-30.md"
   },
   "required_package_contents": [
     {
@@ -109,6 +113,36 @@
       "path": ".github/workflows/gcp-bootstrap-safety.yml",
       "required": true,
       "purpose": "Exact-SHA automated GCP bootstrap safety regression workflow."
+    },
+    {
+      "id": "universal-bootstrap-compiler",
+      "path": "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts",
+      "required": true,
+      "purpose": "Plan-bound CloudFormation and Terraform resource compiler including dynamic application-slug-scoped ECR and ECS mappings."
+    },
+    {
+      "id": "universal-bootstrap-runtime",
+      "path": "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts",
+      "required": true,
+      "purpose": "Universal bootstrap runtime with isolated read-only ECS/ECR inventory statements separated from resource-scoped mutations."
+    },
+    {
+      "id": "universal-bootstrap-runtime-regression",
+      "path": "server/capabilities/src/tests/universal-bootstrap-runtime.spec.ts",
+      "required": true,
+      "purpose": "Regression coverage for dynamic client application ECR/ECS mappings, scoped PassRole, and isolated read-only inventory."
+    },
+    {
+      "id": "aws-ecs-ecr-discovery-policy",
+      "path": ".governance/platform/bootstrap/aws-ecs-ecr-discovery-policy.json",
+      "required": true,
+      "purpose": "Distributable least-privilege read-only AWS ECS/ECR inventory policy template for physical qualification callers."
+    },
+    {
+      "id": "dynamic-ecs-ecr-bootstrap-remediation",
+      "path": "docs/audit/UGONDU_DYNAMIC_ECS_ECR_BOOTSTRAP_REMEDIATION_2026-11-30.md",
+      "required": true,
+      "purpose": "Audit record and IAM operator handoff for dynamic ECS/ECR client application bootstrap."
     }
   ],
   "bundle_invariants": {

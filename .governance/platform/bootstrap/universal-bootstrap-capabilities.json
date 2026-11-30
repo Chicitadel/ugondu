@@ -63,6 +63,7 @@
         "route53": "zone-discovery-ownership-checked-reversible-record-changes",
         "acm": "request-dns-validation-issuance-attachment-renewal-readiness",
         "cloudfront": "distribution-alias-oac-certificate-deploy-status-invalidation-rollback",
+        "dynamic_ecs_ecr_bootstrap": "plan-bound-project-slug-environment-scoped-ecr-ecs-mapping; isolated-read-only-inventory; scoped-ecs-tasks-passrole",
         "workload_services": [
           "VPC",
           "EC2",
@@ -90,7 +91,8 @@
         "require_explicit_region_or_valid_approved_target": true,
         "cloudformation_wildcard_action_default": false,
         "passrole_arbitrary_role": false,
-        "runner_role_gets_workload_provisioning_by_default": false
+        "runner_role_gets_workload_provisioning_by_default": false,
+        "isolate_read_only_inventory_wildcards": true
       }
     },
     "azure": {

@@ -1,0 +1,27 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UgonduECSClusterInventory",
+      "Effect": "Allow",
+      "Action": "ecs:ListClusters",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-west-3"
+        }
+      }
+    },
+    {
+      "Sid": "UgonduECRRepositoryInventory",
+      "Effect": "Allow",
+      "Action": "ecr:DescribeRepositories",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-west-3"
+        }
+      }
+    }
+  ]
+}
