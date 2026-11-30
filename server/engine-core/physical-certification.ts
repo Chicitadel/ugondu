@@ -42,8 +42,12 @@ import {
     CorTagVerificationError,
     CleanupOptions,
     CleanupResult,
+    LegacyCorCleanupAuthorization,
+    OrphanedCorVpcInfo,
+    VpcQuotaPreflightResult,
     cleanupOwnedCorVpcs,
     cleanupStaleTestVpcs,
+    checkVpcQuotaPreflight,
     verifyS3BucketTags
 } from './src/assurance/cor-cleanup-contract';
 
@@ -57,8 +61,12 @@ export {
     CorTagVerificationError,
     CleanupOptions,
     CleanupResult,
+    LegacyCorCleanupAuthorization,
+    OrphanedCorVpcInfo,
+    VpcQuotaPreflightResult,
     cleanupOwnedCorVpcs,
     cleanupStaleTestVpcs,
+    checkVpcQuotaPreflight,
     verifyS3BucketTags
 };
 
@@ -94,6 +102,16 @@ export async function runCertification() {
 
     try {
         await cleanupOwnedCorVpcs(awsObs, runId, { manifest });
+        const quotaPreflight = await checkVpcQuotaPreflight(awsObs);
+        if (!quotaPreflight.ok) {
+            const orphanSummary = quotaPreflight.orphanedCorVpcs
+                .map((v) => `${v.vpcId}(tx=${v.transactionId || 'none'},run=${v.runId || 'none'})`)
+                .join(', ');
+            throw new CorCleanupExecutionError(
+                `VPC_QUOTA_EXHAUSTED: Region ${region} has ${quotaPreflight.currentCount}/${quotaPreflight.maxVpcs} VPCs before certification start. Reconcile orphaned COR VPCs: ${orphanSummary || 'none-tagged'}`,
+                { operation: 'VpcQuotaPreflight' }
+            );
+        }
         console.log(__t('cert.phase.creating_vpc'));
         const vpcRes = await registry.getAction('network:vpc:create')!.execute({ transactionId: txId, cidr: '10.0.0.0/16' });
         const vpcId = vpcRes?.outputs?.vpcId || vpcRes?.vpcId;

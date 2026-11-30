@@ -30,6 +30,7 @@ import {
     DescribeVpcsCommand,
     DescribeSubnetsCommand,
     DescribeSecurityGroupsCommand,
+    DescribeNetworkInterfacesCommand,
     DeleteSecurityGroupCommand,
     DeleteSubnetCommand,
     DeleteVpcCommand
@@ -149,9 +150,31 @@ export class CorTagVerificationError extends Error {
     }
 }
 
+export interface LegacyCorCleanupAuthorization {
+    approved: boolean;
+    approvedBy: string;
+    reason?: string;
+    allowedTransactionIds?: string[];
+}
+
 export interface CleanupOptions {
     now?: number;
     manifest?: CorResourceManifest;
+    legacyAuthorization?: LegacyCorCleanupAuthorization;
+}
+
+export interface OrphanedCorVpcInfo {
+    vpcId: string;
+    transactionId?: string;
+    runId?: string;
+    owner?: string;
+}
+
+export interface VpcQuotaPreflightResult {
+    ok: boolean;
+    currentCount: number;
+    maxVpcs: number;
+    orphanedCorVpcs: OrphanedCorVpcInfo[];
 }
 
 export interface CleanupResult {
@@ -184,6 +207,101 @@ function isTimeoutError(err: any): boolean {
            msg.includes('timeout');
 }
 
+function tagsToMap(tags?: Array<{ Key?: string; Value?: string }>): Record<string, string> {
+    const tagMap: Record<string, string> = {};
+    for (const t of tags || []) {
+        if (t.Key && t.Value !== undefined) {
+            tagMap[t.Key] = t.Value;
+        }
+    }
+    return tagMap;
+}
+
+async function deleteVpcAndDirectDependencies(
+    ec2: any,
+    vpcId: string,
+    result: CleanupResult,
+    manifest?: CorResourceManifest
+): Promise<void> {
+    // Step A: Describe and delete non-default security groups
+    let sgsResponse: any;
+    try {
+        sgsResponse = await ec2.send(new DescribeSecurityGroupsCommand({
+            Filters: [{ Name: 'vpc-id', Values: [vpcId] }]
+        }));
+    } catch (err: any) {
+        const msg = __t('cor.cleanup.describe_sgs_failed', { vpcId, error: err.message });
+        const ctx = { resourceId: vpcId, operation: 'DescribeSecurityGroups', originalError: err };
+        if (isTimeoutError(err)) {
+            throw new CorVpcDependencyTimeoutError(msg, ctx);
+        }
+        throw new CorCleanupExecutionError(msg, ctx);
+    }
+
+    for (const sg of sgsResponse?.SecurityGroups || []) {
+        if (sg.GroupId && sg.GroupName !== 'default') {
+            try {
+                await ec2.send(new DeleteSecurityGroupCommand({ GroupId: sg.GroupId }));
+                result.deletedSecurityGroupIds.push(sg.GroupId);
+                manifest?.unregisterResource('security-group', sg.GroupId);
+            } catch (err: any) {
+                const msg = __t('cor.cleanup.delete_sg_failed', { sgId: sg.GroupId, vpcId, error: err.message });
+                const ctx = { resourceId: sg.GroupId, operation: 'DeleteSecurityGroup', originalError: err };
+                if (isTimeoutError(err)) {
+                    throw new CorVpcDependencyTimeoutError(msg, ctx);
+                }
+                throw new CorCleanupExecutionError(msg, ctx);
+            }
+        }
+    }
+
+    // Step B: Describe and delete subnets
+    let subsResponse: any;
+    try {
+        subsResponse = await ec2.send(new DescribeSubnetsCommand({
+            Filters: [{ Name: 'vpc-id', Values: [vpcId] }]
+        }));
+    } catch (err: any) {
+        const msg = __t('cor.cleanup.describe_subnets_failed', { vpcId, error: err.message });
+        const ctx = { resourceId: vpcId, operation: 'DescribeSubnets', originalError: err };
+        if (isTimeoutError(err)) {
+            throw new CorVpcDependencyTimeoutError(msg, ctx);
+        }
+        throw new CorCleanupExecutionError(msg, ctx);
+    }
+
+    for (const sub of subsResponse?.Subnets || []) {
+        if (sub.SubnetId) {
+            try {
+                await ec2.send(new DeleteSubnetCommand({ SubnetId: sub.SubnetId }));
+                result.deletedSubnetIds.push(sub.SubnetId);
+                manifest?.unregisterResource('subnet', sub.SubnetId);
+            } catch (err: any) {
+                const msg = __t('cor.cleanup.delete_subnet_failed', { subnetId: sub.SubnetId, vpcId, error: err.message });
+                const ctx = { resourceId: sub.SubnetId, operation: 'DeleteSubnet', originalError: err };
+                if (isTimeoutError(err)) {
+                    throw new CorVpcDependencyTimeoutError(msg, ctx);
+                }
+                throw new CorCleanupExecutionError(msg, ctx);
+            }
+        }
+    }
+
+    // Step C: Delete VPC
+    try {
+        await ec2.send(new DeleteVpcCommand({ VpcId: vpcId }));
+        result.deletedVpcIds.push(vpcId);
+        manifest?.unregisterResource('vpc', vpcId);
+    } catch (err: any) {
+        const msg = __t('cor.cleanup.delete_vpc_failed', { vpcId, error: err.message });
+        const ctx = { resourceId: vpcId, operation: 'DeleteVpc', originalError: err };
+        if (isTimeoutError(err)) {
+            throw new CorVpcDependencyTimeoutError(msg, ctx);
+        }
+        throw new CorCleanupExecutionError(msg, ctx);
+    }
+}
+
 export async function cleanupOwnedCorVpcs(
     clientOrRegion: any,
     currentRunId: string,
@@ -211,13 +329,7 @@ export async function cleanupOwnedCorVpcs(
 
     for (const vpc of vpcsResponse?.Vpcs || []) {
         if (!vpc.VpcId) continue;
-        const tags: Array<{ Key?: string; Value?: string }> = vpc.Tags || [];
-        const tagMap: Record<string, string> = {};
-        for (const t of tags) {
-            if (t.Key && t.Value !== undefined) {
-                tagMap[t.Key] = t.Value;
-            }
-        }
+        const tagMap = tagsToMap(vpc.Tags);
 
         const ownerTag = tagMap['UgonduOwner'];
         const runIdTag = tagMap['UgonduRunId'];
@@ -246,83 +358,7 @@ export async function cleanupOwnedCorVpcs(
         }
 
         // Stale expired VPC with matching ownership tags qualifies for cleanup
-        // Step A: Describe and delete non-default security groups
-        let sgsResponse: any;
-        try {
-            sgsResponse = await ec2.send(new DescribeSecurityGroupsCommand({
-                Filters: [{ Name: 'vpc-id', Values: [vpc.VpcId] }]
-            }));
-        } catch (err: any) {
-            const msg = __t('cor.cleanup.describe_sgs_failed', { vpcId: vpc.VpcId, error: err.message });
-            const ctx = { resourceId: vpc.VpcId, operation: 'DescribeSecurityGroups', originalError: err };
-            if (isTimeoutError(err)) {
-                throw new CorVpcDependencyTimeoutError(msg, ctx);
-            }
-            throw new CorCleanupExecutionError(msg, ctx);
-        }
-
-        for (const sg of sgsResponse?.SecurityGroups || []) {
-            if (sg.GroupId && sg.GroupName !== 'default') {
-                try {
-                    await ec2.send(new DeleteSecurityGroupCommand({ GroupId: sg.GroupId }));
-                    result.deletedSecurityGroupIds.push(sg.GroupId);
-                    options?.manifest?.unregisterResource('security-group', sg.GroupId);
-                } catch (err: any) {
-                    const msg = __t('cor.cleanup.delete_sg_failed', { sgId: sg.GroupId, vpcId: vpc.VpcId, error: err.message });
-                    const ctx = { resourceId: sg.GroupId, operation: 'DeleteSecurityGroup', originalError: err };
-                    if (isTimeoutError(err)) {
-                        throw new CorVpcDependencyTimeoutError(msg, ctx);
-                    }
-                    throw new CorCleanupExecutionError(msg, ctx);
-                }
-            }
-        }
-
-        // Step B: Describe and delete subnets
-        let subsResponse: any;
-        try {
-            subsResponse = await ec2.send(new DescribeSubnetsCommand({
-                Filters: [{ Name: 'vpc-id', Values: [vpc.VpcId] }]
-            }));
-        } catch (err: any) {
-            const msg = __t('cor.cleanup.describe_subnets_failed', { vpcId: vpc.VpcId, error: err.message });
-            const ctx = { resourceId: vpc.VpcId, operation: 'DescribeSubnets', originalError: err };
-            if (isTimeoutError(err)) {
-                throw new CorVpcDependencyTimeoutError(msg, ctx);
-            }
-            throw new CorCleanupExecutionError(msg, ctx);
-        }
-
-        for (const sub of subsResponse?.Subnets || []) {
-            if (sub.SubnetId) {
-                try {
-                    await ec2.send(new DeleteSubnetCommand({ SubnetId: sub.SubnetId }));
-                    result.deletedSubnetIds.push(sub.SubnetId);
-                    options?.manifest?.unregisterResource('subnet', sub.SubnetId);
-                } catch (err: any) {
-                    const msg = __t('cor.cleanup.delete_subnet_failed', { subnetId: sub.SubnetId, vpcId: vpc.VpcId, error: err.message });
-                    const ctx = { resourceId: sub.SubnetId, operation: 'DeleteSubnet', originalError: err };
-                    if (isTimeoutError(err)) {
-                        throw new CorVpcDependencyTimeoutError(msg, ctx);
-                    }
-                    throw new CorCleanupExecutionError(msg, ctx);
-                }
-            }
-        }
-
-        // Step C: Delete VPC
-        try {
-            await ec2.send(new DeleteVpcCommand({ VpcId: vpc.VpcId }));
-            result.deletedVpcIds.push(vpc.VpcId);
-            options?.manifest?.unregisterResource('vpc', vpc.VpcId);
-        } catch (err: any) {
-            const msg = __t('cor.cleanup.delete_vpc_failed', { vpcId: vpc.VpcId, error: err.message });
-            const ctx = { resourceId: vpc.VpcId, operation: 'DeleteVpc', originalError: err };
-            if (isTimeoutError(err)) {
-                throw new CorVpcDependencyTimeoutError(msg, ctx);
-            }
-            throw new CorCleanupExecutionError(msg, ctx);
-        }
+        await deleteVpcAndDirectDependencies(ec2, vpc.VpcId, result, options?.manifest);
     }
 
     return result;
@@ -332,8 +368,112 @@ export async function cleanupStaleTestVpcs(
     regionOrClient: any,
     currentRunIdOrTxId: string,
     options?: CleanupOptions
-): Promise<void> {
-    await cleanupOwnedCorVpcs(regionOrClient, currentRunIdOrTxId, options);
+): Promise<CleanupResult> {
+    const result = await cleanupOwnedCorVpcs(regionOrClient, currentRunIdOrTxId, options);
+    const auth = options?.legacyAuthorization;
+    if (!auth || auth.approved !== true || typeof auth.approvedBy !== 'string' || !auth.approvedBy.trim()) {
+        return result;
+    }
+
+    const ec2 = resolveEc2Client(regionOrClient);
+    let legacyVpcsResponse: any;
+    try {
+        legacyVpcsResponse = await ec2.send(new DescribeVpcsCommand({
+            Filters: [{ Name: 'tag:UgonduCOR', Values: ['true'] }]
+        }));
+    } catch (err: any) {
+        throw new CorCleanupExecutionError(
+            __t('cor.cleanup.describe_vpcs_failed', { error: err.message }),
+            { operation: 'DescribeVpcs', originalError: err }
+        );
+    }
+
+    const allowedSet = Array.isArray(auth.allowedTransactionIds) && auth.allowedTransactionIds.length > 0
+        ? new Set(auth.allowedTransactionIds)
+        : null;
+
+    for (const vpc of legacyVpcsResponse?.Vpcs || []) {
+        if (!vpc.VpcId || result.deletedVpcIds.includes(vpc.VpcId)) continue;
+        const tagMap = tagsToMap(vpc.Tags);
+        const corTag = tagMap['UgonduCOR'];
+        const txId = tagMap['UgonduTransactionId'];
+
+        // Never delete non-COR or untagged VPCs, or the active transaction's VPC.
+        if (corTag !== 'true' || !txId || txId === currentRunIdOrTxId) {
+            continue;
+        }
+        if (allowedSet && !allowedSet.has(txId)) {
+            continue;
+        }
+        // If modern ownership tags exist, leave them to cleanupOwnedCorVpcs lease rules.
+        if (tagMap['UgonduOwner'] === 'ugondu-cor' && tagMap['UgonduLeaseExpiresAt']) {
+            continue;
+        }
+
+        // Inspect network interfaces before attempting deletion: fail closed if active ENIs remain.
+        let enisResponse: any;
+        try {
+            enisResponse = await ec2.send(new DescribeNetworkInterfacesCommand({
+                Filters: [{ Name: 'vpc-id', Values: [vpc.VpcId] }]
+            }));
+        } catch (err: any) {
+            throw new CorCleanupExecutionError(
+                `Failed to inspect network interfaces for legacy COR VPC ${vpc.VpcId}: ${err.message}`,
+                { resourceId: vpc.VpcId, operation: 'DescribeNetworkInterfaces', originalError: err }
+            );
+        }
+
+        const activeEnis = (enisResponse?.NetworkInterfaces || []).filter((eni: any) => eni.NetworkInterfaceId);
+        if (activeEnis.length > 0) {
+            throw new CorCleanupExecutionError(
+                `Legacy COR VPC ${vpc.VpcId} (tx=${txId}) has ${activeEnis.length} active network interface(s); clean up attached compute/database dependencies before VPC deletion.`,
+                { resourceId: vpc.VpcId, operation: 'DescribeNetworkInterfaces' }
+            );
+        }
+
+        await deleteVpcAndDirectDependencies(ec2, vpc.VpcId, result, options?.manifest);
+    }
+
+    return result;
+}
+
+export async function checkVpcQuotaPreflight(
+    clientOrRegion: any,
+    options?: { maxVpcs?: number }
+): Promise<VpcQuotaPreflightResult> {
+    const ec2 = resolveEc2Client(clientOrRegion);
+    const maxVpcs = options?.maxVpcs ?? 5;
+    let vpcsResponse: any;
+    try {
+        vpcsResponse = await ec2.send(new DescribeVpcsCommand({}));
+    } catch (err: any) {
+        throw new CorCleanupExecutionError(
+            __t('cor.cleanup.describe_vpcs_failed', { error: err.message }),
+            { operation: 'DescribeVpcs', originalError: err }
+        );
+    }
+
+    const vpcs = vpcsResponse?.Vpcs || [];
+    const orphanedCorVpcs: OrphanedCorVpcInfo[] = [];
+    for (const vpc of vpcs) {
+        if (!vpc.VpcId) continue;
+        const tagMap = tagsToMap(vpc.Tags);
+        if (tagMap['UgonduOwner'] === 'ugondu-cor' || tagMap['UgonduCOR'] === 'true') {
+            orphanedCorVpcs.push({
+                vpcId: vpc.VpcId,
+                transactionId: tagMap['UgonduTransactionId'],
+                runId: tagMap['UgonduRunId'],
+                owner: tagMap['UgonduOwner']
+            });
+        }
+    }
+
+    return {
+        ok: vpcs.length < maxVpcs,
+        currentCount: vpcs.length,
+        maxVpcs,
+        orphanedCorVpcs
+    };
 }
 
 export interface S3TagVerificationOptions {
