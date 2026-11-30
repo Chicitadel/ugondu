@@ -364,4 +364,83 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(entCfn.supported).toBe(true);
     expect(entCfn.deliveryMode).toBe('AUTONOMOUS_OR_DELEGATED');
   });
+
+  it('derives app-name-independent ECR/ECS permissions and isolates wildcard inventory reads', () => {
+    const template = JSON.stringify({
+      Resources: {
+        AppRepository: { Type: 'AWS::ECR::Repository', Properties: {} },
+        AppCluster: { Type: 'AWS::ECS::Cluster', Properties: {} },
+        AppTask: { Type: 'AWS::ECS::TaskDefinition', Properties: {} },
+        AppService: { Type: 'AWS::ECS::Service', Properties: {} },
+      },
+    });
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'production',
+      projectSlug: 'customer-portal',
+      transactionId: 'tx-customer-portal-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      cloudFormationTemplateContent: template,
+      cloudFormationStackName: 'customer-portal-production',
+    });
+
+    expect(graph.status).toBe('READY');
+    expect(graph.exitCode).toBe(0);
+    expect(graph.authorityGap).toBeUndefined();
+    const repository = graph.operations.find((op) => op.resourceType === 'AWS::ECR::Repository');
+    const cluster = graph.operations.find((op) => op.resourceType === 'AWS::ECS::Cluster');
+    const task = graph.operations.find((op) => op.resourceType === 'AWS::ECS::TaskDefinition');
+    const service = graph.operations.find((op) => op.resourceType === 'AWS::ECS::Service');
+    expect(repository?.resourceArns).toContain('arn:aws:ecr:eu-west-3:971671216490:repository/customer-portal-production-*');
+    expect(cluster?.resourceArns).toContain('arn:aws:ecs:eu-west-3:971671216490:cluster/customer-portal-production-*');
+    expect(task?.resourceArns).toContain('arn:aws:ecs:eu-west-3:971671216490:task-definition/customer-portal-production-*: *'.replace(': *', ':*'));
+    expect(service?.resourceArns).toContain('arn:aws:ecs:eu-west-3:971671216490:service/customer-portal-production-*/*');
+    expect(task?.passRoleService).toBe('ecs-tasks.amazonaws.com');
+
+    const pack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph,
+      roleId: 'execution_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+    });
+    const statements = pack.policy_documents.flatMap((doc) => doc.document.Statement);
+    const ecrInventory = statements.find((statement) =>
+      (Array.isArray(statement.Action) ? statement.Action : [statement.Action]).includes('ecr:DescribeRepositories')
+      && (Array.isArray(statement.Resource) ? statement.Resource : [statement.Resource]).includes('*')
+    );
+    const ecsInventory = statements.find((statement) =>
+      (Array.isArray(statement.Action) ? statement.Action : [statement.Action]).includes('ecs:ListClusters')
+      && (Array.isArray(statement.Resource) ? statement.Resource : [statement.Resource]).includes('*')
+    );
+    expect(ecrInventory).toBeDefined();
+    expect(ecsInventory).toBeDefined();
+    expect(ecrInventory?.Action).toEqual(['ecr:DescribeRepositories']);
+    expect(ecsInventory?.Action).toEqual(['ecs:ListClusters']);
+    expect(UniversalBootstrapRuntime.validatePolicyPackAgainstContract(pack).valid).toBe(true);
+  });
+
+  it('maps Terraform ECR and ECS resource types through the same universal bootstrap compiler', () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'new-client-app',
+      transactionId: 'tx-new-client-app-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      terraformResources: [
+        { address: 'aws_ecr_repository.app', type: 'aws_ecr_repository' },
+        { address: 'aws_ecs_cluster.app', type: 'aws_ecs_cluster' },
+        { address: 'aws_ecs_task_definition.app', type: 'aws_ecs_task_definition' },
+        { address: 'aws_ecs_service.app', type: 'aws_ecs_service' },
+      ],
+    });
+    expect(graph.status).toBe('READY');
+    expect(graph.operations.map((op) => op.resourceFamily)).toEqual(
+      expect.arrayContaining(['container.ecr_repository', 'container.ecs_cluster', 'container.ecs_task_definition', 'container.ecs_service', 'container.discovery'])
+    );
+    expect(graph.operations.some((op) => op.verificationActions.includes('ecs:ListClusters'))).toBe(true);
+    expect(graph.operations.some((op) => op.verificationActions.includes('ecr:DescribeRepositories'))).toBe(true);
+  });
 });
