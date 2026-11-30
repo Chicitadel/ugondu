@@ -160,6 +160,48 @@ export const CLOUDFORMATION_RESOURCE_MAP: Record<string, ResourceMappingRule> = 
     rollbackActions: ['s3:DeleteBucket'],
     arnBuilder: ({ partition, projectSlug, environment }) => [`arn:${partition}:s3:::${projectSlug}-${environment}-*`],
   },
+  'AWS::ECR::Repository': {
+    capabilityId: 'cap.workload.runtime_compute_data', resourceFamily: 'container.ecr_repository', targetRoleId: 'iac_service_role',
+    createAndUpdateActions: ['ecr:CreateRepository', 'ecr:TagResource'],
+    verifyActions: ['ecr:DescribeRepositories', 'ecr:ListTagsForResource'],
+    rollbackActions: ['ecr:DeleteRepository'],
+    arnBuilder: ({ partition, region, accountId, projectSlug, environment }) => [
+      `arn:${partition}:ecr:${region}:${accountId}:repository/${projectSlug}-${environment}-*`,
+    ],
+  },
+  'AWS::ECS::Cluster': {
+    capabilityId: 'cap.workload.runtime_compute_data', resourceFamily: 'container.ecs_cluster', targetRoleId: 'iac_service_role',
+    createAndUpdateActions: ['ecs:CreateCluster', 'ecs:TagResource'],
+    verifyActions: ['ecs:DescribeClusters'],
+    rollbackActions: ['ecs:DeleteCluster'],
+    arnBuilder: ({ partition, region, accountId, projectSlug, environment }) => [
+      `arn:${partition}:ecs:${region}:${accountId}:cluster/${projectSlug}-${environment}-*`,
+    ],
+  },
+  'AWS::ECS::Service': {
+    capabilityId: 'cap.workload.runtime_compute_data', resourceFamily: 'container.ecs_service', targetRoleId: 'iac_service_role',
+    createAndUpdateActions: ['ecs:CreateService', 'ecs:UpdateService', 'ecs:TagResource'],
+    verifyActions: ['ecs:DescribeServices'],
+    rollbackActions: ['ecs:DeleteService'],
+    arnBuilder: ({ partition, region, accountId, projectSlug, environment }) => [
+      `arn:${partition}:ecs:${region}:${accountId}:service/${projectSlug}-${environment}-*/*`,
+      `arn:${partition}:ecs:${region}:${accountId}:cluster/${projectSlug}-${environment}-*`,
+    ],
+  },
+  'AWS::ECS::TaskDefinition': {
+    capabilityId: 'cap.workload.runtime_compute_data', resourceFamily: 'container.ecs_task_definition', targetRoleId: 'iac_service_role',
+    createAndUpdateActions: ['ecs:RegisterTaskDefinition', 'ecs:TagResource'],
+    verifyActions: ['ecs:DescribeTaskDefinition'],
+    rollbackActions: ['ecs:DeregisterTaskDefinition'],
+    arnBuilder: ({ partition, region, accountId, projectSlug, environment }) => [
+      `arn:${partition}:ecs:${region}:${accountId}:task-definition/${projectSlug}-${environment}-*:*`,
+    ],
+    requiresPassRole: {
+      servicePrincipal: 'ecs-tasks.amazonaws.com',
+      roleArnBuilder: ({ partition, accountId, projectSlug, environment }) =>
+        `arn:${partition}:iam::${accountId}:role/${projectSlug}-${environment}-*`,
+    },
+  },
   'AWS::RDS::DBInstance': {
     capabilityId: 'cap.workload.runtime_compute_data', resourceFamily: 'database.rds_instance', targetRoleId: 'iac_service_role',
     createAndUpdateActions: ['rds:CreateDBInstance', 'rds:ModifyDBInstance', 'rds:AddTagsToResource'],
