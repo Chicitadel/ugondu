@@ -222,6 +222,8 @@ export class UniversalBootstrapRuntime {
         aws_route_table: 'AWS::EC2::RouteTable', aws_route: 'AWS::EC2::Route', aws_route_table_association: 'AWS::EC2::SubnetRouteTableAssociation',
         aws_security_group: 'AWS::EC2::SecurityGroup', aws_iam_role: 'AWS::IAM::Role', aws_iam_instance_profile: 'AWS::IAM::InstanceProfile',
         aws_instance: 'AWS::EC2::Instance', aws_s3_bucket: 'AWS::S3::Bucket', aws_db_instance: 'AWS::RDS::DBInstance',
+        aws_ecr_repository: 'AWS::ECR::Repository', aws_ecs_cluster: 'AWS::ECS::Cluster',
+        aws_ecs_service: 'AWS::ECS::Service', aws_ecs_task_definition: 'AWS::ECS::TaskDefinition',
         aws_route53_record: 'AWS::Route53::RecordSet', aws_acm_certificate: 'AWS::CertificateManager::Certificate', aws_cloudfront_distribution: 'AWS::CloudFront::Distribution',
       };
       for (const tfRes of input.terraformResources) {
@@ -235,6 +237,31 @@ export class UniversalBootstrapRuntime {
           resourceArns: rule.arnBuilder({ partition, region: input.region, accountId: input.accountId, projectSlug: input.projectSlug, environment: input.environment, logicalId: tfRes.address, properties: tfRes.values ?? {} }),
         });
       }
+    }
+
+    // Container discovery APIs are account/region inventory operations. Keep their
+    // Resource="*" grants isolated to read-only actions; never merge them with mutations.
+    if (operations.some((operation) => operation.resourceFamily.startsWith('container.'))) {
+      capabilitySet.add('cap.workload.runtime_compute_data');
+      familySet.add('container.discovery');
+      operations.push(
+        {
+          operationId: 'op-ecr-discovery', capabilityId: 'cap.workload.runtime_compute_data',
+          resourceFamily: 'container.discovery', logicalResourceId: 'ECRRepositoryInventory',
+          resourceType: 'AWS::ECR::Repository::Discovery', targetRoleId: 'iac_service_role',
+          providerActions: [], verificationActions: ['ecr:DescribeRepositories'],
+          rollbackActions: [], resourceArns: ['*'],
+          conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+        },
+        {
+          operationId: 'op-ecs-discovery', capabilityId: 'cap.workload.runtime_compute_data',
+          resourceFamily: 'container.discovery', logicalResourceId: 'ECSClusterInventory',
+          resourceType: 'AWS::ECS::Cluster::Discovery', targetRoleId: 'iac_service_role',
+          providerActions: [], verificationActions: ['ecs:ListClusters'],
+          rollbackActions: [], resourceArns: ['*'],
+          conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+        },
+      );
     }
 
     for (const dnsOp of input.dnsOperations ?? []) {
