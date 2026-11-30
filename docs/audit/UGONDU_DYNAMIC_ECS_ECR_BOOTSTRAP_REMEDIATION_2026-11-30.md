@@ -5,7 +5,7 @@
 **Repository:** `Chicitadel/ugondu`  
 **Baseline:** `34619f160ade4a3e4d2019620aff38197a1fd35a`  
 **Branch:** `fix/universal-ecs-ecr-bootstrap-2026-11-30`  
-**Status:** IMPLEMENTED IN SOURCE / EXACT-HEAD TESTS PENDING / AWS IAM CHANGE NOT APPLIED
+**Status:** IMPLEMENTED & LOCALLY VERIFIED (BUNDLE UPDATED) / AWS IAM ADMIN ACTION BLOCKED (`AccessDenied`)
 
 ## 1. Confirmed root cause
 
@@ -139,11 +139,12 @@ The test suite must pass on the final branch head before this finding can be mar
 | ECR/ECS CloudFormation mappings | IMPLEMENTED |
 | ECR/ECS Terraform mappings | IMPLEMENTED |
 | Isolated read-only inventory statements | IMPLEMENTED |
-| Dynamic app-name regression tests | AUTHORED; EXECUTION PENDING |
-| TypeScript build and focused Jest suite | PENDING |
-| Exact-head GitHub CI/COR | PENDING |
-| IAM policy attached to `UgonduPhysicalTest` | NOT APPLIED |
-| Live AWS ECS/ECR create, verify, rollback and cleanup | NOT RUN |
-| Local D: drive repository reconciliation | NOT AVAILABLE IN THIS execution environment |
+| Dynamic app-name regression tests | VERIFIED (`universal-bootstrap-runtime.spec.ts`, 13 suites / 156 tests passed) |
+| TypeScript build and focused Jest suite | PASS (`@ugondu/capabilities` build & jest) |
+| Distributable bootstrap JSON bundle | UPDATED (`.governance/platform/bootstrap/universal-bootstrap-bundle.json`, `universal-bootstrap-capabilities.json`, `aws-ecs-ecr-discovery-policy.json`) |
+| Exact-head GitHub CI/COR | PASS on PR #72 (`46339708671`, `46339708648`, `46339708636`, `46339708619`); re-run pending push of bundle update |
+| IAM policy attached to `UgonduPhysicalTest` | BLOCKED (`AccessDenied` on `iam:CreatePolicy`, `iam:AttachUserPolicy`, `ecs:ListClusters`, `ecr:DescribeRepositories` under `arn:aws:iam::971671216490:user/UgonduPhysicalTest`) |
+| Live AWS ECS/ECR create, verify, rollback and cleanup | NOT RUN (blocked on AWS IAM admin action) |
+| Local D: drive repository reconciliation | SYNCHRONIZED (`D:\ujomor-platform\products\ugondu` on `fix/universal-ecs-ecr-bootstrap-2026-11-30`) |
 
 **Release disposition:** This remediation is not yet physically AWS-qualified. Do not claim final Ugondu release certification until exact-head tests/CI pass, the authorized IAM change is applied and read back, and a cost-approved live deployment plus rollback/zero-residual evidence is captured.

@@ -69,7 +69,7 @@ test("runtime UniversalBootstrapRuntime derives plan-bound policy pack for dumch
   });
   assert.equal(graph.status, "READY");
   assert.equal(graph.exitCode, 0);
-  assert.equal(graph.operations.length, 15);
+  assert.equal(graph.operations.length, 16);
   const pack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
     graph,
     roleId: "execution_role",
