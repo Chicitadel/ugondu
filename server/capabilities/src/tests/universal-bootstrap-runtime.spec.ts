@@ -395,7 +395,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     const service = graph.operations.find((op) => op.resourceType === 'AWS::ECS::Service');
     expect(repository?.resourceArns).toContain('arn:aws:ecr:eu-west-3:971671216490:repository/customer-portal-production-*');
     expect(cluster?.resourceArns).toContain('arn:aws:ecs:eu-west-3:971671216490:cluster/customer-portal-production-*');
-    expect(task?.resourceArns).toContain('arn:aws:ecs:eu-west-3:971671216490:task-definition/customer-portal-production-*: *'.replace(': *', ':*'));
+    expect(task?.resourceArns).toContain('arn:aws:ecs:eu-west-3:971671216490:task-definition/customer-portal-production-*:*');
     expect(service?.resourceArns).toContain('arn:aws:ecs:eu-west-3:971671216490:service/customer-portal-production-*/*');
     expect(task?.passRoleService).toBe('ecs-tasks.amazonaws.com');
 
