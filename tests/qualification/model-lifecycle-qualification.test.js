@@ -292,19 +292,21 @@ test('LIFECYCLE-019: Decoupling between live canary receipt and fleet qualificat
     assert.ok(canary.availableModelCount > 0);
   }
 
-  const report = await runModelQualification({ offline: true });
-  assert.strictEqual(report.reportType, 'AI_MODEL_QUALIFICATION_REPORT');
-  assert.strictEqual(report.qualificationMode, 'CATALOG_OFFLINE');
-  assert.strictEqual(report.summary.activeCount, 0);
-  assert.strictEqual(report.summary.qualifiedCount, 0);
-  assert.strictEqual(report.summary.totalDiscovered, report.summary.qualifiedCount + report.summary.disabledCount + report.summary.pendingCount);
-  assert.ok(report.summary.disabledCount > 0);
-
   const reportPath = path.resolve(__dirname, '../../docs/security/evidence/ai_model_qualification_report.json');
-  assert.ok(fs.existsSync(reportPath));
-  const loc = fs.readFileSync(reportPath, 'utf8').trim().split(/\r?\n/).length;
-  assert.ok(loc <= 500, `Report LOC (${loc}) must be strictly <= 500`);
-  assert.ok(loc >= 50 && loc <= 75, `Report LOC (${loc}) must follow compact diagnostic structure (50-70 LOC)`);
+  assert.ok(fs.existsSync(reportPath), 'candidate-bound live evidence report must remain present');
+  const tempDir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ugondu-ai-report-'));
+  const compactReportPath = path.join(tempDir, 'ai_model_qualification_report.json');
+  try {
+    const report = await runModelQualification({ offline: true, persist: true, outputPath: compactReportPath });
+    assert.strictEqual(report.reportType, 'AI_MODEL_QUALIFICATION_REPORT');
+    assert.strictEqual(report.qualificationMode, 'CATALOG_OFFLINE');
+    assert.strictEqual(report.summary.activeCount, 0);
+    assert.strictEqual(report.summary.qualifiedCount, 0);
+    assert.strictEqual(report.summary.totalDiscovered, report.summary.qualifiedCount + report.summary.disabledCount + report.summary.pendingCount);
+    assert.ok(report.summary.disabledCount > 0);
+    const loc = fs.readFileSync(compactReportPath, 'utf8').trim().split(/\r?\n/).length;
+    assert.ok(loc <= 500 && loc >= 50 && loc <= 75, `Report LOC (${loc}) must follow compact diagnostic structure (50-75 LOC)`);
+  } finally { fs.rmSync(tempDir, { recursive: true, force: true }); }
 });
 
 test('LIFECYCLE-020: In production mode, runModelQualification rejects arbitrary executeProbe injection with MOCK_ADAPTER_INJECTION_PROHIBITED', async () => {

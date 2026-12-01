@@ -89,6 +89,9 @@ jobs:
       - name: Workspace tests
         run: npm run test --workspaces
       
+      - name: Run model lifecycle qualification suite
+        run: node --test tests/qualification/model-lifecycle-qualification.test.js
+
       - name: Run COR remediation regression suite
         env:
           UGONDU_PACK_PUBLIC_KEY: ${{ vars.UGONDU_PACK_PUBLIC_KEY }}
@@ -98,6 +101,7 @@ jobs:
           node tests/qualification/evidence-pipeline-adversarial.test.js
           node tests/qualification/shared-execution-and-mode-parity.test.js
           node tests/qualification/cor-workflow-gates.test.js
+          node tests/qualification/cor-final-signer-workflow.test.js
           node --test tests/qualification/aws-physical-opt-in-contract.test.mjs tests/qualification/release-gate-scope.test.mjs
 
       - name: Verify externally pinned AWS policy-pack signature
@@ -148,6 +152,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening')
         env:
           COR_SIGNING_KEY: ${{ secrets.COR_SIGNING_KEY }}
+          COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
         run: node scripts/cor-signer.js
 
       - name: Final candidate integrity check
