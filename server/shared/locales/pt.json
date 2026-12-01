@@ -2347,5 +2347,9 @@
   "wildcard_domain_mutation_is_pr": "A mutação de domínio curinga é proibida pela política de segurança.",
   "wraps_failures_with_the_locali": "wraps falhas com o localized reconciliar erro",
   "wraps_reconciliation_failures_": "wraps reconciliação falhas com o localized erro",
-  "writes_nothing_when_the_member": "grava nothing quando o member does não hold o função, e rejeita inválido members"
+  "writes_nothing_when_the_member": "grava nothing quando o member does não hold o função, e rejeita inválido members",
+  "error.fargate.operation_missing": "Operação do provedor Fargate ausente ({method})",
+  "error.ecs.describe_services_failure": "Falha ao descrever serviços ECS ({failures})",
+  "error.fargate.provider_not_implemented": "Provedor Fargate não implementado: {detail}",
+  "error.aws.operation_unavailable": "Operação do provedor AWS indisponível ({operation})"
 }

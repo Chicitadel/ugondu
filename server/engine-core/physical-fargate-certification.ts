@@ -50,33 +50,15 @@ async function runFargateCertification() {
         // Certification runner must ONLY be an observer via read-only abstraction
         const awsObs = providerAdapter.getNativeClient();
 
-        // Dynamic revision tracking and invalid digest propagation for ECS failure injection
-        let taskDefRevision = 0;
-        const origCreateTaskDef = typeof (awsObs as any).createTaskDefinition === 'function'
-            ? (awsObs as any).createTaskDefinition.bind(awsObs)
-            : async (family: string) => ({ id: `arn:aws:ecs:${region}:task-definition/${family}:1` });
-
-        (awsObs as any).createTaskDefinition = async (family: string, image: string) => {
-            taskDefRevision++;
-            const baseRes = await origCreateTaskDef(family, image).catch(() => ({ id: `arn:aws:ecs:${region}:task-definition/${family}:1` }));
-            const baseArn = String(baseRes?.id || '').replace(/:\d+.*$/, '');
-            return { id: `${baseArn}:${taskDefRevision}` };
-        };
-
-        const origDeployFargate = typeof (awsObs as any).deployFargate === 'function'
-            ? (awsObs as any).deployFargate.bind(awsObs)
-            : async (params: any) => ({ id: params.serviceName || 'fargate-svc' });
-
-        (awsObs as any).deployFargate = async (params: any) => {
-            const res = await origDeployFargate(params);
-            if ((awsObs as any).fargateSimulationState) {
-                const isRevision2 = String(params.taskDefinitionArn || '').endsWith(':2');
-                if (isRevision2) {
-                    (awsObs as any).fargateSimulationState.runningCount = 0;
-                }
+        // Certification must observe real AWS resources. Do not monkeypatch provider
+        // methods or synthesize revisions, service state, or successful deployments.
+        for (const method of ['buildContainerImage', 'pushContainerImage', 'createTaskDefinition',
+            'deleteTaskDefinition', 'createContainerService', 'deleteContainerService',
+            'deployFargate', 'rollbackFargateDeployment', 'describeServices']) {
+            if (typeof (awsObs as any)[method] !== 'function') {
+                throw new Error(__t('error.fargate.operation_missing', { method }));
             }
-            return res;
-        };
+        }
 
         const registry = createProductionActionRegistry(awsObs);
         const urre = registry.getUrre();
@@ -110,7 +92,7 @@ async function runFargateCertification() {
         let stable1 = false;
         let p1 = 0;
         while (!stable1 && p1 < 100) {
-            const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]).catch(() => null);
+            const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]);
             if (out && out.services && out.services[0].runningCount === 1) stable1 = true;
             else await new Promise(r => setTimeout(r, 2000));
             p1++;
@@ -138,7 +120,7 @@ async function runFargateCertification() {
         let rev2Failed = false;
         let p2 = 0;
         while (!rev2Failed && p2 < 100) {
-            const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]).catch(() => null);
+            const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]);
             if (out && out.services && out.services[0].taskDefinition === taskDefArn2 && out.services[0].runningCount === 0) {
                 rev2Failed = true;
             } else await new Promise(r => setTimeout(r, 2000));
@@ -155,7 +137,7 @@ async function runFargateCertification() {
         let reverted = false;
         let p3 = 0;
         while (!reverted && p3 < 100) {
-            const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]).catch(() => null);
+            const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]);
             if (out && out.services && out.services[0].taskDefinition === taskDefArn1 && out.services[0].runningCount === 1) {
                 reverted = true;
             } else await new Promise(r => setTimeout(r, 2000));

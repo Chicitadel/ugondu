@@ -2347,5 +2347,9 @@
   "wildcard_domain_mutation_is_pr": "ワイルドカードドメインの変更は安全ポリシーにより禁止されています。",
   "wraps_failures_with_the_locali": "wraps failures with the localized reconcile エラー",
   "wraps_reconciliation_failures_": "wraps 調整 failures with the localized エラー",
-  "writes_nothing_when_the_member": "writes nothing when the member does not hold the ロール, and rejects 無効な members"
+  "writes_nothing_when_the_member": "writes nothing when the member does not hold the ロール, and rejects 無効な members",
+  "error.fargate.operation_missing": "Fargateプロバイダー操作が不足しています ({method})",
+  "error.ecs.describe_services_failure": "ECSサービス取得に失敗しました ({failures})",
+  "error.fargate.provider_not_implemented": "Fargateプロバイダー未実装: {detail}",
+  "error.aws.operation_unavailable": "AWSプロバイダー操作は利用できません ({operation})"
 }
