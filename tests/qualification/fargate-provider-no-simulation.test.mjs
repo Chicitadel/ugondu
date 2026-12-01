@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = resolve(__dirname, '../..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const provider = readFileSync(resolve(root, 'server/engine-core/src/fabric/providers/aws-native-client.ts'), 'utf8');
 const registry = readFileSync(resolve(root, 'server/engine-core/src/registry/action-registry-factory.ts'), 'utf8');
 const certification = readFileSync(resolve(root, 'server/engine-core/physical-fargate-certification.ts'), 'utf8');
