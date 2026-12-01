@@ -4,8 +4,8 @@
   "evidenceType": "UGONDU_NATIVE_RUNNER_QUALIFICATION_EVIDENCE",
   "authority": "Ujomor Systems Engineering & Governance Authority",
   "organization": "Air Roofers SASU",
-  "generatedAt": "2026-10-25T17:39:36.140Z",
-  "gitHeadSha": "45b07518e82c9089d68a38d87b4566b0dd0bcba9",
+  "generatedAt": "2026-12-01T06:02:25.042Z",
+  "gitHeadSha": "2906a437edbb3e4d7d161c7c101ac69e74aabd53",
   "verdict": "NATIVE_EXECUTION_VERIFIED_FOR_RECORDED_TARGETS_ONLY",
   "universalClaim": false,
   "tier1NativeRunners": [
@@ -14,48 +14,48 @@
       "scope": "node-qualification-suite (tests/qualification/*.test.js)",
       "classification": "NATIVE_EXECUTION_VERIFIED",
       "record": {
-        "recordType": "UGONDU_NATIVE_EXECUTION_RECORD",
-        "gitSha": "45b07518e82c9089d68a38d87b4566b0dd0bcba9",
-        "startedAt": "2026-10-25T17:34:26.343Z",
-        "finishedAt": "2026-10-25T17:36:33.857Z",
-        "host": {
-          "platform": "win32",
-          "arch": "x64",
-          "osType": "Windows_NT",
-          "osRelease": "10.0.19045",
-          "nodeVersion": "v24.17.0",
-          "cpuModel": "Intel(R) Xeon(R) CPU           X3470  @ 2.93GHz",
-          "cpuCores": 8,
-          "totalMemoryBytes": 34349445120
-        },
-        "ci": null,
         "suite": {
-          "fileCount": 20,
-          "totalTests": 232,
-          "passingTests": 232,
-          "failingTests": 0,
           "exitCode": 0,
-          "status": "PASSED"
-        }
+          "totalTests": 240,
+          "status": "PASSED",
+          "passingTests": 240,
+          "fileCount": 21,
+          "failingTests": 0
+        },
+        "startedAt": "2026-12-01T06:00:17.1058210Z",
+        "host": {
+          "nodeVersion": "v24.17.0",
+          "osType": "Windows_NT",
+          "totalMemoryBytes": 0,
+          "arch": "x64",
+          "cpuModel": "x64",
+          "cpuCores": 8,
+          "platform": "win32",
+          "osRelease": "10.0.19045.0"
+        },
+        "finishedAt": "2026-12-01T06:01:33.2760227Z",
+        "recordType": "UGONDU_NATIVE_EXECUTION_RECORD",
+        "gitSha": "2906a437edbb3e4d7d161c7c101ac69e74aabd53",
+        "ci": null
       },
-      "verificationDigestSha256": "492d7dbe45285137d50eb4cb47f7a72001e1731373d810290f53f742c3a8edef"
+      "verificationDigestSha256": "d7fa06f140c602229dcb1b34e32e469cb6ee3d9d0865f5c241340e0f56cdad05"
     },
     {
       "target": "linux/amd64",
       "scope": "go-thin-client & governance gates (ubuntu-latest — linux/amd64)",
       "classification": "NATIVE_EXECUTION_VERIFIED",
-      "ciRunId": "40216812646",
+      "ciRunId": "46568529857",
       "ciJob": "Build Go Thin-Client (ubuntu-latest — linux/amd64)",
-      "verificationDigestSha256": "b91199ee352d908ef33ee8973acfec4ef2935f30323bb19bbae890bbc8546f8c"
+      "verificationDigestSha256": "2042dc664b814e936690859b3b699c0819d46f7baf284510fd3da433d34c8c37"
     },
     {
       "target": "darwin/arm64",
       "scope": "go-thin-client (go vet, go test, binary --help/version on macOS arm64 runner)",
       "classification": "NATIVE_EXECUTION_VERIFIED_THIN_CLIENT_ONLY",
-      "ciRunId": "40216812646",
+      "ciRunId": "46568529857",
       "ciJob": "Build Go Thin-Client (macos-latest — darwin/arm64)",
       "limitation": "The Node qualification suite was not executed on darwin/arm64; only the Go thin-client was.",
-      "verificationDigestSha256": "af38ad43e42d93807384fe349deb6472e562b369d59dec9bd7639bc2fb5ba3de"
+      "verificationDigestSha256": "5ef867038fecf779af6d52a8b868d36ac2c32ee105575271b383b05be6c71c63"
     }
   ],
   "tier2CrossCompiledTargets": [
@@ -167,5 +167,5 @@
       "verificationDigestSha256": "df517f114a67f9b3f8fe47afb187c8f37993e77db78e844e71ea690ea59b8dff"
     }
   ],
-  "evidenceDigestSha256": "ad7575f860bcb387ccc470002b565d16d21bd0ac02ccc0446719915907167cba"
+  "evidenceDigestSha256": "d84b614f698df11d0d4cbc47148333f18bf3e764dbd1fad95842c21c0fe16b52"
 }
