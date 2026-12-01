@@ -234,13 +234,11 @@ function validateSemanticAntiStubs(trackedFiles, violations) {
       ) {
         violations.push(`Unverified fallback capability declaration in production AI adapter: ${normalized}:${lineNo}`);
       }
-      if (
-        normalized.endsWith('/airroofers-provider.ts') &&
-        /\['ai\.airroofers\.eu',\s*'ai-staging\.airroofers\.eu'/.test(line)
-      ) {
-        violations.push(
-          `Hardcoded hostname allowlist in AI provider adapter (must reside in governed catalog): ${normalized}:${lineNo}`
-        );
+      if (normalized.endsWith('/airroofers-provider.ts') && /\['ai\.airroofers\.eu',\s*'ai-staging\.airroofers\.eu'/.test(line)) {
+        violations.push(`Hardcoded hostname allowlist in AI provider adapter (must reside in governed catalog): ${normalized}:${lineNo}`);
+      }
+      if ((normalized.endsWith('/aws-native-client.ts') || normalized.endsWith('/action-registry-factory.ts')) && /(?:fargateSimulationState|FARGATE_PROVIDER_NOT_IMPLEMENTED|ecs-service-.*-123456|sha256:simulated)/.test(line)) {
+        violations.push(`Prohibited synthetic Fargate simulation/stub in ${normalized}:${lineNo}`);
       }
     });
 

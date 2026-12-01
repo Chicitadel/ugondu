@@ -33,6 +33,17 @@ import * as crypto from 'crypto';
 import { IAwsClient } from './aws';
 import { resolveSecret } from '../engine/SecretGuard';
 import { ComputeStatus } from '../capabilities/compute';
+import {
+    buildRealContainerImage,
+    removeRealContainerImage,
+    pushRealContainerImage,
+    registerRealTaskDefinition,
+    deregisterRealTaskDefinition,
+    createRealContainerService,
+    deleteRealContainerService,
+    deployRealFargate,
+    rollbackRealFargateDeployment
+} from './aws-fargate-lifecycle';
 import { SubnetResult } from '../capabilities/network';
 
 import {
@@ -105,6 +116,7 @@ import {
     CreateRoleCommand,
     PutRolePolicyCommand
 } from '@aws-sdk/client-iam';
+import { STSClient } from '@aws-sdk/client-sts';
 
 import { PolicyGovernanceEngine, ProviderAuthorizationAdapter } from '../../governance/engine/policy-engine';
 import { AwsGovernanceAdapter } from '../../governance/providers/aws/adapter';
@@ -119,6 +131,7 @@ export class AwsNativeClient implements IAwsClient {
     private ecr: ECRClient;
     private cw: CloudWatchLogsClient;
     private iam: IAMClient;
+    private sts: STSClient;
     private region: string;
     private currentTransactionId?: string;
 
@@ -134,6 +147,7 @@ export class AwsNativeClient implements IAwsClient {
         this.ecr = new ECRClient(config);
         this.cw = new CloudWatchLogsClient(config);
         this.iam = new IAMClient(config);
+        this.sts = new STSClient(config);
         Logger.info(__t('aws.client.instantiated', { region }));
     }
 
@@ -763,31 +777,42 @@ export class AwsNativeClient implements IAwsClient {
             throw translateProviderError('AWS', err, { action: 'deleteContainerRegistry', repositoryName: name });
         }
     }
-    // Fail closed until real Docker/ECR/ECS lifecycle operations are implemented.
-    // Never fabricate image digests, ARNs, service state or rollback success.
-    public async buildContainerImage(_dockerfile: string, _tag: string): Promise<{ id: string }> {
-        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real Docker image build is required' }));
+    private fargateClients() {
+        return {
+            ec2: this.ec2,
+            ecr: this.ecr,
+            ecs: this.ecs,
+            sts: this.sts,
+            transactionId: this.getTransactionId()
+        };
     }
-    public async pushContainerImage(_imageId: string, _registryId: string): Promise<{ id: string; digest: string }> {
-        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECR image push and digest verification are required' }));
+
+    public async buildContainerImage(dockerfile: string, tag: string): Promise<{ id: string }> {
+        return buildRealContainerImage(dockerfile, tag);
     }
-    public async createTaskDefinition(_family: string, _image: string): Promise<{ id: string }> {
-        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS task-definition registration is required' }));
+    public async removeContainerImage(tagOrId: string): Promise<void> {
+        return removeRealContainerImage(tagOrId);
     }
-    public async deleteTaskDefinition(_arn: string): Promise<void> {
-        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS task-definition deregistration is required' }));
+    public async pushContainerImage(imageId: string, registryId: string): Promise<{ id: string; digest: string }> {
+        return pushRealContainerImage(this.fargateClients(), imageId, registryId);
     }
-    public async createContainerService(_cluster: string, _serviceName: string, _taskDefinitionArn: string): Promise<{ id: string }> {
-        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service creation is required' }));
+    public async createTaskDefinition(family: string, image: string): Promise<{ id: string }> {
+        return registerRealTaskDefinition(this.fargateClients(), family, image);
     }
-    public async deleteContainerService(_arn: string): Promise<void> {
-        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service deletion is required' }));
+    public async deleteTaskDefinition(arn: string): Promise<void> {
+        return deregisterRealTaskDefinition(this.fargateClients(), arn);
     }
-    public async deployFargate(_params: any): Promise<{ id: string }> {
-        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service update and deployment observation are required' }));
+    public async createContainerService(cluster: string, serviceName: string, taskDefinitionArn: string, desiredCount = 1): Promise<{ id: string }> {
+        return createRealContainerService(this.fargateClients(), cluster, serviceName, taskDefinitionArn, desiredCount);
     }
-    public async rollbackFargateDeployment(_id: string): Promise<void> {
-        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS rollback and stabilization verification are required' }));
+    public async deleteContainerService(arn: string, clusterName?: string): Promise<void> {
+        return deleteRealContainerService(this.fargateClients(), arn, clusterName);
+    }
+    public async deployFargate(params: { clusterName: string; serviceName: string; taskDefinitionArn: string }): Promise<{ id: string; clusterName: string; serviceName: string; previousTaskDefinitionArn?: string }> {
+        return deployRealFargate(this.fargateClients(), params);
+    }
+    public async rollbackFargateDeployment(params: { clusterName?: string; serviceName?: string; previousTaskDefinitionArn?: string } | string): Promise<void> {
+        return rollbackRealFargateDeployment(this.fargateClients(), params);
     }
 }
 
