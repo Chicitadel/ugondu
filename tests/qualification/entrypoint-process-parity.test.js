@@ -447,10 +447,11 @@ async function runEntrypointParitySuite() {
 
     // 8. Unified Autonomous Bootstrap Policy Reconciliation & AI/Non-AI Deploy Parity
     await check('E2E-PAR-008', 'Unified bootstrap policy reconciliation gates deploy across CLI, UI, IDE, CI, and AI-assisted entrypoints', async () => {
+      const passportToken = issueSignedPassport({ tenantId: 'tenant-enterprise-01', workspaceId: 'ws_enterprise_01' });
       for (const profile of CLIENT_PROFILES) {
         const okRes = await post('/v1/deploy/resolve', BASE_PAYLOAD, {
           ...profile.headers,
-          'x-ugondu-passport-id': 'valid_passport_id'
+          'x-ugondu-passport-id': passportToken
         });
         assert.strictEqual(okRes.status, 200);
         assert.strictEqual(okRes.body.policyReconciliation.readyForDeploy, true);
@@ -461,7 +462,7 @@ async function runEntrypointParitySuite() {
           bootstrapReconciliation: { policiesAttached: false, bootstrapAuthorized: false }
         }, {
           ...profile.headers,
-          'x-ugondu-passport-id': 'valid_passport_id'
+          'x-ugondu-passport-id': passportToken
         });
         assert.strictEqual(missingAuthRes.status, 403);
         assert.strictEqual(missingAuthRes.body.code, 'UG-BOOTSTRAP-AUTH-MISSING');
