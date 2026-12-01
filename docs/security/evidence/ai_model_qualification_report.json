@@ -1,14 +1,14 @@
 {
   "reportType": "AI_MODEL_QUALIFICATION_REPORT",
   "version": "1.0.0",
-  "generatedAt": "2026-12-01T05:56:30.966Z",
-  "gitSha": "2906a437edbb3e4d7d161c7c101ac69e74aabd53",
-  "qualificationMode": "CATALOG_OFFLINE",
+  "generatedAt": "2026-12-01T12:42:22.451Z",
+  "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+  "qualificationMode": "LIVE_SOVEREIGN",
   "summary": {
-    "totalDiscovered": 12,
-    "qualifiedCount": 0,
-    "activeCount": 0,
-    "disabledCount": 12,
+    "totalDiscovered": 30,
+    "qualifiedCount": 23,
+    "activeCount": 23,
+    "disabledCount": 7,
     "pendingCount": 0
   },
   "reconciliation": {
@@ -21,40 +21,3331 @@
     {
       "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
       "version": "1.0.0",
-      "modelAlias": "catalog-offline",
+      "modelAlias": "sentinel-guard-v1",
       "providerId": "airroofers-ai",
-      "timestamp": "2026-12-01T05:56:30.963Z",
-      "gitSha": "2906a437edbb3e4d7d161c7c101ac69e74aabd53",
-      "status": "UNQUALIFIED",
-      "liveExecution": false,
-      "verification": "CATALOG_OFFLINE_PROHIBITED_FROM_ACTIVATION",
-      "reason": "Offline catalog inspection only; live execution prohibited"
+      "timestamp": "2026-12-01T12:41:32.254Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 7507,
+      "correlationId": "corr-qual-exec-b306aa42-8f45-49fd-b536-7781d8f1ac82",
+      "capabilities": [
+        "policy_enforcement",
+        "zero_trust_filter",
+        "pii_redaction",
+        "audit"
+      ],
+      "inferenceDigestSha256": "3754b71247ee65f5cacf5d787dccb7b05886d1d39041639f91b5654b04018814",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "sentinel-guard-v1",
+        "responseDigestSha256": "3754b71247ee65f5cacf5d787dccb7b05886d1d39041639f91b5654b04018814",
+        "correlationId": "corr-qual-exec-b306aa42-8f45-49fd-b536-7781d8f1ac82",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:32.253Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "triage-classifier-v2",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:32.765Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 151,
+      "correlationId": "corr-qual-exec-cbbe68f9-558f-4abd-a39d-86eda8a54d17",
+      "capabilities": [
+        "support_triage",
+        "severity_classification",
+        "intent_routing"
+      ],
+      "inferenceDigestSha256": "692d69e3b4024587193e516a028944f0c718ed90243ca5968505e313dcb6854b",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "triage-classifier-v2",
+        "responseDigestSha256": "692d69e3b4024587193e516a028944f0c718ed90243ca5968505e313dcb6854b",
+        "correlationId": "corr-qual-exec-cbbe68f9-558f-4abd-a39d-86eda8a54d17",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:32.764Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "audit-reasoner-v1",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:33.371Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 377,
+      "correlationId": "corr-qual-exec-f822dc7f-c6ad-427c-bf5f-37147a814bb5",
+      "capabilities": [
+        "contract_verification",
+        "ledger_compliance",
+        "gdpr_validation"
+      ],
+      "inferenceDigestSha256": "1d971e1d8b67ab29c5da18ca4abf3e7cc9c5013e0a96a56ac74d0bb508de8e37",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "audit-reasoner-v1",
+        "responseDigestSha256": "1d971e1d8b67ab29c5da18ca4abf3e7cc9c5013e0a96a56ac74d0bb508de8e37",
+        "correlationId": "corr-qual-exec-f822dc7f-c6ad-427c-bf5f-37147a814bb5",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:33.371Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "mandate-synthesizer-v1",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:34.348Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 824,
+      "correlationId": "corr-qual-exec-55dd58fd-05e8-4e19-b865-c12d31a67717",
+      "capabilities": [
+        "document_synthesis",
+        "telemetry_summarization",
+        "mandate_generation"
+      ],
+      "inferenceDigestSha256": "d63f46d311e32f6f0aed0e48cc83ebcced0ca2f256a62c74925f1d5821c9a45b",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "mandate-synthesizer-v1",
+        "responseDigestSha256": "d63f46d311e32f6f0aed0e48cc83ebcced0ca2f256a62c74925f1d5821c9a45b",
+        "correlationId": "corr-qual-exec-55dd58fd-05e8-4e19-b865-c12d31a67717",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:34.348Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "gemini-1.5-flash",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:36.266Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 691,
+      "correlationId": "corr-qual-exec-2cecad6d-bf36-4194-9eea-20fb64c0f931",
+      "capabilities": [
+        "fast_inference",
+        "triage",
+        "realtime_processing"
+      ],
+      "inferenceDigestSha256": "9b2c2df036a13c2f400023a9729e9365e77bf3538cef907f5d86ff6284093e86",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gemini-1.5-flash",
+        "responseDigestSha256": "9b2c2df036a13c2f400023a9729e9365e77bf3538cef907f5d86ff6284093e86",
+        "correlationId": "corr-qual-exec-2cecad6d-bf36-4194-9eea-20fb64c0f931",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:36.265Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "gemini-2.0-flash",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:44.730Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 8332,
+      "correlationId": "corr-qual-exec-9256ca0a-2c0b-4a28-a1e8-6c03fc3aa45b",
+      "capabilities": [
+        "fast_inference",
+        "multimodal_reasoning",
+        "long_context",
+        "code_synthesis",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "c3104f76d317f4d49099c293ff32bc31a6400a3b8bc09aded6c258477f22988a",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gemini-2.0-flash",
+        "responseDigestSha256": "c3104f76d317f4d49099c293ff32bc31a6400a3b8bc09aded6c258477f22988a",
+        "correlationId": "corr-qual-exec-9256ca0a-2c0b-4a28-a1e8-6c03fc3aa45b",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:44.729Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "gemini-3.8-flash",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:48.329Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 3291,
+      "correlationId": "corr-qual-exec-a05c34d2-2831-492d-a099-97bca1a26810",
+      "capabilities": [
+        "fast_inference",
+        "multimodal_reasoning",
+        "long_context",
+        "code_synthesis",
+        "triage",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "91d8cc5e33bdc26d1ffe144e098e39a804973f19f9208be10a739e2f5081af14",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gemini-3.8-flash",
+        "responseDigestSha256": "91d8cc5e33bdc26d1ffe144e098e39a804973f19f9208be10a739e2f5081af14",
+        "correlationId": "corr-qual-exec-a05c34d2-2831-492d-a099-97bca1a26810",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:48.329Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "gemini-flash-lite-latest",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:50.072Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 774,
+      "correlationId": "corr-qual-exec-2b870626-4368-43d6-8809-3c0d1db14acc",
+      "capabilities": [
+        "fast_inference",
+        "triage",
+        "realtime_processing",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "1cc4737965c3b0bd6d0a855ad131ec263913c11de5d528a596021b6e7be096ff",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gemini-flash-lite-latest",
+        "responseDigestSha256": "1cc4737965c3b0bd6d0a855ad131ec263913c11de5d528a596021b6e7be096ff",
+        "correlationId": "corr-qual-exec-2b870626-4368-43d6-8809-3c0d1db14acc",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:50.072Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "gpt-4o",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:51.986Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 1762,
+      "correlationId": "corr-qual-exec-8ef64802-f396-4964-a8b8-3fc36929715a",
+      "capabilities": [
+        "general_intelligence",
+        "reasoning",
+        "code_synthesis",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "b7536b2e1f40b40557165094ba1be514f5468e7d3bc847ceef06318a98597950",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gpt-4o",
+        "responseDigestSha256": "b7536b2e1f40b40557165094ba1be514f5468e7d3bc847ceef06318a98597950",
+        "correlationId": "corr-qual-exec-8ef64802-f396-4964-a8b8-3fc36929715a",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:51.986Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "gpt-4o-mini",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:53.243Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 1114,
+      "correlationId": "corr-qual-exec-bdbfec2b-b257-4c8d-bd91-5c0a8b6f54ba",
+      "capabilities": [
+        "fast_inference",
+        "lightweight_reasoning",
+        "cost_optimized",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "21b8176bdba3def110e048b1939cb317f12129041dc815c6712fa3dde5d64ebc",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gpt-4o-mini",
+        "responseDigestSha256": "21b8176bdba3def110e048b1939cb317f12129041dc815c6712fa3dde5d64ebc",
+        "correlationId": "corr-qual-exec-bdbfec2b-b257-4c8d-bd91-5c0a8b6f54ba",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:53.243Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "gpt-5.4-mini",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:56.662Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 1078,
+      "correlationId": "corr-qual-exec-ad4f6275-0491-4d06-8747-e6e1c0dff714",
+      "capabilities": [
+        "fast_inference",
+        "reasoning",
+        "code_synthesis",
+        "cost_optimized",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "e3e3a4f11fad413cf8cb63bd9b32a3132413f5f35bac4de78cf5de4c126f5ad9",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gpt-5.4-mini",
+        "responseDigestSha256": "e3e3a4f11fad413cf8cb63bd9b32a3132413f5f35bac4de78cf5de4c126f5ad9",
+        "correlationId": "corr-qual-exec-ad4f6275-0491-4d06-8747-e6e1c0dff714",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:56.662Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "gpt-5-omni",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:57.751Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 939,
+      "correlationId": "corr-qual-exec-3038d158-3472-4ffc-b293-cfa0461f954e",
+      "capabilities": [
+        "general_intelligence",
+        "multimodal_reasoning",
+        "code_synthesis",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "d27a485a5170580c3be24ed87ae94496f83cf77fa954db4105d34af11853b909",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gpt-5-omni",
+        "responseDigestSha256": "d27a485a5170580c3be24ed87ae94496f83cf77fa954db4105d34af11853b909",
+        "correlationId": "corr-qual-exec-3038d158-3472-4ffc-b293-cfa0461f954e",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:57.750Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "claude-sonnet-5-5",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:59.268Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 720,
+      "correlationId": "corr-qual-exec-31a86451-4ff6-4f82-bf62-1eb26c0dc3e0",
+      "capabilities": [
+        "fast_inference",
+        "complex_reasoning",
+        "code_synthesis",
+        "analysis",
+        "drafting",
+        "governance",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "1a414a808ea493927d6e99f0b1a73f71f9b942120857817f01d867e0bbb95baf",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-sonnet-5-5",
+        "responseDigestSha256": "1a414a808ea493927d6e99f0b1a73f71f9b942120857817f01d867e0bbb95baf",
+        "correlationId": "corr-qual-exec-31a86451-4ff6-4f82-bf62-1eb26c0dc3e0",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:59.268Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "claude-haiku-5-5",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:41:59.944Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 518,
+      "correlationId": "corr-qual-exec-01f468f0-6d4b-4d3e-a2e3-fc01a0069ed7",
+      "capabilities": [
+        "fast_inference",
+        "lightweight_reasoning",
+        "cost_optimized",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "51ba0233b0fa4687374b9238cea231877538e22156b12424fbaff16f44d55674",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-haiku-5-5",
+        "responseDigestSha256": "51ba0233b0fa4687374b9238cea231877538e22156b12424fbaff16f44d55674",
+        "correlationId": "corr-qual-exec-01f468f0-6d4b-4d3e-a2e3-fc01a0069ed7",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:59.943Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "claude-opus-5-5",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:42:00.812Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 692,
+      "correlationId": "corr-qual-exec-a53d0f30-bf60-4c9b-8cca-62df6cf454c7",
+      "capabilities": [
+        "deep_reasoning",
+        "complex_analysis",
+        "nuanced_synthesis",
+        "governance",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "f3f997f24b0d7141e2c93ebbe8fe98e98de9ed980ad7cb860cfa930d5aa8c803",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-opus-5-5",
+        "responseDigestSha256": "f3f997f24b0d7141e2c93ebbe8fe98e98de9ed980ad7cb860cfa930d5aa8c803",
+        "correlationId": "corr-qual-exec-a53d0f30-bf60-4c9b-8cca-62df6cf454c7",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:00.812Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "claude-opus-4-5",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:42:02.103Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 1174,
+      "correlationId": "corr-qual-exec-b0f1755b-89bb-441f-8873-863bcb8b1de7",
+      "capabilities": [
+        "deep_reasoning",
+        "complex_analysis",
+        "nuanced_synthesis",
+        "governance",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "42a83b7cab56af20af875e10e5a641cfd801821d55e684843824e7d041ef5d39",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-opus-4-5",
+        "responseDigestSha256": "42a83b7cab56af20af875e10e5a641cfd801821d55e684843824e7d041ef5d39",
+        "correlationId": "corr-qual-exec-b0f1755b-89bb-441f-8873-863bcb8b1de7",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:02.103Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "claude-haiku-3-5",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:42:02.735Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 515,
+      "correlationId": "corr-qual-exec-6c2eeb0e-a0f4-4970-b9fd-c57fbf45e876",
+      "capabilities": [
+        "fast_inference",
+        "lightweight_reasoning",
+        "cost_optimized",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "0b33702512b4c98f72514eb2e93d8e76fa00509aedb9b12923290608ca8d412c",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-haiku-3-5",
+        "responseDigestSha256": "0b33702512b4c98f72514eb2e93d8e76fa00509aedb9b12923290608ca8d412c",
+        "correlationId": "corr-qual-exec-6c2eeb0e-a0f4-4970-b9fd-c57fbf45e876",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:02.735Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "claude-3-5-sonnet",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:42:03.521Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 670,
+      "correlationId": "corr-qual-exec-cb008b36-27e2-4640-a039-c91f542b2aa0",
+      "capabilities": [
+        "reasoning",
+        "long_context",
+        "code_synthesis",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "f5df08751e84294dc5ce0418bd03fa3fc58355f16d99eb09a0310065c276701f",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-3-5-sonnet",
+        "responseDigestSha256": "f5df08751e84294dc5ce0418bd03fa3fc58355f16d99eb09a0310065c276701f",
+        "correlationId": "corr-qual-exec-cb008b36-27e2-4640-a039-c91f542b2aa0",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:03.521Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "claude-3-5-haiku",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:42:04.173Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 533,
+      "correlationId": "corr-qual-exec-cb539a1e-e870-4629-afaa-00c2d67bc3a6",
+      "capabilities": [
+        "fast_inference",
+        "lightweight_reasoning",
+        "cost_optimized",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "2fd69088243e639c5928e82d3c022ab25e3c358761ca2742da061ad30193b716",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-3-5-haiku",
+        "responseDigestSha256": "2fd69088243e639c5928e82d3c022ab25e3c358761ca2742da061ad30193b716",
+        "correlationId": "corr-qual-exec-cb539a1e-e870-4629-afaa-00c2d67bc3a6",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:04.173Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "claude-3-opus",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:42:05.000Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 685,
+      "correlationId": "corr-qual-exec-4f35ea84-6747-4288-9b40-71013a53b9f7",
+      "capabilities": [
+        "deep_reasoning",
+        "complex_analysis",
+        "nuanced_synthesis",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "5799b03c729a6e7e10b8176c7a13c8bc69389799c2014b67c9b73970cb7a799d",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-3-opus",
+        "responseDigestSha256": "5799b03c729a6e7e10b8176c7a13c8bc69389799c2014b67c9b73970cb7a799d",
+        "correlationId": "corr-qual-exec-4f35ea84-6747-4288-9b40-71013a53b9f7",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:05.000Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "mistral-large-3",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:42:12.047Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 6933,
+      "correlationId": "corr-qual-exec-b9aa6a29-9cc3-41a4-a0e9-bd7be4219e01",
+      "capabilities": [
+        "reasoning",
+        "multilingual",
+        "code_synthesis",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "0af20fe9ef624ede9a8c7ad8d500b14d17dd87280c45851837ac741cba1a0929",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "mistral-large-3",
+        "responseDigestSha256": "0af20fe9ef624ede9a8c7ad8d500b14d17dd87280c45851837ac741cba1a0929",
+        "correlationId": "corr-qual-exec-b9aa6a29-9cc3-41a4-a0e9-bd7be4219e01",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:12.047Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "codestral-2501",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:42:17.099Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 4224,
+      "correlationId": "corr-qual-exec-069453d1-14d7-4974-babc-21c2c2734505",
+      "capabilities": [
+        "code_synthesis",
+        "fast_inference",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "3605693ead24f367b6a3af445e11dec228b89bd5ded1013970680f1789433f3a",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "codestral-2501",
+        "responseDigestSha256": "3605693ead24f367b6a3af445e11dec228b89bd5ded1013970680f1789433f3a",
+        "correlationId": "corr-qual-exec-069453d1-14d7-4974-babc-21c2c2734505",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:17.098Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
+    },
+    {
+      "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+      "version": "1.0.0",
+      "modelAlias": "ministral-8b",
+      "providerId": "airroofers-ai",
+      "timestamp": "2026-12-01T12:42:21.513Z",
+      "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+      "status": "QUALIFIED",
+      "latencyMs": 4060,
+      "correlationId": "corr-qual-exec-9a50f374-2148-445b-8beb-b1b37db50a5c",
+      "capabilities": [
+        "fast_inference",
+        "lightweight_reasoning",
+        "cost_optimized",
+        "chat_assistance"
+      ],
+      "inferenceDigestSha256": "afb3d1f5e12d56d0357b4991360b217abfee22183b52d15de360bd51476a960e",
+      "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "ministral-8b",
+        "responseDigestSha256": "afb3d1f5e12d56d0357b4991360b217abfee22183b52d15de360bd51476a960e",
+        "correlationId": "corr-qual-exec-9a50f374-2148-445b-8beb-b1b37db50a5c",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:21.513Z"
+      },
+      "liveExecution": true,
+      "testOnly": false
     }
   ],
   "diagnostics": [
     {
-      "alias": "catalog-offline-fleet",
+      "alias": "sentinel-guard-v1",
       "providerId": "airroofers-ai",
-      "state": "DISABLED",
-      "canRoute": false,
-      "liveInferenceReceipt": null,
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "sentinel-guard-v1",
+        "responseDigestSha256": "3754b71247ee65f5cacf5d787dccb7b05886d1d39041639f91b5654b04018814",
+        "correlationId": "corr-qual-exec-b306aa42-8f45-49fd-b536-7781d8f1ac82",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:32.253Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
       "history": [
         {
           "from": null,
           "to": "DISCOVERED",
-          "timestamp": "2026-12-01T05:56:30.966Z",
-          "reason": "Discovered 12 catalog models"
+          "timestamp": "2026-12-01T12:41:23.901Z",
+          "reason": "Discovered"
         },
         {
           "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:24.593Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:24.594Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:24.741Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:32.254Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:32.255Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:32.255Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "sentinel-guard-v1",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:32.254Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 7507,
+        "correlationId": "corr-qual-exec-b306aa42-8f45-49fd-b536-7781d8f1ac82",
+        "capabilities": [
+          "policy_enforcement",
+          "zero_trust_filter",
+          "pii_redaction",
+          "audit"
+        ],
+        "inferenceDigestSha256": "3754b71247ee65f5cacf5d787dccb7b05886d1d39041639f91b5654b04018814",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "sentinel-guard-v1",
+          "responseDigestSha256": "3754b71247ee65f5cacf5d787dccb7b05886d1d39041639f91b5654b04018814",
+          "correlationId": "corr-qual-exec-b306aa42-8f45-49fd-b536-7781d8f1ac82",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:32.253Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "triage-classifier-v2",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "triage-classifier-v2",
+        "responseDigestSha256": "692d69e3b4024587193e516a028944f0c718ed90243ca5968505e313dcb6854b",
+        "correlationId": "corr-qual-exec-cbbe68f9-558f-4abd-a39d-86eda8a54d17",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:32.764Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:32.256Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:32.256Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:32.256Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:32.608Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:32.765Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:32.765Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:32.765Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "triage-classifier-v2",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:32.765Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 151,
+        "correlationId": "corr-qual-exec-cbbe68f9-558f-4abd-a39d-86eda8a54d17",
+        "capabilities": [
+          "support_triage",
+          "severity_classification",
+          "intent_routing"
+        ],
+        "inferenceDigestSha256": "692d69e3b4024587193e516a028944f0c718ed90243ca5968505e313dcb6854b",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "triage-classifier-v2",
+          "responseDigestSha256": "692d69e3b4024587193e516a028944f0c718ed90243ca5968505e313dcb6854b",
+          "correlationId": "corr-qual-exec-cbbe68f9-558f-4abd-a39d-86eda8a54d17",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:32.764Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "audit-reasoner-v1",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "audit-reasoner-v1",
+        "responseDigestSha256": "1d971e1d8b67ab29c5da18ca4abf3e7cc9c5013e0a96a56ac74d0bb508de8e37",
+        "correlationId": "corr-qual-exec-f822dc7f-c6ad-427c-bf5f-37147a814bb5",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:33.371Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:32.765Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:32.765Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:32.765Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:32.953Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:33.371Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:33.372Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:33.372Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "audit-reasoner-v1",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:33.371Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 377,
+        "correlationId": "corr-qual-exec-f822dc7f-c6ad-427c-bf5f-37147a814bb5",
+        "capabilities": [
+          "contract_verification",
+          "ledger_compliance",
+          "gdpr_validation"
+        ],
+        "inferenceDigestSha256": "1d971e1d8b67ab29c5da18ca4abf3e7cc9c5013e0a96a56ac74d0bb508de8e37",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "audit-reasoner-v1",
+          "responseDigestSha256": "1d971e1d8b67ab29c5da18ca4abf3e7cc9c5013e0a96a56ac74d0bb508de8e37",
+          "correlationId": "corr-qual-exec-f822dc7f-c6ad-427c-bf5f-37147a814bb5",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:33.371Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "mandate-synthesizer-v1",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "mandate-synthesizer-v1",
+        "responseDigestSha256": "d63f46d311e32f6f0aed0e48cc83ebcced0ca2f256a62c74925f1d5821c9a45b",
+        "correlationId": "corr-qual-exec-55dd58fd-05e8-4e19-b865-c12d31a67717",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:34.348Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:33.372Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:33.372Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:33.372Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:33.520Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:34.348Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:34.348Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:34.348Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "mandate-synthesizer-v1",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:34.348Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 824,
+        "correlationId": "corr-qual-exec-55dd58fd-05e8-4e19-b865-c12d31a67717",
+        "capabilities": [
+          "document_synthesis",
+          "telemetry_summarization",
+          "mandate_generation"
+        ],
+        "inferenceDigestSha256": "d63f46d311e32f6f0aed0e48cc83ebcced0ca2f256a62c74925f1d5821c9a45b",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "mandate-synthesizer-v1",
+          "responseDigestSha256": "d63f46d311e32f6f0aed0e48cc83ebcced0ca2f256a62c74925f1d5821c9a45b",
+          "correlationId": "corr-qual-exec-55dd58fd-05e8-4e19-b865-c12d31a67717",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:34.348Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "gemini-1.5-pro",
+      "providerId": "airroofers-ai",
+      "state": "DISABLED",
+      "canRoute": false,
+      "liveInferenceReceipt": null,
+      "circuitBreaker": {
+        "state": "OPEN",
+        "consecutiveFailures": 3,
+        "openedAt": 1796128895374
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:34.348Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:34.348Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:34.348Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:34.480Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
           "to": "DISABLED",
-          "timestamp": "2026-12-01T05:56:30.966Z",
-          "reason": "Offline candidate evaluation: live credentials absent; all models fail closed"
+          "timestamp": "2026-12-01T12:41:35.374Z",
+          "reason": "Circuit breaker tripped OPEN on rate limit (429)"
         }
       ],
       "receipt": null,
-      "failureReason": "Live credentials absent or offline mode active; zero models qualified or activated",
-      "errorCode": "CREDENTIALS_ABSENT"
+      "failureReason": "Circuit breaker tripped OPEN on rate limit (429)",
+      "errorCode": "CIRCUIT_OPEN"
+    },
+    {
+      "alias": "gemini-1.5-flash",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gemini-1.5-flash",
+        "responseDigestSha256": "9b2c2df036a13c2f400023a9729e9365e77bf3538cef907f5d86ff6284093e86",
+        "correlationId": "corr-qual-exec-2cecad6d-bf36-4194-9eea-20fb64c0f931",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:36.265Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:35.374Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:35.374Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:35.374Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:35.572Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:36.266Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:36.266Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:36.266Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "gemini-1.5-flash",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:36.266Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 691,
+        "correlationId": "corr-qual-exec-2cecad6d-bf36-4194-9eea-20fb64c0f931",
+        "capabilities": [
+          "fast_inference",
+          "triage",
+          "realtime_processing"
+        ],
+        "inferenceDigestSha256": "9b2c2df036a13c2f400023a9729e9365e77bf3538cef907f5d86ff6284093e86",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "gemini-1.5-flash",
+          "responseDigestSha256": "9b2c2df036a13c2f400023a9729e9365e77bf3538cef907f5d86ff6284093e86",
+          "correlationId": "corr-qual-exec-2cecad6d-bf36-4194-9eea-20fb64c0f931",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:36.265Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "gemini-2.0-flash",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gemini-2.0-flash",
+        "responseDigestSha256": "c3104f76d317f4d49099c293ff32bc31a6400a3b8bc09aded6c258477f22988a",
+        "correlationId": "corr-qual-exec-9256ca0a-2c0b-4a28-a1e8-6c03fc3aa45b",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:44.729Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:36.266Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:36.266Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:36.266Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:36.393Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:44.730Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:44.730Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:44.730Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "gemini-2.0-flash",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:44.730Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 8332,
+        "correlationId": "corr-qual-exec-9256ca0a-2c0b-4a28-a1e8-6c03fc3aa45b",
+        "capabilities": [
+          "fast_inference",
+          "multimodal_reasoning",
+          "long_context",
+          "code_synthesis",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "c3104f76d317f4d49099c293ff32bc31a6400a3b8bc09aded6c258477f22988a",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "gemini-2.0-flash",
+          "responseDigestSha256": "c3104f76d317f4d49099c293ff32bc31a6400a3b8bc09aded6c258477f22988a",
+          "correlationId": "corr-qual-exec-9256ca0a-2c0b-4a28-a1e8-6c03fc3aa45b",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:44.729Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "gemini-3.8-flash",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gemini-3.8-flash",
+        "responseDigestSha256": "91d8cc5e33bdc26d1ffe144e098e39a804973f19f9208be10a739e2f5081af14",
+        "correlationId": "corr-qual-exec-a05c34d2-2831-492d-a099-97bca1a26810",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:48.329Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:44.730Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:44.730Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:44.730Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:45.035Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:48.329Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:48.329Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:48.329Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "gemini-3.8-flash",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:48.329Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 3291,
+        "correlationId": "corr-qual-exec-a05c34d2-2831-492d-a099-97bca1a26810",
+        "capabilities": [
+          "fast_inference",
+          "multimodal_reasoning",
+          "long_context",
+          "code_synthesis",
+          "triage",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "91d8cc5e33bdc26d1ffe144e098e39a804973f19f9208be10a739e2f5081af14",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "gemini-3.8-flash",
+          "responseDigestSha256": "91d8cc5e33bdc26d1ffe144e098e39a804973f19f9208be10a739e2f5081af14",
+          "correlationId": "corr-qual-exec-a05c34d2-2831-492d-a099-97bca1a26810",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:48.329Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "gemini-3.8-pro",
+      "providerId": "airroofers-ai",
+      "state": "DISABLED",
+      "canRoute": false,
+      "liveInferenceReceipt": null,
+      "circuitBreaker": {
+        "state": "OPEN",
+        "consecutiveFailures": 3,
+        "openedAt": 1796128909183
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:48.329Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:48.329Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:48.330Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:48.459Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "DISABLED",
+          "timestamp": "2026-12-01T12:41:49.184Z",
+          "reason": "Circuit breaker tripped OPEN on rate limit (429)"
+        }
+      ],
+      "receipt": null,
+      "failureReason": "Circuit breaker tripped OPEN on rate limit (429)",
+      "errorCode": "CIRCUIT_OPEN"
+    },
+    {
+      "alias": "gemini-flash-lite-latest",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gemini-flash-lite-latest",
+        "responseDigestSha256": "1cc4737965c3b0bd6d0a855ad131ec263913c11de5d528a596021b6e7be096ff",
+        "correlationId": "corr-qual-exec-2b870626-4368-43d6-8809-3c0d1db14acc",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:50.072Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:49.184Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:49.184Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:49.184Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:49.296Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:50.072Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:50.072Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:50.073Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "gemini-flash-lite-latest",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:50.072Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 774,
+        "correlationId": "corr-qual-exec-2b870626-4368-43d6-8809-3c0d1db14acc",
+        "capabilities": [
+          "fast_inference",
+          "triage",
+          "realtime_processing",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "1cc4737965c3b0bd6d0a855ad131ec263913c11de5d528a596021b6e7be096ff",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "gemini-flash-lite-latest",
+          "responseDigestSha256": "1cc4737965c3b0bd6d0a855ad131ec263913c11de5d528a596021b6e7be096ff",
+          "correlationId": "corr-qual-exec-2b870626-4368-43d6-8809-3c0d1db14acc",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:50.072Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "gpt-4o",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gpt-4o",
+        "responseDigestSha256": "b7536b2e1f40b40557165094ba1be514f5468e7d3bc847ceef06318a98597950",
+        "correlationId": "corr-qual-exec-8ef64802-f396-4964-a8b8-3fc36929715a",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:51.986Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:50.073Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:50.073Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:50.073Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:50.199Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:51.986Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:51.986Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:51.986Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "gpt-4o",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:51.986Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 1762,
+        "correlationId": "corr-qual-exec-8ef64802-f396-4964-a8b8-3fc36929715a",
+        "capabilities": [
+          "general_intelligence",
+          "reasoning",
+          "code_synthesis",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "b7536b2e1f40b40557165094ba1be514f5468e7d3bc847ceef06318a98597950",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "gpt-4o",
+          "responseDigestSha256": "b7536b2e1f40b40557165094ba1be514f5468e7d3bc847ceef06318a98597950",
+          "correlationId": "corr-qual-exec-8ef64802-f396-4964-a8b8-3fc36929715a",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:51.986Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "gpt-4o-mini",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gpt-4o-mini",
+        "responseDigestSha256": "21b8176bdba3def110e048b1939cb317f12129041dc815c6712fa3dde5d64ebc",
+        "correlationId": "corr-qual-exec-bdbfec2b-b257-4c8d-bd91-5c0a8b6f54ba",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:53.243Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:51.986Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:51.986Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:51.986Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:52.127Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:53.243Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:53.243Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:53.244Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "gpt-4o-mini",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:53.243Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 1114,
+        "correlationId": "corr-qual-exec-bdbfec2b-b257-4c8d-bd91-5c0a8b6f54ba",
+        "capabilities": [
+          "fast_inference",
+          "lightweight_reasoning",
+          "cost_optimized",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "21b8176bdba3def110e048b1939cb317f12129041dc815c6712fa3dde5d64ebc",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "gpt-4o-mini",
+          "responseDigestSha256": "21b8176bdba3def110e048b1939cb317f12129041dc815c6712fa3dde5d64ebc",
+          "correlationId": "corr-qual-exec-bdbfec2b-b257-4c8d-bd91-5c0a8b6f54ba",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:53.243Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "gpt-5-mini",
+      "providerId": "airroofers-ai",
+      "state": "DISABLED",
+      "canRoute": false,
+      "liveInferenceReceipt": null,
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 1,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:53.244Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:53.244Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:53.244Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:53.373Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "DISABLED",
+          "timestamp": "2026-12-01T12:41:55.465Z",
+          "reason": "Live inference failed: HTTP 400"
+        }
+      ],
+      "receipt": null,
+      "failureReason": "Live inference failed: HTTP 400",
+      "errorCode": "UPSTREAM_UNAVAILABLE"
+    },
+    {
+      "alias": "gpt-5.4-mini",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gpt-5.4-mini",
+        "responseDigestSha256": "e3e3a4f11fad413cf8cb63bd9b32a3132413f5f35bac4de78cf5de4c126f5ad9",
+        "correlationId": "corr-qual-exec-ad4f6275-0491-4d06-8747-e6e1c0dff714",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:56.662Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:55.465Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:55.465Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:55.465Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:55.582Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:56.662Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:56.662Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:56.662Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "gpt-5.4-mini",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:56.662Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 1078,
+        "correlationId": "corr-qual-exec-ad4f6275-0491-4d06-8747-e6e1c0dff714",
+        "capabilities": [
+          "fast_inference",
+          "reasoning",
+          "code_synthesis",
+          "cost_optimized",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "e3e3a4f11fad413cf8cb63bd9b32a3132413f5f35bac4de78cf5de4c126f5ad9",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "gpt-5.4-mini",
+          "responseDigestSha256": "e3e3a4f11fad413cf8cb63bd9b32a3132413f5f35bac4de78cf5de4c126f5ad9",
+          "correlationId": "corr-qual-exec-ad4f6275-0491-4d06-8747-e6e1c0dff714",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:56.662Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "gpt-5-omni",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "gpt-5-omni",
+        "responseDigestSha256": "d27a485a5170580c3be24ed87ae94496f83cf77fa954db4105d34af11853b909",
+        "correlationId": "corr-qual-exec-3038d158-3472-4ffc-b293-cfa0461f954e",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:57.750Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:56.663Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:56.663Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:56.663Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:56.810Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:57.751Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:57.751Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:57.751Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "gpt-5-omni",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:57.751Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 939,
+        "correlationId": "corr-qual-exec-3038d158-3472-4ffc-b293-cfa0461f954e",
+        "capabilities": [
+          "general_intelligence",
+          "multimodal_reasoning",
+          "code_synthesis",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "d27a485a5170580c3be24ed87ae94496f83cf77fa954db4105d34af11853b909",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "gpt-5-omni",
+          "responseDigestSha256": "d27a485a5170580c3be24ed87ae94496f83cf77fa954db4105d34af11853b909",
+          "correlationId": "corr-qual-exec-3038d158-3472-4ffc-b293-cfa0461f954e",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:57.750Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "o4-reasoning",
+      "providerId": "airroofers-ai",
+      "state": "DISABLED",
+      "canRoute": false,
+      "liveInferenceReceipt": null,
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 1,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:57.751Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:57.751Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:57.751Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:57.869Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "DISABLED",
+          "timestamp": "2026-12-01T12:41:58.409Z",
+          "reason": "Live inference failed: HTTP 400"
+        }
+      ],
+      "receipt": null,
+      "failureReason": "Live inference failed: HTTP 400",
+      "errorCode": "UPSTREAM_UNAVAILABLE"
+    },
+    {
+      "alias": "claude-sonnet-5-5",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-sonnet-5-5",
+        "responseDigestSha256": "1a414a808ea493927d6e99f0b1a73f71f9b942120857817f01d867e0bbb95baf",
+        "correlationId": "corr-qual-exec-31a86451-4ff6-4f82-bf62-1eb26c0dc3e0",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:59.268Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:58.409Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:58.409Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:58.409Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:58.544Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:59.268Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:59.268Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:59.268Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "claude-sonnet-5-5",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:59.268Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 720,
+        "correlationId": "corr-qual-exec-31a86451-4ff6-4f82-bf62-1eb26c0dc3e0",
+        "capabilities": [
+          "fast_inference",
+          "complex_reasoning",
+          "code_synthesis",
+          "analysis",
+          "drafting",
+          "governance",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "1a414a808ea493927d6e99f0b1a73f71f9b942120857817f01d867e0bbb95baf",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "claude-sonnet-5-5",
+          "responseDigestSha256": "1a414a808ea493927d6e99f0b1a73f71f9b942120857817f01d867e0bbb95baf",
+          "correlationId": "corr-qual-exec-31a86451-4ff6-4f82-bf62-1eb26c0dc3e0",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:59.268Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "claude-haiku-5-5",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-haiku-5-5",
+        "responseDigestSha256": "51ba0233b0fa4687374b9238cea231877538e22156b12424fbaff16f44d55674",
+        "correlationId": "corr-qual-exec-01f468f0-6d4b-4d3e-a2e3-fc01a0069ed7",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:41:59.943Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:59.268Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:59.268Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:59.268Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:41:59.400Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:41:59.944Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:41:59.944Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:41:59.944Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "claude-haiku-5-5",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:41:59.944Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 518,
+        "correlationId": "corr-qual-exec-01f468f0-6d4b-4d3e-a2e3-fc01a0069ed7",
+        "capabilities": [
+          "fast_inference",
+          "lightweight_reasoning",
+          "cost_optimized",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "51ba0233b0fa4687374b9238cea231877538e22156b12424fbaff16f44d55674",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "claude-haiku-5-5",
+          "responseDigestSha256": "51ba0233b0fa4687374b9238cea231877538e22156b12424fbaff16f44d55674",
+          "correlationId": "corr-qual-exec-01f468f0-6d4b-4d3e-a2e3-fc01a0069ed7",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:41:59.943Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "claude-opus-5-5",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-opus-5-5",
+        "responseDigestSha256": "f3f997f24b0d7141e2c93ebbe8fe98e98de9ed980ad7cb860cfa930d5aa8c803",
+        "correlationId": "corr-qual-exec-a53d0f30-bf60-4c9b-8cca-62df6cf454c7",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:00.812Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:41:59.944Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:41:59.944Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:41:59.944Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:00.118Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:42:00.812Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:42:00.812Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:42:00.812Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "claude-opus-5-5",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:42:00.812Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 692,
+        "correlationId": "corr-qual-exec-a53d0f30-bf60-4c9b-8cca-62df6cf454c7",
+        "capabilities": [
+          "deep_reasoning",
+          "complex_analysis",
+          "nuanced_synthesis",
+          "governance",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "f3f997f24b0d7141e2c93ebbe8fe98e98de9ed980ad7cb860cfa930d5aa8c803",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "claude-opus-5-5",
+          "responseDigestSha256": "f3f997f24b0d7141e2c93ebbe8fe98e98de9ed980ad7cb860cfa930d5aa8c803",
+          "correlationId": "corr-qual-exec-a53d0f30-bf60-4c9b-8cca-62df6cf454c7",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:42:00.812Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "claude-opus-4-5",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-opus-4-5",
+        "responseDigestSha256": "42a83b7cab56af20af875e10e5a641cfd801821d55e684843824e7d041ef5d39",
+        "correlationId": "corr-qual-exec-b0f1755b-89bb-441f-8873-863bcb8b1de7",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:02.103Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:00.812Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:00.812Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:00.812Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:00.928Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:42:02.103Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:42:02.104Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:42:02.104Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "claude-opus-4-5",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:42:02.103Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 1174,
+        "correlationId": "corr-qual-exec-b0f1755b-89bb-441f-8873-863bcb8b1de7",
+        "capabilities": [
+          "deep_reasoning",
+          "complex_analysis",
+          "nuanced_synthesis",
+          "governance",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "42a83b7cab56af20af875e10e5a641cfd801821d55e684843824e7d041ef5d39",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "claude-opus-4-5",
+          "responseDigestSha256": "42a83b7cab56af20af875e10e5a641cfd801821d55e684843824e7d041ef5d39",
+          "correlationId": "corr-qual-exec-b0f1755b-89bb-441f-8873-863bcb8b1de7",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:42:02.103Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "claude-haiku-3-5",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-haiku-3-5",
+        "responseDigestSha256": "0b33702512b4c98f72514eb2e93d8e76fa00509aedb9b12923290608ca8d412c",
+        "correlationId": "corr-qual-exec-6c2eeb0e-a0f4-4970-b9fd-c57fbf45e876",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:02.735Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:02.104Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:02.104Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:02.104Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:02.217Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:42:02.735Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:42:02.735Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:42:02.735Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "claude-haiku-3-5",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:42:02.735Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 515,
+        "correlationId": "corr-qual-exec-6c2eeb0e-a0f4-4970-b9fd-c57fbf45e876",
+        "capabilities": [
+          "fast_inference",
+          "lightweight_reasoning",
+          "cost_optimized",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "0b33702512b4c98f72514eb2e93d8e76fa00509aedb9b12923290608ca8d412c",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "claude-haiku-3-5",
+          "responseDigestSha256": "0b33702512b4c98f72514eb2e93d8e76fa00509aedb9b12923290608ca8d412c",
+          "correlationId": "corr-qual-exec-6c2eeb0e-a0f4-4970-b9fd-c57fbf45e876",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:42:02.735Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "claude-3-5-sonnet",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-3-5-sonnet",
+        "responseDigestSha256": "f5df08751e84294dc5ce0418bd03fa3fc58355f16d99eb09a0310065c276701f",
+        "correlationId": "corr-qual-exec-cb008b36-27e2-4640-a039-c91f542b2aa0",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:03.521Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:02.735Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:02.735Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:02.735Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:02.849Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:42:03.521Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:42:03.521Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:42:03.521Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "claude-3-5-sonnet",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:42:03.521Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 670,
+        "correlationId": "corr-qual-exec-cb008b36-27e2-4640-a039-c91f542b2aa0",
+        "capabilities": [
+          "reasoning",
+          "long_context",
+          "code_synthesis",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "f5df08751e84294dc5ce0418bd03fa3fc58355f16d99eb09a0310065c276701f",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "claude-3-5-sonnet",
+          "responseDigestSha256": "f5df08751e84294dc5ce0418bd03fa3fc58355f16d99eb09a0310065c276701f",
+          "correlationId": "corr-qual-exec-cb008b36-27e2-4640-a039-c91f542b2aa0",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:42:03.521Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "claude-3-5-haiku",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-3-5-haiku",
+        "responseDigestSha256": "2fd69088243e639c5928e82d3c022ab25e3c358761ca2742da061ad30193b716",
+        "correlationId": "corr-qual-exec-cb539a1e-e870-4629-afaa-00c2d67bc3a6",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:04.173Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:03.522Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:03.522Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:03.522Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:03.637Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:42:04.173Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:42:04.173Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:42:04.173Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "claude-3-5-haiku",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:42:04.173Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 533,
+        "correlationId": "corr-qual-exec-cb539a1e-e870-4629-afaa-00c2d67bc3a6",
+        "capabilities": [
+          "fast_inference",
+          "lightweight_reasoning",
+          "cost_optimized",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "2fd69088243e639c5928e82d3c022ab25e3c358761ca2742da061ad30193b716",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "claude-3-5-haiku",
+          "responseDigestSha256": "2fd69088243e639c5928e82d3c022ab25e3c358761ca2742da061ad30193b716",
+          "correlationId": "corr-qual-exec-cb539a1e-e870-4629-afaa-00c2d67bc3a6",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:42:04.173Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "claude-3-opus",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "claude-3-opus",
+        "responseDigestSha256": "5799b03c729a6e7e10b8176c7a13c8bc69389799c2014b67c9b73970cb7a799d",
+        "correlationId": "corr-qual-exec-4f35ea84-6747-4288-9b40-71013a53b9f7",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:05.000Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:04.173Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:04.173Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:04.173Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:04.313Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:42:05.000Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:42:05.000Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:42:05.000Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "claude-3-opus",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:42:05.000Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 685,
+        "correlationId": "corr-qual-exec-4f35ea84-6747-4288-9b40-71013a53b9f7",
+        "capabilities": [
+          "deep_reasoning",
+          "complex_analysis",
+          "nuanced_synthesis",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "5799b03c729a6e7e10b8176c7a13c8bc69389799c2014b67c9b73970cb7a799d",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "claude-3-opus",
+          "responseDigestSha256": "5799b03c729a6e7e10b8176c7a13c8bc69389799c2014b67c9b73970cb7a799d",
+          "correlationId": "corr-qual-exec-4f35ea84-6747-4288-9b40-71013a53b9f7",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:42:05.000Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "mistral-large-3",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "mistral-large-3",
+        "responseDigestSha256": "0af20fe9ef624ede9a8c7ad8d500b14d17dd87280c45851837ac741cba1a0929",
+        "correlationId": "corr-qual-exec-b9aa6a29-9cc3-41a4-a0e9-bd7be4219e01",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:12.047Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:05.000Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:05.000Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:05.000Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:05.112Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:42:12.047Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:42:12.047Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:42:12.048Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "mistral-large-3",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:42:12.047Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 6933,
+        "correlationId": "corr-qual-exec-b9aa6a29-9cc3-41a4-a0e9-bd7be4219e01",
+        "capabilities": [
+          "reasoning",
+          "multilingual",
+          "code_synthesis",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "0af20fe9ef624ede9a8c7ad8d500b14d17dd87280c45851837ac741cba1a0929",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "mistral-large-3",
+          "responseDigestSha256": "0af20fe9ef624ede9a8c7ad8d500b14d17dd87280c45851837ac741cba1a0929",
+          "correlationId": "corr-qual-exec-b9aa6a29-9cc3-41a4-a0e9-bd7be4219e01",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:42:12.047Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "mistral-large-2411",
+      "providerId": "airroofers-ai",
+      "state": "DISABLED",
+      "canRoute": false,
+      "liveInferenceReceipt": null,
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 1,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:12.048Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:12.048Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:12.048Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:12.379Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "DISABLED",
+          "timestamp": "2026-12-01T12:42:12.754Z",
+          "reason": "Live inference failed: HTTP 400"
+        }
+      ],
+      "receipt": null,
+      "failureReason": "Live inference failed: HTTP 400",
+      "errorCode": "UPSTREAM_UNAVAILABLE"
+    },
+    {
+      "alias": "codestral-2501",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "codestral-2501",
+        "responseDigestSha256": "3605693ead24f367b6a3af445e11dec228b89bd5ded1013970680f1789433f3a",
+        "correlationId": "corr-qual-exec-069453d1-14d7-4974-babc-21c2c2734505",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:17.098Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:12.754Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:12.754Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:12.754Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:12.873Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:42:17.099Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:42:17.099Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:42:17.099Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "codestral-2501",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:42:17.099Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 4224,
+        "correlationId": "corr-qual-exec-069453d1-14d7-4974-babc-21c2c2734505",
+        "capabilities": [
+          "code_synthesis",
+          "fast_inference",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "3605693ead24f367b6a3af445e11dec228b89bd5ded1013970680f1789433f3a",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "codestral-2501",
+          "responseDigestSha256": "3605693ead24f367b6a3af445e11dec228b89bd5ded1013970680f1789433f3a",
+          "correlationId": "corr-qual-exec-069453d1-14d7-4974-babc-21c2c2734505",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:42:17.098Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "ministral-8b",
+      "providerId": "airroofers-ai",
+      "state": "ACTIVE",
+      "canRoute": true,
+      "liveInferenceReceipt": {
+        "source": "airroofers-live-transport",
+        "httpStatus": 200,
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "modelId": "ministral-8b",
+        "responseDigestSha256": "afb3d1f5e12d56d0357b4991360b217abfee22183b52d15de360bd51476a960e",
+        "correlationId": "corr-qual-exec-9a50f374-2148-445b-8beb-b1b37db50a5c",
+        "endpointHost": "ai.airroofers.eu",
+        "observedAt": "2026-12-01T12:42:21.513Z"
+      },
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 0,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:17.099Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:17.099Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:17.099Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:17.444Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "INFERENCE_VERIFIED",
+          "timestamp": "2026-12-01T12:42:21.513Z",
+          "reason": "Authentic live test inference verified"
+        },
+        {
+          "from": "INFERENCE_VERIFIED",
+          "to": "QUALIFIED",
+          "timestamp": "2026-12-01T12:42:21.513Z",
+          "reason": "Qualification receipt signed"
+        },
+        {
+          "from": "QUALIFIED",
+          "to": "ACTIVE",
+          "timestamp": "2026-12-01T12:42:21.513Z",
+          "reason": "Activated for live routing"
+        }
+      ],
+      "receipt": {
+        "receiptType": "AI_MODEL_QUALIFICATION_RECEIPT",
+        "version": "1.0.0",
+        "modelAlias": "ministral-8b",
+        "providerId": "airroofers-ai",
+        "timestamp": "2026-12-01T12:42:21.513Z",
+        "gitSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+        "status": "QUALIFIED",
+        "latencyMs": 4060,
+        "correlationId": "corr-qual-exec-9a50f374-2148-445b-8beb-b1b37db50a5c",
+        "capabilities": [
+          "fast_inference",
+          "lightweight_reasoning",
+          "cost_optimized",
+          "chat_assistance"
+        ],
+        "inferenceDigestSha256": "afb3d1f5e12d56d0357b4991360b217abfee22183b52d15de360bd51476a960e",
+        "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+        "liveInferenceReceipt": {
+          "source": "airroofers-live-transport",
+          "httpStatus": 200,
+          "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED",
+          "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+          "modelId": "ministral-8b",
+          "responseDigestSha256": "afb3d1f5e12d56d0357b4991360b217abfee22183b52d15de360bd51476a960e",
+          "correlationId": "corr-qual-exec-9a50f374-2148-445b-8beb-b1b37db50a5c",
+          "endpointHost": "ai.airroofers.eu",
+          "observedAt": "2026-12-01T12:42:21.513Z"
+        },
+        "liveExecution": true,
+        "testOnly": false
+      }
+    },
+    {
+      "alias": "llama-3-3-70b-sovereign",
+      "providerId": "airroofers-ai",
+      "state": "DISABLED",
+      "canRoute": false,
+      "liveInferenceReceipt": null,
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 1,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:21.513Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:21.513Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:21.513Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:21.851Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "DISABLED",
+          "timestamp": "2026-12-01T12:42:21.970Z",
+          "reason": "Live inference failed: HTTP 400"
+        }
+      ],
+      "receipt": null,
+      "failureReason": "Live inference failed: HTTP 400",
+      "errorCode": "UPSTREAM_UNAVAILABLE"
+    },
+    {
+      "alias": "mistral-nemo-12b-eu",
+      "providerId": "airroofers-ai",
+      "state": "DISABLED",
+      "canRoute": false,
+      "liveInferenceReceipt": null,
+      "circuitBreaker": {
+        "state": "CLOSED",
+        "consecutiveFailures": 1,
+        "openedAt": null
+      },
+      "history": [
+        {
+          "from": null,
+          "to": "DISCOVERED",
+          "timestamp": "2026-12-01T12:42:21.971Z",
+          "reason": "Discovered"
+        },
+        {
+          "from": "DISCOVERED",
+          "to": "SCHEMA_VALIDATED",
+          "timestamp": "2026-12-01T12:42:21.971Z",
+          "reason": "Schema structural criteria validated"
+        },
+        {
+          "from": "SCHEMA_VALIDATED",
+          "to": "POLICY_CHECKED",
+          "timestamp": "2026-12-01T12:42:21.971Z",
+          "reason": "Governance and credential policies verified"
+        },
+        {
+          "from": "POLICY_CHECKED",
+          "to": "CAPABILITY_PROBED",
+          "timestamp": "2026-12-01T12:42:22.114Z",
+          "reason": "Capabilities probed and verified"
+        },
+        {
+          "from": "CAPABILITY_PROBED",
+          "to": "DISABLED",
+          "timestamp": "2026-12-01T12:42:22.451Z",
+          "reason": "Live inference failed: HTTP 400"
+        }
+      ],
+      "receipt": null,
+      "failureReason": "Live inference failed: HTTP 400",
+      "errorCode": "UPSTREAM_UNAVAILABLE"
     }
   ]
 }
