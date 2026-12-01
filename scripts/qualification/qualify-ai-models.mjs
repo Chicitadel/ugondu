@@ -486,7 +486,22 @@ export async function runModelQualification(options = {}) {
   if (options.write !== undefined ? Boolean(options.write) : (options.persist === true || Boolean(options.outputPath))) {
     const reportFullPath = options.outputPath ? path.resolve(options.outputPath) : path.resolve(rootDir, EVIDENCE_REPORT_RELATIVE_PATH);
     fs.mkdirSync(path.dirname(reportFullPath), { recursive: true });
-    fs.writeFileSync(reportFullPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
+    const compactLines = ['{'];
+    const entries = Object.entries(report);
+    entries.forEach(([key, value], index) => {
+      const comma = index < entries.length - 1 ? ',' : '';
+      if (Array.isArray(value)) {
+        compactLines.push(`  ${JSON.stringify(key)}: [`);
+        value.forEach((item, itemIndex) => {
+          compactLines.push(`    ${JSON.stringify(item)}${itemIndex < value.length - 1 ? ',' : ''}`);
+        });
+        compactLines.push(`  ]${comma}`);
+      } else {
+        compactLines.push(`  ${JSON.stringify(key)}: ${JSON.stringify(value)}${comma}`);
+      }
+    });
+    compactLines.push('}');
+    fs.writeFileSync(reportFullPath, compactLines.join('\n') + '\n', 'utf8');
   }
   return report;
 }
