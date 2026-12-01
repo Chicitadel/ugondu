@@ -1,7 +1,7 @@
 {
   "schema": "ugondu.evidence-manifest/1",
-  "gitHeadSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
-  "candidateSha": "80b394d0b73c87baf0ac44ff4c6fc76e7c40c47e",
+  "gitHeadSha": "7b565f047491610776b1645be2103b84e314d800",
+  "candidateSha": "7b565f047491610776b1645be2103b84e314d800",
   "bindingProtocol": "CANDIDATE_PLUS_EVIDENCE_ONLY_DESCENDANT",
   "evidenceFiles": [
     {
@@ -10,7 +10,7 @@
     },
     {
       "path": "docs/governance/evidence/native-runner-evidence.json",
-      "sha256": "d2402b6f6c5a09a395876ea508d32ee136ff96988ed80b3577fd6688c9dae841"
+      "sha256": "9225d16f4bdf364a9c24a7639f6b40245b956ac735bdbf77c5d1af3a27a19e19"
     },
     {
       "path": "docs/security/evidence/admin_portal_provisioning_receipt.json",
@@ -18,11 +18,11 @@
     },
     {
       "path": "docs/security/evidence/ai_model_qualification_report.json",
-      "sha256": "2576488fa985d1b7080eba60f334786a6c515b4ac79b25c22c0755128cc7c606"
+      "sha256": "12c238cb02c5f058aa04244a2aea6f69d4e601e1a9d8c15ea910e01413cfd9f1"
     },
     {
       "path": "docs/security/evidence/live_ai_canary_receipt.json",
-      "sha256": "9a2eba113d7609c1f52bc3b0e10a27bd2622bf4876b2b0070f9b7ea57ec7b57f"
+      "sha256": "acf7358b02dd55211b8fe241d57b5bb41a3d5b7e048f56550f109973256ac394"
     }
   ],
   "testCommands": [
@@ -35,7 +35,11 @@
       "exitCode": 0
     },
     {
-      "command": "node --test tests/qualification/cor-cleanup-hardening.test.js tests/qualification/cor-legacy-vpc-reconciler.test.js",
+      "command": "node tests/qualification/cor-final-signer-workflow.test.js",
+      "exitCode": 0
+    },
+    {
+      "command": "node --test tests/qualification/model-lifecycle-qualification.test.js",
       "exitCode": 0
     }
   ],
