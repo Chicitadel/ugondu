@@ -56,7 +56,7 @@ async function runFargateCertification() {
             'deleteTaskDefinition', 'createContainerService', 'deleteContainerService',
             'deployFargate', 'rollbackFargateDeployment', 'describeServices']) {
             if (typeof (awsObs as any)[method] !== 'function') {
-                throw new Error(`FARGATE_PROVIDER_OPERATION_MISSING: ${method}`);
+                throw new Error(__t('error.fargate.operation_missing', { method }));
             }
         }
 
@@ -120,7 +120,7 @@ async function runFargateCertification() {
         let rev2Failed = false;
         let p2 = 0;
         while (!rev2Failed && p2 < 100) {
-            const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]).catch(() => null);
+            const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]);
             if (out && out.services && out.services[0].taskDefinition === taskDefArn2 && out.services[0].runningCount === 0) {
                 rev2Failed = true;
             } else await new Promise(r => setTimeout(r, 2000));
@@ -137,7 +137,7 @@ async function runFargateCertification() {
         let reverted = false;
         let p3 = 0;
         while (!reverted && p3 < 100) {
-            const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]).catch(() => null);
+            const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]);
             if (out && out.services && out.services[0].taskDefinition === taskDefArn1 && out.services[0].runningCount === 1) {
                 reverted = true;
             } else await new Promise(r => setTimeout(r, 2000));

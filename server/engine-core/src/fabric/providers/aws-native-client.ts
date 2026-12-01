@@ -195,7 +195,7 @@ export class AwsNativeClient implements IAwsClient {
         if (!cluster || !services.length) throw new Error('ECS_DESCRIBE_SERVICES_INVALID_REQUEST');
         try {
             const res = await this.ecs.send(new DescribeServicesCommand({ cluster, services }));
-            if (res.failures?.length) throw new Error(`ECS_DESCRIBE_SERVICES_FAILURE: ${JSON.stringify(res.failures)}`);
+            if (res.failures?.length) throw new Error(__t('error.ecs.describe_services_failure', { failures: JSON.stringify(res.failures) }));
             if (!res.services || res.services.length !== services.length) throw new Error('ECS_DESCRIBE_SERVICES_MISSING_RESOURCE');
             return res;
         } catch (err: unknown) {
@@ -766,28 +766,28 @@ export class AwsNativeClient implements IAwsClient {
     // Fail closed until real Docker/ECR/ECS lifecycle operations are implemented.
     // Never fabricate image digests, ARNs, service state or rollback success.
     public async buildContainerImage(_dockerfile: string, _tag: string): Promise<{ id: string }> {
-        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real Docker image build is required');
+        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real Docker image build is required' }));
     }
     public async pushContainerImage(_imageId: string, _registryId: string): Promise<{ id: string; digest: string }> {
-        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECR image push and digest verification are required');
+        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECR image push and digest verification are required' }));
     }
     public async createTaskDefinition(_family: string, _image: string): Promise<{ id: string }> {
-        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS task-definition registration is required');
+        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS task-definition registration is required' }));
     }
     public async deleteTaskDefinition(_arn: string): Promise<void> {
-        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS task-definition deregistration is required');
+        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS task-definition deregistration is required' }));
     }
     public async createContainerService(_cluster: string, _serviceName: string, _taskDefinitionArn: string): Promise<{ id: string }> {
-        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service creation is required');
+        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service creation is required' }));
     }
     public async deleteContainerService(_arn: string): Promise<void> {
-        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service deletion is required');
+        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service deletion is required' }));
     }
     public async deployFargate(_params: any): Promise<{ id: string }> {
-        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service update and deployment observation are required');
+        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service update and deployment observation are required' }));
     }
     public async rollbackFargateDeployment(_id: string): Promise<void> {
-        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS rollback and stabilization verification are required');
+        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS rollback and stabilization verification are required' }));
     }
 }
 

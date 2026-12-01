@@ -573,5 +573,9 @@
   "vps_cloud_target": "VPS क्लाउड लक्ष्य",
   "warn_persist_recipe": "चेतावनी: लेनदेन रेसिपी को सहेजने में विफल: %v",
   "warn_prune_failed": "चेतावनी: छंटाई विफल रही: %v",
-  "wildcard_domain_mutation_is_pr": "सुरक्षा नीति द्वारा वाइल्डकार्ड डोमेन म्यूटेशन निषिद्ध है।"
+  "wildcard_domain_mutation_is_pr": "सुरक्षा नीति द्वारा वाइल्डकार्ड डोमेन म्यूटेशन निषिद्ध है।",
+  "error.fargate.operation_missing": "Fargate प्रदाता संचालन अनुपलब्ध ({method})",
+  "error.ecs.describe_services_failure": "ECS सेवा विवरण विफल ({failures})",
+  "error.fargate.provider_not_implemented": "Fargate प्रदाता लागू नहीं है: {detail}",
+  "error.aws.operation_unavailable": "AWS प्रदाता संचालन अनुपलब्ध ({operation})"
 }

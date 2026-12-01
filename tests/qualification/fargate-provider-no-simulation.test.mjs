@@ -19,7 +19,7 @@ test('AWS Fargate provider cannot synthesize cloud state or resource identities'
 });
 
 test('ECS observation fails closed when AWS reports failures or missing services', () => {
-  assert.match(provider, /ECS_DESCRIBE_SERVICES_FAILURE/);
+  assert.match(provider, /error\.ecs\.describe_services_failure|ECS_DESCRIBE_SERVICES_FAILURE/);
   assert.match(provider, /ECS_DESCRIBE_SERVICES_MISSING_RESOURCE/);
   assert.equal(provider.includes('describe_services_aws_call_failed_fallback'), false);
 });

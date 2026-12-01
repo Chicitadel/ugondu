@@ -388,7 +388,7 @@ export function createProductionActionRegistry(adapter: any): UniversalActionReg
     'aws',
     'DEPLOY_FARGATE',
     async (node: DagNode) => {
-      const res = typeof aws.deployFargate === 'function' ? await aws.deployFargate(node.output || node.params) : (() => { throw new Error('AWS_PROVIDER_OPERATION_UNAVAILABLE: deployFargate'); })();
+      const res = typeof aws.deployFargate === 'function' ? await aws.deployFargate(node.output || node.params) : (() => { throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'AWS_PROVIDER_OPERATION_UNAVAILABLE: deployFargate' })); })();
       return { deploymentId: res.id };
     },
     async (node: DagNode) => {
@@ -396,7 +396,7 @@ export function createProductionActionRegistry(adapter: any): UniversalActionReg
       if (typeof aws.rollbackFargateDeployment === 'function' && deploymentId) {
         await aws.rollbackFargateDeployment(deploymentId);
       } else {
-        throw new Error('AWS_PROVIDER_OPERATION_UNAVAILABLE: rollbackFargateDeployment');
+        throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'AWS_PROVIDER_OPERATION_UNAVAILABLE: rollbackFargateDeployment' }));
       }
       recordCompensation(aws, node, 'ROLLBACK_FARGATE_DEPLOYMENT', deploymentId);
     }
@@ -407,7 +407,7 @@ export function createProductionActionRegistry(adapter: any): UniversalActionReg
     'CREATE_CONTAINER_REGISTRY',
     async (node: DagNode) => {
       const repoName = node.output?.repositoryName || node.output?.name || node.params?.repositoryName || node.params?.name;
-      const res = typeof aws.createContainerRegistry === 'function' ? await aws.createContainerRegistry(repoName) : (() => { throw new Error('AWS_PROVIDER_OPERATION_UNAVAILABLE: createContainerRegistry'); })();
+      const res = typeof aws.createContainerRegistry === 'function' ? await aws.createContainerRegistry(repoName) : (() => { throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'AWS_PROVIDER_OPERATION_UNAVAILABLE: createContainerRegistry' })); })();
       return { registryId: res.id, repositoryName: repoName };
     },
     async (node: DagNode) => {
@@ -424,7 +424,7 @@ export function createProductionActionRegistry(adapter: any): UniversalActionReg
     async (node: DagNode) => {
       const dockerfile = node.output?.dockerfile || node.params?.dockerfile || 'Dockerfile';
       const tag = node.output?.tag || node.params?.tag || 'latest';
-      const res = typeof aws.buildContainerImage === 'function' ? await aws.buildContainerImage(dockerfile, tag) : (() => { throw new Error('AWS_PROVIDER_OPERATION_UNAVAILABLE: buildContainerImage'); })();
+      const res = typeof aws.buildContainerImage === 'function' ? await aws.buildContainerImage(dockerfile, tag) : (() => { throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'AWS_PROVIDER_OPERATION_UNAVAILABLE: buildContainerImage' })); })();
       return { imageId: res.id };
     },
     async (node: DagNode) => {
@@ -444,7 +444,7 @@ export function createProductionActionRegistry(adapter: any): UniversalActionReg
     async (node: DagNode) => {
       const imageId = node.output?.imageId || node.output?.tag || node.params?.tag || 'latest';
       const registryId = node.output?.registryId || node.output?.repositoryName || node.params?.repositoryName || 'repo';
-      const res = typeof aws.pushContainerImage === 'function' ? await aws.pushContainerImage(imageId, registryId) : (() => { throw new Error('AWS_PROVIDER_OPERATION_UNAVAILABLE: pushContainerImage'); })();
+      const res = typeof aws.pushContainerImage === 'function' ? await aws.pushContainerImage(imageId, registryId) : (() => { throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'AWS_PROVIDER_OPERATION_UNAVAILABLE: pushContainerImage' })); })();
       return { pushedImageId: res.id, imageId, registryId, digest: res.digest };
     },
     async (node: DagNode) => {
@@ -465,7 +465,7 @@ export function createProductionActionRegistry(adapter: any): UniversalActionReg
     async (node: DagNode) => {
       const family = node.output?.familyName || node.output?.family || node.params?.familyName || node.params?.family || 'task';
       const image = node.output?.image || node.params?.image || 'latest';
-      const res = typeof aws.createTaskDefinition === 'function' ? await aws.createTaskDefinition(family, image) : (() => { throw new Error('AWS_PROVIDER_OPERATION_UNAVAILABLE: createTaskDefinition'); })();
+      const res = typeof aws.createTaskDefinition === 'function' ? await aws.createTaskDefinition(family, image) : (() => { throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'AWS_PROVIDER_OPERATION_UNAVAILABLE: createTaskDefinition' })); })();
       return { taskDefinitionArn: res.id };
     },
     async (node: DagNode) => {
@@ -483,7 +483,7 @@ export function createProductionActionRegistry(adapter: any): UniversalActionReg
       const cluster = node.output?.clusterName || node.output?.cluster || node.params?.clusterName || 'cluster';
       const svcName = node.output?.serviceName || node.params?.serviceName || 'svc';
       const taskDef = node.output?.taskDefinitionArn || node.params?.taskDefinitionArn || 'task';
-      const res = typeof aws.createContainerService === 'function' ? await aws.createContainerService(cluster, svcName, taskDef) : (() => { throw new Error('AWS_PROVIDER_OPERATION_UNAVAILABLE: createContainerService'); })();
+      const res = typeof aws.createContainerService === 'function' ? await aws.createContainerService(cluster, svcName, taskDef) : (() => { throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'AWS_PROVIDER_OPERATION_UNAVAILABLE: createContainerService' })); })();
       return { serviceArn: res.id, clusterName: cluster, serviceName: svcName };
     },
     async (node: DagNode) => {
