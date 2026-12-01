@@ -1,7 +1,7 @@
 {
   "schema": "ugondu.evidence-manifest/1",
-  "gitHeadSha": "45b07518e82c9089d68a38d87b4566b0dd0bcba9",
-  "candidateSha": "45b07518e82c9089d68a38d87b4566b0dd0bcba9",
+  "gitHeadSha": "2906a437edbb3e4d7d161c7c101ac69e74aabd53",
+  "candidateSha": "2906a437edbb3e4d7d161c7c101ac69e74aabd53",
   "bindingProtocol": "CANDIDATE_PLUS_EVIDENCE_ONLY_DESCENDANT",
   "evidenceFiles": [
     {
@@ -10,7 +10,7 @@
     },
     {
       "path": "docs/governance/evidence/native-runner-evidence.json",
-      "sha256": "a3940a1819699d244f153ce001f5a5863fbfc6239ef1189c7f49797add7764d8"
+      "sha256": "727f38228a0d77941b10a09c185c631cadb2a4e2becdea1090de853faba75452"
     },
     {
       "path": "docs/security/evidence/admin_portal_provisioning_receipt.json",
@@ -18,52 +18,24 @@
     },
     {
       "path": "docs/security/evidence/ai_model_qualification_report.json",
-      "sha256": "c5fa6f82e3462e12bd05729c4a6f2d739f8a46685f6bba03290671c201ca5661"
+      "sha256": "9d1c8859f97cc6a9b40f206a13119fd8ef1205a7aadc556fb3a8d98cbbc3cbaf"
     },
     {
       "path": "docs/security/evidence/live_ai_canary_receipt.json",
-      "sha256": "037867dd318103ad775480c06c3e12ec1ce3231801e8d986cf375336aed52be8"
+      "sha256": "5934fb84081892a68e9dee6ce398985834552e5675ccdb1a4372c239da602cc3"
     }
   ],
   "testCommands": [
     {
-      "command": "node --test tests/qualification/airroofers-ai-credential-canary.test.js",
+      "command": "npm run build",
       "exitCode": 0
     },
     {
-      "command": "node --test tests/qualification/evidence-manifest.test.js",
+      "command": "node scripts/qualification/airroofers-ai-live-canary.mjs",
       "exitCode": 0
     },
     {
-      "command": "node --test tests/qualification/target-matrix-fail-closed.test.js",
-      "exitCode": 0
-    },
-    {
-      "command": "node --test tests/qualification/native-runner-evidence.test.js",
-      "exitCode": 0
-    },
-    {
-      "command": "node --test tests/qualification/evidence-freshness.test.js",
-      "exitCode": 0
-    },
-    {
-      "command": "node --test tests/qualification/model-lifecycle-qualification.test.js",
-      "exitCode": 0
-    },
-    {
-      "command": "node --test tests/qualification/model-lifecycle-adversarial-qualification.test.js",
-      "exitCode": 0
-    },
-    {
-      "command": "node --test tests/qualification/ai-barrel-export-qualification.test.js",
-      "exitCode": 0
-    },
-    {
-      "command": "node scripts/governance/validate-repository.mjs",
-      "exitCode": 0
-    },
-    {
-      "command": "gh run view 40216812646 (Ugondu CI/CD Pipeline)",
+      "command": "node --test tests/qualification/cor-cleanup-hardening.test.js tests/qualification/cor-legacy-vpc-reconciler.test.js",
       "exitCode": 0
     }
   ],
