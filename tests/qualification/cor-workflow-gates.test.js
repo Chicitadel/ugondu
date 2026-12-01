@@ -489,3 +489,10 @@ test('COR-WF-019 ordinary remediation branch pushes do not enforce frozen releas
     assert.ok(block.includes(releaseCondition), name + ' must require explicit release opt-in');
   }
 });
+
+
+test('COR-WF-011 trust-root verifier receives both private signing and public verification keys', () => {
+  const trust = step(jobs.cor, 'Verify COR signing trust root');
+  assert.match(trust.env.COR_SIGNING_KEY, /secrets\.COR_SIGNING_KEY/);
+  assert.match(trust.env.COR_PUBLIC_KEY, /secrets\.COR_PUBLIC_KEY/);
+});
