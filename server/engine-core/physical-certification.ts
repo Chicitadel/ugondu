@@ -105,7 +105,20 @@ export async function runCertification() {
     const amiId = await providerAdapter.resolveDefaultAmi();
 
     try {
-        await cleanupOwnedCorVpcs(awsObs, runId, { manifest });
+        const legacyApproved = process.env.UGONDU_LEGACY_VPC_CLEANUP_APPROVED === 'true';
+        const legacyApprovedBy = process.env.UGONDU_LEGACY_VPC_CLEANUP_APPROVED_BY?.trim();
+        const legacyAuthorization: LegacyCorCleanupAuthorization | undefined =
+            legacyApproved && legacyApprovedBy
+                ? {
+                      approved: true,
+                      approvedBy: legacyApprovedBy,
+                      reason: 'COR physical certification stale legacy VPC reconciliation',
+                      allowedTransactionIds: process.env.UGONDU_LEGACY_VPC_CLEANUP_TX_IDS
+                          ? process.env.UGONDU_LEGACY_VPC_CLEANUP_TX_IDS.split(',').map((s) => s.trim()).filter(Boolean)
+                          : undefined
+                  }
+                : undefined;
+        await reconcileStaleTestVpcs(awsObs, runId, { manifest, legacyAuthorization });
         const quotaPreflight = await checkVpcQuotaPreflight(awsObs);
         if (!quotaPreflight.ok) {
             const orphanSummary = quotaPreflight.orphanedCorVpcs
