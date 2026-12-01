@@ -500,11 +500,11 @@ test('COR-WF-011 trust-root verifier receives both private signing and public ve
 
 test('COR-WF-012 final signer receives both private signing and trusted public verification keys', () => {
   const signer = step(jobs.cor, 'Sign final COR authority');
-  assert.match(signer.env.COR_SIGNING_KEY, /secrets\\.COR_SIGNING_KEY/);
-  assert.match(signer.env.COR_PUBLIC_KEY, /secrets\\.COR_PUBLIC_KEY/);
+  assert.ok(signer.env.COR_SIGNING_KEY.includes('secrets.COR_SIGNING_KEY'));
+  assert.ok(signer.env.COR_PUBLIC_KEY.includes('secrets.COR_PUBLIC_KEY'));
 });
 
 test('COR-WF-013 model lifecycle qualification suite is an explicit COR job step', () => {
   const lifecycle = step(jobs.cor, 'Run model lifecycle qualification suite');
-  assert.match(lifecycle.run, /node --test tests\\/qualification\\/model-lifecycle-qualification\\.test\\.js/);
+  assert.ok(lifecycle.run.includes('node --test tests/qualification/model-lifecycle-qualification.test.js'));
 });
