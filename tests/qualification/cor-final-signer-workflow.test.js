@@ -17,25 +17,24 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const yaml = require('js-yaml');
 
 const ROOT = path.resolve(__dirname, '../..');
-const corWorkflow = yaml.load(fs.readFileSync(path.join(ROOT, '.github/workflows/cor.yml'), 'utf8'));
-const corJob = corWorkflow.jobs.cor;
+const corWorkflowText = fs.readFileSync(path.join(ROOT, '.github/workflows/cor.yml'), 'utf8');
 
-function stepByName(job, name) {
-  const found = (job.steps || []).find((s) => s.name === name);
-  assert.ok(found, `Expected step '${name}' in cor.yml`);
-  return found;
+function extractStepBlock(stepName) {
+  const escaped = stepName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = corWorkflowText.match(new RegExp(`- name:\\s*${escaped}[\\s\\S]*?(?=\\n\\s*- name:|\\n  [a-z0-9-]+:\\s*\\n|$)`));
+  assert.ok(match, `Expected step '${stepName}' in cor.yml`);
+  return match[0];
 }
 
 test('COR-WF-012 final signer receives both private signing and trusted public verification keys', () => {
-  const signer = stepByName(corJob, 'Sign final COR authority');
-  assert.ok(signer.env.COR_SIGNING_KEY.includes('secrets.COR_SIGNING_KEY'));
-  assert.ok(signer.env.COR_PUBLIC_KEY.includes('secrets.COR_PUBLIC_KEY'));
+  const signerBlock = extractStepBlock('Sign final COR authority');
+  assert.match(signerBlock, /COR_SIGNING_KEY:\s*\$\{\{\s*secrets\.COR_SIGNING_KEY\s*\}\}/);
+  assert.match(signerBlock, /COR_PUBLIC_KEY:\s*\$\{\{\s*secrets\.COR_PUBLIC_KEY\s*\}\}/);
 });
 
 test('COR-WF-013 model lifecycle qualification suite is an explicit COR job step', () => {
-  const lifecycle = stepByName(corJob, 'Run model lifecycle qualification suite');
-  assert.ok(lifecycle.run.includes('node --test tests/qualification/model-lifecycle-qualification.test.js'));
+  const lifecycleBlock = extractStepBlock('Run model lifecycle qualification suite');
+  assert.match(lifecycleBlock, /node --test tests\/qualification\/model-lifecycle-qualification\.test\.js/);
 });
