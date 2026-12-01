@@ -6,16 +6,21 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const provider = readFileSync(resolve(root, 'server/engine-core/src/fabric/providers/aws-native-client.ts'), 'utf8');
+const lifecycle = readFileSync(resolve(root, 'server/engine-core/src/fabric/providers/aws-fargate-lifecycle.ts'), 'utf8');
 const registry = readFileSync(resolve(root, 'server/engine-core/src/registry/action-registry-factory.ts'), 'utf8');
 const certification = readFileSync(resolve(root, 'server/engine-core/physical-fargate-certification.ts'), 'utf8');
 
-test('AWS Fargate provider cannot synthesize cloud state or resource identities', () => {
+test('AWS Fargate provider delegates to real SDK/Docker lifecycle with zero simulation state', () => {
   assert.equal(provider.includes('fargateSimulationState'), false);
-  assert.match(provider, /FARGATE_PROVIDER_NOT_IMPLEMENTED: real Docker image build is required/);
-  assert.match(provider, /FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECR image push/);
-  assert.match(provider, /FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS task-definition registration/);
-  assert.match(provider, /FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service creation/);
-  assert.match(provider, /FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS rollback/);
+  assert.equal(provider.includes('FARGATE_PROVIDER_NOT_IMPLEMENTED'), false);
+  assert.match(lifecycle, /GetAuthorizationTokenCommand/);
+  assert.match(lifecycle, /DescribeImagesCommand/);
+  assert.match(lifecycle, /RegisterTaskDefinitionCommand/);
+  assert.match(lifecycle, /DeregisterTaskDefinitionCommand/);
+  assert.match(lifecycle, /CreateServiceCommand/);
+  assert.match(lifecycle, /UpdateServiceCommand/);
+  assert.match(lifecycle, /DeleteServiceCommand/);
+  assert.match(lifecycle, /DeleteClusterCommand/);
 });
 
 test('ECS observation fails closed when AWS reports failures or missing services', () => {
