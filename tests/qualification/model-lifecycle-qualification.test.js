@@ -305,11 +305,8 @@ test('LIFECYCLE-019: Decoupling between live canary receipt and fleet qualificat
     assert.strictEqual(report.summary.totalDiscovered, report.summary.qualifiedCount + report.summary.disabledCount + report.summary.pendingCount);
     assert.ok(report.summary.disabledCount > 0);
     const loc = fs.readFileSync(compactReportPath, 'utf8').trim().split(/\r?\n/).length;
-    assert.ok(loc <= 500, `Report LOC (${loc}) must be strictly <= 500`);
-    assert.ok(loc >= 50 && loc <= 75, `Report LOC (${loc}) must follow compact diagnostic structure (50-70 LOC)`);
-  } finally {
-    fs.rmSync(tempDir, { recursive: true, force: true });
-  }
+    assert.ok(loc <= 500 && loc >= 50 && loc <= 75, `Report LOC (${loc}) must follow compact diagnostic structure (50-75 LOC)`);
+  } finally { fs.rmSync(tempDir, { recursive: true, force: true }); }
 });
 
 test('LIFECYCLE-020: In production mode, runModelQualification rejects arbitrary executeProbe injection with MOCK_ADAPTER_INJECTION_PROHIBITED', async () => {
