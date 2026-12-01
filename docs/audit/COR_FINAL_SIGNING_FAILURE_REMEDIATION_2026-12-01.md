@@ -33,3 +33,11 @@ The final release gate correctly failed because the signing step is mandatory.
 - Existing run 46649070690: AWS physical gate passed; COR final signing failed; final release gate failed. It is not a COR certification.
 - This remediation is submitted for CI verification. It must not be considered verified until the new workflow-contract tests, model lifecycle suite, and a fresh explicitly opted-in `cor.yml` run all pass through final signature generation and the final release gate.
 - No secret values are included in this record.
+
+## Additional qualification-suite defect found during remediation
+
+The newly wired model lifecycle suite exposed an existing test defect: LIFECYCLE-019 measured the line count of the committed live fleet report (3,351 lines) even though its assertions concern the compact offline diagnostic report returned by the test. The offline result was not being persisted, so the test was measuring the unrelated live evidence file.
+
+The test now writes its offline diagnostic report to a temporary directory, validates the expected 50–75-line compact structure there, and removes the temporary directory in a `finally` block. It leaves the candidate-bound live evidence report untouched. The production report serialization and sealed evidence were not modified by this test correction.
+
+This correction is pending a fresh CI execution on the latest PR head.
