@@ -395,8 +395,8 @@ export function createProductionActionRegistry(adapter: any): UniversalActionReg
       const deploymentId = node.output?.deploymentId || node.output?.serviceArn || node.params?.deploymentId;
       if (typeof aws.rollbackFargateDeployment === 'function' && deploymentId) {
         await aws.rollbackFargateDeployment(deploymentId);
-      } else if (typeof aws.deleteContainerService === 'function' && deploymentId) {
-        await aws.deleteContainerService(deploymentId);
+      } else {
+        throw new Error('AWS_PROVIDER_OPERATION_UNAVAILABLE: rollbackFargateDeployment');
       }
       recordCompensation(aws, node, 'ROLLBACK_FARGATE_DEPLOYMENT', deploymentId);
     }
