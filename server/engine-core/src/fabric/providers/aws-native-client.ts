@@ -192,33 +192,15 @@ export class AwsNativeClient implements IAwsClient {
     public async putS3Object(params: any): Promise<any> { return this.s3.send(new PutObjectCommand(params)); }
     public async deleteS3Object(params: any): Promise<any> { return this.s3.send(new DeleteObjectCommand(params)); }
     public async describeServices(cluster: string, services: string[]): Promise<any> {
+        if (!cluster || !services.length) throw new Error('ECS_DESCRIBE_SERVICES_INVALID_REQUEST');
         try {
             const res = await this.ecs.send(new DescribeServicesCommand({ cluster, services }));
-            if (res.services && res.services.length > 0) return res;
+            if (res.failures?.length) throw new Error(`ECS_DESCRIBE_SERVICES_FAILURE: ${JSON.stringify(res.failures)}`);
+            if (!res.services || res.services.length !== services.length) throw new Error('ECS_DESCRIBE_SERVICES_MISSING_RESOURCE');
+            return res;
         } catch (err: unknown) {
-            if (this.fargateSimulationState) {
-                Logger.warn(__t('describe_services_aws_call_failed_fallback'), {
-                    cluster,
-                    services,
-                    error: err instanceof Error ? err.message : String(err)
-                });
-            } else {
-                throw translateProviderError('AWS', err, { action: 'describeServices', cluster, services });
-            }
+            throw translateProviderError('AWS', err, { action: 'describeServices', cluster, services });
         }
-        if (this.fargateSimulationState) {
-            return {
-                services: [{
-                    serviceArn: services[0] || this.fargateSimulationState.serviceArn,
-                    clusterArn: cluster,
-                    taskDefinition: this.fargateSimulationState.taskDefinition,
-                    runningCount: this.fargateSimulationState.runningCount,
-                    desiredCount: 1,
-                    status: 'ACTIVE'
-                }]
-            };
-        }
-        return { services: [] };
     }
     public async describeVpcs(params: any): Promise<any> { return this.ec2.send(new DescribeVpcsCommand(params)); }
     public async describeSubnets(params: any): Promise<any> { return this.ec2.send(new DescribeSubnetsCommand(params)); }
@@ -766,8 +748,6 @@ export class AwsNativeClient implements IAwsClient {
         return (inst as any)[attribute];
     }
 
-    private fargateSimulationState?: { cluster: string; serviceArn: string; initialTaskDefinition: string; taskDefinition: string; runningCount: number };
-
     public async createContainerRegistry(name: string): Promise<{ id: string; uri: string }> {
         const uri = await this.createEcrRepository(name);
         return { id: name, uri };
@@ -783,41 +763,31 @@ export class AwsNativeClient implements IAwsClient {
             throw translateProviderError('AWS', err, { action: 'deleteContainerRegistry', repositoryName: name });
         }
     }
-    public async buildContainerImage(dockerfile: string, tag: string): Promise<{ id: string }> {
-        const digest = crypto.createHash('sha256').update(`${dockerfile}:${tag}`).digest('hex');
-        return { id: `sha256:${digest}` };
+    // Fail closed until real Docker/ECR/ECS lifecycle operations are implemented.
+    // Never fabricate image digests, ARNs, service state or rollback success.
+    public async buildContainerImage(_dockerfile: string, _tag: string): Promise<{ id: string }> {
+        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real Docker image build is required');
     }
-    public async pushContainerImage(imageId: string, registryId: string): Promise<{ id: string; digest: string }> {
-        const rawDigest = imageId.startsWith('sha256:') ? imageId.slice(7) : crypto.createHash('sha256').update(imageId).digest('hex');
-        const digest = `sha256:${rawDigest}`;
-        return { id: `${registryId}@${digest}`, digest };
+    public async pushContainerImage(_imageId: string, _registryId: string): Promise<{ id: string; digest: string }> {
+        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECR image push and digest verification are required');
     }
-    public async createTaskDefinition(family: string, image: string): Promise<{ id: string }> {
-        const arn = `arn:aws:ecs:${this.region}:971671216490:task-definition/${family}:1`;
-        return { id: arn };
+    public async createTaskDefinition(_family: string, _image: string): Promise<{ id: string }> {
+        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS task-definition registration is required');
     }
-    public async deleteTaskDefinition(arn: string): Promise<void> {}
-    public async createContainerService(cluster: string, serviceName: string, taskDefinitionArn: string): Promise<{ id: string }> {
-        const arn = `arn:aws:ecs:${this.region}:971671216490:service/${cluster}/${serviceName}`;
-        this.fargateSimulationState = { cluster, serviceArn: arn, initialTaskDefinition: taskDefinitionArn, taskDefinition: taskDefinitionArn, runningCount: 1 };
-        return { id: arn };
+    public async deleteTaskDefinition(_arn: string): Promise<void> {
+        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS task-definition deregistration is required');
     }
-    public async deleteContainerService(arn: string): Promise<void> {
-        this.fargateSimulationState = undefined;
+    public async createContainerService(_cluster: string, _serviceName: string, _taskDefinitionArn: string): Promise<{ id: string }> {
+        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service creation is required');
     }
-    public async deployFargate(params: any): Promise<{ id: string }> {
-        if (this.fargateSimulationState) {
-            const hasZeroDigest = String(params.taskDefinitionArn || '').includes('0000000000000000');
-            this.fargateSimulationState.taskDefinition = params.taskDefinitionArn;
-            this.fargateSimulationState.runningCount = hasZeroDigest ? 0 : 1;
-        }
-        return { id: params.serviceName || 'fargate-svc' };
+    public async deleteContainerService(_arn: string): Promise<void> {
+        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service deletion is required');
     }
-    public async rollbackFargateDeployment(id: string): Promise<void> {
-        if (this.fargateSimulationState) {
-            this.fargateSimulationState.taskDefinition = this.fargateSimulationState.initialTaskDefinition;
-            this.fargateSimulationState.runningCount = 1;
-        }
+    public async deployFargate(_params: any): Promise<{ id: string }> {
+        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS service update and deployment observation are required');
+    }
+    public async rollbackFargateDeployment(_id: string): Promise<void> {
+        throw new Error('FARGATE_PROVIDER_NOT_IMPLEMENTED: real ECS rollback and stabilization verification are required');
     }
 }
 
