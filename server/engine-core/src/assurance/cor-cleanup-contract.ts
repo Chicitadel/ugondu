@@ -160,7 +160,7 @@ export interface CleanupResult {
     deletedSecurityGroupIds: string[];
 }
 
-function resolveEc2Client(clientOrRegion: any) {
+export function resolveEc2Client(clientOrRegion: any) {
     if (clientOrRegion && typeof clientOrRegion.send === 'function') {
         return clientOrRegion;
     }
@@ -182,6 +182,101 @@ function isTimeoutError(err: any): boolean {
            code === 'ETIMEDOUT' ||
            code === 'ESOCKETTIMEDOUT' ||
            msg.includes('timeout');
+}
+
+export function tagsToMap(tags?: Array<{ Key?: string; Value?: string }>): Record<string, string> {
+    const tagMap: Record<string, string> = {};
+    for (const t of tags || []) {
+        if (t.Key && t.Value !== undefined) {
+            tagMap[t.Key] = t.Value;
+        }
+    }
+    return tagMap;
+}
+
+export async function deleteVpcAndDirectDependencies(
+    ec2: any,
+    vpcId: string,
+    result: CleanupResult,
+    manifest?: CorResourceManifest
+): Promise<void> {
+    // Step A: Describe and delete non-default security groups
+    let sgsResponse: any;
+    try {
+        sgsResponse = await ec2.send(new DescribeSecurityGroupsCommand({
+            Filters: [{ Name: 'vpc-id', Values: [vpcId] }]
+        }));
+    } catch (err: any) {
+        const msg = __t('cor.cleanup.describe_sgs_failed', { vpcId, error: err.message });
+        const ctx = { resourceId: vpcId, operation: 'DescribeSecurityGroups', originalError: err };
+        if (isTimeoutError(err)) {
+            throw new CorVpcDependencyTimeoutError(msg, ctx);
+        }
+        throw new CorCleanupExecutionError(msg, ctx);
+    }
+
+    for (const sg of sgsResponse?.SecurityGroups || []) {
+        if (sg.GroupId && sg.GroupName !== 'default') {
+            try {
+                await ec2.send(new DeleteSecurityGroupCommand({ GroupId: sg.GroupId }));
+                result.deletedSecurityGroupIds.push(sg.GroupId);
+                manifest?.unregisterResource('security-group', sg.GroupId);
+            } catch (err: any) {
+                const msg = __t('cor.cleanup.delete_sg_failed', { sgId: sg.GroupId, vpcId, error: err.message });
+                const ctx = { resourceId: sg.GroupId, operation: 'DeleteSecurityGroup', originalError: err };
+                if (isTimeoutError(err)) {
+                    throw new CorVpcDependencyTimeoutError(msg, ctx);
+                }
+                throw new CorCleanupExecutionError(msg, ctx);
+            }
+        }
+    }
+
+    // Step B: Describe and delete subnets
+    let subsResponse: any;
+    try {
+        subsResponse = await ec2.send(new DescribeSubnetsCommand({
+            Filters: [{ Name: 'vpc-id', Values: [vpcId] }]
+        }));
+    } catch (err: any) {
+        const msg = __t('cor.cleanup.describe_subnets_failed', { vpcId, error: err.message });
+        const ctx = { resourceId: vpcId, operation: 'DescribeSubnets', originalError: err };
+        if (isTimeoutError(err)) {
+            throw new CorVpcDependencyTimeoutError(msg, ctx);
+        }
+        throw new CorCleanupExecutionError(msg, ctx);
+    }
+
+    for (const sub of subsResponse?.Subnets || []) {
+        if (sub.SubnetId) {
+            try {
+                await ec2.send(new DeleteSubnetCommand({ SubnetId: sub.SubnetId }));
+                result.deletedSubnetIds.push(sub.SubnetId);
+                manifest?.unregisterResource('subnet', sub.SubnetId);
+            } catch (err: any) {
+                const msg = __t('cor.cleanup.delete_subnet_failed', { subnetId: sub.SubnetId, vpcId, error: err.message });
+                const ctx = { resourceId: sub.SubnetId, operation: 'DeleteSubnet', originalError: err };
+                if (isTimeoutError(err)) {
+                    throw new CorVpcDependencyTimeoutError(msg, ctx);
+                }
+                throw new CorCleanupExecutionError(msg, ctx);
+            }
+        }
+    }
+
+    // Step C: Delete VPC
+    try {
+        await ec2.send(new DeleteVpcCommand({ VpcId: vpcId }));
+        result.deletedVpcIds.push(vpcId);
+        manifest?.unregisterResource('vpc', vpcId);
+    } catch (err: any) {
+        const msg = __t('cor.cleanup.delete_vpc_failed', { vpcId, error: err.message });
+        const ctx = { resourceId: vpcId, operation: 'DeleteVpc', originalError: err };
+        if (isTimeoutError(err)) {
+            throw new CorVpcDependencyTimeoutError(msg, ctx);
+        }
+        throw new CorCleanupExecutionError(msg, ctx);
+    }
 }
 
 export async function cleanupOwnedCorVpcs(
@@ -211,13 +306,7 @@ export async function cleanupOwnedCorVpcs(
 
     for (const vpc of vpcsResponse?.Vpcs || []) {
         if (!vpc.VpcId) continue;
-        const tags: Array<{ Key?: string; Value?: string }> = vpc.Tags || [];
-        const tagMap: Record<string, string> = {};
-        for (const t of tags) {
-            if (t.Key && t.Value !== undefined) {
-                tagMap[t.Key] = t.Value;
-            }
-        }
+        const tagMap = tagsToMap(vpc.Tags);
 
         const ownerTag = tagMap['UgonduOwner'];
         const runIdTag = tagMap['UgonduRunId'];
@@ -246,83 +335,7 @@ export async function cleanupOwnedCorVpcs(
         }
 
         // Stale expired VPC with matching ownership tags qualifies for cleanup
-        // Step A: Describe and delete non-default security groups
-        let sgsResponse: any;
-        try {
-            sgsResponse = await ec2.send(new DescribeSecurityGroupsCommand({
-                Filters: [{ Name: 'vpc-id', Values: [vpc.VpcId] }]
-            }));
-        } catch (err: any) {
-            const msg = __t('cor.cleanup.describe_sgs_failed', { vpcId: vpc.VpcId, error: err.message });
-            const ctx = { resourceId: vpc.VpcId, operation: 'DescribeSecurityGroups', originalError: err };
-            if (isTimeoutError(err)) {
-                throw new CorVpcDependencyTimeoutError(msg, ctx);
-            }
-            throw new CorCleanupExecutionError(msg, ctx);
-        }
-
-        for (const sg of sgsResponse?.SecurityGroups || []) {
-            if (sg.GroupId && sg.GroupName !== 'default') {
-                try {
-                    await ec2.send(new DeleteSecurityGroupCommand({ GroupId: sg.GroupId }));
-                    result.deletedSecurityGroupIds.push(sg.GroupId);
-                    options?.manifest?.unregisterResource('security-group', sg.GroupId);
-                } catch (err: any) {
-                    const msg = __t('cor.cleanup.delete_sg_failed', { sgId: sg.GroupId, vpcId: vpc.VpcId, error: err.message });
-                    const ctx = { resourceId: sg.GroupId, operation: 'DeleteSecurityGroup', originalError: err };
-                    if (isTimeoutError(err)) {
-                        throw new CorVpcDependencyTimeoutError(msg, ctx);
-                    }
-                    throw new CorCleanupExecutionError(msg, ctx);
-                }
-            }
-        }
-
-        // Step B: Describe and delete subnets
-        let subsResponse: any;
-        try {
-            subsResponse = await ec2.send(new DescribeSubnetsCommand({
-                Filters: [{ Name: 'vpc-id', Values: [vpc.VpcId] }]
-            }));
-        } catch (err: any) {
-            const msg = __t('cor.cleanup.describe_subnets_failed', { vpcId: vpc.VpcId, error: err.message });
-            const ctx = { resourceId: vpc.VpcId, operation: 'DescribeSubnets', originalError: err };
-            if (isTimeoutError(err)) {
-                throw new CorVpcDependencyTimeoutError(msg, ctx);
-            }
-            throw new CorCleanupExecutionError(msg, ctx);
-        }
-
-        for (const sub of subsResponse?.Subnets || []) {
-            if (sub.SubnetId) {
-                try {
-                    await ec2.send(new DeleteSubnetCommand({ SubnetId: sub.SubnetId }));
-                    result.deletedSubnetIds.push(sub.SubnetId);
-                    options?.manifest?.unregisterResource('subnet', sub.SubnetId);
-                } catch (err: any) {
-                    const msg = __t('cor.cleanup.delete_subnet_failed', { subnetId: sub.SubnetId, vpcId: vpc.VpcId, error: err.message });
-                    const ctx = { resourceId: sub.SubnetId, operation: 'DeleteSubnet', originalError: err };
-                    if (isTimeoutError(err)) {
-                        throw new CorVpcDependencyTimeoutError(msg, ctx);
-                    }
-                    throw new CorCleanupExecutionError(msg, ctx);
-                }
-            }
-        }
-
-        // Step C: Delete VPC
-        try {
-            await ec2.send(new DeleteVpcCommand({ VpcId: vpc.VpcId }));
-            result.deletedVpcIds.push(vpc.VpcId);
-            options?.manifest?.unregisterResource('vpc', vpc.VpcId);
-        } catch (err: any) {
-            const msg = __t('cor.cleanup.delete_vpc_failed', { vpcId: vpc.VpcId, error: err.message });
-            const ctx = { resourceId: vpc.VpcId, operation: 'DeleteVpc', originalError: err };
-            if (isTimeoutError(err)) {
-                throw new CorVpcDependencyTimeoutError(msg, ctx);
-            }
-            throw new CorCleanupExecutionError(msg, ctx);
-        }
+        await deleteVpcAndDirectDependencies(ec2, vpc.VpcId, result, options?.manifest);
     }
 
     return result;
@@ -332,8 +345,8 @@ export async function cleanupStaleTestVpcs(
     regionOrClient: any,
     currentRunIdOrTxId: string,
     options?: CleanupOptions
-): Promise<void> {
-    await cleanupOwnedCorVpcs(regionOrClient, currentRunIdOrTxId, options);
+): Promise<CleanupResult> {
+    return cleanupOwnedCorVpcs(regionOrClient, currentRunIdOrTxId, options);
 }
 
 export interface S3TagVerificationOptions {

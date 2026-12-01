@@ -46,6 +46,13 @@ import {
     cleanupStaleTestVpcs,
     verifyS3BucketTags
 } from './src/assurance/cor-cleanup-contract';
+import {
+    LegacyCorCleanupAuthorization,
+    OrphanedCorVpcInfo,
+    VpcQuotaPreflightResult,
+    reconcileStaleTestVpcs,
+    checkVpcQuotaPreflight
+} from './src/assurance/cor-legacy-vpc-reconciler';
 
 export {
     CorResourceOwnership,
@@ -57,8 +64,13 @@ export {
     CorTagVerificationError,
     CleanupOptions,
     CleanupResult,
+    LegacyCorCleanupAuthorization,
+    OrphanedCorVpcInfo,
+    VpcQuotaPreflightResult,
     cleanupOwnedCorVpcs,
     cleanupStaleTestVpcs,
+    reconcileStaleTestVpcs,
+    checkVpcQuotaPreflight,
     verifyS3BucketTags
 };
 
@@ -93,7 +105,30 @@ export async function runCertification() {
     const amiId = await providerAdapter.resolveDefaultAmi();
 
     try {
-        await cleanupOwnedCorVpcs(awsObs, runId, { manifest });
+        const legacyApproved = process.env.UGONDU_LEGACY_VPC_CLEANUP_APPROVED === 'true';
+        const legacyApprovedBy = process.env.UGONDU_LEGACY_VPC_CLEANUP_APPROVED_BY?.trim();
+        const legacyAuthorization: LegacyCorCleanupAuthorization | undefined =
+            legacyApproved && legacyApprovedBy
+                ? {
+                      approved: true,
+                      approvedBy: legacyApprovedBy,
+                      reason: 'COR physical certification stale legacy VPC reconciliation',
+                      allowedTransactionIds: process.env.UGONDU_LEGACY_VPC_CLEANUP_TX_IDS
+                          ? process.env.UGONDU_LEGACY_VPC_CLEANUP_TX_IDS.split(',').map((s) => s.trim()).filter(Boolean)
+                          : undefined
+                  }
+                : undefined;
+        await reconcileStaleTestVpcs(awsObs, runId, { manifest, legacyAuthorization });
+        const quotaPreflight = await checkVpcQuotaPreflight(awsObs);
+        if (!quotaPreflight.ok) {
+            const orphanSummary = quotaPreflight.orphanedCorVpcs
+                .map((v) => `${v.vpcId}(tx=${v.transactionId || 'none'},run=${v.runId || 'none'})`)
+                .join(', ');
+            throw new CorCleanupExecutionError(
+                `VPC_QUOTA_EXHAUSTED: Region ${region} has ${quotaPreflight.currentCount}/${quotaPreflight.maxVpcs} VPCs before certification start. Reconcile orphaned COR VPCs: ${orphanSummary || 'none-tagged'}`,
+                { operation: 'VpcQuotaPreflight' }
+            );
+        }
         console.log(__t('cert.phase.creating_vpc'));
         const vpcRes = await registry.getAction('network:vpc:create')!.execute({ transactionId: txId, cidr: '10.0.0.0/16' });
         const vpcId = vpcRes?.outputs?.vpcId || vpcRes?.vpcId;
