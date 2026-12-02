@@ -103,6 +103,7 @@ jobs:
           node tests/qualification/cor-workflow-gates.test.js
           node tests/qualification/cor-final-signer-workflow.test.js
           node --test tests/qualification/aws-physical-opt-in-contract.test.mjs tests/qualification/release-gate-scope.test.mjs
+          npx ts-node -T tests/qualification/residual-scanner-errors.test.ts
 
       - name: Verify externally pinned AWS policy-pack signature
         env:
