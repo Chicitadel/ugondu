@@ -1,7 +1,7 @@
 {
   "schema": "ugondu.evidence-manifest/1",
-  "gitHeadSha": "536d1f91f0b5f32bb5f011e33ba6e943ae15f295",
-  "candidateSha": "536d1f91f0b5f32bb5f011e33ba6e943ae15f295",
+  "gitHeadSha": "29ab439244d3d5ca0294bf838558a5eda7f0409f",
+  "candidateSha": "29ab439244d3d5ca0294bf838558a5eda7f0409f",
   "bindingProtocol": "CANDIDATE_PLUS_EVIDENCE_ONLY_DESCENDANT",
   "evidenceFiles": [
     {
@@ -10,7 +10,7 @@
     },
     {
       "path": "docs/governance/evidence/native-runner-evidence.json",
-      "sha256": "668f64195e5f91d94d93dbceb7af64124d60ab0ceb8409ff813c99fb0d5058c8"
+      "sha256": "edaef03f5e35bb8cf527c0df604851df1556d75dc0e65d62fc3c0e950f41491a"
     },
     {
       "path": "docs/security/evidence/admin_portal_provisioning_receipt.json",
@@ -18,11 +18,11 @@
     },
     {
       "path": "docs/security/evidence/ai_model_qualification_report.json",
-      "sha256": "4d9b4531aef214ca463837155c4a10e33b89ed15d208fe6804953324b306fffe"
+      "sha256": "6929e8a388a1a8e661406a53b1a6fe8af5f62e3b039d4113b97199a5db82ec5b"
     },
     {
       "path": "docs/security/evidence/live_ai_canary_receipt.json",
-      "sha256": "9bd567bc4d6625cd6b69a58c737b424cb85d728a29b48a91df22c0fc94ea8752"
+      "sha256": "808ccd345b02cd09dc6ec6962d1bd8b04c7cef06a3c50c3a935a7b1f9c22289c"
     }
   ],
   "testCommands": [
