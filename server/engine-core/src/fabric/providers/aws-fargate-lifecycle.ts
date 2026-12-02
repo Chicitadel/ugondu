@@ -251,12 +251,17 @@ export async function deleteRealContainerService(
   try {
     await clients.ecs.send(new UpdateServiceCommand({ cluster, service, desiredCount: 0 }));
     await clients.ecs.send(new DeleteServiceCommand({ cluster, service, force: true }));
-    for (let i = 0; i < 30; i++) {
-      const desc = await clients.ecs.send(new DescribeServicesCommand({ cluster, services: [service] })).catch(() => null);
+    let drained = false;
+    for (let i = 0; i < 90; i++) {
+      const desc = await clients.ecs.send(new DescribeServicesCommand({ cluster, services: [service] })).catch((e: any) => {
+        if (/NotFound|ClusterNotFound|ServiceNotFound/i.test(String(e?.name || '') + String(e?.message || ''))) return null;
+        throw e;
+      });
       const status = desc?.services?.[0]?.status;
-      if (!desc?.services?.length || status === 'INACTIVE') break;
+      if (!desc?.services?.length || status === 'INACTIVE') { drained = true; break; }
       await new Promise((r) => setTimeout(r, 2000));
     }
+    if (!drained) throw new Error(__t('error.fargate.provider_not_implemented', { detail: 'FARGATE_SERVICE_DRAIN_TIMEOUT' }));
   } catch (err: any) {
     if (!/NotFound|ClusterNotFound|ServiceNotFound/i.test(String(err?.name || '') + String(err?.message || ''))) {
       throw translateProviderError('AWS', err, { action: 'deleteContainerService', cluster, service });
