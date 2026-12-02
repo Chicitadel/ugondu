@@ -2,11 +2,11 @@
  * Project        : Ugondu Platform
  * Module         : CI
  * File           : residual-scanner.ts
- * Version        : 1.1.0
+ * Version        : 1.2.0
  * Author         : Ujomor Systems Engineering & Governance Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2026-10-08
- * Last Modified  : 2026-10-21
+ * Last Modified  : 2026-12-02
  * Classification : INTERNAL
  *
  * Governance:
