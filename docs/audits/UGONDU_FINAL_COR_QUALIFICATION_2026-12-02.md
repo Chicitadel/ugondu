@@ -105,11 +105,11 @@ Branch: `fix/cor-residual-scanner-fail-closed-2026-12-02`
 - Added `scripts/ci/aws-resource-lookup.ts`: only explicit AWS not-found codes or HTTP 404 count as absence.
 - HTTP 403, HTTP 400, invalid request, generic message and unknown provider errors now remain scan failures.
 - Added validation of ECS `DescribeServices.failures`: only `reason=MISSING` is accepted as absence; access denied, invalid parameter and other unresolved failures fail the scan.
-- Added seven regression tests in `tests/qualification/residual-scanner-errors.test.ts`.
+- Added seven regression tests in `tests/qualification/residual-scanner-errors.test.mjs`, using Node's built-in test runner and `scripts/ci/aws-resource-lookup.cjs`.
 - Added those tests to `npm run test:governance`.
 - Updated the Fargate finding record and canonical Antigravity/dual-product guardrails with the current evidence and release boundaries.
 
-**Verification status:** Source edits are committed to the branch, but this session cannot execute the local checkout. The tests have not yet been observed passing in GitHub CI. The branch PR must pass CI, then the merged candidate must undergo a new AWS physical qualification and zero-residual scan. Do not mark this finding VERIFIED before those steps.
+**Verification status:** The initial TypeScript/ts-node harness failed with TS5109 and was removed; the regression suite now uses Node's built-in test runner with no ts-node dependency. Source edits are committed to the branch, but the revised seven-test suite has not yet been observed passing in GitHub CI. The branch PR must pass CI, then the merged candidate must undergo a new AWS physical qualification and zero-residual scan. Do not mark this finding VERIFIED before those steps.
 
 ## 6. Commercial federation — historical pass, exact-candidate rerun required
 
