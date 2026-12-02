@@ -38,7 +38,13 @@ import { RDSClient, DescribeDBInstancesCommand, DescribeDBSubnetGroupsCommand, D
 import { S3Client, HeadBucketCommand } from "@aws-sdk/client-s3";
 import { ECSClient, DescribeServicesCommand, DescribeTaskDefinitionCommand } from "@aws-sdk/client-ecs";
 import { ECRClient, DescribeRepositoriesCommand } from "@aws-sdk/client-ecr";
-import { isResourceNotFoundError, assertEcsDescribeServicesResponse } from './aws-resource-lookup';
+const {
+    isResourceNotFoundError,
+    assertEcsDescribeServicesResponse
+} = require('./aws-resource-lookup.cjs') as {
+    isResourceNotFoundError: (error: unknown) => boolean;
+    assertEcsDescribeServicesResponse: (response: unknown) => void;
+};
 
 export enum ResidualClassification {
     ZERO_RESIDUAL = 'ZERO_RESIDUAL',
