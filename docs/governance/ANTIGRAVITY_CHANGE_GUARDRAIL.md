@@ -1067,12 +1067,16 @@ Every authenticated career-journey read and recalculation endpoint must pass the
 - H2/JPA stale-writer regressions are present. Exact-head Portable Runtime was still running when this note was authored; do not close or certify based on the source diff alone.
 - Optimistic conflicts intentionally surface. Do not add blind retries around non-idempotent writes or external side effects. Any retry must be bounded, idempotent, and separately qualified.
 
-### Ugondu distributed passport admission (PR #62 follow-on investigation)
-- Candidate branch: `fix/cor-shared-passport-revocation-2026-10-31`, based on `64cfd32dd810decad0a8dcb2ee3c2559e6f99241`.
-- `index.ts` still owns a process-local `registeredPassports` map. The existing DB-backed `RevocationManager` is not wired into HTTP admission; `DatabaseClient` is only an interface in this workspace with no production adapter injected.
-- Do not replace this with another process-local cache, a Git repository adapter, Mandatag entitlement calls, or an AWS-only persistence dependency.
-- Required acceptance test is cross-process: issue/register on instance A, admit on B; revoke on A, reject on B within the defined consistency bound. Database/cache outage must reject protected requests, not bypass revocation.
-- A spec, interface, schema-only migration, or in-memory unit test is not closure; implement and wire the actual portable SQL store.
+### Ugondu distributed passport admission — superseding status (2026-12-02)
+
+The 2026-10-31 process-local `registeredPassports` finding below is superseded by the implementation now present on `main`.
+
+- `server/engine-core/src/index.ts` constructs `PortablePassportStore`; the old `registeredPassports` Map is absent.
+- `PostgresPassportStoreAdapter` is implemented with transactional writes, advisory locking, optimistic CAS and async admission/revocation paths.
+- `passport-guard.middleware.ts` routes to `admissionController.admitAsync` when `UGONDU_PASSPORT_STORAGE_BACKEND=POSTGRES`.
+- Latest exact candidate CI run `46806775653` passed live PostgreSQL tests `PG-LIVE-001` through `PG-LIVE-006` (6/6), including independent-process issue/read, cross-process revocation, restart recovery, connection-outage fail-closed behavior, tenant isolation and transaction rollback.
+- **Deployment boundary:** `resolvePassportStorageBackend()` defaults to `FILESYSTEM`. A multi-instance/multi-host deployment must explicitly set `UGONDU_PASSPORT_STORAGE_BACKEND=POSTGRES` and provide `UGONDU_PASSPORT_PG_CONNECTION_STRING` or `DATABASE_URL`. The current repository evidence does not establish that this runtime configuration is active in a deployed customer environment. Do not claim production multi-host passport consistency until the deployed task/host configuration is independently verified.
+- Keep the registration requirement: valid signature alone never substitutes for an authoritative active tenant-bound store record. Store errors must reject.
 
 ### Global no-drift controls
 - This file and `AIR_ROOFERS_DUAL_PRODUCT_COR_MASTER_HANDOVER.md` are the shared source of truth for Antigravity agents/actors.
@@ -1128,3 +1132,16 @@ Every authenticated career-journey read and recalculation endpoint must pass the
   - Added `tests/commercial-federation-contract.test.js` (`FED-001`..`FED-007`) and wired it into `package.json` (`test:federation`, `test:integration`) and `.github/workflows/ci.yml`.
   - Live staging acceptance (`FED-007`) remains **BLOCKED** pending authorized AeroBill & Mandatag staging endpoints/credentials (`NOT COMMERCIALLY CERTIFIED`).
 - **Boundary:** `server/billing-gateway/src/index.ts` production fail-closed behavior and existing `FILESYSTEM` admission paths remain preserved; no protected branches modified; zero AWS spend maintained.
+
+
+## Ugondu final qualification checkpoint — 2026-12-02
+
+- Current `main`: `86455b5eba7d0c8dbf64c9a4e3e902a57fb75bcf`.
+- Code candidate: `83c6bc418814bc0a59bdbe3e1583b9a4b065450b`; the descendant changes are candidate-bound evidence-only updates.
+- COR run [46808020149](https://github.com/Chicitadel/ugondu/actions/runs/46808020149): COR Certification, AWS Physical Qualification Gate and COR Final Release Gate all succeeded. Final authority verification logged `COR_SIGNATURE_VALID`.
+- Real AWS Fargate ECR/ECS Revision 1 deployment, invalid Revision 2 failure detection, rollback to Revision 1 and cleanup were observed. PRs #77, #79, #80 and #81 are merged. The original simulation finding is closed.
+- The same run's residual scanner reported zero residual resources. A new review found its error classifier incorrectly treated 403/400/Forbidden as absence and did not reject non-`MISSING` ECS DescribeServices failures. Finding `UG-COR-RESIDUAL-403-001` is under remediation in PR #82; do not rely on the residual scanner as final release evidence until the corrected tests and a new physical run pass.
+- Live AeroBill/Mandatag FED-007 passed on older SHA `805750e269f85450b5c8a3307b8f2aaaad0f1f0d` in workflow-dispatch run `43730954456`. It has not been rerun on candidate `83c6bc418814bc0a59bdbe3e1583b9a4b065450b`; the later push CI run does not execute the operator-dispatched live gate.
+- Native/provider evidence remains explicitly scoped: Windows Node suite 245/245; Linux/amd64 and macOS/arm64 evidence is Go thin-client-only; Linux/arm64 and macOS/amd64 are cross-compiled only. DirectAdmin, cPanel, SSH/VPS and Kubernetes receipts remain pending; GCP/Azure and several IDE integrations remain unsupported/experimental.
+- A release must be scoped to the targets/providers actually qualified. Do not advertise universal portability or full IDE/OS coverage based on this evidence.
+- **Handover:** BLOCKED until PR #82 passes, the corrected residual scanner is requalified on a new exact candidate, the live federation gate is rerun on that candidate, and deployment/provider scope and required runtime configuration are explicitly signed off.

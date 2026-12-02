@@ -2,11 +2,11 @@
  * Project        : Ugondu Platform
  * Module         : CI
  * File           : residual-scanner.ts
- * Version        : 1.1.0
+ * Version        : 1.2.0
  * Author         : Ujomor Systems Engineering & Governance Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2026-10-08
- * Last Modified  : 2026-10-21
+ * Last Modified  : 2026-12-02
  * Classification : INTERNAL
  *
  * Governance:
@@ -38,6 +38,13 @@ import { RDSClient, DescribeDBInstancesCommand, DescribeDBSubnetGroupsCommand, D
 import { S3Client, HeadBucketCommand } from "@aws-sdk/client-s3";
 import { ECSClient, DescribeServicesCommand, DescribeTaskDefinitionCommand } from "@aws-sdk/client-ecs";
 import { ECRClient, DescribeRepositoriesCommand } from "@aws-sdk/client-ecr";
+const {
+    isResourceNotFoundError,
+    assertEcsDescribeServicesResponse
+} = require('./aws-resource-lookup.cjs') as {
+    isResourceNotFoundError: (error: unknown) => boolean;
+    assertEcsDescribeServicesResponse: (response: unknown) => void;
+};
 
 export enum ResidualClassification {
     ZERO_RESIDUAL = 'ZERO_RESIDUAL',
@@ -45,11 +52,6 @@ export enum ResidualClassification {
     UGONDU_RESIDUAL_PRESENT = 'UGONDU_RESIDUAL_PRESENT',
     UNKNOWN_RESOURCES_PRESENT = 'UNKNOWN_RESOURCES_PRESENT',
     SCAN_INCOMPLETE = 'SCAN_INCOMPLETE'
-}
-
-function isNotFound(err: any): boolean {
-    const text = `${err?.name || ''} ${err?.Code || ''} ${err?.code || ''} ${err?.message || ''} ${err?.$metadata?.httpStatusCode || ''}`;
-    return /not\s*found|does\s*not\s*exist|no\s*such|invalid.*notfound|unable to describe|invalid.*revision|invalid.*parameter|404|403|400|forbidden/i.test(text);
 }
 
 async function main() {
@@ -90,7 +92,7 @@ async function main() {
             const action = node.action.toLowerCase().replace(/_/g, '-');
             const outputs = node.output || {};
             const params = node.params || {};
-            const ignoreNotFound = (err: any) => { if (isNotFound(err)) return null; throw err; };
+            const ignoreNotFound = (err: any) => { if (isResourceNotFoundError(err)) return null; throw err; };
             
             try {
                 if (action.includes('put') || action.includes('image') || action.includes('deploy')) {
@@ -140,7 +142,10 @@ async function main() {
                     if (r && r.taskDefinition && r.taskDefinition.status !== 'INACTIVE') foundResiduals.push(tdArn);
                 } else if ((action.includes('container-service') || action.includes('service:create')) && params.clusterName && params.serviceName) {
                     const r = await ecsClient.send(new DescribeServicesCommand({ cluster: params.clusterName, services: [params.serviceName] })).catch(ignoreNotFound);
-                    if (r && r.services && r.services.length > 0 && r.services[0].status !== 'INACTIVE') foundResiduals.push(params.serviceName);
+                    if (r) {
+                        assertEcsDescribeServicesResponse(r);
+                        if (r.services && r.services.length > 0 && r.services[0].status !== 'INACTIVE') foundResiduals.push(params.serviceName);
+                    }
                 } else {
                     console.warn(`[Residual Scanner] Unsupported resource type for node ${node.id} (${action})`);
                     classification = ResidualClassification.SCAN_INCOMPLETE;

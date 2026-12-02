@@ -1148,3 +1148,36 @@ The CI workflow has a `workflow_dispatch` trigger and the live federation step i
 ### Current disposition
 - `FED-007` (live AeroBill + Mandatag commercial federation): **PASS** on `805750e269f85450b5c8a3307b8f2aaaad0f1f0d`.
 - Remaining open/deferred items for full release certification: AWS Physical Qualification (when explicitly authorized), final COR authority signature, and PR #70 review/merge.
+
+
+---
+
+## Ugondu qualification update — 2026-12-02 (supersedes earlier Ugondu-only blockers)
+
+This addendum updates the Ugondu status only. It does not change or close the separately recorded Dumcholu findings.
+
+### Verified closure and evidence
+
+- The old process-local passport registry note is superseded by `PortablePassportStore` and `PostgresPassportStoreAdapter`. The current HTTP admission middleware uses async admission when the configured backend is PostgreSQL. On CI run `46806775653`, `PG-LIVE-001` through `PG-LIVE-006` passed (6/6) against a real PostgreSQL service, including cross-process issuance/revocation and outage fail-closed behavior.
+- Multi-host deployment still requires explicit `UGONDU_PASSPORT_STORAGE_BACKEND=POSTGRES` and `UGONDU_PASSPORT_PG_CONNECTION_STRING` or `DATABASE_URL`. The repository defaults to `FILESYSTEM`; a deployed customer environment using PostgreSQL has not been independently inspected in this qualification.
+- PR #77 implemented real Docker/ECR/ECS Fargate lifecycle operations. PR #79 corrected failed Revision 2 deployment detection. PRs #80 and #81 implemented fail-closed ECS service drain handling.
+- COR workflow run [46808020149](https://github.com/Chicitadel/ugondu/actions/runs/46808020149) completed successfully on evidence descendant `86455b5eba7d0c8dbf64c9a4e3e902a57fb75bcf`, bound to code candidate `83c6bc418814bc0a59bdbe3e1583b9a4b065450b`. All three jobs succeeded: COR Certification, AWS Physical Qualification Gate, and COR Final Release Gate. Final authority verification logged `COR_SIGNATURE_VALID`.
+- The AWS physical Fargate log records real ECR/Docker/ECS operations, Revision 1 stabilization, invalid-digest Revision 2 failure, rollback to Revision 1 and cleanup. The residual scanner reported `ZERO_RESIDUAL` on that run.
+
+### New re-audit finding
+
+- **UG-COR-RESIDUAL-403-001 — Critical:** `scripts/ci/residual-scanner.ts` classified HTTP 403/400/Forbidden and broad error-message patterns as resource-not-found. It also did not inspect ECS `DescribeServices.failures` for `ACCESS_DENIED` or other unresolved reasons. This could permit an incomplete cleanup scan to appear clean.
+- A fail-closed correction and seven regression tests are being submitted in PR #82. The correction is not yet CI-verified and requires a new AWS physical qualification after merge. Until then, the prior zero-residual output is an observed run result, but the scanner's general fail-closed guarantee is not accepted as closed.
+
+### Remaining release conditions
+
+1. Merge and CI-verify PR #82; run the corrected AWS residual scanner against a new physical qualification and require a clean zero-residual result.
+2. Rerun the operator-dispatched live AeroBill/Mandatag FED-007 gate on the exact new candidate. Historical FED-007 passed on `805750e269f85450b5c8a3307b8f2aaaad0f1f0d` (run `43730954456`), not on the current candidate.
+3. Verify deployed passport backend configuration before claiming multi-host consistency.
+4. Either produce disposable-infrastructure receipts for DirectAdmin, cPanel, SSH/VPS and Kubernetes, or explicitly scope those providers out of the release. GCP/Azure and unsupported/experimental IDE integrations must remain excluded from support claims.
+5. Verify the actual local working tree and remote synchronization. This qualification session could inspect GitHub but could not access the user's local `D:\ujomor-platform\products\ugondu` checkout.
+6. Obtain accountable release-owner approval and any required production deployment authorization. The AWS physical qualification was an ephemeral test; it is not proof of a customer production deployment.
+
+**Ugondu disposition:** `AWS PHYSICAL QUALIFICATION PASS / TECHNICAL COR SIGNATURE VALID / COMMERCIAL AND UNIVERSAL RELEASE BLOCKED`.
+
+**Antigravity handover:** Do not hand over as release-ready until the conditions above are closed and the final exact candidate is requalified.
