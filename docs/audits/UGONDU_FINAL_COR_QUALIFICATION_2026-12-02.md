@@ -109,7 +109,7 @@ Branch: `fix/cor-residual-scanner-fail-closed-2026-12-02`
 - Added those tests to `npm run test:governance`.
 - Updated the Fargate finding record and canonical Antigravity/dual-product guardrails with the current evidence and release boundaries.
 
-**Verification status:** The initial TypeScript/ts-node harness failed with TS5109 and was removed; the regression suite now uses Node's built-in test runner with no ts-node dependency. Source edits are committed to the branch, but the revised seven-test suite has not yet been observed passing in GitHub CI. The branch PR must pass CI, then the merged candidate must undergo a new AWS physical qualification and zero-residual scan. Do not mark this finding VERIFIED before those steps.
+**Verification status:** The initial TypeScript/ts-node harness failed with TS5109 and was removed; the regression suite now uses Node's built-in test runner with no ts-node dependency. The revised seven-test suite passed 7/7 in GitHub Actions run `46833620133` (Release Integrity & Governance Gates) on branch head `7b831019004aae6a852bd2f588208ff1904c3bdd`. The complete CI/CD and COR pull-request workflows are still in progress; the AWS physical gate is skipped on PRs and must be rerun after merge. The branch PR must pass CI, then the merged candidate must undergo a new AWS physical qualification and zero-residual scan. Do not mark this finding VERIFIED before those steps.
 
 ## 6. Commercial federation — historical pass, exact-candidate rerun required
 
