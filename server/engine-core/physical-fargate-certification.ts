@@ -121,7 +121,16 @@ async function runFargateCertification() {
         let p2 = 0;
         while (!rev2Failed && p2 < 100) {
             const out = await awsObs.describeServices(globalClusterName, [globalServiceArn]);
-            if (out && out.services && out.services[0].taskDefinition === taskDefArn2 && out.services[0].runningCount === 0) {
+            const svc = out?.services?.[0];
+            const rev2Dep = Array.isArray(svc?.deployments)
+                ? svc.deployments.find((d: any) => d.taskDefinition === taskDefArn2)
+                : undefined;
+            const hasFailedDeployment = Boolean(
+                rev2Dep &&
+                (rev2Dep.runningCount ?? 0) === 0 &&
+                ((rev2Dep.failedTasks ?? 0) > 0 || rev2Dep.rolloutState === 'FAILED')
+            );
+            if (svc && svc.taskDefinition === taskDefArn2 && (svc.runningCount === 0 || hasFailedDeployment)) {
                 rev2Failed = true;
             } else await new Promise(r => setTimeout(r, 2000));
             p2++;
