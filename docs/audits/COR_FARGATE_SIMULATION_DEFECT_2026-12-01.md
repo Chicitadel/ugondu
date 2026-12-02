@@ -6,7 +6,7 @@
 **Baseline:** `263715c8eeebbdd9722d4b0ae0de51ee23a4e0ac`  
 **Observed qualification:** [GitHub Actions run 46668292847](https://github.com/Chicitadel/ugondu/actions/runs/46668292847)  
 **Severity:** Critical — release certification integrity  
-**Disposition:** Confirmed; synthetic success paths removed on this branch; genuine AWS implementation remains blocked/open.
+**Disposition:** Original synthetic Fargate defect RESOLVED in merged PRs #77, #79, #80 and #81 and physically exercised in COR run `46808020149`. A separate residual-scanner fail-closed defect was found during the final re-audit and is tracked as `UG-COR-RESIDUAL-403-001` in the 2026-12-02 qualification report and remediation PR.
 
 ## Reproducible evidence
 
@@ -30,7 +30,7 @@ The baseline provider also fabricated SHA-256 image digests and ECS ARNs, used a
 
 These changes are a **safety containment**, not a completed Fargate implementation. They intentionally prevent a false green qualification.
 
-## Remaining implementation required before COR release
+## Original remaining implementation list (superseded by the closure evidence below)
 
 - Implement an actual Docker build using a controlled build context and immutable image tag.
 - Authenticate to ECR using AWS SDK authorization, push the built image, and resolve the digest from ECR.
@@ -60,3 +60,34 @@ These changes are a **safety containment**, not a completed Fargate implementati
 Do not treat run `46668292847` or its signed COR artifact as proof of physical Fargate qualification. The run is invalid for this specific gate because the certification path simulated the cloud resource state after the real AWS API failed.
 
 This branch must remain unmerged and the product must remain unreleased for COR purposes until the remaining implementation and independent AWS qualification above pass on a new exact candidate SHA.
+
+
+## Closure evidence — 2026-12-02
+
+The original Fargate simulation defect was fully replaced by real provider lifecycle operations after this finding was first contained.
+
+### Merged implementation
+
+- **PR #76** merged at `f90e8152a8391fb4b42e124f4ce06509737cb48e`: fail-closed containment; no simulation success path.
+- **PR #77** merged at `07aa45f76bb3c626560eee65513508e3fae4191c`: real Docker CLI image build, ECR authentication/push/digest lookup, ECS task-definition and service lifecycle, deployment/rollback operations, SDK command-level tests and anti-stub checks.
+- **PR #79** merged at `536d1f91f0b5f32bb5f011e33ba6e943ae15f295`: detects failed Revision 2 deployments using ECS deployment state.
+- **PR #80** merged at `29ab439244d3d5ca0294bf838558a5eda7f0409f`: waits for ECS service `INACTIVE` before cluster deletion.
+- **PR #81** merged at `83c6bc418814bc0a59bdbe3e1583b9a4b065450b`: extends the fail-closed service drain wait to 180 seconds.
+
+### Physical qualification
+
+- Candidate: `83c6bc418814bc0a59bdbe3e1583b9a4b065450b`.
+- Evidence-only descendant / final COR signing head: `86455b5eba7d0c8dbf64c9a4e3e902a57fb75bcf`.
+- COR run: [46808020149](https://github.com/Chicitadel/ugondu/actions/runs/46808020149).
+- Verified job conclusions: `COR Certification=success`, `AWS Physical Qualification Gate=success`, `COR Final Release Gate=success`.
+- The Fargate job log records real Docker build and ECR push, ECS Revision 1 service creation and stabilization, an intentionally invalid Revision 2 image digest, failed deployment detection, rollback to Revision 1, and cleanup.
+- The AWS residual scan reported `SUCCESS: ZERO_RESIDUAL resources verified`.
+- Final authority log reported `COR_SIGNATURE_VALID` for `86455b5eba7d0c8dbf64c9a4e3e902a57fb75bcf`.
+
+### Re-audit qualification
+
+The original synthetic Fargate implementation finding is closed. However, the same residual scanner was found to classify HTTP 403/400 errors as not-found and to ignore non-`MISSING` ECS DescribeServices failures. That separate defect can weaken cleanup proof and is being corrected in PR #82. The earlier zero-residual result remains an observed result from run 46808020149, but the scanner control itself must be requalified after PR #82 before relying on it as the final release assertion.
+
+**Original finding status:** `RESOLVED — SOURCE MERGED AND PHYSICAL FARGATE QUALIFICATION PASSED`.
+
+**Overall product release status:** still blocked by the separate residual-scanner fix and the external/portability gates recorded in the 2026-12-02 final qualification report.
