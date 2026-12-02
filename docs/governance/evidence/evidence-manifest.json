@@ -1,7 +1,7 @@
 {
   "schema": "ugondu.evidence-manifest/1",
-  "gitHeadSha": "7b565f047491610776b1645be2103b84e314d800",
-  "candidateSha": "7b565f047491610776b1645be2103b84e314d800",
+  "gitHeadSha": "c0ae1c598559f76c906fd007b85de0aba16ba862",
+  "candidateSha": "c0ae1c598559f76c906fd007b85de0aba16ba862",
   "bindingProtocol": "CANDIDATE_PLUS_EVIDENCE_ONLY_DESCENDANT",
   "evidenceFiles": [
     {
@@ -10,7 +10,7 @@
     },
     {
       "path": "docs/governance/evidence/native-runner-evidence.json",
-      "sha256": "9225d16f4bdf364a9c24a7639f6b40245b956ac735bdbf77c5d1af3a27a19e19"
+      "sha256": "b80f9e1c008f538b29ebaa80015f8d66b2384bd4dc8e560cdbe82aa772569ca4"
     },
     {
       "path": "docs/security/evidence/admin_portal_provisioning_receipt.json",
@@ -18,14 +18,22 @@
     },
     {
       "path": "docs/security/evidence/ai_model_qualification_report.json",
-      "sha256": "12c238cb02c5f058aa04244a2aea6f69d4e601e1a9d8c15ea910e01413cfd9f1"
+      "sha256": "e5314fe6dbb3f383a0d9b13e750badc7ecc08730455593c9c4627c81bab2e33f"
     },
     {
       "path": "docs/security/evidence/live_ai_canary_receipt.json",
-      "sha256": "acf7358b02dd55211b8fe241d57b5bb41a3d5b7e048f56550f109973256ac394"
+      "sha256": "bd4cf690f71098921927f8ae9d450fc4bf3d6c934ec68e78f2457410e43e0ba0"
     }
   ],
   "testCommands": [
+    {
+      "command": "npm --workspace=server/engine-core run build",
+      "exitCode": 0
+    },
+    {
+      "command": "node scripts/governance/capture-native-run.mjs",
+      "exitCode": 0
+    },
     {
       "command": "node scripts/qualification/airroofers-ai-live-canary.mjs",
       "exitCode": 0
@@ -35,11 +43,7 @@
       "exitCode": 0
     },
     {
-      "command": "node tests/qualification/cor-final-signer-workflow.test.js",
-      "exitCode": 0
-    },
-    {
-      "command": "node --test tests/qualification/model-lifecycle-qualification.test.js",
+      "command": "node scripts/governance/validate-repository.mjs",
       "exitCode": 0
     }
   ],
