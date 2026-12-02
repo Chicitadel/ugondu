@@ -18,6 +18,7 @@ const {
 } = require(path.join(root, 'server/engine-core/dist/fabric/providers/aws-fargate-lifecycle.js'));
 
 function makeClients(calls) {
+  let serviceDeleted = false;
   const mk = (ns) => ({
     config: { region: async () => 'eu-west-3' },
     send: async (cmd) => {
@@ -44,8 +45,12 @@ function makeClients(calls) {
       if (name === 'CreateServiceCommand') {
         return { service: { serviceArn: `arn:aws:ecs:eu-west-3:971671216490:service/${cmd.input.cluster}/${cmd.input.serviceName}` } };
       }
+      if (name === 'DeleteServiceCommand') {
+        serviceDeleted = true;
+        return {};
+      }
       if (name === 'DescribeServicesCommand') {
-        return { services: [{ taskDefinition: 'arn:aws:ecs:eu-west-3:971671216490:task-definition/ugondu-cor-fargate-tx1-task:1' }] };
+        return { services: [{ status: serviceDeleted ? 'INACTIVE' : 'ACTIVE', taskDefinition: 'arn:aws:ecs:eu-west-3:971671216490:task-definition/ugondu-cor-fargate-tx1-task:1' }] };
       }
       return {};
     }

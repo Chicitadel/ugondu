@@ -251,6 +251,12 @@ export async function deleteRealContainerService(
   try {
     await clients.ecs.send(new UpdateServiceCommand({ cluster, service, desiredCount: 0 }));
     await clients.ecs.send(new DeleteServiceCommand({ cluster, service, force: true }));
+    for (let i = 0; i < 30; i++) {
+      const desc = await clients.ecs.send(new DescribeServicesCommand({ cluster, services: [service] })).catch(() => null);
+      const status = desc?.services?.[0]?.status;
+      if (!desc?.services?.length || status === 'INACTIVE') break;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
   } catch (err: any) {
     if (!/NotFound|ClusterNotFound|ServiceNotFound/i.test(String(err?.name || '') + String(err?.message || ''))) {
       throw translateProviderError('AWS', err, { action: 'deleteContainerService', cluster, service });
