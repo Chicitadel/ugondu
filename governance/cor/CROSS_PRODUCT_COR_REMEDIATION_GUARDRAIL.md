@@ -284,3 +284,23 @@ The current `.governance/cor/ugondu-cor-qualification-manifest.json` has `candid
 - After the first COR workflow passed on `2af6d042bbb26d7b3d656826c9387b77df4ed357`, reinspection caught that the registry validator's blocked diagnostic used an escaped backslash-n instead of an actual newline.
 - Corrected `scripts/check-cor-stream-registry.js` on the same dedicated branch; commit `729ffb13c112ea9dab7701875b42f4c26daa213b`.
 - Because this changes the candidate head, prior CI/COR receipts apply to the prior head only. Re-run exact-head CI/COR on the new HEAD before calling the latest candidate verified.
+
+
+---
+
+## Ugondu final qualification update — 2026-12-02
+
+This addendum supersedes earlier Ugondu-only status statements in this guardrail. It does not close or alter the separately tracked Dumcholu findings.
+
+- Remote `main` at review: `86455b5eba7d0c8dbf64c9a4e3e902a57fb75bcf`; code candidate: `83c6bc418814bc0a59bdbe3e1583b9a4b065450b`.
+- COR run [46808020149](https://github.com/Chicitadel/ugondu/actions/runs/46808020149) succeeded across COR Certification, AWS Physical Qualification Gate and COR Final Release Gate. Final authority verification logged `COR_SIGNATURE_VALID`.
+- PRs #77, #79, #80 and #81 are merged. Real Docker/ECR/ECS Fargate lifecycle, invalid Revision 2 failure detection, rollback to Revision 1 and service drain cleanup were observed in the physical run.
+- The former `registeredPassports` process-local registry note is superseded by `PortablePassportStore` and `PostgresPassportStoreAdapter`. Latest CI run `46806775653` passed PostgreSQL live multi-process tests `PG-LIVE-001`.. `PG-LIVE-006` (6/6). Production multi-host operation still requires the deployment to explicitly select `UGONDU_PASSPORT_STORAGE_BACKEND=POSTGRES` and provide the PostgreSQL connection configuration; the actual deployed runtime setting has not been independently verified.
+- **New critical finding `UG-COR-RESIDUAL-403-001`:** the residual scanner previously treated HTTP 403/400/Forbidden and broad error messages as not-found, and did not reject non-`MISSING` ECS `DescribeServices.failures`. Remediation and seven regression tests are submitted in draft PR #82. CI and a new physical zero-residual run are pending; the prior run's output is an observed result, not final proof of the scanner's general fail-closed behavior.
+- Live AeroBill/Mandatag FED-007 passed historically on SHA `805750e269f85450b5c8a3307b8f2aaaad0f1f0d` (workflow-dispatch run `43730954456`), but has not been rerun on current candidate `83c6bc418814bc0a59bdbe3e1583b9a4b065450b`.
+- Provider and platform evidence remains scoped: AWS physical gate verified; DirectAdmin/cPanel/SSH-VPS/Kubernetes receipts pending; GCP/Azure unsupported; Windows Node qualification 245/245; Linux/amd64 and macOS/arm64 evidence is Go thin-client-only; Linux/arm64 and macOS/amd64 cross-compiled only; VS Code experimental and other listed IDEs unsupported.
+- Local checkout synchronization and deployed customer environment configuration were not independently accessible in this session.
+
+**Ugondu disposition:** `AWS PHYSICAL QUALIFICATION PASS / TECHNICAL COR SIGNATURE VALID / COMMERCIAL AND UNIVERSAL RELEASE BLOCKED`.
+
+**Handover:** Do not hand over as release-ready until PR #82 is CI-verified, a new exact-candidate AWS physical run confirms zero residual resources, FED-007 is rerun on the same candidate, and the intended provider/OS/IDE support scope plus runtime configuration are signed off.
