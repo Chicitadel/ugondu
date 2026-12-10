@@ -32,7 +32,7 @@ npm run test:bootstrap-fail-closed
 ```
 *(Note: `npm run bootstrap:validate:strict` intentionally exits with code `2` unless physical qualification receipts are present.)*
 
-### Step 2: Reserve Ugondu-Controlled Resource Names\nEvery deployment must reserve names through `ResourceNamingAuthority` before graph compilation. The production implementation must use a durable atomic registry unique on provider scope + canonical resource identity and provider scope + allocated name. If the registry is unavailable or a collision cannot be resolved, stop before APPLY; never fall back to application-supplied names, random suffixes or provider auto-naming. The reservation proof must bind to the exact plan digest.\n\n### Step 3: Resolve Target Parameters & Derive the Complete Operation Graph
+### Step 2: Reserve Ugondu-Controlled Resource Names\nEvery deployment first derives a non-mutating intent graph, then reserves all managed resource names through `ResourceNamingAuthority` before policy generation. The production implementation must use a durable atomic registry unique on provider scope + canonical resource identity and provider scope + allocated name. If the registry is unavailable or a collision cannot be resolved, stop before APPLY; never fall back to application-supplied names, random suffixes or provider auto-naming. The reservation proof must bind to the exact final plan digest, and the final provider operation graph must consume the reserved names rather than re-derive names from application slugs.\n\n### Step 3: Resolve Target Parameters & Derive the Complete Operation Graph
 Never use wildcards or `{{...}}` placeholders at runtime. Resolve account ID, region, instance ID, SSM document ARN, command SHA-256 digest, and Route53 hosted-zone/record scopes first, then compile the operation graph:
 ```ts
 import { UniversalBootstrapRuntime, PermissionClosureEngine } from '@ugondu/capabilities';
@@ -98,3 +98,6 @@ A reservation proof must be bound to the exact operation-graph digest and includ
 ## 9. Qualification truthfulness
 
 Capability coverage, policy generation, an online SSM agent, or a successful dry-run is not physical COR qualification. Provider status remains `UNQUALIFIED` until a reviewed receipt proves deployment, integration, health, rollback, access revocation and evidence for the exact release candidate. No provider is marked physically verified by a static provider-name lookup.
+
+
+**Implementation boundary:** the repository currently contains the naming authority contract and deterministic allocation engine. A production-backed atomic registry adapter and complete binding of every provider resource compiler to allocated names remain required before this control can be considered operationally complete. The test in-memory registry is test-only and is not a production authority.
