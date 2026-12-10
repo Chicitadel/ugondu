@@ -20,6 +20,31 @@ test("universal bootstrap manifest resolves every required package artifact", ()
   }
 });
 
+
+test("resource naming catalog explicitly classifies every compiled AWS resource type", () => {
+  const catalog = read(".governance/platform/bootstrap/resource-naming-profile-catalog.json");
+  assert.equal(catalog.authority, "ugondu-deployer");
+  assert.ok(Array.isArray(catalog.profiles));
+  assert.ok(Array.isArray(catalog.resourceNameExemptions));
+  const compiler = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts"), "utf8");
+  const compiledTypes = [...compiler.matchAll(/^  '(AWS::[^']+)': \\{/gm)].map(match => match[1]);
+  const classified = new Set([
+    ...catalog.profiles.filter(item => item.provider === "aws").map(item => item.resourceType),
+    ...catalog.resourceNameExemptions.filter(item => item.provider === "aws").map(item => item.resourceType),
+  ]);
+  for (const resourceType of compiledTypes) assert.ok(classified.has(resourceType), `unclassified AWS resource type: ${resourceType}`);
+  const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
+  for (const file of [
+    "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+    "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+    "server/capabilities/src/tests/root-bootstrap-engine.spec.ts",
+    "server/capabilities/src/tests/resource-naming-strategy.spec.ts",
+  ]) assert.ok(bundle.required_package_contents.some(item => item.path === file && item.required), `bundle missing ${file}`);
+  assert.equal(bundle.bundle_invariants.every_planned_resource_requires_naming_profile_or_explicit_exemption, true);
+  assert.equal(bundle.bundle_invariants.root_resource_adoption_requires_owner_identity_readback, true);
+  assert.ok(bundle.non_claims.some(item => item.includes("no concrete AWS RootBootstrapTransport adapter")));
+});
+
 test("role catalogue keeps runner, execution, bootstrap and verifier responsibilities distinct", () => {
   const catalog = read(".governance/platform/bootstrap/role-catalog.json");
   const roles = new Map(catalog.roles.map(role => [role.role_id, role]));
