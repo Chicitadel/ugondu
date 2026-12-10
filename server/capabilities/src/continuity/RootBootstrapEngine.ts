@@ -17,6 +17,7 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import { ResourceNamingStrategy, type ResourceNameProfile } from './ResourceNamingStrategy';
 import { UniversalBootstrapRuntime } from './UniversalBootstrapRuntime';
 
 export type RootBootstrapLifecycleStage =
@@ -239,9 +240,6 @@ export interface RootBootstrapResult {
   recoveryGuidance?: string;
 }
 
-function slug(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
-}
 
 export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.freeze([
   'sts:GetCallerIdentity',
@@ -399,30 +397,73 @@ export class RootBootstrapEngine {
     environment: string;
     organizationNamespace: string;
     transactionId: string;
+    customRootDir?: string;
   }): RootResourceNames {
-    if (!/^\d{12}$/.test(input.accountId) || !input.region?.trim() || !input.environment?.trim() ||
+    if (!/^\\d{12}$/.test(input.accountId) || !input.region?.trim() || !input.environment?.trim() ||
         !input.organizationNamespace?.trim() || !input.transactionId?.trim()) {
       throw new Error('ROOT_BOOTSTRAP_TARGET_IDENTITY_INVALID');
     }
-    const org = slug(input.organizationNamespace);
-    const env = slug(input.environment);
-    const reg = slug(input.region);
-    const identity = JSON.stringify([input.accountId, input.region, env, org]);
-    const identityDigest = crypto.createHash('sha256').update(identity, 'utf8').digest('hex');
-    const suffix = identityDigest.slice(0, 12);
-    const bounded = (prefix: string, maxLength: number): string => {
-      const stem = prefix.slice(0, maxLength - suffix.length - 1).replace(/-+$/g, '');
-      return `${stem}-${suffix}`;
+
+    // ROOT_BOOTSTRAP is the one intentional exception to reserving a name in
+    // the durable registry it is creating. Names still come from the canonical
+    // deployer-owned catalogue; ownership read-back and the bootstrap lease
+    // protect the first-use resources before normal reservations become usable.
+    const loaded = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
+    const catalogPath = path.join(loaded.rootDir, '.governance/platform/bootstrap/resource-naming-profile-catalog.json');
+    if (!fs.existsSync(catalogPath)) throw new Error('ROOT_BOOTSTRAP_NAMING_CATALOG_MISSING');
+    const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8')) as {
+      authority?: string;
+      profiles?: ResourceNameProfile[];
     };
-    const transactionHash = crypto.createHash('sha256')
-      .update(JSON.stringify([identity, input.transactionId]), 'utf8').digest('hex').slice(0, 12);
+    if (catalog.authority !== 'ugondu-deployer' || !Array.isArray(catalog.profiles)) {
+      throw new Error('ROOT_BOOTSTRAP_NAMING_CATALOG_INVALID');
+    }
+    const profileFor = (profileId: string, resourceType: string): ResourceNameProfile => {
+      const matches = catalog.profiles!.filter((profile) =>
+        profile.profileId === profileId && profile.provider === 'aws' && profile.resourceType === resourceType);
+      if (matches.length !== 1) throw new Error(`ROOT_BOOTSTRAP_NAMING_PROFILE_MISSING_OR_AMBIGUOUS:${profileId}`);
+      return matches[0];
+    };
+    const common = {
+      organizationNamespace: input.organizationNamespace,
+      productSlug: 'ugondu',
+      environment: input.environment,
+      provider: 'aws',
+      accountOrTenantId: input.accountId,
+      partitionOrCloud: 'aws',
+      regionOrLocation: input.region,
+      parentScope: `root:${input.accountId}:${input.region}`,
+    };
+    const derive = (profileId: string, resourceType: string, logicalResourceId: string, deploymentKey: string) =>
+      ResourceNamingStrategy.createCandidate({
+        ...common,
+        resourceType,
+        logicalResourceId,
+        deploymentKey,
+        profile: profileFor(profileId, resourceType),
+      }).candidate;
+
+    const identity = JSON.stringify([
+      input.accountId,
+      input.region,
+      input.environment.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x',
+      input.organizationNamespace.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x',
+    ]);
+    const identityDigest = crypto.createHash('sha256').update(identity, 'utf8').digest('hex');
+    const rootDeploymentKey = 'ugondu-root-bootstrap-v1';
+
     return {
       identityDigest,
-      registryTableName: bounded(`ugondu-root-name-registry-${org}-${env}-${input.accountId}-${reg}`, 255),
-      kmsAliasName: `alias/${bounded(`ugondu-root-authority-${org}-${env}-${reg}`, 250)}`,
-      bootstrapAuthorityRoleName: bounded(`ugondu-root-bootstrap-authority-${org}-${env}-${reg}`, 64),
-      bootstrapAuthorityPolicyName: bounded(`UgonduRootBootstrapExecution-${org}-${env}-${reg}`, 128),
-      temporaryGrantName: `UgonduRootTempGrant-${transactionHash}`.slice(0, 64),
+      registryTableName: derive('aws-dynamodb-table-root', 'AWS::DynamoDB::Table', 'root-name-registry', rootDeploymentKey),
+      kmsAliasName: `alias/${derive('aws-kms-alias-root', 'AWS::KMS::Alias', 'root-signing-key-alias', rootDeploymentKey)}`,
+      bootstrapAuthorityRoleName: derive('aws-iam-role-root', 'AWS::IAM::Role', 'bootstrap-authority-role', rootDeploymentKey),
+      bootstrapAuthorityPolicyName: derive('aws-iam-managed-policy-root', 'AWS::IAM::ManagedPolicy', 'bootstrap-authority-policy', rootDeploymentKey),
+      temporaryGrantName: derive(
+        'aws-iam-role-root',
+        'AWS::IAM::Role',
+        'temporary-bootstrap-grant',
+        `${rootDeploymentKey}:${input.transactionId}`,
+      ),
     };
   }
 
