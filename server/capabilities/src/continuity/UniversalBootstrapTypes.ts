@@ -360,6 +360,7 @@ export interface EffectiveIamEvaluationResult {
 
 export interface PermissionClosureCheck {
   gate:
+    | 'EXECUTION_IR_BINDING'
     | 'OPERATION_TO_PERMISSION_COVERAGE'
     | 'LIFECYCLE_STAGE_COVERAGE'
     | 'LOGICAL_ROLE_ISOLATION'
@@ -395,6 +396,7 @@ export interface PermissionClosureReport {
   provider: SupportedClosureProvider;
   qualificationStatus: ProviderQualificationStatus;
   planDigest: string;
+  executionIrHash: string;
   transactionId: string;
   operationCoveragePercent: number;
   lifecycleStageCoveragePercent: number;
