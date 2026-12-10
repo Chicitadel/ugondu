@@ -110,3 +110,7 @@ Route 53 operations are decomposed to one exact normalized record name, one reco
 
 ### AWS DNS discovery preflight
 For a DNS zone whose ID is not yet known, compile and run the read-only `route53.hosted_zone_discovery` preflight using `route53:ListHostedZonesByName` with the exact requested DNS name. Select only an exact zone-name match, record its hosted-zone ID, and then compile the final record mutation against the pinned hosted-zone ARN. Do not grant `route53:ListHostedZones` merely to discover a single zone. SSM execution status readback must call both `GetCommandInvocation` and `ListCommandInvocations`, filtering every read by the exact transaction CommandId and managed InstanceId.
+
+
+### Secret delivery
+Resolve exact Secrets Manager ARNs before policy generation. Grant `DescribeSecret` and `GetSecretValue` only to `workload_runtime_role` for those exact ARNs. If a customer-managed KMS key is used, grant `kms:Decrypt` only on its exact key ARN with `kms:ViaService` bound to the regional Secrets Manager endpoint and `kms:EncryptionContext:SecretARN` bound to the exact secret. Secret values must never be embedded in the bundle, plan, SSM command payload, logs or evidence.
