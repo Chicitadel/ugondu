@@ -76,20 +76,30 @@ export class DurableTokenReplayStore implements IReplayAuthority {
     }
 
     private loadLedger(): void {
+        let raw: string;
         try {
-            if (fs.existsSync(this.ledgerPath)) {
-                const data = JSON.parse(fs.readFileSync(this.ledgerPath, 'utf8'));
-                const now = Math.floor(Date.now() / 1000);
-                if (data && typeof data === 'object' && !Array.isArray(data)) {
-                    for (const [key, exp] of Object.entries(data)) {
-                        if (typeof exp === 'number' && exp > now) {
-                            this.entries.set(key, exp);
-                        }
-                    }
-                }
-            }
+            raw = fs.readFileSync(this.ledgerPath, 'utf8');
+        } catch (error: any) {
+            if (error?.code === 'ENOENT') return;
+            throw new Error('Replay ledger cannot be read; refusing replay decisions.');
+        }
+
+        let data: unknown;
+        try {
+            data = JSON.parse(raw);
         } catch {
-            // Fail closed on disk read error.
+            throw new Error('Replay ledger is malformed; refusing replay decisions.');
+        }
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            throw new Error('Replay ledger has an invalid structure; refusing replay decisions.');
+        }
+
+        const now = Math.floor(Date.now() / 1000);
+        for (const [key, exp] of Object.entries(data)) {
+            if (typeof exp !== 'number' || !Number.isFinite(exp)) {
+                throw new Error('Replay ledger contains an invalid expiry; refusing replay decisions.');
+            }
+            if (exp > now) this.entries.set(key, exp);
         }
     }
 
