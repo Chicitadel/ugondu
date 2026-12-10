@@ -108,3 +108,22 @@ test("runtime UniversalBootstrapRuntime derives plan-bound policy pack for dumch
   assert.equal(validation.valid, true);
   assert.equal(validation.violations.length, 0);
 });
+
+test("AWS physical-test discovery policy contains only the four approved read-only actions", () => {
+  const policy = read("policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json");
+  const actions = policy.Statement.flatMap(statement => Array.isArray(statement.Action) ? statement.Action : [statement.Action]);
+  assert.deepEqual(actions.sort(), [
+    "dynamodb:ListTables",
+    "iam:ListAttachedUserPolicies",
+    "kms:ListKeys",
+    "route53:ListHostedZones",
+  ]);
+  assert.equal(policy.Statement.find(s => s.Action === "dynamodb:ListTables").Condition.StringEquals["aws:RequestedRegion"], "eu-west-3");
+  assert.equal(policy.Statement.find(s => s.Action === "kms:ListKeys").Condition.StringEquals["aws:RequestedRegion"], "eu-west-3");
+  assert.equal(policy.Statement.find(s => s.Action === "iam:ListAttachedUserPolicies").Resource, "arn:aws:iam::971671216490:user/UgonduPhysicalTest");
+  assert.ok(policy.Statement.every(s => s.Effect === "Allow"));
+  assert.ok(policy.Statement.every(s => !/^(?:iam|kms|dynamodb|route53):(?:Create|Put|Update|Delete|Attach|Detach|PassRole|Sign)/.test(Array.isArray(s.Action) ? s.Action.join(" ") : s.Action)));
+  const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
+  assert.ok(bundle.required_package_contents.some(item => item.path === "policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json" && item.required));
+  assert.ok(bundle.required_package_contents.some(item => item.path === "docs/audit/UGONDU_AWS_READONLY_DISCOVERY_IAM_HANDOFF_2026-12-10.md" && item.required));
+});
