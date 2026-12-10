@@ -156,6 +156,24 @@
           ]
         },
         {
+          "Sid": "AkpatiStagingReadExactManagedNodeInformation",
+          "Effect": "Allow",
+          "Action": "ssm:DescribeInstanceInformation",
+          "Resource": "*"
+        },
+        {
+          "Sid": "AkpatiStagingReadPinnedDeploymentAndRollbackDocuments",
+          "Effect": "Allow",
+          "Action": [
+            "ssm:DescribeDocument",
+            "ssm:GetDocument"
+          ],
+          "Resource": [
+            "{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}",
+            "{{PINNED_APPROVED_SSM_ROLLBACK_DOCUMENT_ARN}}"
+          ]
+        },
+        {
           "Sid": "AkpatiStagingReadExactCommandInvocation",
           "Effect": "Allow",
           "Action": [
@@ -225,5 +243,5 @@
       }
     }
   },
-  "policy_templates_note": "These are parameterized templates, not attachable policies until every placeholder is resolved and validated. Never replace unresolved values with wildcards. The only Resource='*' is the SSM GetCommandInvocation readback action because AWS defines no resource type for it. Deployment and rollback commands use separate pinned SSM document ARNs and separately approved SHA-256 digests. Read-only discovery exceptions also include route53:ListHostedZonesByName, which has no resource-level authorization; runtime must query the exact domain name and select only the exact zone match."
+  "policy_templates_note": "These are parameterized templates, not attachable policies until every placeholder is resolved and validated. Never replace unresolved values with wildcards. The only Resource='*' is the SSM GetCommandInvocation readback action because AWS defines no resource type for it. Deployment and rollback commands use separate pinned SSM document ARNs and separately approved SHA-256 digests. Read-only discovery exceptions also include route53:ListHostedZonesByName, which has no resource-level authorization; runtime must query the exact domain name and select only the exact zone match. SSM preflight also reads the exact managed-node record with DescribeInstanceInformation (Resource='*', runtime InstanceId filter) and retrieves only the two pinned deployment/rollback documents with DescribeDocument/GetDocument."
 }
