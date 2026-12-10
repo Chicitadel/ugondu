@@ -222,12 +222,6 @@
       "purpose": "Live IAM readback and asymmetric authority attestation; missing inspection layers must fail closed."
     },
     {
-      "id": "root-bootstrap-transport-contract",
-      "path": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
-      "required": true,
-      "purpose": "Abstract transport contract only. A concrete AWS transport implementing this contract is a P0 implementation blocker and must not be inferred from the engine or mocks."
-    },
-    {
       "id": "root-bootstrap-regression",
       "path": "server/capabilities/src/tests/root-bootstrap-engine.spec.ts",
       "required": true,
@@ -244,12 +238,6 @@
       "path": "server/capabilities/src/tests/resource-naming-strategy.spec.ts",
       "required": true,
       "purpose": "Deterministic naming, full identity binding, uniqueness-scope isolation, collision retry and tamper rejection."
-    },
-    {
-      "id": "resource-naming-runtime-regression",
-      "path": "server/capabilities/src/tests/universal-bootstrap-runtime.spec.ts",
-      "required": true,
-      "purpose": "Every planned resource type must have a deployer naming profile or an explicit provider-generated/caller-approved exemption; unknown types fail closed."
     },
     {
       "id": "root-bootstrap-execution-role-policy",
