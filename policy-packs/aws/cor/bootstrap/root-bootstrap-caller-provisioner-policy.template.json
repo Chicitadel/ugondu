@@ -108,18 +108,6 @@
           "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
         }
       }
-    },
-    {
-      "Sid": "InspectTargetRootSigningKeysForProvisioner",
-      "Effect": "Allow",
-      "Action": "kms:DescribeKey",
-      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
-      "Condition": {
-        "StringEquals": {
-          "aws:RequestedRegion": "${AWS_REGION}",
-          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
-        }
-      }
     }
   ]
 }
