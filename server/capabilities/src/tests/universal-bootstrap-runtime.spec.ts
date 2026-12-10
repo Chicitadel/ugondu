@@ -546,7 +546,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
         identities: [{
           organizationId: 'Air Roofers', tenantId: 'tenant-akpati', productId: 'Akpati',
           applicationId: 'gateway', environment: 'staging', componentId: 'deployment',
-          resourceType: 'AkpatiDeployment', provider: 'aws', providerScope: '971671216490/eu-west-3',
+          resourceType: 'AWS::ECS::Service', provider: 'aws', providerScope: '971671216490/eu-west-3',
         }],
         store: {
           reserveAtomically: async (request) => ({
@@ -636,7 +636,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
         identities: [{
           organizationId: 'Air Roofers', tenantId: 'tenant-akpati', productId: 'Akpati',
           applicationId: 'gateway', environment: 'staging', componentId: 'ssm-deployment',
-          resourceType: 'AkpatiSsmDeployment', provider: 'aws', providerScope: '971671216490/eu-west-3',
+          resourceType: 'AWS::SSM::Document', provider: 'aws', providerScope: '971671216490/eu-west-3',
         }],
         store: {
           reserveAtomically: async (request) => ({
