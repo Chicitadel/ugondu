@@ -140,3 +140,12 @@ A JSON schema pass or generated policy is not proof of effective permissions or 
 7. No physical qualification receipts exist for GCP workload or Azure, Kubernetes, VPS, cPanel/DirectAdmin or generic shared hosting.
 
 **Release disposition: PARTIALLY IMPLEMENTED — NOT COR CERTIFIED — RELEASE BLOCKED.**
+
+### Additional final hardening
+
+- SSM deployment and rollback now use distinct pinned document ARNs and distinct approved SHA-256 command digests. Both operations are included in the operation graph and digest; missing rollback document/digest or missing explicit approval is an authority gap.
+- Wildcard detection now examines wildcard ARN patterns, not only the literal resource `*`. Only documented action-specific exceptions are accepted (SSM command invocation readback, Route 53 change-status readback, ACM certificate inventory, and ECR/ECS inventory); all other wildcard resource patterns block closure.
+- Added an explicit `ROLLBACK` lifecycle stage and included per-operation lifecycle coverage in the plan digest.
+- Added `PermissionClosureEngine.toApplyGateProofSummary(report)` as the canonical bridge to UPM; the gate requires the independently expected 64-character plan digest.
+- Naming now includes resource-type-specific safe constraints for Azure Storage accounts, GCP project IDs, cPanel/DirectAdmin account names and AWS S3 global namespace scope. Unsupported provider-specific constraints remain fail-closed rather than silently generalized.
+- Effective-IAM readback now also requires the adapter to assert that the complete applicable policy-layer inventory was inspected; this remains a trusted-adapter boundary, not a cryptographic receipt.
