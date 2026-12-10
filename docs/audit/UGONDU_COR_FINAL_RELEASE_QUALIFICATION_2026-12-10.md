@@ -956,3 +956,10 @@ This correction is included in the next candidate. It has not yet been executed 
 - The test suite and AWS CLI transport have not yet been executed on the resulting exact head. GitHub Actions and local Windows test execution remain pending.
 
 **Finding status: IMPLEMENTED — EXACT-HEAD EXECUTION PENDING.** Release remains blocked; no physical AWS qualification is inferred.
+
+
+### Additional first-use lifecycle hardening — table creation race and ACTIVE wait
+
+The real AWS transport also returned immediately after `CreateTable`, although DynamoDB creates tables asynchronously. The root engine requires an `ACTIVE` table before it can establish the lease. Updated `createRegistryTable` to tolerate only the expected concurrent `ResourceInUseException`, poll the exact table until `ACTIVE` within a bounded timeout, and then perform the full tag/policy/schema read-back. Other create errors still fail closed.
+
+Added a transport regression test simulating a competing initializer, an initial `CREATING` state and eventual `ACTIVE` read-back. Exact-head execution remains pending.
