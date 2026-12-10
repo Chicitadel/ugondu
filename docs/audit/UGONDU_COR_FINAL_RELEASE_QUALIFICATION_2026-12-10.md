@@ -715,14 +715,14 @@ These are operator-reported local results, not independently executed in this en
 ### Source remediation committed on the feature branch
 1. `server/billing-gateway/jest.config.js` now loads a test setup that allocates a unique temporary replay ledger per Jest worker/test runtime and removes it after the suite. Production environment configuration is unchanged.
 2. `server/shared/identity.ts` now serializes durable replay read-modify-write transactions with an exclusive lock file, reloads the durable ledger while holding the lock, fails closed on lock timeout or persistence errors, and refreshes reads from the atomically replaced file. Lock recovery only removes an aged lock when its owner process is demonstrably absent.
-3. Added `server/shared/tests/durable-replay-store.concurrent.spec.ts`, which launches eight child processes against one ledger and asserts exactly one process can claim a shared replay key.
+3. Added `server/shared/tests/durable-replay-store.concurrent.spec.ts`, which launches eight child processes against one ledger and asserts exactly one process can claim a shared replay key; malformed-ledger input is also required to fail closed.
 
 ### Commits
 - `4691b3d3db392ea10be8cd53493a7e5f568a4890` — isolate Jest worker ledger configuration.
 - `4ec13ff2b4912d3afed2ea8c831600fc6e0e718b` — add per-worker temporary ledger setup.
 - `691485c4793d2133eed976327b7943639aeb3b78` — serialize cross-process replay ledger claims.
 - `a105d42f14ada12bae8476eab4f5603e3b9637ea` — add cross-process concurrency regression test.
-- `a1bc3491ce42ce717f8a5337626ffcec828254ef` — ensure failed lock initialization closes the descriptor and removes its partial lock file.
+- `a1bc3491ce42ce717f8a5337626ffcec828254ef` — ensure failed lock initialization closes the descriptor and removes its partial lock file.\n- `9f3b4743419e3c18a6145ef10f3f05772c8359a9` — fail closed when the durable replay ledger is unreadable, malformed or structurally invalid.\n- `90936e35044abb88c5e4aa2f8d85387489c790a3` — add malformed-ledger fail-closed regression coverage.
 
 ### Verification status and limitations
 - The previous candidate `cabd22ffd140ad0987f2cade8697c4cffe2f0439` had all four GitHub workflows conclude successfully. Its COR workflow nevertheless skipped evidence freshness, trust-root verification and final authority signing; AWS Physical Qualification was skipped; and live AeroBill/Mandatag federation was skipped.
