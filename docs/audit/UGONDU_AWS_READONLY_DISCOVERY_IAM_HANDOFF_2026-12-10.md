@@ -67,3 +67,15 @@ If any command remains denied, inspect explicit denies, permissions boundaries, 
 - This policy resolves only these four discovery actions. It does not provide RootBootstrap permissions, DynamoDB registry creation, KMS key provisioning/signing, Route 53 mutation, IAM role creation, or Akpati deployment authority.
 - COR remains blocked until an authorized administrator attaches the policy and live readback succeeds, followed by the separate physical qualification plan.
 
+---
+
+## Live Verification Record (2026-12-10)
+
+- **Attachment Method:** Created customer-managed policy `UgonduPhysicalTestDiscoveryReadOnly` (`arn:aws:iam::971671216490:policy/UgonduPhysicalTestDiscoveryReadOnly`) with the exact unmodified JSON and attached it directly to `UgonduPhysicalTest` via the authenticated AWS IAM Console (inline user policy attachment hit AWS's 2,048 non-whitespace character per-user inline quota due to pre-existing `DumcholuStagingSSMAccess` and `UgonduUIAO-COR-Bootstrap` inline policies).
+- **Verified Live Read-Back (`arn:aws:iam::971671216490:user/UgonduPhysicalTest`):**
+  - `aws dynamodb list-tables --region eu-west-3 --max-items 1` -> **PASS** (`{ "TableNames": [] }`)
+  - `aws kms list-keys --region eu-west-3 --limit 1` -> **PASS** (`{ "Keys": [{ "KeyId": "a330e0bc-e4f0-4910-8ffa-c6baa26c9e06", ... }] }`)
+  - `aws route53 list-hosted-zones --max-items 1` -> **PASS** (`{ "HostedZones": [] }`)
+  - `aws iam list-attached-user-policies --user-name UgonduPhysicalTest` -> **PASS** (lists 5 attached managed policies including `arn:aws:iam::971671216490:policy/UgonduPhysicalTestDiscoveryReadOnly`)
+- **Status:** `UG-AWS-DISCOVERY-IAM-001` **VERIFIED**; physical `ROOT_BOOTSTRAP` provisioning, DynamoDB/KMS qualification, and Akpati PR `#13` deployment/rollback remain pending their scoped execution grants.
+

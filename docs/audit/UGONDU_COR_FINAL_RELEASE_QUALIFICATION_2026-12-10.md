@@ -317,3 +317,18 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 **Finding UG-AWS-DISCOVERY-IAM-001: IMPLEMENTED IN SOURCE / AWS ATTACHMENT BLOCKED.**
 
 **Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 15. AWS Discovery Policy Attachment & Live Read-Back Verified (2026-12-10)
+
+- Created customer-managed IAM policy `arn:aws:iam::971671216490:policy/UgonduPhysicalTestDiscoveryReadOnly` using the exact unmodified JSON from `policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json` and attached it directly to `UgonduPhysicalTest` in the authenticated AWS IAM Console (inline attachment hit the 2,048-char per-user inline quota).
+- Verified all four read-only discovery commands under `arn:aws:iam::971671216490:user/UgonduPhysicalTest`:
+  - `aws dynamodb list-tables --region eu-west-3 --max-items 1` -> **PASS** (`TableNames: []`, confirming empty `eu-west-3` DynamoDB state for `ROOT_BOOTSTRAP`)
+  - `aws kms list-keys --region eu-west-3 --limit 1` -> **PASS** (returned KMS key `a330e0bc-e4f0-4910-8ffa-c6baa26c9e06`)
+  - `aws route53 list-hosted-zones --max-items 1` -> **PASS** (`HostedZones: []`, confirming no Route53 hosted zones in account `971671216490`)
+  - `aws iam list-attached-user-policies --user-name UgonduPhysicalTest` -> **PASS** (confirmed `UgonduPhysicalTestDiscoveryReadOnly` attached)
+- **Finding UG-AWS-DISCOVERY-IAM-001: VERIFIED.**
+- **Remaining Blockers:** Physical `ROOT_BOOTSTRAP` execution (DynamoDB table + KMS signing key provisioning), complete IAM inspection layer adapters (SCP, session, resource, KMS key policies, AssumeRole canary), Akpati PR `#13` (`238d26c4`) staging deployment + DNS/rollback qualification (note: `HostedZones: []` in account `971671216490`), and non-AWS provider physical qualifications.
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
