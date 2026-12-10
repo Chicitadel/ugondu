@@ -12,7 +12,7 @@
     "ec2_instance_id": "i-09d077ebb3f9dfa83",
     "ec2_instance_name": "akpati-staging-host",
     "public_ip": "35.180.160.213",
-    "existing_service_revision": "3a5e9611",
+    "existing_service_revision": "3a5e961186d92ad0b57ce9a4725297b8ead05e0d",
     "candidate_pull_request": 13,
     "candidate_revision": "238d26c4",
     "required_runtime_secret_names": [
@@ -59,7 +59,7 @@
     }
   ],
   "runtime_prerequisites": [
-    "Resolve and verify AWS account ID using STS; do not infer account from EC2 instance ID.",
+    "Verify the STS-resolved AWS account ID 971671216490 and the assumed execution principal before any operation.",
     "Verify target instance is the named Akpati staging host and is SSM ManagedInstance Online.",
     "Verify SSM Agent, instance profile or Default Host Management Configuration, and Systems Manager network connectivity.",
     "Resolve exact SSM document ARN and pin its version/content digest; prefer fixed-purpose Ugondu deployment document.",
@@ -82,7 +82,7 @@
       "AccessDenied on iam:ListAttachedUserPolicies for UgonduPhysicalTest"
     ],
     "deployment_qualification": "NOT_PERFORMED",
-    "qualification_note": "SSM managed-node readiness only; no deployment permission readback, deployment, DNS mutation or rollback qualification performed."
+    "qualification_note": "SSM managed-node readiness only; no effective permission readback, deployment, DNS mutation or rollback qualification performed."
   },
   "policy_partitioning": {
     "execution_role": [
@@ -109,14 +109,16 @@
     "no_incremental_adjustment": true
   },
   "release_gates": {
-    "account_and_zone_resolved": false,
     "ssm_node_online_and_prerequisites_verified": false,
     "complete_command_document_and_digest_approved": false,
     "route53_record_scope_resolved": false,
     "secrets_resolvable_without_exposure": false,
     "all_role_policies_installed_and_read_back": false,
     "rollback_ready": false,
-    "candidate_health_verified": false
+    "candidate_health_verified": false,
+    "account_identity_resolved": true,
+    "host_ssm_readiness_verified": true,
+    "route53_zone_resolved": false
   },
   "non_claims": [
     "This profile is not a live AWS policy and does not grant access.",
