@@ -42,6 +42,7 @@ function makeAuthorityReceipt(planDigest: string, roleArn: string) {
   const fields = {
     provider: 'aws', planDigest, roleArn, decision: 'ALLOWED' as const,
     policySnapshotDigest: crypto.createHash('sha256').update(`snapshot:${roleArn}`).digest('hex'),
+    inspectionCoverageDigest: crypto.createHash('sha256').update('complete-test-coverage').digest('hex'),
     verifiedAt, expiresAt,
   };
   const signature = crypto.createHmac('sha256', authoritySecret).update(JSON.stringify(fields), 'utf8').digest('hex');
