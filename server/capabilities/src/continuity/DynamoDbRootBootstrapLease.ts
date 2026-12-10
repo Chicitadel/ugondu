@@ -173,7 +173,7 @@ export class DynamoDbRootBootstrapLeaseAdapter {
     }
     if (!readback || readback.transactionId !== input.transactionId ||
         readback.leaseToken !== leaseToken || readback.ownerIdentityDigest !== input.ownerIdentityDigest ||
-        readback.leaseState !== 'ACTIVE') {
+        readback.leaseExpiresAt !== record.leaseExpiresAt || readback.leaseState !== 'ACTIVE') {
       throw new Error('DYNAMODB_BOOTSTRAP_LEASE_READBACK_MISMATCH');
     }
     return { acquired: true, leaseToken, expiresAt: new Date(record.leaseExpiresAt * 1000).toISOString() };
