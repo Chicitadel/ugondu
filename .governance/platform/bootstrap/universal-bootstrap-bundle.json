@@ -345,7 +345,8 @@
     "provider_create_success_requires_exact_owner_readback": true,
     "ambiguous_provider_create_failure_requires_owner_readback_before_abort_or_retry": true,
     "every_provider_create_attempt_requires_fresh_plan_bound_authority": true,
-    "provider_collision_retry_must_recompile_plan_and_policy_before_retry": true
+    "provider_collision_retry_must_recompile_plan_and_policy_before_retry": true,
+    "assumed_root_bootstrap_role_is_kms_signer_only": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -409,7 +410,8 @@
     "Generic provider collision recovery is implemented and unit-tested; provider-specific create/error/ownership adapters are not physically qualified.",
     "The bundle manifest is structurally validated and policy templates are target-rendered and hash-pinned by RootBootstrapEngine; a detached cryptographic signature over the entire bundle is not currently verified by the runtime.",
     "Generic provider naming requires a concrete provider adapter whose ownership read-back is strongly consistent or safely retried to a verified terminal result; this is not yet physically qualified for each provider.",
-    "The generic resolver requires a fresh authorization callback for every provider create attempt; the production callback must regenerate the plan-bound policy pack and obtain a new effective-IAM authority receipt. That callback is not yet connected to each live provider apply adapter."
+    "The generic resolver requires a fresh authorization callback for every provider create attempt; the production callback must regenerate the plan-bound policy pack and obtain a new effective-IAM authority receipt. That callback is not yet connected to each live provider apply adapter.",
+    "DynamoDB root table creation, configuration and lease management execute under the caller provisioner policy; the assumed root role is not used for DynamoDB operations."
   ],
   "schema_uri": "https://json-schema.org/draft/2020-12/schema",
   "policy_digest_contract": {
