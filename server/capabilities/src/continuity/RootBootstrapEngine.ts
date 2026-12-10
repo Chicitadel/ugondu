@@ -494,6 +494,24 @@ export class RootBootstrapEngine {
     }
 
     // 5. Verify encryption and recovery (PITR) settings; reconcile if partially provisioned
+    if (registryTable.kmsEncrypted && registryTable.kmsKeyArn && registryTable.kmsKeyArn !== signingKey.keyArn) {
+      steps.push({
+        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+        step: 'verify-encryption-and-recovery',
+        status: 'FAIL',
+        detail: `Registry ${rootResourceNames.registryTableName} is encrypted with unexpected KMS key ${registryTable.kmsKeyArn} (expected ${signingKey.keyArn})`,
+      });
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED',
+        exitCode: 1,
+        errorCode: 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED',
+        rootResourceNames,
+        registryTable,
+        signingKey,
+        temporaryPrivilegesRevoked: true,
+        steps,
+      };
+    }
     if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.deletionProtectionEnabled) {
       registryTable = await transport.enableRegistryEncryptionAndPitr({
         tableName: rootResourceNames.registryTableName,
