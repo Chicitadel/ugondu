@@ -222,19 +222,21 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
             levelDocs.push(JSON.parse(desc.Policy.Content) as EffectiveIamPolicyDocument);
           }
           serviceControlPolicyLevels.push(levelDocs);
+          // AWS Organizations ListParents accepts account/OU child IDs, never a Root ID.
+          // The typed ROOT edge from the preceding child is the root proof; inspect the
+          // Root's attached SCPs above, then stop without issuing an invalid ListParents call.
+          if (target.type === 'ROOT') {
+            reachedRoot = true;
+            continue;
+          }
           const parents = await this.runAwsJson<{ Parents?: Array<{ Id: string; Type?: string }> }>([
             'organizations', 'list-parents', '--child-id', target.id,
           ]);
           const parentList = parents.Parents ?? [];
-          if (target.type === 'ROOT') {
-            if (parentList.length !== 0) throw new Error('ORGANIZATIONS_ROOT_HAS_PARENT');
-            reachedRoot = true;
-          } else {
-            if (parentList.length !== 1 || !parentList[0]?.Id) throw new Error('ORGANIZATIONS_ROOT_NOT_PROVEN');
-            const parent = parentList[0];
-            if (parent.Type !== 'ROOT' && parent.Type !== 'ORGANIZATIONAL_UNIT') throw new Error('ORGANIZATIONS_PARENT_TYPE_UNSUPPORTED');
-            targetsToInspect.push({ id: parent.Id, type: parent.Type });
-          }
+          if (parentList.length !== 1 || !parentList[0]?.Id) throw new Error('ORGANIZATIONS_ROOT_NOT_PROVEN');
+          const parent = parentList[0];
+          if (parent.Type !== 'ROOT' && parent.Type !== 'ORGANIZATIONAL_UNIT') throw new Error('ORGANIZATIONS_PARENT_TYPE_UNSUPPORTED');
+          targetsToInspect.push({ id: parent.Id, type: parent.Type });
         }
         organizationSCPs = reachedRoot && targetsToInspect.length === 0;
       } catch (scpErr: unknown) {
