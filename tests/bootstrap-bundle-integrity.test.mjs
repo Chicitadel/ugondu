@@ -108,7 +108,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(createKey.Condition.Bool["kms:MultiRegion"], "false");
   assert.ok(actions(provisioner).includes("kms:GetKeyPolicy"));
   assert.equal(sign.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
-  assert.ok(trust.Statement[0].Principal.AWS.endsWith(":user/UgonduPhysicalTest"));
+  assert.equal(trust.Statement[0].Principal.AWS, "${CALLER_PRINCIPAL_ARN}");
   const kmsInspect = kmsKeyPolicy.Statement.find(s => s.Sid === "AllowOnlyTargetBootstrapRoleToInspectSigningKey");
   const kmsSign = kmsKeyPolicy.Statement.find(s => s.Sid === "AllowOnlyTargetBootstrapRoleToSignWithApprovedAlgorithm");
   assert.ok(kmsInspect.Principal.AWS.endsWith(":role/${ROOT_BOOTSTRAP_ROLE_NAME}"));
@@ -127,6 +127,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(bundle.bundle_invariants.root_bootstrap_must_not_create_roles_or_write_inline_policies, true);
   assert.equal(bundle.bundle_invariants.root_bootstrap_requires_single_writer_registry_lease, true);
   assert.equal(bundle.bundle_invariants.root_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
+  assert.ok(bundle.non_claims.some(item => item.includes("detached cryptographic signature over the entire bundle is not currently verified")));
 });
 
 test("role catalogue keeps runner, execution, bootstrap and verifier responsibilities distinct", () => {
