@@ -83,6 +83,8 @@ export interface RootBootstrapTransport {
     trustPolicyVerified: boolean;
     policyDigestVerified: boolean;
     policyAlreadyAttached: boolean;
+    noInlinePoliciesVerified: boolean;
+    noUnexpectedAttachedPoliciesVerified: boolean;
     detail?: string;
   }>;
 
@@ -130,6 +132,8 @@ export interface RootBootstrapTransport {
     ownerIdentityDigest: string;
     trustPolicyVerified: boolean;
     policyDigestVerified: boolean;
+    noInlinePoliciesVerified: boolean;
+    noUnexpectedAttachedPoliciesVerified: boolean;
   }>;
 
   /**
@@ -203,6 +207,8 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'iam:GetRole',
   'iam:ListRoleTags',
   'iam:ListAttachedRolePolicies',
+  'iam:ListRolePolicies',
+  'iam:GetRolePolicy',
   'iam:GetPolicy',
   'iam:GetPolicyVersion',
   'iam:ListPolicyVersions',
@@ -329,12 +335,13 @@ export class RootBootstrapEngine {
       requiredRoleActions: [...REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS],
     });
     if (!authCheck.authorized || !authCheck.roleOwnershipVerified || !authCheck.trustPolicyVerified ||
-        !authCheck.policyDigestVerified || authCheck.policyAlreadyAttached) {
+        !authCheck.policyDigestVerified || authCheck.policyAlreadyAttached ||
+        !authCheck.noInlinePoliciesVerified || !authCheck.noUnexpectedAttachedPoliciesVerified) {
       steps.push({
         stage: 'ROOT_AUTHORITY_VERIFICATION',
         step: 'verify-root-authority',
         status: 'FAIL',
-        detail: `Root authority preflight failed. Missing actions: ${authCheck.missingActions.join(', ')}; owner=${authCheck.roleOwnershipVerified}; trust=${authCheck.trustPolicyVerified}; policyDigest=${authCheck.policyDigestVerified}; policyAlreadyAttached=${authCheck.policyAlreadyAttached}. ${authCheck.detail ?? ''}`,
+        detail: `Root authority preflight failed. Missing actions: ${authCheck.missingActions.join(', ')}; owner=${authCheck.roleOwnershipVerified}; trust=${authCheck.trustPolicyVerified}; policyDigest=${authCheck.policyDigestVerified}; policyAlreadyAttached=${authCheck.policyAlreadyAttached}; noInlinePolicies=${authCheck.noInlinePoliciesVerified}; noUnexpectedAttachedPolicies=${authCheck.noUnexpectedAttachedPoliciesVerified}. ${authCheck.detail ?? ''}`,
       });
       return {
         status: 'AUTHORITY_GAP',
@@ -499,6 +506,7 @@ export class RootBootstrapEngine {
       if (authoritySetup.roleArn !== expectedRoleArn ||
           authoritySetup.ownerIdentityDigest !== rootResourceNames.identityDigest ||
           !authoritySetup.trustPolicyVerified || !authoritySetup.policyDigestVerified ||
+          !authoritySetup.noInlinePoliciesVerified || !authoritySetup.noUnexpectedAttachedPoliciesVerified ||
           !authoritySetup.temporaryGrantAttached) {
         throw new Error('ROOT_BOOTSTRAP_AUTHORITY_OWNERSHIP_OR_TRUST_NOT_VERIFIED');
       }
