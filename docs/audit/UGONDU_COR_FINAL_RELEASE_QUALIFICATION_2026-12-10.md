@@ -5,7 +5,8 @@
 **Assessment date:** 2026-12-10  
 **Repository:** https://github.com/Chicitadel/ugondu  
 **Working branch:** `feat/universal-bootstrap-preflight-closure-2026-12-10`  
-**Latest verified branch commit at assessment:** `fff7ac2488d52c0ff9efd031458c3c31d1774a5b`  
+**Latest source implementation commit before this audit record:** `fff7ac2488d52c0ff9efd031458c3c31d1774a5b`  
+**Audit record commit:** `df157eccf6c0c12629b2d12448faee1e6f982ba1`  
 **Base:** `main` at `86455b5eba7d0c8dbf64c9a4e3e902a57fb75bcf`  
 **Disposition:** PARTIAL / RELEASE BLOCKED / NOT COR CERTIFIED
 
@@ -18,10 +19,10 @@ The remaining blockers are not minor. There is no production-qualified durable n
 ## 2. Baseline and synchronization
 
 - User-reported local working copy: `D:\ujomor-platform\products\ugondu`, branch `feat/universal-bootstrap-preflight-closure-2026-12-10`, clean at `e8f1ce89f75e1a6aa54f32f218de2cd47935df1b`.
-- GitHub comparison: branch is 59 commits ahead of `main`, 0 behind.
+- GitHub comparison after audit delivery: branch is 60 commits ahead of `main`, 0 behind.
 - GitHub comparison from the user-reported local commit: branch is 42 commits ahead, 0 behind.
+- PR #83 is closed and unmerged at the earlier head `e8f1ce89`; it does not represent the latest branch state. New Draft PR #85 tracks the current branch head.
 - The current execution environment did not contain the Windows local working directory; local checkout status, uncommitted changes and synchronization could not be independently inspected. Do not overwrite or reset local work. Fetch and review the remote branch, then reconcile the 42 additional commits into the local working copy.
-- PR #83 remains the delivery vehicle; keep it Draft until fresh exact-head CI and security review are complete.
 - The protected `main` branch was not modified.
 
 ## 3. Implemented changes in the current branch
@@ -82,7 +83,7 @@ The user-provided local execution record reports commit `e8f1ce89` with:
 - `npm run bootstrap:validate`: PASS; strict mode intentionally exits 2 without physical receipts.
 - `npm run verify:attribution`: PASS, 0 prohibited phrases across 4,767 files.
 
-These results predate 42 additional commits on the current branch. They are retained as historical evidence only and must not be used to certify the current head.
+These results predate 42 additional commits on the current branch. They are retained as historical evidence only and must not be used to certify the current head. The latest candidate is tracked by Draft PR #85; PR #83 was closed unmerged at the earlier head.
 
 ## 5. Confirmed blockers
 
