@@ -426,7 +426,14 @@ export class PermissionClosureEngine {
       && new Set(namingProof.reservationIds).size === namingProof.reservationIds.length
       && namingProof.registryVersions.length > 0
     );
-    const prereqsAndRollbackOk = (input.runtimePrerequisites?.length ?? 0) > 0;
+    const requiredSecretNames = input.secretNamesRequired ?? [];
+    const declaredSecretNames = input.graph.operations
+      .filter((operation) => operation.resourceType === 'AWS::SecretsManager::Secret')
+      .map((operation) => operation.logicalResourceId);
+    const missingSecretOperations = requiredSecretNames.filter((name) => !declaredSecretNames.includes(name));
+    const prereqsAndRollbackOk =
+      (input.runtimePrerequisites?.length ?? 0) > 0 &&
+      missingSecretOperations.length === 0;
     // A closure proof is not CLOSED until every mutating role has a verified
     // effective-authority readback. Missing evaluation data is not a pass.
     const effectiveIamOk =
