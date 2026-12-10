@@ -472,4 +472,23 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(res.errorCode).toBe('ROOT_BOOTSTRAP_RESOURCE_POLICY_UNVERIFIED');
   });
 
+  it('28. rejects operator-supplied policy digests that differ from the rendered target bundle', async () => {
+    const transport = createInMemoryRootTransport();
+    const res = await RootBootstrapEngine.execute({
+      ...baseInput,
+      bootstrapAuthorityPolicySha256: 'a'.repeat(64),
+    }, transport);
+    expect(res.status).toBe('AUTHORITY_GAP');
+    expect(res.errorCode).toBe('ROOT_AUTHORITY_INSUFFICIENT');
+    expect(res.temporaryPrivilegesRevoked).toBe(true);
+  });
+
+  it('29. derives stable policy digests from canonical rendered bundle templates', () => {
+    const first = RootBootstrapEngine.deriveRootBootstrapPolicyDigests(baseTarget);
+    const second = RootBootstrapEngine.deriveRootBootstrapPolicyDigests(baseTarget);
+    expect(first).toEqual(second);
+    expect(first.bootstrapAuthorityPolicySha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(first.rootKmsKeyPolicySha256).toMatch(/^[a-f0-9]{64}$/);
+  });
+
 });
