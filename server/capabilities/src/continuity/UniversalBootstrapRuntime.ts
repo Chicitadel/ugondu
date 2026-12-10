@@ -362,7 +362,7 @@ export class UniversalBootstrapRuntime {
         {
           operationId: `op-ssm-send-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
           resourceFamily: 'host.ssm_run_command', logicalResourceId: ssmOp.instanceId, resourceType: 'AWS::SSM::SendCommand',
-          executionPayloadDigestSha256: ssmOp.commandDigestSha256,
+          executionPayloadDigestSha256: ssmOp.commandDigestSha256!,
           targetRoleId: 'execution_role', providerActions: ['ssm:SendCommand'],
           verificationActions: [], rollbackActions: [],
           resourceArns: [instanceArn, ssmOp.documentArn],
@@ -370,7 +370,7 @@ export class UniversalBootstrapRuntime {
         {
           operationId: `op-ssm-rollback-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
           resourceFamily: 'host.ssm_run_command', logicalResourceId: `${ssmOp.instanceId}:rollback`, resourceType: 'AWS::SSM::RollbackCommand',
-          executionPayloadDigestSha256: ssmOp.rollbackCommandDigestSha256,
+          executionPayloadDigestSha256: ssmOp.rollbackCommandDigestSha256!,
           targetRoleId: 'execution_role', providerActions: [],
           verificationActions: [], rollbackActions: ['ssm:SendCommand'],
           resourceArns: [instanceArn, ssmOp.rollbackDocumentArn],
