@@ -115,8 +115,7 @@ export class UpmExecutionGate {
 
     private static async executePolicyRules(context: GatingContext): Promise<UpmDecision> {
         if (
-            context.permissionClosureProof &&
-            (context.permissionClosureProof.status !== 'CLOSED' ||
+            !context.permissionClosureProof || (context.permissionClosureProof.status !== 'CLOSED' ||
                 !context.permissionClosureProof.roleIsolationVerified ||
                 context.permissionClosureProof.operationCoveragePercent < 100)
         ) {
@@ -126,7 +125,7 @@ export class UpmExecutionGate {
                     policyId: 'UPM-PERMISSION-CLOSURE-001',
                     requirement: 'Permission closure proof must be CLOSED with 100% operation coverage and logical role isolation before APPLY.',
                     targetCapability: 'permission_closure',
-                    observedState: `status=${context.permissionClosureProof.status}, roleIsolation=${context.permissionClosureProof.roleIsolationVerified}, coverage=${context.permissionClosureProof.operationCoveragePercent}%`,
+                    observedState: `status=${context.permissionClosureProof?.status ?? 'MISSING'}, roleIsolation=${context.permissionClosureProof?.roleIsolationVerified ?? false}, coverage=${context.permissionClosureProof?.operationCoveragePercent ?? 0}%`,
                     affectedIrNodes: context.ir.nodes.map(n => n.id),
                     riskLevel: 'CRITICAL',
                     remediation: 'Run PermissionClosureEngine.provePermissionClosure and resolve all AUTHORITY_GAP findings before APPLY.'
@@ -197,9 +196,7 @@ export class UpmExecutionGate {
                 this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expected.expectedPlanDigest);
             }
         }
-        if (auth.permissionClosureProof && auth.permissionClosureProof.status !== 'CLOSED') {
-            throw new Error(`PERMISSION_CLOSURE_NOT_CLOSED:${auth.permissionClosureProof.status}`);
-        }
+        this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expected?.expectedPlanDigest);
         Logger.info(__t('messages.upm.verifying_authorization', { id: auth.authorizationId }));
 
         if (new Date() > auth.expiresAt) {
