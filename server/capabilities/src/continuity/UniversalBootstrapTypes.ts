@@ -322,7 +322,11 @@ export interface EffectiveIamEvaluationInput {
   permissionsBoundary?: EffectiveIamPolicyDocument;
   serviceControlPolicies?: EffectiveIamPolicyDocument[];
   sessionPolicies?: EffectiveIamPolicyDocument[];
-  readBackVerified?: boolean;
+  /** HMAC-attested receipt emitted only by a trusted provider read-back adapter. */
+  authorityReceipt?: {
+    provider: string; planDigest: string; roleArn: string; decision: 'ALLOWED' | 'DENIED';
+    policySnapshotDigest: string; verifiedAt: string; expiresAt: string; signature: string;
+  };
 }
 
 export interface EffectiveIamEvaluationResult {
@@ -335,6 +339,7 @@ export interface EffectiveIamEvaluationResult {
   scpSatisfied: boolean;
   sessionPolicySatisfied: boolean;
   explicitDeniesFound: number;
+  authorityReceiptVerified?: boolean;
 }
 
 export interface PermissionClosureCheck {
