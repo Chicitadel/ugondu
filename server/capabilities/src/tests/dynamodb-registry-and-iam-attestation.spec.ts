@@ -120,7 +120,7 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
     expect(released.deleted).toBe(true);
   });
 
-  it('attests live IAM role policies with HMAC receipt and closes PermissionClosureEngine', async () => {
+  it('attests a fully covered test IAM snapshot with HMAC receipt and closes PermissionClosureEngine', async () => {
     const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
       accountId: '971671216490',
       region: 'eu-west-3',
@@ -153,6 +153,11 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
           },
           identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           simulatedDenies: [],
+          inspectionCoverage: {
+            trustPolicy: true, identityPolicies: true, permissionsBoundary: true,
+            organizationSCPs: true, sessionPolicies: true, resourcePolicies: true,
+            kmsKeyPolicies: true, assumeRoleCanary: true, simulationComplete: true,
+          },
         };
       },
     };
@@ -181,6 +186,36 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
     });
     expect(closure.status).toBe('CLOSED');
     expect(closure.effectiveIam.authorityReceiptVerified).toBe(true);
+  });
+
+  it('refuses to attest when SCP, session, resource, KMS or assume-role coverage is absent', async () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490', region: 'eu-west-3', environment: 'staging',
+      projectSlug: 'akpati', transactionId: 'tx-coverage-gap-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      ssmOperations: [{ instanceId: 'i-09d077ebb3f9dfa83', documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy', commandDigestSha256: 'e'.repeat(64), requiresCommandDigestApproval: true }],
+    });
+    const incompleteTransport: IamStsInspectionTransport = {
+      async inspectRoleSnapshot(roleArn) {
+        return {
+          callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner', roleArn,
+          trustPolicy: { Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }] },
+          identityPolicies: [], simulatedDenies: [],
+          inspectionCoverage: {
+            trustPolicy: true, identityPolicies: true, permissionsBoundary: true,
+            organizationSCPs: false, sessionPolicies: false, resourcePolicies: false,
+            kmsKeyPolicies: false, assumeRoleCanary: false, simulationComplete: true,
+          },
+        };
+      },
+    };
+    const result = await new AwsLiveIamAttestationAdapter(incompleteTransport).attestRoleAuthority({
+      planDigest: graph.planDigest, roleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole', operations: graph.operations,
+    });
+    expect(result.status).toBe('AUTHORITY_GAP');
+    expect(result.errorDetail).toContain('IAM_INSPECTION_COVERAGE_INCOMPLETE');
+    expect(result.evaluationInput).toBeUndefined();
   });
 
   it('fails closed with AUTHORITY_GAP when live IAM inspection throws AccessDenied or SimulatePrincipalPolicy denies', async () => {
