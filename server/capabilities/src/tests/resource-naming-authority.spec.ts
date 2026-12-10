@@ -1,0 +1,60 @@
+import { ResourceNamingAuthority, type ResourceNameReservationStore, type NameReservationRequest, type NameReservationResult } from '../ResourceNamingAuthority';
+
+class InMemoryNamingRegistry implements ResourceNameReservationStore {
+  private readonly names = new Map<string, string>();
+  private readonly keys = new Map<string, string>();
+  public async reserveAtomically(request: NameReservationRequest): Promise<NameReservationResult> {
+    const scope = `${request.provider}|${request.providerScope}|${request.candidateName}`;
+    const existingKey = this.keys.get(request.canonicalKey);
+    if (existingKey) {
+      const current = this.names.get(existingKey)!;
+      return { status: 'EXISTING', reservationId: `res-${request.canonicalKey.slice(0, 12)}`, canonicalKey: request.canonicalKey, name: current, registryVersion: 'test-v1' };
+    }
+    const owner = this.names.get(scope);
+    if (owner && owner !== request.canonicalKey) return { status: 'COLLISION', ownerCanonicalKey: owner };
+    this.names.set(scope, request.canonicalKey);
+    this.keys.set(request.canonicalKey, scope);
+    return { status: 'RESERVED', reservationId: `res-${request.canonicalKey.slice(0, 12)}`, canonicalKey: request.canonicalKey, name: request.candidateName, registryVersion: 'test-v1' };
+  }
+}
+
+describe('ResourceNamingAuthority', () => {
+  const identity = {
+    organizationId: 'Air Roofers', tenantId: 'tenant-42', productId: 'Ugondu',
+    applicationId: 'Akpati Gateway', environment: 'staging', componentId: 'api',
+    resourceType: 'AWS::ECS::Service', provider: 'aws' as const, providerScope: '971671216490/eu-west-3',
+  };
+
+  it('creates deterministic provider-safe names and reuses an existing reservation idempotently', async () => {
+    const store = new InMemoryNamingRegistry();
+    const first = await ResourceNamingAuthority.reservePlanNames({ planDigest: 'a'.repeat(64), identities: [identity], store });
+    const second = await ResourceNamingAuthority.reservePlanNames({ planDigest: 'b'.repeat(64), identities: [identity], store });
+    expect(first.allocations[0].name).toMatch(/^[a-z0-9][a-z0-9-]{0,62}$/);
+    expect(first.allocations[0].name).toBe(second.allocations[0].name);
+    expect(second.allocations[0].status).toBe('EXISTING');
+    expect(first.proof.namingAuthority).toBe('UGONDU');
+  });
+
+  it('resolves a provider-scope collision with a deterministic alternate name', async () => {
+    const store = new InMemoryNamingRegistry();
+    const first = await ResourceNamingAuthority.reservePlanNames({ planDigest: 'c'.repeat(64), identities: [identity], store });
+    const collidingIdentity = { ...identity, tenantId: 'tenant-other' };
+    const second = await ResourceNamingAuthority.reservePlanNames({ planDigest: 'd'.repeat(64), identities: [collidingIdentity], store });
+    expect(second.allocations[0].name).not.toBe(first.allocations[0].name);
+    expect(second.allocations[0].attempt).toBe(0);
+  });
+
+  it('fails closed when the central naming registry is unavailable', async () => {
+    const unavailable: ResourceNameReservationStore = {
+      reserveAtomically: async () => ({ status: 'UNAVAILABLE', reason: 'registry offline' }),
+    };
+    await expect(ResourceNamingAuthority.reservePlanNames({ planDigest: 'e'.repeat(64), identities: [identity], store: unavailable }))
+      .rejects.toThrow('NAMING_REGISTRY_UNAVAILABLE');
+  });
+
+  it('rejects invalid plan digests and empty identity sets', async () => {
+    const store = new InMemoryNamingRegistry();
+    await expect(ResourceNamingAuthority.reservePlanNames({ planDigest: 'bad', identities: [identity], store })).rejects.toThrow('RESOURCE_NAMING_PLAN_DIGEST_INVALID');
+    await expect(ResourceNamingAuthority.reservePlanNames({ planDigest: 'f'.repeat(64), identities: [], store })).rejects.toThrow('RESOURCE_NAMING_IDENTITIES_EMPTY');
+  });
+});
