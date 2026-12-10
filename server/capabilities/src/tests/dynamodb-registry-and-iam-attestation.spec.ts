@@ -154,7 +154,7 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
           callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
           roleArn,
           trustPolicy: {
-            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }],
+            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' } }],
           },
           identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           simulatedDenies: [],
@@ -205,7 +205,7 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
       async inspectRoleSnapshot(roleArn) {
         return {
           callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner', roleArn,
-          trustPolicy: { Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }] },
+          trustPolicy: { Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' } }] },
           identityPolicies: [], simulatedDenies: [],
           inspectionCoverage: {
             trustPolicy: true, identityPolicies: true, permissionsBoundary: true,
