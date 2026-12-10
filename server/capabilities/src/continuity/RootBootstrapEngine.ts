@@ -190,7 +190,10 @@ export interface RootBootstrapInput {
   bootstrapAuthorityPolicyArn: string;
   /** Canonical SHA-256 from the target-rendered execution-role template; never free-form operator input. */
   bootstrapAuthorityPolicySha256: string;
-  /** Canonical SHA-256 of the rendered root KMS key policy from that same verified bundle. */
+  callerActivationPolicySha256: string;
+  callerProvisionerPolicySha256: string;
+  bootstrapAuthorityTrustPolicySha256: string;
+  /** Canonical SHA-256 of the target-rendered KMS key-policy template. */
   rootKmsKeyPolicySha256: string;
   transactionId: string;
   customRootDir?: string;
@@ -394,7 +397,7 @@ export class RootBootstrapEngine {
     const rootResourceNames = RootBootstrapEngine.deriveRootResourceNames(input);
 
     // 1. BUNDLE_AND_TARGET_PREFLIGHT
-    let renderedPolicyDigests: { bootstrapAuthorityPolicySha256: string; rootKmsKeyPolicySha256: string };
+    let renderedPolicyDigests: ReturnType<typeof RootBootstrapEngine.deriveRootBootstrapPolicyDigests>;
     try {
       UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
       renderedPolicyDigests = RootBootstrapEngine.deriveRootBootstrapPolicyDigests(input);
