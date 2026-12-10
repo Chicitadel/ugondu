@@ -403,8 +403,11 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       const tagMap = new Map((tagsRes.Tags ?? []).map((tag) => [tag.Key, tag.Value]));
       let resourcePolicyVerified = false;
       try {
+        // The root registry contract requires no resource policy. Treat any
+        // existing policy as unqualified until an explicit, reviewed allowlist
+        // verifier exists; never equate a successful read with safe policy.
         await this.runner(['dynamodb', 'get-resource-policy', '--region', this.region, '--resource-arn', tableArn]);
-        resourcePolicyVerified = true;
+        resourcePolicyVerified = false;
       } catch (rpErr: unknown) {
         if (/PolicyNotFoundException/i.test(rpErr instanceof Error ? rpErr.message : String(rpErr))) {
           resourcePolicyVerified = true;
