@@ -101,3 +101,14 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 3. No live test has verified the AWS policy conditions, KMS RSA key policy, DynamoDB deletion protection/PITR, role trust, role policy hash, policy attach/detach or lease concurrency.
 4. The caller provisioner/activation policies must be detached by an administrator after the one-time root bootstrap; the role execution policy must be detached by the transport and read back absent.
 5. The 30-minute lease expiry is a recovery bound, not a substitute for live heartbeat/lease-extension qualification if an execution may exceed that duration.
+
+
+## Provider-side collision recovery (2026-12-10)
+
+- `ResourceNamingStrategy.createWithCollisionRecovery` now owns the full deployer-controlled create path: deterministic candidate generation, conditional registry reservation, provider create attempt, exact owner verification for `AlreadyExists`, permanent tombstoning of rejected reservations, and bounded deterministic retry.
+- A provider-existing resource is adopted only when the provider adapter proves the exact target identity digest. Unknown or foreign ownership is never adopted; the reservation is tombstoned and the next deterministic collision attempt is used.
+- Non-collision provider failures tombstone the reservation and fail closed. If the registry cannot prove the tombstone write, the resolver stops rather than reusing a possibly ambiguous name.
+- The default collision budget is eight attempts (hard maximum 32). Each retry changes the deterministic candidate suffix while preserving the target identity and provider-specific normalization profile.
+- The DynamoDB registry exposes `abortReservation` as a permanent ABORTED tombstone operation; legacy `releaseReservation` delegates to it and never deletes/recycles the name.
+
+**Qualification boundary:** provider-specific `create`, `isNameConflict` and `verifyOwnership` adapters still require live provider qualification. The generic resolver is unit-tested, but AWS/GCP/Azure/Kubernetes/hosted-provider collision behavior is not yet physically qualified.
