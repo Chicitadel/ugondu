@@ -62,23 +62,26 @@ const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
 ```
 If any operation is unmapped or any scope contains `{{...}}` or `*`, `graph.status` returns `'AUTHORITY_GAP'` (`exitCode: 1`) with zero mutations.
 
-### Step 3: Prove Permission Closure & Generate Role-Partitioned Policy Packs
+### Step 3: Resolve Ugondu-Owned Names Before Permission Closure
+Use `ResourceNamingStrategy` with a versioned provider/resource naming profile. Reserve all deployer-assigned names through a durable atomic registry before APPLY. A collision produces a deterministic next candidate and a new plan digest; an existing resource is never renamed or adopted without ownership proof. The registry adapter must be durable and strongly consistent; an in-memory or read-then-write registry is not production-qualified.
+
+### Step 4: Prove Permission Closure & Generate Role-Partitioned Policy Packs
 Run `PermissionClosureEngine.provePermissionClosure(...)` to:
 1. Verify 100% operation-to-permission and lifecycle-stage coverage.
 2. Generate strictly isolated policy packs per logical role (`execution_role`, `dns_certificate_role`, `iac_service_role`, `state_artifact_role`) — never mixing roles and never granting mutations to `runner_base` or `observer_verifier`.
 3. Evaluate effective IAM authority across **identity policies**, **trust policy**, **permissions boundary**, **SCPs**, and **session policies**.
 4. Produce either a **Delegated First-Use Bootstrap** transaction or a **Complete Operator Handoff** package (`noIncrementalAdjustment: true`).
 
-### Step 4: First-Use Bootstrap or Complete Operator Handoff
+### Step 5: First-Use Bootstrap or Complete Operator Handoff
 - **Option A — Delegated Bootstrap (`professional` / `enterprise`)**: `bootstrap_authority` attaches the generated per-role policy packs, verifies effective read-back (`aws iam list-attached-role-policies` + `get-policy-version`), and revokes temporary bootstrap grants before workload `APPLY`.
 - **Option B — Complete Operator Handoff (`community` or restricted environments)**: The operator applies all policy packs, trust prerequisites, and runtime prerequisites from `report.firstUseBootstrap` in a single pass. Client execution remains blocked until read-back verification succeeds.
 
-### Step 5: Mandatory Pre-`APPLY` Gate
+### Step 6: Mandatory Pre-`APPLY` Gate
 Every Ugondu deployment adapter must pass `UpmExecutionGate.assertPermissionClosureBeforeApply(proof, planDigest)` before entering `APPLY`. Any missing, unclosed, or digest-mismatched closure proof fails closed.
 
-### Step 6: Provider Qualification Matrix
+### Step 7: Provider Qualification Matrix
 | Provider | Capability Closure | Physical Qualification Status |
 |---|---|---|
-| `aws` | Full (`CloudFormation`, `Terraform`, `ECS/ECR`, `SSM`, `Route53`, `ACM`, `CloudFront`) | `PHYSICAL_VERIFIED` (target-bound; Akpati Route53/IAM read-back pending external AWS permissions) |
+| `aws` | AWS capability compilation and SSM managed-node discovery | `TARGET_DISCOVERY_VERIFIED_DEPLOYMENT_UNQUALIFIED` (IAM attestation, DNS scope, deployment, rollback and revocation remain unverified) |
 | `gcp` | WIF bootstrap + provider operations | `BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED` |
 | `azure`, `kubernetes`, `vps_private_cloud`, `cpanel_directadmin_shared_hosting`, `generic_hosting` | Capability-operation closure supported | `UNQUALIFIED` (until physical staging receipts are recorded) |
