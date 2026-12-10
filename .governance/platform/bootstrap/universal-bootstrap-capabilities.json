@@ -187,7 +187,8 @@
           ],
           "registry_protection": "ACTIVE table; exact scopeKey HASH + candidate RANGE; target KMS key binding; PITR; deletion protection; target identity tags",
           "bootstrap_lease": "single-writer conditional lease item in the root registry table, 30-minute expiry, opaque owner token, consistent readback on release",
-          "kms_key_profile": "RSA_2048 / SIGN_VERIFY / AWS_KMS / single-region; canonical key-policy digest pinned; target-role-only Sign with RSASSA_PSS_SHA_256"
+          "kms_key_profile": "RSA_2048 / SIGN_VERIFY / AWS_KMS / single-region; canonical key-policy digest pinned; target-role-only Sign with RSASSA_PSS_SHA_256",
+          "registry_resource_policy": "Read-only GetResourcePolicy verification required; no public/cross-account policy accepted for the root registry table."
         }
       },
       "regional_rules": {
