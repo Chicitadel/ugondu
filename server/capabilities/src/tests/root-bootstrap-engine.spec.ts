@@ -47,12 +47,16 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     revocationFails?: boolean;
     failSigning?: boolean;
     failAuthorityAfterGrant?: boolean;
+    roleTrustFails?: boolean;
     onRevoke?: () => void;
   }): RootBootstrapTransport {
+    const ownership = RootBootstrapEngine.deriveRootResourceNames(baseInput);
     let keyState: RootSigningKeyState = {
       exists: false,
       aliasName: 'alias/ugondu-root-authority-airroofers-staging-eu-west-3',
       enabled: false,
+      ownerIdentityDigest: ownership.identityDigest,
+      managedBy: 'UgonduRootBootstrapEngine',
       ...initial?.key,
     };
     let tableState: RootRegistryTableState = {
@@ -61,6 +65,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       keySchemaValid: false,
       kmsEncrypted: false,
       pitrEnabled: false,
+      ownerIdentityDigest: ownership.identityDigest,
+      managedBy: 'UgonduRootBootstrapEngine',
       ...initial?.table,
     };
     let tempAttached = false;
@@ -75,7 +81,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       async describeSigningKey(aliasName) {
         return { ...keyState, aliasName };
       },
-      async provisionSigningKey(aliasName) {
+      async provisionSigningKey(aliasName, owner) {
         keyState = {
           exists: true,
           aliasName,
@@ -83,6 +89,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-root-001',
           enabled: true,
           publicKeyPem,
+          ownerIdentityDigest: owner.ownerIdentityDigest,
+          managedBy: owner.managedBy,
         };
         return { ...keyState };
       },
@@ -98,7 +106,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       async describeRegistryTable(tableName) {
         return { ...tableState, tableName };
       },
-      async createRegistryTable({ tableName, kmsKeyArn }) {
+      async createRegistryTable({ tableName, kmsKeyArn, ownerIdentityDigest, managedBy }) {
         if (initial?.concurrentCreate) {
           // Simulate concurrent initializer winning creation; read-back returns the active table
           tableState = {
@@ -110,6 +118,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
             kmsEncrypted: true,
             kmsKeyArn,
             pitrEnabled: true,
+            ownerIdentityDigest,
+            managedBy,
           };
           return { ...tableState };
         }
@@ -122,6 +132,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           kmsEncrypted: true,
           kmsKeyArn,
           pitrEnabled: false,
+          ownerIdentityDigest,
+          managedBy,
         };
         return { ...tableState };
       },
@@ -136,12 +148,14 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
         };
         return { ...tableState };
       },
-      async ensureMinimumBootstrapAuthority({ roleName }) {
+      async ensureMinimumBootstrapAuthority({ roleName, ownerIdentityDigest }) {
         tempAttached = true;
         if (initial?.failAuthorityAfterGrant) throw new Error('iam:PutRolePolicy response lost after remote mutation');
         return {
           roleArn: `arn:aws:iam::971671216490:role/${roleName}`,
           temporaryGrantAttached: tempAttached,
+          ownerIdentityDigest,
+          trustPolicyVerified: !initial?.roleTrustFails,
         };
       },
       async revokeTemporaryBootstrapGrant() {
@@ -261,6 +275,25 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(res.errorCode).toBe('ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED');
     expect(res.temporaryPrivilegesRevoked).toBe(true);
     expect(revokeAttempted).toBe(true);
+  });
+
+  it('12. refuses to adopt a same-name KMS key or registry table without matching Ugondu ownership metadata', async () => {
+    const keyConflict = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      key: { exists: true, enabled: true, keyId: 'foreign-key', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/foreign-key', publicKeyPem, ownerIdentityDigest: 'f'.repeat(64) },
+    }));
+    expect(keyConflict.errorCode).toBe('ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT');
+
+    const tableConflict = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/foreign', keySchemaValid: true, kmsEncrypted: true, pitrEnabled: true, ownerIdentityDigest: 'f'.repeat(64) },
+    }));
+    expect(tableConflict.errorCode).toBe('ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT');
+  });
+
+  it('13. refuses bootstrap authority whose ownership or trust policy cannot be verified', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ roleTrustFails: true }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED');
+    expect(res.temporaryPrivilegesRevoked).toBe(true);
   });
 
 });
