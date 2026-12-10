@@ -56,6 +56,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     roleTrustFails?: boolean;
     policyDigestFails?: boolean;
     policyAlreadyAttached?: boolean;
+    inlinePoliciesPresent?: boolean;
+    unexpectedPoliciesPresent?: boolean;
     keyPolicyFails?: boolean;
     deletionProtectionFails?: boolean;
     tamperSignature?: boolean;
@@ -97,6 +99,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           trustPolicyVerified: true,
           policyDigestVerified: !initial?.policyDigestFails,
           policyAlreadyAttached: initial?.policyAlreadyAttached ?? false,
+          noInlinePoliciesVerified: !initial?.inlinePoliciesPresent,
+          noUnexpectedAttachedPoliciesVerified: !initial?.unexpectedPoliciesPresent,
         };
       },
       async describeSigningKey(aliasName) {
@@ -186,6 +190,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           ownerIdentityDigest,
           trustPolicyVerified: !initial?.roleTrustFails,
           policyDigestVerified: true,
+          noInlinePoliciesVerified: !initial?.inlinePoliciesPresent,
+          noUnexpectedAttachedPoliciesVerified: !initial?.unexpectedPoliciesPresent,
         };
       },
       async revokeTemporaryBootstrapGrant() {
@@ -395,6 +401,18 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ deletionProtectionFails: true }));
     expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
     expect(res.errorCode).toBe('ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED');
+  });
+
+  it('22. rejects the pre-provisioned role if any inline policy is present', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ inlinePoliciesPresent: true }));
+    expect(res.status).toBe('AUTHORITY_GAP');
+    expect(res.errorCode).toBe('ROOT_AUTHORITY_INSUFFICIENT');
+  });
+
+  it('23. rejects the pre-provisioned role if any unexpected managed policy is attached', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ unexpectedPoliciesPresent: true }));
+    expect(res.status).toBe('AUTHORITY_GAP');
+    expect(res.errorCode).toBe('ROOT_AUTHORITY_INSUFFICIENT');
   });
 
 });
