@@ -341,7 +341,9 @@
     "unknown_provider_owner_must_never_be_adopted": true,
     "provider_collision_retries_are_bounded_and_deterministic": true,
     "root_policy_hashes_must_be_derived_from_validated_target_rendered_templates": true,
-    "root_caller_and_role_policy_hashes_must_be_derived_from_validated_target_rendered_templates": true
+    "root_caller_and_role_policy_hashes_must_be_derived_from_validated_target_rendered_templates": true,
+    "provider_create_success_requires_exact_owner_readback": true,
+    "ambiguous_provider_create_failure_requires_owner_readback_before_abort_or_retry": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -403,7 +405,8 @@
     "The lease adapter is AWS CLI-backed source with in-memory port tests; no live DynamoDB concurrent lease test has been executed.",
     "DynamoDB resource-policy absence/allowlist verification is an orchestration contract; no live GetResourcePolicy response has been qualified.",
     "Generic provider collision recovery is implemented and unit-tested; provider-specific create/error/ownership adapters are not physically qualified.",
-    "The bundle manifest is structurally validated and policy templates are target-rendered and hash-pinned by RootBootstrapEngine; a detached cryptographic signature over the entire bundle is not currently verified by the runtime."
+    "The bundle manifest is structurally validated and policy templates are target-rendered and hash-pinned by RootBootstrapEngine; a detached cryptographic signature over the entire bundle is not currently verified by the runtime.",
+    "Generic provider naming requires a concrete provider adapter whose ownership read-back is strongly consistent or safely retried to a verified terminal result; this is not yet physically qualified for each provider."
   ],
   "schema_uri": "https://json-schema.org/draft/2020-12/schema",
   "policy_digest_contract": {
