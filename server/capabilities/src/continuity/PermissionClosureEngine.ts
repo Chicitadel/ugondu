@@ -402,6 +402,7 @@ export class PermissionClosureEngine {
             explicitDeniesFound: effectiveResults.reduce((acc, r) => acc + r.explicitDeniesFound, 0),
           };
 
+    const executionIrHashOk = /^[a-f0-9]{64}$/i.test(input.executionIrHash);
     const opCoverageOk = input.graph.status === 'READY' && input.graph.operations.length > 0 && unmappedOperations.length === 0;
     const lifecycleOk =
       input.graph.operations.length > 0 &&
@@ -489,6 +490,7 @@ export class PermissionClosureEngine {
       provider,
       qualificationStatus,
       planDigest: input.graph.planDigest,
+      executionIrHash: input.executionIrHash,
       transactionId: input.graph.transactionId,
       operationCoveragePercent: opCoverageOk ? 100 : 0,
       lifecycleStageCoveragePercent: lifecycleOk ? 100 : 0,
