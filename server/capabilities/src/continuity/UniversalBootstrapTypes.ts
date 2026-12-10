@@ -16,7 +16,7 @@
 
 export type UniversalBootstrapLifecycleStage =
   | 'DISCOVER' | 'RESOLVE_TARGET' | 'PLAN' | 'VALIDATE' | 'AUTHORIZE'
-  | 'APPROVE' | 'APPLY' | 'VERIFY' | 'CERTIFY' | 'FREEZE' | 'HANDOFF';
+  | 'APPROVE' | 'APPLY' | 'VERIFY' | 'ROLLBACK' | 'CERTIFY' | 'FREEZE' | 'HANDOFF';
 
 export type PolicyPackLifecycleStage =
   | 'derive' | 'constrain' | 'render' | 'validate' | 'review'
@@ -164,6 +164,7 @@ export interface PlannedCloudOperation {
   verificationActions: string[];
   rollbackActions: string[];
   resourceArns: string[];
+  lifecycleStages?: UniversalBootstrapLifecycleStage[];
   requestContext?: Record<string, string | string[]>;
   conditions?: Record<string, Record<string, string | string[]>>;
   passRoleTargetArn?: string;
@@ -262,7 +263,7 @@ export interface PolicyPackContractValidationResult {
 
 export const UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES: readonly UniversalBootstrapLifecycleStage[] = Object.freeze([
   'DISCOVER', 'RESOLVE_TARGET', 'PLAN', 'VALIDATE', 'AUTHORIZE',
-  'APPROVE', 'APPLY', 'VERIFY', 'CERTIFY', 'FREEZE', 'HANDOFF',
+  'APPROVE', 'APPLY', 'VERIFY', 'ROLLBACK', 'CERTIFY', 'FREEZE', 'HANDOFF',
 ]);
 
 export const POLICY_PACK_LIFECYCLE_STAGES: readonly PolicyPackLifecycleStage[] = Object.freeze([
