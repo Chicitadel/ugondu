@@ -65,6 +65,7 @@ export interface RootSigningKeyState {
   keyOrigin?: 'AWS_KMS' | 'EXTERNAL' | 'EXTERNAL_KEY_STORE';
   multiRegion?: boolean;
   keyPolicyVerified?: boolean;
+  keyPolicySha256?: string;
   ownerIdentityDigest?: string;
   managedBy?: string;
   product?: string;
@@ -98,6 +99,7 @@ export interface RootBootstrapTransport {
     keyUsage: 'SIGN_VERIFY';
     keyOrigin: 'AWS_KMS';
     multiRegion: false;
+    keyPolicySha256: string;
     product: 'ugondu';
   }): Promise<RootSigningKeyState>;
   signDigest(keyId: string, digestHex: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }>;
@@ -181,6 +183,7 @@ export interface RootBootstrapInput {
   callerPrincipalArn: string;
   bootstrapAuthorityPolicyArn: string;
   bootstrapAuthorityPolicySha256: string;
+  rootKmsKeyPolicySha256: string;
   transactionId: string;
   customRootDir?: string;
 }
@@ -352,11 +355,12 @@ export class RootBootstrapEngine {
     const expectedPolicyArn = `arn:aws:iam::${input.accountId}:policy/${rootResourceNames.bootstrapAuthorityPolicyName}`;
     const policyArnValid = input.bootstrapAuthorityPolicyArn === expectedPolicyArn;
     const policyDigestValid = /^[a-f0-9]{64}$/.test(input.bootstrapAuthorityPolicySha256);
-    if (!policyArnValid || !policyDigestValid) {
+    const kmsKeyPolicyDigestValid = /^[a-f0-9]{64}$/.test(input.rootKmsKeyPolicySha256);
+    if (!policyArnValid || !policyDigestValid || !kmsKeyPolicyDigestValid) {
       return {
         status: 'AUTHORITY_GAP', exitCode: 1, errorCode: 'ROOT_AUTHORITY_INSUFFICIENT',
         rootResourceNames, temporaryPrivilegesRevoked: true, steps,
-        recoveryGuidance: 'Provide the exact account-scoped administrator-managed root bootstrap policy ARN and its pinned SHA-256 digest.',
+        recoveryGuidance: 'Provide the exact account-scoped administrator-managed root bootstrap policy ARN, its canonical SHA-256 digest, and the canonical SHA-256 digest of the target KMS key policy.',
       };
     }
     const authCheck = await transport.verifyRootAuthority({
@@ -403,6 +407,7 @@ export class RootBootstrapEngine {
         keyUsage: 'SIGN_VERIFY',
         keyOrigin: 'AWS_KMS',
         multiRegion: false,
+        keyPolicySha256: input.rootKmsKeyPolicySha256,
         product: 'ugondu',
       });
     }
@@ -416,7 +421,8 @@ export class RootBootstrapEngine {
     }
     if (!signingKey.exists || !signingKey.enabled || !signingKey.keyId || !signingKey.keyArn || !signingKey.publicKeyPem ||
         signingKey.keySpec !== 'RSA_2048' || signingKey.keyUsage !== 'SIGN_VERIFY' ||
-        signingKey.keyOrigin !== 'AWS_KMS' || signingKey.multiRegion !== false || !signingKey.keyPolicyVerified) {
+        signingKey.keyOrigin !== 'AWS_KMS' || signingKey.multiRegion !== false || !signingKey.keyPolicyVerified ||
+        signingKey.keyPolicySha256 !== input.rootKmsKeyPolicySha256) {
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
         step: 'provision-signing-infrastructure',
