@@ -151,3 +151,10 @@ A JSON schema pass or generated policy is not proof of effective permissions or 
 - Effective-IAM readback now also requires the adapter to assert that the complete applicable policy-layer inventory was inspected; this remains a trusted-adapter boundary, not a cryptographic receipt.
 
 - CI governance run 1617 exposed a missing canonical `validate-policy-semantics-and-boundaries` execution-order token after the expanded lifecycle was introduced. The bundle order was corrected in the subsequent commit; the corrected head still requires a fresh exact-head CI run.
+
+### Exact-scope and schema hardening
+
+- Route 53 changes now require exactly one normalized record name, one record type and one change action per operation. Broader condition arrays, wildcard values and unresolved placeholders fail before policy generation.
+- The bundle JSON Schema now requires the permission-closure, role-partition, Ugondu naming, atomic reservation, effective-IAM readback, provider qualification and APPLY-gate invariants.
+- The AWS host capability catalogue now models deployment and rollback SSM documents as separate resource scopes with separately approved command digests.
+- The naming authority now has an explicit supported-resource-type allowlist; unrecognized resource types fail with `RESOURCE_NAME_RULE_UNSUPPORTED` instead of receiving a generic name that might violate provider constraints.
