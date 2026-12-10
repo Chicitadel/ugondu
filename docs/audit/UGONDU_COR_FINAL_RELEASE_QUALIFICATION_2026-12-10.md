@@ -701,3 +701,33 @@ These are operator-reported local results, not independently executed in this en
 
 ### Disposition
 **PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Keep PR #85 Draft. Do not merge, publish, activate production ROOT_BOOTSTRAP or authorize customer deployments until skipped signing/freshness gates and all applicable live physical qualification gates have actual evidence. Workflow wrapper success must not be represented as physical or signed COR certification.
+
+
+---
+
+## 31. Billing Replay-Ledger Concurrency Remediation (2026-12-10)
+
+### Finding
+- **UG-BILL-REPLAY-001 — shared file contention and non-atomic cross-process replay claims.**
+- The billing-gateway Jest workers inherited the same default `.service_replay_ledger.json` path through `DurableTokenReplayStore`. Independent workers could overwrite or clear shared replay state, explaining the intermittent parallel authorization `401` and temporary-file artifacts.
+- Source inspection also identified that atomic file rename alone did not make the read/check/write sequence atomic across processes. A process-local in-memory map could be stale relative to another process.
+
+### Source remediation committed on the feature branch
+1. `server/billing-gateway/jest.config.js` now loads a test setup that allocates a unique temporary replay ledger per Jest worker/test runtime and removes it after the suite. Production environment configuration is unchanged.
+2. `server/shared/identity.ts` now serializes durable replay read-modify-write transactions with an exclusive lock file, reloads the durable ledger while holding the lock, fails closed on lock timeout or persistence errors, and refreshes reads from the atomically replaced file. Lock recovery only removes an aged lock when its owner process is demonstrably absent.
+3. Added `server/shared/tests/durable-replay-store.concurrent.spec.ts`, which launches eight child processes against one ledger and asserts exactly one process can claim a shared replay key.
+
+### Commits
+- `4691b3d3db392ea10be8cd53493a7e5f568a4890` — isolate Jest worker ledger configuration.
+- `4ec13ff2b4912d3afed2ea8c831600fc6e0e718b` — add per-worker temporary ledger setup.
+- `691485c4793d2133eed976327b7943639aeb3b78` — serialize cross-process replay ledger claims.
+- `a105d42f14ada12bae8476eab4f5603e3b9637ea` — add cross-process concurrency regression test.
+
+### Verification status and limitations
+- The previous candidate `cabd22ffd140ad0987f2cade8697c4cffe2f0439` had all four GitHub workflows conclude successfully. Its COR workflow nevertheless skipped evidence freshness, trust-root verification and final authority signing; AWS Physical Qualification was skipped; and live AeroBill/Mandatag federation was skipped.
+- The source changes in this section are newer than `cabd22ff`. They have not yet received exact-head CI or local execution evidence at this record's creation time. The concurrency test depends on the shared workspace build producing `server/shared/dist/identity.js` before Jest execution; confirm that order in CI.
+- Operator-reported local checkout was synchronized through `cabd22ff`; the subsequent commits above are remote-only until the operator fast-forwards and verifies the local branch.
+- The new file-lock transaction protects processes sharing the same local filesystem path. It is not a distributed lock across hosts or network filesystems. Production deployments spanning multiple hosts must use a shared transactional replay authority (or another provider-backed atomic store); the file adapter must not be presented as a distributed replay service.
+
+### Disposition
+**PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Treat the replay-ledger code and regression test as implemented but unverified until exact-head workflows pass. Live AWS root bootstrap, signing trust-root, physical provider, Akpati staging/rollback, centralized billing federation and multi-provider gates remain open.
