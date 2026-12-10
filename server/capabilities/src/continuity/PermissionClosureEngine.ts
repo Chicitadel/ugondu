@@ -88,7 +88,8 @@ function evaluatePolicyLayer(
 export function resolveProviderQualificationStatus(provider: SupportedClosureProvider): ProviderQualificationStatus {
   // Provider discovery (including an online SSM node) is not deployment qualification.
   // No provider receives PHYSICAL_VERIFIED until a candidate-bound physical receipt exists.
-  if (provider === 'aws' || provider === 'gcp') return 'BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED';
+  if (provider === 'aws') return 'TARGET_DISCOVERY_VERIFIED_DEPLOYMENT_UNQUALIFIED';
+  if (provider === 'gcp') return 'BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED';
   return 'UNQUALIFIED';
 }
 
