@@ -29,6 +29,22 @@ test("role catalogue keeps runner, execution, bootstrap and verifier responsibil
   assert.ok(roles.get("execution_role").constraints.includes("policy permissions are derived from the approved plan"));
 });
 
+test("permission-closed bundle includes reusable host capabilities and Akpati target profile", () => {
+  const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
+  const catalog = read(".governance/platform/bootstrap/aws-host-operations-capability-catalog.json");
+  const profile = read(".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json");
+  assert.equal(bundle.bundle_invariants.permission_closure_before_client_handoff, true);
+  assert.equal(bundle.bundle_invariants.policy_documents_must_be_partitioned_by_logical_role, true);
+  assert.ok(catalog.capabilities["systems_manager.run_command"]);
+  assert.ok(catalog.capabilities["route53.record_change"]);
+  assert.equal(profile.target.region, "eu-west-3");
+  assert.equal(profile.target.ec2_instance_id, "i-09d077ebb3f9dfa83");
+  assert.equal(profile.target.existing_service_revision, "3a5e9611");
+  assert.equal(profile.target.candidate_revision, "238d26c4");
+  assert.equal(profile.target.secret_values_in_bundle, false);
+  assert.equal(profile.first_use_bootstrap.no_incremental_adjustment, true);
+});
+
 test("policy contract fails closed on unknown mappings and forbids standing administrator defaults", () => {
   const policy = read(".governance/platform/bootstrap/policy-pack-contract.json");
   assert.equal(policy.coverage_model.missing_mapping_behavior, "AUTHORITY_GAP");
