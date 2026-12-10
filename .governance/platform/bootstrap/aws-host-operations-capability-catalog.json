@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schema_version": "1.0.0",
+  "catalog_id": "ugondu.aws.host-operations-capabilities",
+  "status": "capability-contract-target-bound-policy-rendering-required",
+  "provider": "aws",
+  "capabilities": {
+    "systems_manager.run_command": {
+      "lifecycle": [
+        "discover-managed-node",
+        "verify-node-online",
+        "verify-ssm-agent-and-instance-role",
+        "send-command",
+        "poll-command-status",
+        "get-command-invocation",
+        "verify-host-health",
+        "capture-redacted-evidence"
+      ],
+      "permissions": [
+        {
+          "action": "ssm:SendCommand",
+          "resources": [
+            "exact-ec2-instance-arn",
+            "exact-approved-ssm-document-arn"
+          ],
+          "scope": "both instance and document resources are required"
+        },
+        {
+          "action": "ssm:GetCommandInvocation",
+          "resources": [
+            "*"
+          ],
+          "scope": "AWS has no command-invocation resource ARN; constrain each read to exact CommandId and InstanceId in Ugondu adapter"
+        },
+        {
+          "action": "ssm:ListCommandInvocations",
+          "resources": [
+            "*"
+          ],
+          "optional": true,
+          "scope": "only for exact-command recovery/reconciliation discovery"
+        }
+      ],
+      "preconditions": [
+        "managed instance is registered and Online in SSM",
+        "SSM Agent healthy",
+        "instance profile or Default Host Management Configuration grants SSM core connectivity",
+        "approved document exists and is pinned by name/version/hash",
+        "command payload is derived from approved deployment plan and content-addressed artifacts"
+      ],
+      "safety": [
+        "prefer fixed-purpose Ugondu SSM document over AWS-RunShellScript",
+        "if AWS-RunShellScript is used, exact instance boundary and human approval of command digest are mandatory",
+        "never accept shell commands from untrusted app metadata",
+        "command timeout, cancellation, idempotency key and output redaction required"
+      ]
+    },
+    "route53.record_change": {
+      "lifecycle": [
+        "discover-zone",
+        "prove-zone-ownership",
+        "read-current-record-set",
+        "validate-change-set",
+        "change-records",
+        "poll-change-status",
+        "read-back-record-set",
+        "prepare-reversal"
+      ],
+      "permissions": [
+        {
+          "action": "route53:GetHostedZone",
+          "resources": [
+            "exact-hosted-zone-arn"
+          ]
+        },
+        {
+          "action": "route53:ListResourceRecordSets",
+          "resources": [
+            "exact-hosted-zone-arn"
+          ]
+        },
+        {
+          "action": "route53:ChangeResourceRecordSets",
+          "resources": [
+            "exact-hosted-zone-arn"
+          ],
+          "conditions": {
+            "ForAllValues:StringEquals": {
+              "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
+                "exact-approved-record-names"
+              ],
+              "route53:ChangeResourceRecordSetsRecordTypes": [
+                "exact-approved-record-types"
+              ],
+              "route53:ChangeResourceRecordSetsActions": [
+                "CREATE",
+                "UPSERT",
+                "DELETE"
+              ]
+            }
+          }
+        },
+        {
+          "action": "route53:GetChange",
+          "resources": [
+            "arn:aws:route53:::change/*"
+          ],
+          "scope": "change identifier readback only"
+        }
+      ],
+      "preconditions": [
+        "hosted zone ID resolved before policy generation",
+        "domain ownership verified",
+        "record names and types enumerated exactly",
+        "existing records snapshotted for rollback",
+        "change actions restricted to approved verbs"
+      ]
+    }
+  },
+  "global_invariants": [
+    "no wildcard Route53 hosted-zone mutation",
+    "no wildcard SSM target instance",
+    "no unrestricted SSM document unless explicitly approved",
+    "no account-wide IAM permissions in workload execution role",
+    "all permissions precomputed before client handoff",
+    "all policy packs separated by logical role"
+  ]
+}
