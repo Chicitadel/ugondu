@@ -55,7 +55,7 @@ export interface ResourceNamingPlan {
   };
 }
 
-const RULES: Record<NamingProvider, { max: number; pattern: RegExp; prefix: string }> = {
+const RULES: Record<NamingProvider, { max: number; pattern: RegExp; prefix: string; separator?: string }> = {
   aws: { max: 63, pattern: /^[a-z0-9][a-z0-9-]*$/, prefix: 'ar' },
   gcp: { max: 63, pattern: /^[a-z][a-z0-9-]*$/, prefix: 'ar' },
   azure: { max: 64, pattern: /^[a-z][a-z0-9-]*$/, prefix: 'ar' },
@@ -83,16 +83,34 @@ function canonicalIdentity(identity: ResourceNamingIdentity): string {
   ].join('|');
 }
 
+function ruleFor(identity: ResourceNamingIdentity): { max: number; pattern: RegExp; prefix: string; separator: string } {
+  const type = identity.resourceType.toLowerCase();
+  if (identity.provider === 'azure' && type.includes('microsoft.storage/storageaccounts')) {
+    if (!identity.providerScope.toLowerCase().startsWith('azure-global')) throw new Error('RESOURCE_NAME_GLOBAL_SCOPE_REQUIRED:azure-storage-account');
+    return { max: 24, pattern: /^[a-z0-9]+$/, prefix: 'ar', separator: '' };
+  }
+  if (identity.provider === 'gcp' && (type === 'google_project' || type === 'project')) {
+    return { max: 30, pattern: /^[a-z][a-z0-9-]*[a-z0-9]$/, prefix: 'ar', separator: '-' };
+  }
+  if (identity.provider === 'cpanel_directadmin_shared_hosting' && /account|username|user/.test(type)) {
+    return { max: 16, pattern: /^[a-z][a-z0-9]*$/, prefix: 'ar', separator: '' };
+  }
+  if (identity.provider === 'aws' && type === 'aws::s3::bucket') {
+    if (!identity.providerScope.toLowerCase().startsWith('aws-global')) throw new Error('RESOURCE_NAME_GLOBAL_SCOPE_REQUIRED:aws-s3-bucket');
+  }
+  return { ...RULES[identity.provider], separator: RULES[identity.provider].separator ?? '-' };
+}
+
 function candidateName(identity: ResourceNamingIdentity, canonicalKey: string, attempt: number): string {
-  const rule = RULES[identity.provider];
+  const rule = ruleFor(identity);
   const parts = [rule.prefix, identity.organizationId, identity.productId, identity.applicationId, identity.environment, identity.componentId]
     .map(slug);
   const suffix = crypto.createHash('sha256').update(attempt === 0 ? canonicalKey : `${canonicalKey}|collision:${attempt}`).digest('hex').slice(0, 10);
-  const tail = `-${suffix}`;
+  const tail = rule.separator === '' ? suffix : `-${suffix}`;
   const maxPrefix = rule.max - tail.length;
-  const prefix = parts.join('-').slice(0, maxPrefix).replace(/-+$/g, '');
+  const prefix = parts.join(rule.separator).slice(0, maxPrefix).replace(/[-]+$/g, '');
   const name = `${prefix}${tail}`;
-  if (name.length > rule.max || !rule.pattern.test(name)) throw new Error(`RESOURCE_NAME_PROVIDER_RULE_VIOLATION:${identity.provider}`);
+  if (name.length > rule.max || !rule.pattern.test(name)) throw new Error(`RESOURCE_NAME_PROVIDER_RULE_VIOLATION:${identity.provider}:${identity.resourceType}`);
   return name;
 }
 
