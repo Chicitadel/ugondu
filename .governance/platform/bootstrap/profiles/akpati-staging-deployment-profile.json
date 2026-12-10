@@ -102,5 +102,80 @@
     "This profile is not a live AWS policy and does not grant access.",
     "No AWS resources, DNS records, policies, secrets or services have been changed by committing this profile.",
     "The profile is incomplete until account ID, hosted zone, record names, SSM document and command digest are resolved."
-  ]
+  ],
+  "policy_templates": {
+    "execution_role": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "AkpatiStagingSendCommandToExactHostAndDocument",
+          "Effect": "Allow",
+          "Action": "ssm:SendCommand",
+          "Resource": [
+            "arn:aws:ec2:eu-west-3:{{AWS_ACCOUNT_ID}}:instance/i-09d077ebb3f9dfa83",
+            "{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}"
+          ]
+        },
+        {
+          "Sid": "AkpatiStagingReadExactCommandInvocation",
+          "Effect": "Allow",
+          "Action": "ssm:GetCommandInvocation",
+          "Resource": "*"
+        }
+      ],
+      "runtime_binding": {
+        "ssm:GetCommandInvocation": [
+          "CommandId must equal command ID returned by this transaction",
+          "InstanceId must equal i-09d077ebb3f9dfa83",
+          "reject all invocation reads outside current approved transaction"
+        ]
+      }
+    },
+    "dns_certificate_role": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "AkpatiStagingReadApprovedHostedZone",
+          "Effect": "Allow",
+          "Action": [
+            "route53:GetHostedZone",
+            "route53:ListResourceRecordSets"
+          ],
+          "Resource": "arn:aws:route53:::hostedzone/{{VERIFIED_HOSTED_ZONE_ID}}"
+        },
+        {
+          "Sid": "AkpatiStagingChangeOnlyApprovedRecords",
+          "Effect": "Allow",
+          "Action": "route53:ChangeResourceRecordSets",
+          "Resource": "arn:aws:route53:::hostedzone/{{VERIFIED_HOSTED_ZONE_ID}}",
+          "Condition": {
+            "ForAllValues:StringEquals": {
+              "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
+                "{{EXACT_APPROVED_NORMALIZED_RECORD_NAMES}}"
+              ],
+              "route53:ChangeResourceRecordSetsRecordTypes": [
+                "{{EXACT_APPROVED_RECORD_TYPES}}"
+              ],
+              "route53:ChangeResourceRecordSetsActions": [
+                "{{EXACT_APPROVED_CHANGE_ACTIONS}}"
+              ]
+            }
+          }
+        },
+        {
+          "Sid": "AkpatiStagingReadChangeStatus",
+          "Effect": "Allow",
+          "Action": "route53:GetChange",
+          "Resource": "arn:aws:route53:::change/*"
+        }
+      ],
+      "runtime_binding": {
+        "route53:GetChange": [
+          "ChangeId must be one created by this transaction",
+          "poll only recorded change IDs and stop at terminal status"
+        ]
+      }
+    }
+  },
+  "policy_templates_note": "These are parameterized templates, not attachable policies until every placeholder is resolved and validated. Never replace unresolved values with wildcards. The only Resource='*' is the SSM GetCommandInvocation readback action because AWS defines no resource type for it."
 }
