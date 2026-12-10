@@ -39,6 +39,8 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
     "server/capabilities/src/continuity/RootBootstrapEngine.ts",
     "server/capabilities/src/tests/root-bootstrap-engine.spec.ts",
     "server/capabilities/src/tests/resource-naming-strategy.spec.ts",
+    "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+    "server/capabilities/src/tests/dynamodb-root-bootstrap-lease.spec.ts",
   ]) assert.ok(bundle.required_package_contents.some(item => item.path === file && item.required), `bundle missing ${file}`);
   assert.equal(bundle.bundle_invariants.every_planned_resource_requires_naming_profile_or_explicit_exemption, true);
   assert.equal(bundle.bundle_invariants.root_resource_adoption_requires_owner_identity_readback, true);
