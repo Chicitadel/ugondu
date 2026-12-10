@@ -20,7 +20,8 @@
     "aws_host_operations_catalog": ".governance/platform/bootstrap/aws-host-operations-capability-catalog.json",
     "akpati_staging_profile": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json",
     "resource_naming_strategy": "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
-    "resource_naming_profile_catalog": ".governance/platform/bootstrap/resource-naming-profile-catalog.json"
+    "resource_naming_profile_catalog": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+    "aws_physical_test_readonly_discovery_policy": "policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json"
   },
   "required_package_contents": [
     {
@@ -184,6 +185,18 @@
       "path": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
       "required": true,
       "purpose": "Non-circular ROOT_BOOTSTRAP lifecycle for empty targets prior to deployer-controlled name reservation."
+    },
+    {
+      "id": "aws-physical-test-readonly-discovery-policy",
+      "path": "policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json",
+      "required": true,
+      "purpose": "Least-privilege read-only discovery policy for four observed physical qualification IAM denials; attachment requires an authorized AWS administrator."
+    },
+    {
+      "id": "aws-readonly-discovery-iam-handoff",
+      "path": "docs/audit/UGONDU_AWS_READONLY_DISCOVERY_IAM_HANDOFF_2026-12-10.md",
+      "required": true,
+      "purpose": "Administrator attachment instructions, exact scope rationale, read-only verification commands and physical qualification gate."
     }
   ],
   "bundle_invariants": {
