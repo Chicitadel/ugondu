@@ -121,3 +121,11 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 - Regression tests cover response-lost-after-create adoption and create-success-without-owner-readback rejection.
 
 **Qualification boundary:** The generic resolver contract is unit-tested; provider adapters must implement bounded eventual-consistency read-back and physical collision tests for each supported provider before production qualification.
+
+
+## Plan-bound reauthorization on every provider create (2026-12-10)
+
+- `createWithCollisionRecovery` now requires a `ResourceNameAuthorizationPort`; there is no default/implicit approval.
+- Before every provider create attempt, including the first candidate and every collision retry, the authorization port must return an approved plan digest and authority-receipt digest. Both must be 64-character SHA-256 values.
+- A registry collision or provider-side name conflict changes the candidate. The resolver tombstones the rejected reservation and invokes authorization again for the next candidate before attempting another provider create. A denied/missing/invalid approval stops before provider mutation.
+- The production authorization callback must rebuild the candidate-bound plan, regenerate the policy pack, rerun effective IAM closure and obtain a fresh authority receipt. The generic resolver enforces the callback boundary; integration into each live provider apply adapter remains a release gate.
