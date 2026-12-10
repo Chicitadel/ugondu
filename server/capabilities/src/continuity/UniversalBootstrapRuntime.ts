@@ -251,7 +251,7 @@ export class UniversalBootstrapRuntime {
         capabilitySet.add('cap.iac.terraform_workspace'); capabilitySet.add(rule.capabilityId); familySet.add(rule.resourceFamily);
         operations.push({
           operationId: `op-tf-res-${tfRes.address.replace(/[^a-zA-Z0-9_-]/g, '_')}`, capabilityId: rule.capabilityId, resourceFamily: rule.resourceFamily,
-          logicalResourceId: tfRes.address, resourceType: tfRes.type, targetRoleId: 'execution_role',
+          logicalResourceId: tfRes.address, resourceType: tfMap[tfRes.type] ?? tfRes.type, targetRoleId: 'execution_role',
           providerActions: [...rule.createAndUpdateActions], verificationActions: [...rule.verifyActions], rollbackActions: [...rule.rollbackActions],
           resourceArns: rule.arnBuilder({ partition, region: input.region, accountId: input.accountId, projectSlug: input.projectSlug, environment: input.environment, logicalId: tfRes.address, properties: tfRes.values ?? {} }),
         });
@@ -402,7 +402,7 @@ export class UniversalBootstrapRuntime {
       if (!fs.existsSync(namingCatalogPath)) throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_MISSING');
       const namingCatalog = JSON.parse(fs.readFileSync(namingCatalogPath, 'utf8')) as {
         profiles?: ResourceNameProfile[];
-        resourceNameExemptions?: Array<{ provider: string; resourceType: string; authority: 'PROVIDER_GENERATED' | 'CALLER_APPROVED_DOMAIN'; reason: string }>;
+        resourceNameExemptions?: Array<{ provider: string; resourceType: string; authority: 'PROVIDER_GENERATED' | 'CALLER_APPROVED_DOMAIN' | 'EXTERNAL_PREEXISTING_RESOURCE' | 'NON_RESOURCE_OPERATION'; reason: string }>;
       };
       if (!Array.isArray(namingCatalog.profiles) || !Array.isArray(namingCatalog.resourceNameExemptions)) {
         throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_INVALID');
@@ -418,7 +418,7 @@ export class UniversalBootstrapRuntime {
           const exemption = exemptions[0];
           if (
             exemption &&
-            ['PROVIDER_GENERATED', 'CALLER_APPROVED_DOMAIN'].includes(exemption.authority) &&
+            ['PROVIDER_GENERATED', 'CALLER_APPROVED_DOMAIN', 'EXTERNAL_PREEXISTING_RESOURCE', 'NON_RESOURCE_OPERATION'].includes(exemption.authority) &&
             typeof exemption.reason === 'string' && exemption.reason.trim().length > 0
           ) continue;
           unmappedResourceTypes.push(`RESOURCE_NAMING_PROFILE_MISSING:${provider}:${operation.resourceType}`);
