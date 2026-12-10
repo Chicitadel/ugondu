@@ -297,6 +297,11 @@ export interface SsmRunCommandOperationInput {
   runtimeSecretNames?: string[];
 }
 
+export interface DnsHostedZoneDiscoveryInput {
+  operationId?: string;
+  dnsName: string;
+}
+
 export interface Route53DnsOperationInput {
   hostedZoneId: string;
   recordName: string;
