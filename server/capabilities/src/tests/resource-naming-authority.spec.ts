@@ -53,6 +53,31 @@ describe('ResourceNamingAuthority', () => {
     expect(second.allocations[0].attempt).toBe(1);
   });
 
+  it('applies Azure storage-account and cPanel username-specific naming rules', async () => {
+    const store = new InMemoryNamingRegistry();
+    const azure = await ResourceNamingAuthority.reservePlanNames({
+      planDigest: '1'.repeat(64),
+      identities: [{ ...identity, provider: 'azure', providerScope: 'azure-global', resourceType: 'Microsoft.Storage/storageAccounts' }],
+      store,
+    });
+    expect(azure.allocations[0].name).toMatch(/^[a-z0-9]{3,24}$/);
+    const cpanel = await ResourceNamingAuthority.reservePlanNames({
+      planDigest: '2'.repeat(64),
+      identities: [{ ...identity, provider: 'cpanel_directadmin_shared_hosting', providerScope: 'host-01', resourceType: 'account-username' }],
+      store,
+    });
+    expect(cpanel.allocations[0].name).toMatch(/^[a-z][a-z0-9]{0,15}$/);
+  });
+
+  it('requires global reservation scope for globally unique resource names', async () => {
+    const store = new InMemoryNamingRegistry();
+    await expect(ResourceNamingAuthority.reservePlanNames({
+      planDigest: '3'.repeat(64),
+      identities: [{ ...identity, resourceType: 'AWS::S3::Bucket' }],
+      store,
+    })).rejects.toThrow('RESOURCE_NAME_GLOBAL_SCOPE_REQUIRED:aws-s3-bucket');
+  });
+
   it('fails closed when the central naming registry is unavailable', async () => {
     const unavailable: ResourceNameReservationStore = {
       reserveAtomically: async () => ({ status: 'UNAVAILABLE', reason: 'registry offline' }),
