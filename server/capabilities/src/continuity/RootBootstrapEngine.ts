@@ -188,6 +188,18 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'iam:ListPolicyVersions',
   'iam:AttachRolePolicy',
   'iam:DetachRolePolicy',
+  'dynamodb:DescribeTable',
+  'dynamodb:CreateTable',
+  'dynamodb:ListTagsOfResource',
+  'dynamodb:DescribeContinuousBackups',
+  'dynamodb:UpdateContinuousBackups',
+  'dynamodb:UpdateTable',
+  'kms:CreateKey',
+  'kms:CreateAlias',
+  'kms:DescribeKey',
+  'kms:ListResourceTags',
+  'kms:GetPublicKey',
+  'kms:Sign',
 ]);
 
 export const REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS: readonly string[] = Object.freeze([
