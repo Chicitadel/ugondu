@@ -207,10 +207,8 @@ export class ResourceNamingStrategy {
       } catch (err: unknown) {
         let isConflict = false;
         try { isConflict = provider.isNameConflict(err); } catch { isConflict = false; }
-        if (!isConflict) {
-          await abort(candidate);
-          throw err;
-        }
+        // A timeout can hide a successful provider-side create. Always read back
+        // exact ownership before aborting or retrying, not only for AlreadyExists.
         let ownership: { owned: boolean; resourceId?: string; detail?: string };
         try {
           ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
@@ -222,10 +220,24 @@ export class ResourceNamingStrategy {
           return { ...receipt, providerStatus: 'ALREADY_EXISTS_SAME_OWNER', resourceId: ownership.resourceId };
         }
         await abort(candidate);
-        continue;
+        if (isConflict) continue;
+        throw err;
       }
       if (created.status === 'CREATED') {
-        return { ...receipt, providerStatus: 'CREATED', resourceId: created.resourceId };
+        // Provider success is not accepted until owner tags/metadata and physical
+        // identity are read back from the target account.
+        let ownership: { owned: boolean; resourceId?: string; detail?: string };
+        try {
+          ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
+        } catch (verificationError: unknown) {
+          await abort(candidate);
+          throw new Error(`RESOURCE_NAME_CREATED_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
+        }
+        if (!ownership.owned) {
+          await abort(candidate);
+          throw new Error(`RESOURCE_NAME_CREATED_OWNERSHIP_MISMATCH:${ownership.detail ?? candidate.candidate}`);
+        }
+        return { ...receipt, providerStatus: 'CREATED', resourceId: ownership.resourceId ?? created.resourceId };
       }
       let ownership: { owned: boolean; resourceId?: string; detail?: string };
       try {
