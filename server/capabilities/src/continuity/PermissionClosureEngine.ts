@@ -167,6 +167,7 @@ export class PermissionClosureEngine {
       closureId: report.closureId,
       status: report.status,
       planDigest: report.planDigest,
+      executionIrHash: report.executionIrHash,
       roleIsolationVerified: report.roleIsolationVerified,
       operationCoveragePercent: report.operationCoveragePercent,
       lifecycleStageCoveragePercent: report.lifecycleStageCoveragePercent,
@@ -289,6 +290,7 @@ export class PermissionClosureEngine {
 
   public static provePermissionClosure(input: {
     graph: PlanOperationGraphResult;
+    executionIrHash: string;
     roleArns: Partial<Record<LogicalBootstrapRoleId, string>>;
     effectiveIamByRole?: Partial<Record<LogicalBootstrapRoleId, EffectiveIamEvaluationInput>>;
     requireEffectiveIamReadback?: boolean;
@@ -466,6 +468,7 @@ export class PermissionClosureEngine {
     };
 
     const checks: PermissionClosureCheck[] = [
+      { gate: 'EXECUTION_IR_BINDING', passed: executionIrHashOk, detail: executionIrHashOk ? 'Closure is bound to the exact execution IR SHA-256' : 'Missing or invalid execution IR SHA-256 binding' },
       { gate: 'OPERATION_TO_PERMISSION_COVERAGE', passed: opCoverageOk, detail: opCoverageOk ? '100% operations mapped to provider permissions' : `Unmapped: ${unmappedOperations.join(', ') || 'empty graph'}` },
       { gate: 'LIFECYCLE_STAGE_COVERAGE', passed: lifecycleOk, detail: lifecycleOk ? 'Discovery, execution, verification, and rollback actions present' : 'Missing verification or rollback actions' },
       { gate: 'LOGICAL_ROLE_ISOLATION', passed: roleIsolationOk, detail: roleIsolationOk ? `Isolated ${rolePolicyPacks.length} role policy pack(s)` : `Role isolation errors: ${roleIsolationErrors.join(', ')}` },
