@@ -732,6 +732,49 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(tableStatusReads).toBeGreaterThanOrEqual(2);
   });
 
+  it('does not accept an existing public or cross-account DynamoDB resource policy', async () => {
+    const runner: AwsCliJsonRunner = async (args) => {
+      if (args[1] === 'describe-table') return {
+        Table: {
+          TableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/ugondu-root-registry',
+          TableStatus: 'ACTIVE',
+          KeySchema: [
+            { AttributeName: 'scopeKey', KeyType: 'HASH' },
+            { AttributeName: 'candidate', KeyType: 'RANGE' },
+          ],
+          SSEDescription: {
+            Status: 'ENABLED', SSEType: 'KMS',
+            KMSMasterKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/root-key',
+          },
+          DeletionProtectionEnabled: true,
+        },
+      };
+      if (args[1] === 'describe-continuous-backups') return {
+        ContinuousBackupsDescription: {
+          PointInTimeRecoveryDescription: { PointInTimeRecoveryStatus: 'ENABLED' },
+        },
+      };
+      if (args[1] === 'list-tags-of-resource') return {
+        Tags: [
+          { Key: 'UgonduIdentityDigest', Value: 'a'.repeat(64) },
+          { Key: 'ManagedBy', Value: 'UgonduRootBootstrapEngine' },
+          { Key: 'Product', Value: 'ugondu' },
+        ],
+      };
+      if (args[1] === 'get-resource-policy') return {
+        Policy: JSON.stringify({
+          Version: '2012-10-17',
+          Statement: [{ Effect: 'Allow', Principal: '*', Action: 'dynamodb:*', Resource: '*' }],
+        }),
+      };
+      throw new Error(`UNEXPECTED_AWS_COMMAND:${args.join(' ')}`);
+    };
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', runner);
+    const state = await transport.describeRegistryTable('ugondu-root-registry');
+    expect(state.exists).toBe(true);
+    expect(state.resourcePolicyVerified).toBe(false);
+  });
+
   it('fails closed when DynamoDB ownership-tag read-back is denied', async () => {
     const runner: AwsCliJsonRunner = async (args) => {
       if (args[1] === 'describe-table') return {
