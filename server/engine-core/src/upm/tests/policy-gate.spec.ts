@@ -63,6 +63,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
         expect(() => UpmExecutionGate.verifyAuthorization(tamperedProof, baseContext.ir)).toThrow(/seal_mismatch/i);
         const tamperedName = { ...auth, resourceNameBindings: { 'db-1': 'attacker-controlled-name' } };
         expect(() => UpmExecutionGate.verifyAuthorization(tamperedName, baseContext.ir)).toThrow(/seal_mismatch/i);
+        const tamperedExpiry = { ...auth, expiresAt: new Date(Date.now() + 60 * 60 * 1000) };
+        expect(() => UpmExecutionGate.verifyAuthorization(tamperedExpiry, baseContext.ir)).toThrow(/seal_mismatch/i);
     });
 
     test(__t('msg_adversarial_modified_ir_after_approval_b'), async () => {
