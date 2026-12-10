@@ -39,6 +39,14 @@
       "deployment_profile_binding": "resolve_all_resource_ids_names_regions_documents_and_rollback_actions_before_policy_render",
       "first_use_bootstrap": "one_time_delegated_bootstrap_or_signed_operator_handoff_then_readback_and_revoke_temporary_grants",
       "no_client_permission_adjustment_after_handoff": true
+    },
+    "resource_naming": {
+      "authority": "ugondu-deployer",
+      "required_before_apply": true,
+      "atomic_reservation": true,
+      "provider_specific_profiles": true,
+      "existing_resource_rename": "prohibited-without-migration-approval",
+      "reservation_receipt": "must bind candidate, scope, owner, identity digest, attempt and reservation ID"
     }
   },
   "lifecycle": [
@@ -103,6 +111,30 @@
           "supported_documents": [
             "AWS-RunShellScript only when the operation plan explicitly accepts host-level shell execution",
             "Ugondu-owned fixed-purpose SSM documents preferred"
+          ]
+        },
+        "resource_name_registry": {
+          "capability_id": "cap.bootstrap.resource_name_registry",
+          "status": "CONTRACT_DEFINED_ADAPTER_NOT_PHYSICALLY_QUALIFIED",
+          "operation_catalog": "dynamodb.atomic_resource_name_registry",
+          "runtime_role": "state_artifact_role",
+          "bootstrap_role": "bootstrap_authority",
+          "scope": "one exact registry table ARN with tenant/deployer namespace constrained leading keys",
+          "lifecycle": [
+            "create-or-verify-registry",
+            "encryption-and-backup-readback",
+            "conditional-reserve",
+            "idempotent-resume",
+            "collision-allocation",
+            "readback",
+            "reconciliation"
+          ],
+          "invariants": [
+            "conditional writes only",
+            "no read-then-write race",
+            "no delete-and-reuse",
+            "no workload role registry mutation",
+            "temporary create-table grants revoked after verified bootstrap"
           ]
         }
       },
