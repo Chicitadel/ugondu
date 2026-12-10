@@ -319,6 +319,13 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
         const EvaluationResults = acts.flatMap((a) => rsrcs.map((r) => ({ EvalActionName: a, EvalResourceName: r, EvalDecision: 'allowed' })));
         return { EvaluationResults } as T;
       }
+      if (cmd === 'organizations list-parents') {
+        const child = args[args.indexOf('--child-id') + 1];
+        if (child === '971671216490') return { Parents: [{ Id: 'ou-1234', Type: 'ORGANIZATIONAL_UNIT' }] } as T;
+        if (child === 'ou-1234') return { Parents: [{ Id: 'r-root1', Type: 'ROOT' }] } as T;
+        if (child === 'r-root1') return { Parents: [] } as T;
+        return { Parents: [] } as T;
+      }
       if (cmd === 'organizations list-policies-for-target') {
         if (scpDenied) throw new Error('AccessDeniedException');
         return { Policies: [{ Id: 'p-FullAWSAccess' }] } as T;
@@ -373,6 +380,8 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
 
     const runScenario = (opts: {
       ouDeny?: boolean;
+      ouNotActionDeny?: boolean;
+      ouConditionDeny?: boolean;
       acctNarrow?: boolean;
       incompleteHierarchy?: boolean;
       ddbDeny?: boolean;
@@ -433,6 +442,8 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
           const pid = args[args.indexOf('--policy-id') + 1];
           let stmt: Array<Record<string, unknown>> = [{ Effect: 'Allow', Action: '*', Resource: '*' }];
           if (pid === 'p-ou' && opts.ouDeny) stmt = [{ Effect: 'Deny', Action: 'dynamodb:PutItem', Resource: '*' }];
+          if (pid === 'p-ou' && opts.ouNotActionDeny) stmt = [{ Effect: 'Deny', NotAction: 's3:GetObject', Resource: '*' }];
+          if (pid === 'p-ou' && opts.ouConditionDeny) stmt = [{ Effect: 'Deny', Action: 'dynamodb:PutItem', Resource: '*', Condition: { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } } }];
           if (pid === 'p-acct' && opts.acctNarrow) stmt = [{ Effect: 'Allow', Action: 's3:GetObject', Resource: '*' }];
           return { Policy: { Content: JSON.stringify({ Version: '2012-10-17', Statement: stmt }) } } as T;
         }
@@ -463,6 +474,8 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
     };
 
     expect((await runScenario({ ouDeny: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ ouNotActionDeny: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ ouConditionDeny: true })).status).toBe('AUTHORITY_GAP');
     expect((await runScenario({ acctNarrow: true })).status).toBe('AUTHORITY_GAP');
     expect((await runScenario({ incompleteHierarchy: true })).errorDetail).toContain('organizationSCPs');
     expect((await runScenario({ ddbDeny: true })).status).toBe('AUTHORITY_GAP');
