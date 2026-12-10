@@ -53,17 +53,17 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
       async getItemConsistent(scopeKey, candidate) {
         return store.get(keyOf(scopeKey, candidate)) ?? null;
       },
-      async deleteItemIfOwned(scopeKey, candidate, ownerKey) {
+      async markItemAbortedIfOwned(scopeKey, candidate, ownerKey) {
         const k = keyOf(scopeKey, candidate);
         const existing = store.get(k);
-        if (!existing || existing.ownerKey !== ownerKey) return { deleted: false };
-        store.delete(k);
-        return { deleted: true };
+        if (!existing || existing.ownerKey !== ownerKey || existing.reservationState !== 'RESERVED') return { marked: false };
+        store.set(k, { ...existing, reservationState: 'ABORTED' });
+        return { marked: true };
       },
     };
   }
 
-  it('reserves names atomically, handles idempotent re-entry, retries on collision, and releases on rollback', async () => {
+  it('reserves names atomically, handles idempotent re-entry, retries on collision, and tombstones aborted names', async () => {
     const transport = createInMemoryDynamoTransport();
     const registry = new DynamoDbResourceNameRegistry(transport);
 
@@ -109,6 +109,7 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
       reservationId: 'res-other',
       collisionAttempt: 0,
       reservedAt: new Date().toISOString(),
+      reservationState: 'RESERVED',
     });
 
     const retried = await ResourceNamingStrategy.reserve(otherRequest, registry);
@@ -117,7 +118,11 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
     expect(retried.candidate).not.toBe(candidate0.candidate);
 
     const released = await registry.releaseReservation(first.scopeKey, first.candidate, first.ownerKey);
-    expect(released.deleted).toBe(true);
+    expect(released.released).toBe(true);
+    const afterAbort = await ResourceNamingStrategy.reserve(request, registry);
+    expect(afterAbort.status).toBe('RESERVED');
+    expect(afterAbort.collisionAttempt).toBe(1);
+    expect(afterAbort.candidate).not.toBe(first.candidate);
   });
 
   it('attests a fully covered test IAM snapshot with HMAC receipt and closes PermissionClosureEngine', async () => {
