@@ -24,7 +24,9 @@
       "maxLength": 64,
       "allowedPattern": "^[a-zA-Z0-9+=,.@_-]{1,64}$",
       "normalization": "LOWER_KEBAB",
-      "prefix": "ar"
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "aws-cloudformation-stack",
@@ -173,18 +175,6 @@
       "uniquenessScope": "ACCOUNT_REGION",
       "maxLength": 250,
       "allowedPattern": "^[A-Za-z0-9/_-]{1,250}$",
-      "normalization": "LOWER_KEBAB",
-      "prefix": "ugondu",
-      "nameAuthority": "DEPLOYER_ASSIGNED",
-      "immutableAfterCreate": true
-    },
-    {
-      "profileId": "aws-iam-role-root",
-      "provider": "aws",
-      "resourceType": "AWS::IAM::Role",
-      "uniquenessScope": "ACCOUNT",
-      "maxLength": 64,
-      "allowedPattern": "^[A-Za-z0-9+=,.@_-]{1,64}$",
       "normalization": "LOWER_KEBAB",
       "prefix": "ugondu",
       "nameAuthority": "DEPLOYER_ASSIGNED",
