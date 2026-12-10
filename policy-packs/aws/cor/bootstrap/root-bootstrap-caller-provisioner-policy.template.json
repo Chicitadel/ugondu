@@ -47,7 +47,11 @@
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
           "aws:RequestTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
-          "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
+          "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "kms:KeySpec": "RSA_2048",
+          "kms:KeyUsage": "SIGN_VERIFY",
+          "kms:KeyOrigin": "AWS_KMS",
+          "kms:MultiRegion": "false"
         },
         "ForAllValues:StringEquals": {
           "aws:TagKeys": [
@@ -87,7 +91,8 @@
       "Action": [
         "kms:DescribeKey",
         "kms:ListResourceTags",
-        "kms:GetPublicKey"
+        "kms:GetPublicKey",
+        "kms:GetKeyPolicy"
       ],
       "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
       "Condition": {
