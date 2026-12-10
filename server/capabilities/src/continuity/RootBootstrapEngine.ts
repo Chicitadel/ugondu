@@ -163,7 +163,7 @@ export interface RootBootstrapTransport {
     tableName: string;
     ownerIdentityDigest: string;
     transactionId: string;
-    leaseTtlSeconds: 1800;
+    leaseTtlSeconds: number;
   }): Promise<{ acquired: boolean; leaseToken?: string; expiresAt?: string; detail?: string }>;
   releaseRootBootstrapLease(input: {
     tableName: string;
