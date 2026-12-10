@@ -641,4 +641,51 @@ export class UniversalBootstrapRuntime {
       entitlementAuthority: gov.capabilities.governance.entitlement_authority,
     };
   }
+
+  public static computeBundleArtifactManifestDigest(customRootDir?: string): {
+    bundleSha256: string;
+    artifactDigests: Array<{ path: string; sha256: string }>;
+    manifestDigest: string;
+  } {
+    const gov = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(customRootDir);
+    const bundleRaw = fs.readFileSync(path.join(gov.rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json'), 'utf8');
+    const bundleSha256 = crypto.createHash('sha256').update(bundleRaw, 'utf8').digest('hex');
+    const artifactDigests = gov.bundle.required_package_contents
+      .filter((item) => item.required)
+      .map((item) => {
+        const content = fs.readFileSync(path.join(gov.rootDir, item.path));
+        return { path: item.path, sha256: crypto.createHash('sha256').update(content).digest('hex') };
+      })
+      .sort((a, b) => a.path.localeCompare(b.path));
+    const manifestDigest = computePlanDigest({ bundleSha256, artifactDigests });
+    return { bundleSha256, artifactDigests, manifestDigest };
+  }
+
+  public static verifyDetachedBundleSignature(input: {
+    signatureBase64: string;
+    publicKeyPem: string;
+    algorithm?: 'RSASSA_PSS_SHA_256' | 'ED25519';
+    customRootDir?: string;
+  }): { valid: boolean; manifestDigest: string; reason?: string } {
+    if (!input.signatureBase64?.trim() || !input.publicKeyPem?.trim()) {
+      return { valid: false, manifestDigest: '', reason: 'BUNDLE_SIGNATURE_MISSING' };
+    }
+    const { manifestDigest } = UniversalBootstrapRuntime.computeBundleArtifactManifestDigest(input.customRootDir);
+    try {
+      const alg = input.algorithm ?? 'RSASSA_PSS_SHA_256';
+      const sigBuf = Buffer.from(input.signatureBase64, 'base64');
+      const ok =
+        alg === 'ED25519'
+          ? crypto.verify(null, Buffer.from(manifestDigest, 'utf8'), input.publicKeyPem, sigBuf)
+          : crypto.verify(
+              'sha256',
+              Buffer.from(manifestDigest, 'utf8'),
+              { key: input.publicKeyPem, padding: crypto.constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 },
+              sigBuf,
+            );
+      return ok ? { valid: true, manifestDigest } : { valid: false, manifestDigest, reason: 'BUNDLE_SIGNATURE_INVALID' };
+    } catch (err: unknown) {
+      return { valid: false, manifestDigest, reason: err instanceof Error ? err.message : 'BUNDLE_SIGNATURE_VERIFY_ERROR' };
+    }
+  }
 }

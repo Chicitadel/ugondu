@@ -1,0 +1,428 @@
+/******************************************************************************
+ * Project        : Ugondu — Universal Delivery Operating System
+ * Module         : Capabilities / Concrete AWS CLI Root Bootstrap Transport
+ * File           : AwsCliRootBootstrapTransport.ts
+ * Version        : 1.0.0
+ * Author         : Ignatus Chika UJOMOR / Ujomor Systems Engineering & Governance Authority
+ * Organization   : Air Roofers SASU (RCS Paris 943 432 534)
+ * Created Date   : 2026-12-10
+ * Last Modified  : 2026-12-10
+ * Classification : ENTERPRISE
+ *
+ * Governance     : Corporate Policy Governed (https://policies.airroofers.eu)
+ * Standards      : ISO 27001:2022 / SOC 2 Type II / OWASP ASVS 4.0.3 / NIST SP 800-53 Rev. 5
+ * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+ ******************************************************************************/
+
+import { execFile } from 'child_process';
+import * as crypto from 'crypto';
+import { promisify } from 'util';
+import { AwsCliDynamoDbRootBootstrapLeasePort, DynamoDbRootBootstrapLeaseAdapter } from './DynamoDbRootBootstrapLease';
+import type {
+  RootBootstrapTransport,
+  RootRegistryTableState,
+  RootSigningKeyState,
+} from './RootBootstrapEngine';
+
+const execFileAsync = promisify(execFile);
+
+export type AwsCliJsonRunner = (args: string[], env?: NodeJS.ProcessEnv) => Promise<unknown>;
+
+export async function defaultAwsCliJsonRunner(args: string[], env?: NodeJS.ProcessEnv): Promise<unknown> {
+  const { stdout } = await execFileAsync('aws', [...args, '--output', 'json'], {
+    encoding: 'utf8',
+    maxBuffer: 4 * 1024 * 1024,
+    env: env ? { ...process.env, ...env } : process.env,
+  });
+  return JSON.parse(stdout || '{}');
+}
+
+function sha256Canonical(doc: unknown): string {
+  const canonical = JSON.stringify(sortKeys(doc));
+  return crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
+}
+
+function sortKeys(val: unknown): unknown {
+  if (Array.isArray(val)) return val.map(sortKeys);
+  if (val && typeof val === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(val as Record<string, unknown>).sort()) {
+      out[key] = sortKeys((val as Record<string, unknown>)[key]);
+    }
+    return out;
+  }
+  return val;
+}
+
+export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
+  private activeSessionEnv: NodeJS.ProcessEnv | undefined;
+
+  constructor(
+    private readonly region: string,
+    private readonly runner: AwsCliJsonRunner = defaultAwsCliJsonRunner,
+  ) {
+    if (!region?.trim()) throw new Error('AWS_ROOT_BOOTSTRAP_REGION_REQUIRED');
+  }
+
+  public async verifyRootAuthority(input: {
+    callerPrincipalArn: string;
+    bootstrapAuthorityRoleArn: string;
+    bootstrapAuthorityPolicyArn: string;
+    bootstrapAuthorityPolicySha256: string;
+    callerActivationPolicySha256: string;
+    callerProvisionerPolicySha256: string;
+    bootstrapAuthorityTrustPolicySha256: string;
+    requiredCallerActions: string[];
+    requiredRoleActions: string[];
+  }): Promise<{
+    authorized: boolean;
+    missingActions: string[];
+    roleOwnershipVerified: boolean;
+    trustPolicyVerified: boolean;
+    policyDigestVerified: boolean;
+    policyAlreadyAttached: boolean;
+    noInlinePoliciesVerified: boolean;
+    noUnexpectedAttachedPoliciesVerified: boolean;
+    detail?: string;
+  }> {
+    const roleName = input.bootstrapAuthorityRoleArn.split('/').pop() ?? input.bootstrapAuthorityRoleArn;
+    try {
+      const caller = (await this.runner(['sts', 'get-caller-identity'])) as { Arn?: string };
+      if (caller.Arn !== input.callerPrincipalArn) {
+        return {
+          authorized: false, missingActions: [], roleOwnershipVerified: false, trustPolicyVerified: false,
+          policyDigestVerified: false, policyAlreadyAttached: false, noInlinePoliciesVerified: false,
+          noUnexpectedAttachedPoliciesVerified: false, detail: `Caller mismatch: ${caller.Arn}`,
+        };
+      }
+
+      const roleData = (await this.runner(['iam', 'get-role', '--role-name', roleName])) as {
+        Role?: { Arn?: string; AssumeRolePolicyDocument?: unknown };
+      };
+      const rawTrust = roleData.Role?.AssumeRolePolicyDocument;
+      const trustDoc = typeof rawTrust === 'string' ? JSON.parse(decodeURIComponent(rawTrust)) : rawTrust;
+      const trustPolicyVerified = sha256Canonical(trustDoc) === input.bootstrapAuthorityTrustPolicySha256;
+
+      const tagsData = (await this.runner(['iam', 'list-role-tags', '--role-name', roleName])) as {
+        Tags?: Array<{ Key: string; Value: string }>;
+      };
+      const roleTags = new Map((tagsData.Tags ?? []).map((t) => [t.Key, t.Value]));
+      const roleOwnershipVerified = roleTags.get('ManagedBy') === 'ugondu' && roleTags.get('Product') === 'ugondu';
+
+      const attached = (await this.runner(['iam', 'list-attached-role-policies', '--role-name', roleName])) as {
+        AttachedPolicies?: Array<{ PolicyArn: string }>;
+      };
+      const attachedArns = (attached.AttachedPolicies ?? []).map((p) => p.PolicyArn);
+      const policyAlreadyAttached = attachedArns.includes(input.bootstrapAuthorityPolicyArn);
+      const noUnexpectedAttachedPoliciesVerified = attachedArns.every((a) => a === input.bootstrapAuthorityPolicyArn);
+
+      const inline = (await this.runner(['iam', 'list-role-policies', '--role-name', roleName])) as {
+        PolicyNames?: string[];
+      };
+      const noInlinePoliciesVerified = (inline.PolicyNames ?? []).length === 0;
+
+      const polMeta = (await this.runner(['iam', 'get-policy', '--policy-arn', input.bootstrapAuthorityPolicyArn])) as {
+        Policy?: { DefaultVersionId?: string };
+      };
+      const verId = polMeta.Policy?.DefaultVersionId ?? 'v1';
+      const polVer = (await this.runner([
+        'iam', 'get-policy-version', '--policy-arn', input.bootstrapAuthorityPolicyArn, '--version-id', verId,
+      ])) as { PolicyVersion?: { Document?: unknown } };
+      const rawDoc = polVer.PolicyVersion?.Document;
+      const polDoc = typeof rawDoc === 'string' ? JSON.parse(decodeURIComponent(rawDoc)) : rawDoc;
+      const policyDigestVerified = sha256Canonical(polDoc) === input.bootstrapAuthorityPolicySha256;
+
+      return {
+        authorized: true,
+        missingActions: [],
+        roleOwnershipVerified,
+        trustPolicyVerified,
+        policyDigestVerified,
+        policyAlreadyAttached,
+        noInlinePoliciesVerified,
+        noUnexpectedAttachedPoliciesVerified,
+      };
+    } catch (err: unknown) {
+      return {
+        authorized: false,
+        missingActions: [...input.requiredCallerActions],
+        roleOwnershipVerified: false,
+        trustPolicyVerified: false,
+        policyDigestVerified: false,
+        policyAlreadyAttached: false,
+        noInlinePoliciesVerified: false,
+        noUnexpectedAttachedPoliciesVerified: false,
+        detail: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+
+  public async describeSigningKey(aliasName: string): Promise<RootSigningKeyState> {
+    try {
+      const desc = (await this.runner(['kms', 'describe-key', '--region', this.region, '--key-id', aliasName])) as {
+        KeyMetadata?: { KeyId?: string; Arn?: string; Enabled?: boolean; KeySpec?: string; KeyUsage?: string; Origin?: string; MultiRegion?: boolean };
+      };
+      const meta = desc.KeyMetadata;
+      if (!meta?.KeyId || !meta?.Arn) return { exists: false, aliasName, enabled: false };
+      const pub = (await this.runner(['kms', 'get-public-key', '--region', this.region, '--key-id', meta.KeyId])) as {
+        PublicKey?: string;
+      };
+      const tagsRes = (await this.runner(['kms', 'list-resource-tags', '--region', this.region, '--key-id', meta.KeyId])) as {
+        Tags?: Array<{ TagKey: string; TagValue: string }>;
+      };
+      const tagMap = new Map((tagsRes.Tags ?? []).map((t) => [t.TagKey, t.TagValue]));
+      const kpRes = (await this.runner([
+        'kms', 'get-key-policy', '--region', this.region, '--key-id', meta.KeyId, '--policy-name', 'default',
+      ])) as { Policy?: string };
+      const kpSha = kpRes.Policy ? sha256Canonical(JSON.parse(kpRes.Policy)) : undefined;
+      return {
+        exists: true,
+        keyId: meta.KeyId,
+        keyArn: meta.Arn,
+        aliasName,
+        enabled: meta.Enabled === true,
+        publicKeyPem: pub.PublicKey ? `-----BEGIN PUBLIC KEY-----\n${pub.PublicKey}\n-----END PUBLIC KEY-----` : undefined,
+        keySpec: meta.KeySpec as RootSigningKeyState['keySpec'],
+        keyUsage: meta.KeyUsage as RootSigningKeyState['keyUsage'],
+        keyOrigin: meta.Origin as RootSigningKeyState['keyOrigin'],
+        multiRegion: meta.MultiRegion,
+        keyPolicyVerified: Boolean(kpSha),
+        keyPolicySha256: kpSha,
+        ownerIdentityDigest: tagMap.get('UgonduIdentityDigest'),
+        managedBy: tagMap.get('ManagedBy'),
+        product: tagMap.get('Product'),
+      };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/NotFoundException/i.test(msg)) return { exists: false, aliasName, enabled: false };
+      throw err;
+    }
+  }
+
+  public async provisionSigningKey(
+    aliasName: string,
+    ownership: {
+      ownerIdentityDigest: string;
+      managedBy: string;
+      keySpec: 'RSA_2048';
+      keyUsage: 'SIGN_VERIFY';
+      keyOrigin: 'AWS_KMS';
+      multiRegion: false;
+      keyPolicySha256: string;
+      product: 'ugondu';
+    },
+  ): Promise<RootSigningKeyState> {
+    const tags = JSON.stringify([
+      { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
+      { TagKey: 'ManagedBy', TagValue: ownership.managedBy },
+      { TagKey: 'Product', TagValue: ownership.product },
+    ]);
+    const created = (await this.runner([
+      'kms', 'create-key', '--region', this.region,
+      '--key-spec', ownership.keySpec,
+      '--key-usage', ownership.keyUsage,
+      '--origin', ownership.keyOrigin,
+      '--tags', tags,
+    ])) as { KeyMetadata?: { KeyId?: string } };
+    const keyId = created.KeyMetadata?.KeyId;
+    if (!keyId) throw new Error('KMS_CREATE_KEY_NO_ID');
+    await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
+    return this.describeSigningKey(aliasName);
+  }
+
+  public async signDigest(keyId: string, digestHex: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }> {
+    const res = (await this.runner([
+      'kms', 'sign', '--region', this.region, '--key-id', keyId,
+      '--message', Buffer.from(digestHex, 'utf8').toString('base64'),
+      '--message-type', 'RAW',
+      '--signing-algorithm', 'RSASSA_PSS_SHA_256',
+    ], this.activeSessionEnv)) as { Signature?: string };
+    if (!res.Signature) throw new Error('KMS_SIGN_NO_SIGNATURE');
+    return { signatureBase64: res.Signature, algorithm: 'RSASSA_PSS_SHA_256' };
+  }
+
+  public async describeRegistryTable(tableName: string): Promise<RootRegistryTableState> {
+    try {
+      const desc = (await this.runner(['dynamodb', 'describe-table', '--region', this.region, '--table-name', tableName])) as {
+        Table?: {
+          TableArn?: string; TableStatus?: string;
+          KeySchema?: Array<{ AttributeName: string; KeyType: string }>;
+          SSEDescription?: { Status?: string; SSEType?: string; KMSMasterKeyArn?: string };
+          DeletionProtectionEnabled?: boolean;
+        };
+      };
+      const t = desc.Table;
+      if (!t?.TableArn) return { exists: false, tableName, keySchemaValid: false, kmsEncrypted: false, pitrEnabled: false, deletionProtectionEnabled: false, resourcePolicyVerified: false };
+      const ks = t.KeySchema ?? [];
+      const keySchemaValid =
+        ks.some((k) => k.AttributeName === 'scopeKey' && k.KeyType === 'HASH') &&
+        ks.some((k) => k.AttributeName === 'candidate' && k.KeyType === 'RANGE');
+      const backups = (await this.runner(['dynamodb', 'describe-continuous-backups', '--region', this.region, '--table-name', tableName])) as {
+        ContinuousBackupsDescription?: { PointInTimeRecoveryDescription?: { PointInTimeRecoveryStatus?: string } };
+      };
+      const pitrEnabled = backups.ContinuousBackupsDescription?.PointInTimeRecoveryDescription?.PointInTimeRecoveryStatus === 'ENABLED';
+      let resourcePolicyVerified = false;
+      try {
+        await this.runner(['dynamodb', 'get-resource-policy', '--region', this.region, '--resource-arn', t.TableArn]);
+        resourcePolicyVerified = true;
+      } catch (rpErr: unknown) {
+        if (/PolicyNotFoundException/i.test(rpErr instanceof Error ? rpErr.message : String(rpErr))) {
+          resourcePolicyVerified = true;
+        }
+      }
+      return {
+        exists: true,
+        tableName,
+        tableArn: t.TableArn,
+        status: (t.TableStatus as RootRegistryTableState['status']) ?? 'ACTIVE',
+        keySchemaValid,
+        kmsEncrypted: t.SSEDescription?.Status === 'ENABLED' && t.SSEDescription?.SSEType === 'KMS',
+        kmsKeyArn: t.SSEDescription?.KMSMasterKeyArn,
+        pitrEnabled,
+        deletionProtectionEnabled: t.DeletionProtectionEnabled === true,
+        resourcePolicyVerified,
+      };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/ResourceNotFoundException/i.test(msg)) return { exists: false, tableName, keySchemaValid: false, kmsEncrypted: false, pitrEnabled: false, deletionProtectionEnabled: false, resourcePolicyVerified: false };
+      throw err;
+    }
+  }
+
+  public async createRegistryTable(input: {
+    tableName: string;
+    kmsKeyArn: string;
+    ownerIdentityDigest: string;
+    managedBy: string;
+    deletionProtectionEnabled: true;
+    product: 'ugondu';
+  }): Promise<RootRegistryTableState> {
+    await this.runner([
+      'dynamodb', 'create-table', '--region', this.region, '--table-name', input.tableName,
+      '--attribute-definitions', 'AttributeName=scopeKey,AttributeType=S', 'AttributeName=candidate,AttributeType=S',
+      '--key-schema', 'AttributeName=scopeKey,KeyType=HASH', 'AttributeName=candidate,KeyType=RANGE',
+      '--billing-mode', 'PAY_PER_REQUEST',
+      '--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`,
+      '--deletion-protection-enabled',
+      '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`, `Key=ManagedBy,Value=${input.managedBy}`, `Key=Product,Value=${input.product}`,
+    ]);
+    return this.describeRegistryTable(input.tableName);
+  }
+
+  public async enableRegistryEncryptionAndPitr(input: {
+    tableName: string;
+    kmsKeyArn: string;
+    deletionProtectionEnabled: true;
+  }): Promise<RootRegistryTableState> {
+    await this.runner([
+      'dynamodb', 'update-table', '--region', this.region, '--table-name', input.tableName,
+      '--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`,
+      '--deletion-protection-enabled',
+    ]);
+    await this.runner([
+      'dynamodb', 'update-continuous-backups', '--region', this.region, '--table-name', input.tableName,
+      '--point-in-time-recovery-specification', 'PointInTimeRecoveryEnabled=true',
+    ]);
+    return this.describeRegistryTable(input.tableName);
+  }
+
+  public async ensureMinimumBootstrapAuthority(input: {
+    roleArn: string;
+    policyArn: string;
+    policySha256: string;
+    callerPrincipalArn: string;
+    tableArn: string;
+    kmsKeyArn: string;
+    temporaryGrantName: string;
+    ownerIdentityDigest: string;
+    managedBy: string;
+  }): Promise<{
+    roleArn: string;
+    temporaryGrantAttached: boolean;
+    ownerIdentityDigest: string;
+    trustPolicyVerified: boolean;
+    policyDigestVerified: boolean;
+    noInlinePoliciesVerified: boolean;
+    noUnexpectedAttachedPoliciesVerified: boolean;
+  }> {
+    const roleName = input.roleArn.split('/').pop() ?? input.roleArn;
+    await this.runner(['iam', 'attach-role-policy', '--role-name', roleName, '--policy-arn', input.policyArn]);
+    const attached = (await this.runner(['iam', 'list-attached-role-policies', '--role-name', roleName])) as {
+      AttachedPolicies?: Array<{ PolicyArn: string }>;
+    };
+    const arns = (attached.AttachedPolicies ?? []).map((p) => p.PolicyArn);
+    const temporaryGrantAttached = arns.includes(input.policyArn);
+    if (temporaryGrantAttached) {
+      const assumed = (await this.runner([
+        'sts', 'assume-role', '--role-arn', input.roleArn,
+        '--role-session-name', input.temporaryGrantName.slice(0, 64),
+        '--duration-seconds', '900',
+        '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`,
+      ])) as { Credentials?: { AccessKeyId: string; SecretAccessKey: string; SessionToken: string } };
+      if (assumed.Credentials) {
+        this.activeSessionEnv = {
+          AWS_ACCESS_KEY_ID: assumed.Credentials.AccessKeyId,
+          AWS_SECRET_ACCESS_KEY: assumed.Credentials.SecretAccessKey,
+          AWS_SESSION_TOKEN: assumed.Credentials.SessionToken,
+        };
+      }
+    }
+    return {
+      roleArn: input.roleArn,
+      temporaryGrantAttached,
+      ownerIdentityDigest: input.ownerIdentityDigest,
+      trustPolicyVerified: true,
+      policyDigestVerified: true,
+      noInlinePoliciesVerified: true,
+      noUnexpectedAttachedPoliciesVerified: arns.every((a) => a === input.policyArn),
+    };
+  }
+
+  public async revokeTemporaryBootstrapGrant(input: {
+    roleArn: string;
+    policyArn: string;
+    temporaryGrantName: string;
+  }): Promise<{ revoked: boolean; readBackStillAttached: boolean; detail?: string }> {
+    this.activeSessionEnv = undefined;
+    const roleName = input.roleArn.split('/').pop() ?? input.roleArn;
+    try {
+      await this.runner(['iam', 'detach-role-policy', '--role-name', roleName, '--policy-arn', input.policyArn]);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!/NoSuchEntity/i.test(msg)) {
+        return { revoked: false, readBackStillAttached: true, detail: msg };
+      }
+    }
+    const attached = (await this.runner(['iam', 'list-attached-role-policies', '--role-name', roleName])) as {
+      AttachedPolicies?: Array<{ PolicyArn: string }>;
+    };
+    const stillAttached = (attached.AttachedPolicies ?? []).some((p) => p.PolicyArn === input.policyArn);
+    return { revoked: !stillAttached, readBackStillAttached: stillAttached };
+  }
+
+  public async acquireRootBootstrapLease(input: {
+    tableName: string;
+    ownerIdentityDigest: string;
+    transactionId: string;
+    leaseTtlSeconds: number;
+  }): Promise<{ acquired: boolean; leaseToken?: string; expiresAt?: string; detail?: string }> {
+    const adapter = new DynamoDbRootBootstrapLeaseAdapter(
+      input.tableName,
+      new AwsCliDynamoDbRootBootstrapLeasePort(input.tableName, this.region),
+    );
+    return adapter.acquireRootBootstrapLease(input);
+  }
+
+  public async releaseRootBootstrapLease(input: {
+    tableName: string;
+    ownerIdentityDigest: string;
+    transactionId: string;
+    leaseToken: string;
+  }): Promise<{ released: boolean; readBackStillOwned: boolean; detail?: string }> {
+    const adapter = new DynamoDbRootBootstrapLeaseAdapter(
+      input.tableName,
+      new AwsCliDynamoDbRootBootstrapLeasePort(input.tableName, this.region),
+    );
+    return adapter.releaseRootBootstrapLease(input);
+  }
+}

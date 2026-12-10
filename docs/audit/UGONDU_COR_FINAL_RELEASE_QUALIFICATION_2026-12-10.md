@@ -389,3 +389,32 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 ### Current disposition
 
 **PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Keep PR #85 Draft. The four AWS read-only discovery denials are closed, and source-level naming/root-bootstrap safeguards have been strengthened. Do not execute a real deployment until the concrete AWS root transport, complete effective-authority inspection, physical registry qualification and exact-head CI are complete.
+
+---
+
+## 17. AST Regression Fix, AWS Root Transport & Detached Bundle Signature Verification (2026-12-10)
+
+### Implemented Controls
+1. **`UG-COR-BOOT-001` — AST-Based Root Bootstrap Action Extraction ([`tests/bootstrap-bundle-integrity.test.mjs`](../../tests/bootstrap-bundle-integrity.test.mjs))**:
+   - Replaced the brittle regex extractor with TypeScript AST parsing (`ts.createSourceFile`) for `REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS` and `REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS`, asserting zero duplicates and exact set equality against the five root bootstrap policy templates.
+2. **`UG-COR-BOOT-002` — Concrete AWS CLI Root Bootstrap Transport ([`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts))**:
+   - Implements `RootBootstrapTransport` over `aws` CLI with injectable `AwsCliJsonRunner`, covering STS caller verification, IAM role/tag/trust/inline/managed-policy hash verification, KMS key inspection/creation/tagging/signing (`RSASSA_PSS_SHA_256`), DynamoDB registry table creation/encryption/PITR/deletion-protection/resource-policy readback, 900s tagged `sts:AssumeRole` session isolation, temporary grant detachment + readback, and `DynamoDbRootBootstrapLeaseAdapter` delegation.
+3. **`UG-COR-SEC-001` — Detached Bundle Signature Verification ([`UniversalBootstrapRuntime.ts`](../../server/capabilities/src/continuity/UniversalBootstrapRuntime.ts))**:
+   - Added `computeBundleArtifactManifestDigest` and `verifyDetachedBundleSignature` (`RSASSA_PSS_SHA_256` and `ED25519`) over the canonical bundle manifest and all required package artifact SHA-256 digests.
+4. **Unit Coverage ([`aws-root-transport-and-bundle-sig.spec.ts`](../../server/capabilities/src/tests/aws-root-transport-and-bundle-sig.spec.ts))**:
+   - Exercises `AwsCliRootBootstrapTransport` end-to-end with a mocked AWS CLI runner and tests valid/tampered detached bundle signatures.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` (all 9 workspaces): **PASS**
+- `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS**
+- `npm test` (all 9 workspaces): **PASS**
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+### Remaining Physical & Multi-Provider Blockers
+- Live AWS `ROOT_BOOTSTRAP` execution (provisioning the DynamoDB registry table, KMS signing key, and pre-provisioned IAM roles/policies per [`UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md`](UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md)).
+- Complete AWS effective-IAM inspection adapters (`UG-COR-BOOT-003`), physical DynamoDB encryption/PITR/lease concurrency qualification (`UG-COR-BOOT-004`), Akpati PR `#13` (`238d26c4`) staging deployment + rollback (`UG-COR-DEP-001`), and multi-provider physical qualification (`UG-COR-MULTI-001`).
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**

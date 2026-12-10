@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const ts = require("typescript");
 
 const root = process.cwd();
 const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), "utf8"));
@@ -92,10 +96,28 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
     assert.equal(statement.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
   }
   const engine = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/RootBootstrapEngine.ts"), "utf8");
+  const sourceFile = ts.createSourceFile("RootBootstrapEngine.ts", engine, ts.ScriptTarget.Latest, true);
   const extractActions = name => {
-    const match = engine.match(new RegExp(`export const ${name}:[\\s\\S]*?Object\\.freeze\\(\\[(.*?)\\]\\)`));
-    assert.ok(match, `missing ${name}`);
-    return [...match[1].matchAll(/'([^']+)'/g)].map(item => item[1]);
+    let found = null;
+    const visit = node => {
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name && node.initializer) {
+        let arrNode = node.initializer;
+        if (ts.isCallExpression(arrNode) && arrNode.arguments.length === 1) {
+          arrNode = arrNode.arguments[0];
+        }
+        if (ts.isArrayLiteralExpression(arrNode)) {
+          found = arrNode.elements.map(el => {
+            assert.ok(ts.isStringLiteral(el), `non-literal element in ${name}`);
+            return el.text;
+          });
+        }
+      }
+      if (!found) ts.forEachChild(node, visit);
+    };
+    visit(sourceFile);
+    assert.ok(Array.isArray(found) && found.length > 0, `missing ${name}`);
+    assert.equal(new Set(found).size, found.length, `duplicate action in ${name}`);
+    return found;
   };
   const callerActions = extractActions("REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS");
   const roleActions = extractActions("REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS");
