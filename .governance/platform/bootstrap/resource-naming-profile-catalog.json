@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "catalog_id": "ugondu.resource-naming-profile-catalog",
-  "status": "explicit-resource-name-coverage-required-provider-adapter-qualification-pending",
+  "status": "root-bootstrap-naming-catalogue-integrated-provider-adapter-qualification-pending",
   "authority": "ugondu-deployer",
   "profiles": [
     {
@@ -153,6 +153,54 @@
       "normalization": "LOWER_KEBAB",
       "prefix": "ar",
       "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-dynamodb-table-root",
+      "provider": "aws",
+      "resourceType": "AWS::DynamoDB::Table",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 255,
+      "allowedPattern": "^[A-Za-z0-9_.-]{3,255}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ugondu",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "aws-kms-alias-root",
+      "provider": "aws",
+      "resourceType": "AWS::KMS::Alias",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 250,
+      "allowedPattern": "^[A-Za-z0-9/_-]{1,250}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ugondu",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "aws-iam-role-root",
+      "provider": "aws",
+      "resourceType": "AWS::IAM::Role",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 64,
+      "allowedPattern": "^[A-Za-z0-9+=,.@_-]{1,64}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ugondu",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "aws-iam-managed-policy-root",
+      "provider": "aws",
+      "resourceType": "AWS::IAM::ManagedPolicy",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 128,
+      "allowedPattern": "^[A-Za-z0-9+=,.@_-]{1,128}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ugondu",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     }
   ],
   "invariants": [
@@ -163,7 +211,8 @@
     "collision retry changes deterministic suffix and recompiles digest",
     "provider-generated physical IDs allowed when safer or required",
     "never rename existing resources automatically",
-    "provider ownership readback mandatory"
+    "provider ownership readback mandatory",
+    "root bootstrap physical names are derived from the same Ugondu deployer naming profiles as normal deployment resources"
   ],
   "resourceNameExemptions": [
     {
