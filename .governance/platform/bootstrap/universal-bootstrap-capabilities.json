@@ -172,7 +172,8 @@
             "verify exact policy detach and read-back on all failure paths",
             "implement concrete DynamoDB conditional bootstrap lease acquire/release and concurrent transaction tests",
             "implement KMS RSA_2048 SIGN_VERIFY single-region key policy readback",
-            "verify DynamoDB deletion protection and exact KMS key binding"
+            "verify DynamoDB deletion protection and exact KMS key binding",
+            "render and pin canonical SHA-256 for the root KMS key policy"
           ],
           "signed_evidence": "RSASSA_PSS_SHA_256 signature must verify against the KMS-returned public key before the bootstrap receipt is accepted",
           "failure_cleanup": "temporary bootstrap grant removal and absence read-back are mandatory after success and all failure paths",
@@ -181,10 +182,12 @@
             "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
             "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
             "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
-            "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json"
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json"
           ],
           "registry_protection": "ACTIVE table; exact scopeKey HASH + candidate RANGE; target KMS key binding; PITR; deletion protection; target identity tags",
-          "bootstrap_lease": "single-writer conditional lease item in the root registry table, 30-minute expiry, opaque owner token, consistent readback on release"
+          "bootstrap_lease": "single-writer conditional lease item in the root registry table, 30-minute expiry, opaque owner token, consistent readback on release",
+          "kms_key_profile": "RSA_2048 / SIGN_VERIFY / AWS_KMS / single-region; canonical key-policy digest pinned; target-role-only Sign with RSASSA_PSS_SHA_256"
         }
       },
       "regional_rules": {
