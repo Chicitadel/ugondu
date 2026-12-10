@@ -97,10 +97,17 @@ function ruleFor(identity: ResourceNamingIdentity): { max: number; pattern: RegE
   if (!supportedTypes[identity.provider].includes(type)) {
     throw new Error(`RESOURCE_NAME_RULE_UNSUPPORTED:${identity.provider}:${identity.resourceType}`);
   }
+  if (identity.provider === 'azure' && type === 'microsoft.containerservice/managedclusters') {
+    return { max: 63, pattern: /^[a-z][a-z0-9-]*$/, prefix: 'ar', separator: '-' };
+  }
+  if (identity.provider === 'azure' && type === 'microsoft.containerregistry/registries') {
+    return { max: 50, pattern: /^[a-z0-9]+$/, prefix: 'ar', separator: '' };
+  }
   if (identity.provider === 'azure' && type.includes('microsoft.storage/storageaccounts')) {
     if (!identity.providerScope.toLowerCase().startsWith('azure-global')) throw new Error('RESOURCE_NAME_GLOBAL_SCOPE_REQUIRED:azure-storage-account');
     return { max: 24, pattern: /^[a-z0-9]+$/, prefix: 'ar', separator: '' };
   }
+  if (identity.provider === 'gcp' && type === 'google_storage_bucket' && !identity.providerScope.toLowerCase().startsWith('gcp-global')) throw new Error('RESOURCE_NAME_GLOBAL_SCOPE_REQUIRED:gcp-storage-bucket');
   if (identity.provider === 'gcp' && (type === 'google_project' || type === 'project')) {
     return { max: 30, pattern: /^[a-z][a-z0-9-]*[a-z0-9]$/, prefix: 'ar', separator: '-' };
   }
