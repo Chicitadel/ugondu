@@ -27,7 +27,7 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
   assert.ok(Array.isArray(catalog.profiles));
   assert.ok(Array.isArray(catalog.resourceNameExemptions));
   const compiler = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts"), "utf8");
-  const compiledTypes = [...compiler.matchAll(/^  '(AWS::[^']+)': \\{/gm)].map(match => match[1]);
+  const compiledTypes = [...compiler.matchAll(/^  '(AWS::[^']+)': \{/gm)].map(match => match[1]);
   const classified = new Set([
     ...catalog.profiles.filter(item => item.provider === "aws").map(item => item.resourceType),
     ...catalog.resourceNameExemptions.filter(item => item.provider === "aws").map(item => item.resourceType),
