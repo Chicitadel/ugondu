@@ -150,6 +150,28 @@ export function resolveProviderQualificationStatus(provider: SupportedClosurePro
 }
 
 export class PermissionClosureEngine {
+  public static toApplyGateProofSummary(report: PermissionClosureReport): {
+    closureId: string;
+    status: 'CLOSED' | 'AUTHORITY_GAP';
+    planDigest: string;
+    roleIsolationVerified: boolean;
+    operationCoveragePercent: number;
+    lifecycleStageCoveragePercent: number;
+    namingReservationVerified: boolean;
+    effectiveIamReadbackVerified: boolean;
+  } {
+    return {
+      closureId: report.closureId,
+      status: report.status,
+      planDigest: report.planDigest,
+      roleIsolationVerified: report.roleIsolationVerified,
+      operationCoveragePercent: report.operationCoveragePercent,
+      lifecycleStageCoveragePercent: report.lifecycleStageCoveragePercent,
+      namingReservationVerified: report.checks.some((check) => check.gate === 'RESOURCE_NAMING_AUTHORITY' && check.passed),
+      effectiveIamReadbackVerified: report.effectiveIam.status === 'EFFECTIVE' && report.effectiveIam.readBackVerified,
+    };
+  }
+
   public static evaluateEffectiveIamAuthority(
     operations: PlannedCloudOperation[],
     evalInput: EffectiveIamEvaluationInput,
