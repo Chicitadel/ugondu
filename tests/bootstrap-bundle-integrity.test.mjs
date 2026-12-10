@@ -10,6 +10,8 @@ const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), "utf8"));
 test("universal bootstrap manifest resolves every required package artifact", () => {
   const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
   assert.equal(bundle.bundle_invariants.fail_closed, true);
+  assert.equal(new Set(bundle.required_package_contents.map(item => item.id)).size, bundle.required_package_contents.length, "duplicate manifest artifact IDs");
+  assert.equal(new Set(bundle.required_package_contents.map(item => item.path)).size, bundle.required_package_contents.length, "duplicate manifest artifact paths");
   for (const schemaPath of [".governance/platform/bootstrap/schemas/universal-bootstrap-bundle.schema.json", ".governance/platform/bootstrap/schemas/role-catalog.schema.json", ".governance/platform/bootstrap/schemas/policy-pack.schema.json"]) {
     const schema = read(schemaPath);
     assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
@@ -212,6 +214,8 @@ test("bundle validator passes structural integrity without claiming live qualifi
   const run = spawnSync(process.execPath, ["scripts/bootstrap/validate-bundle.mjs"], { cwd: root, encoding: "utf8" });
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /structural and cross-artifact integrity only/);
+  assert.match(run.stdout, /Bundle and role catalogue JSON Schema validation: PASS/);
+  assert.match(run.stdout, /Required manifest artifacts checked: 43/);
   assert.match(run.stdout, /not runtime tests|not runtime, IAM-effective-permission, or physical deployment qualification|Qualification status remains specification-only/);
 });
 
