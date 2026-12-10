@@ -14,6 +14,7 @@
  * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
  ******************************************************************************/
 
+import * as crypto from 'crypto';
 import {
   AwsLiveIamAttestationAdapter,
   DynamoDbResourceNameRegistry,
@@ -23,18 +24,33 @@ import {
   type DynamoDbAtomicTransport,
   type DynamoDbReservedNameRecord,
   type IamStsInspectionTransport,
+  type AuthorityReceiptSigner,
 } from '../continuity';
 
 describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
-  const ORIGINAL_SECRET = process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET;
+  const authorityKeys = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const authorityKeyId = 'test-kms-authority-key';
+  const originalPublicKey = process.env.UGONDU_AUTHORITY_ATTESTATION_PUBLIC_KEY_PEM;
+  const originalKeyId = process.env.UGONDU_AUTHORITY_ATTESTATION_KEY_ID;
+  const signer: AuthorityReceiptSigner = {
+    async sign(payload) {
+      return {
+        keyId: authorityKeyId,
+        signature: crypto.sign('sha256', Buffer.from(payload, 'utf8'), { key: authorityKeys.privateKey, padding: crypto.constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 }).toString('base64'),
+      };
+    },
+  };
 
   beforeEach(() => {
-    process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET = 'test-attestation-secret-32-chars-min';
+    process.env.UGONDU_AUTHORITY_ATTESTATION_PUBLIC_KEY_PEM = authorityKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    process.env.UGONDU_AUTHORITY_ATTESTATION_KEY_ID = authorityKeyId;
   });
 
   afterAll(() => {
-    if (ORIGINAL_SECRET === undefined) delete process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET;
-    else process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET = ORIGINAL_SECRET;
+    if (originalPublicKey === undefined) delete process.env.UGONDU_AUTHORITY_ATTESTATION_PUBLIC_KEY_PEM;
+    else process.env.UGONDU_AUTHORITY_ATTESTATION_PUBLIC_KEY_PEM = originalPublicKey;
+    if (originalKeyId === undefined) delete process.env.UGONDU_AUTHORITY_ATTESTATION_KEY_ID;
+    else process.env.UGONDU_AUTHORITY_ATTESTATION_KEY_ID = originalKeyId;
   });
 
   function createInMemoryDynamoTransport(): DynamoDbAtomicTransport {
@@ -167,7 +183,7 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
       },
     };
 
-    const adapter = new AwsLiveIamAttestationAdapter(okTransport);
+    const adapter = new AwsLiveIamAttestationAdapter(okTransport, signer);
     const attested = await adapter.attestRoleAuthority({
       planDigest: graph.planDigest,
       roleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
@@ -215,7 +231,7 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
         };
       },
     };
-    const result = await new AwsLiveIamAttestationAdapter(incompleteTransport).attestRoleAuthority({
+    const result = await new AwsLiveIamAttestationAdapter(incompleteTransport, signer).attestRoleAuthority({
       planDigest: graph.planDigest, roleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole', operations: graph.operations,
     });
     expect(result.status).toBe('AUTHORITY_GAP');
@@ -245,7 +261,7 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
         throw new Error('AccessDenied: iam:ListAttachedRolePolicies');
       },
     };
-    const adapter = new AwsLiveIamAttestationAdapter(denyTransport);
+    const adapter = new AwsLiveIamAttestationAdapter(denyTransport, signer);
     const res = await adapter.attestRoleAuthority({
       planDigest: graph.planDigest,
       roleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
