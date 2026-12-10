@@ -45,7 +45,7 @@
           "resources": [
             "*"
           ],
-          "optional": true,
+          "optional": false,
           "scope": "only for exact-command recovery/reconciliation discovery"
         }
       ],
@@ -78,6 +78,13 @@
         "prepare-reversal"
       ],
       "permissions": [
+        {
+          "action": "route53:ListHostedZonesByName",
+          "resources": [
+            "*"
+          ],
+          "scope": "read-only discovery using exact DNSName input; adapter must select exact zone-name match and pin the hosted-zone ID before zone-scoped reads or changes"
+        },
         {
           "action": "route53:GetHostedZone",
           "resources": [
@@ -125,7 +132,8 @@
         "record names and types enumerated exactly",
         "existing records snapshotted for rollback",
         "change actions restricted to approved verbs",
-        "each policy pack permits exactly one normalized record name, one record type and one approved change action per operation; multi-record batches are decomposed into separate operations"
+        "each policy pack permits exactly one normalized record name, one record type and one approved change action per operation; multi-record batches are decomposed into separate operations",
+        "if hosted-zone ID is not supplied, discover using exact ListHostedZonesByName DNSName and reject non-exact matches; this is read-only and never grants hosted-zone mutation"
       ]
     }
   },
@@ -136,6 +144,8 @@
     "no account-wide IAM permissions in workload execution role",
     "all permissions precomputed before client handoff",
     "all policy packs separated by logical role",
-    "unknown provider resource types have no default naming fallback; naming rule must be explicitly catalogued before reservation"
+    "unknown provider resource types have no default naming fallback; naming rule must be explicitly catalogued before reservation",
+    "SSM invocation list reads are always bound to exact transaction CommandId and managed InstanceId",
+    "Route 53 zone discovery uses ListHostedZonesByName exact DNSName and never widens record mutation scope"
   ]
 }
