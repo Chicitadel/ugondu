@@ -61,6 +61,8 @@ export interface ExecutionAuthorization {
     cryptographicSeal: string;
     expiresAt: Date;
     permissionClosureProof?: PermissionClosureProofSummary;
+    requirePermissionClosure?: boolean;
+    expectedPlanDigest?: string;
 }
 
 export interface GatingContext {
@@ -71,6 +73,8 @@ export interface GatingContext {
     envelope: CapabilityEnvelope;
     activePolicies: string[];
     permissionClosureProof?: PermissionClosureProofSummary;
+    requirePermissionClosure?: boolean;
+    expectedPlanDigest?: string;
 }
 
 export class UpmExecutionGate {
@@ -97,7 +101,10 @@ export class UpmExecutionGate {
             irHash,
             policyVersion: context.policyVersion,
             decisionStatus: decision.status,
-            envelopeHash
+            envelopeHash,
+            requirePermissionClosure: context.requirePermissionClosure === true,
+            expectedPlanDigest: context.expectedPlanDigest ?? null,
+            permissionClosureProof: context.permissionClosureProof ?? null,
         };
 
         const cryptographicSeal = this.hashOf(authPayload);
@@ -113,33 +120,32 @@ export class UpmExecutionGate {
             cryptographicSeal,
             expiresAt: new Date(Date.now() + 15 * 60 * 1000),
             ...(context.permissionClosureProof ? { permissionClosureProof: context.permissionClosureProof } : {}),
+            ...(context.requirePermissionClosure ? { requirePermissionClosure: true, expectedPlanDigest: context.expectedPlanDigest } : {}),
         };
     }
 
     private static async executePolicyRules(context: GatingContext): Promise<UpmDecision> {
-        if (
-            !context.permissionClosureProof ||
-            context.permissionClosureProof.status !== 'CLOSED' ||
-            !context.permissionClosureProof.roleIsolationVerified ||
-            context.permissionClosureProof.operationCoveragePercent < 100 ||
-            context.permissionClosureProof.lifecycleStageCoveragePercent !== 100 ||
-            context.permissionClosureProof.namingReservationVerified !== true ||
-            context.permissionClosureProof.effectiveIamReadbackVerified !== true
-        ) {
-            return {
-                status: 'DENY',
-                evidence: {
-                    policyId: 'UPM-PERMISSION-CLOSURE-001',
-                    requirement: 'Plan-digest-bound closure, complete lifecycle coverage, Ugondu name reservation, effective IAM readback and role isolation are mandatory before APPLY.',
-                    targetCapability: 'permission_closure',
-                    observedState: context.permissionClosureProof ? `status=${context.permissionClosureProof.status}, roleIsolation=${context.permissionClosureProof.roleIsolationVerified}, coverage=${context.permissionClosureProof.operationCoveragePercent}%, lifecycle=${context.permissionClosureProof.lifecycleStageCoveragePercent ?? 'missing'}%, naming=${context.permissionClosureProof.namingReservationVerified ?? false}, IAM-readback=${context.permissionClosureProof.effectiveIamReadbackVerified ?? false}` : 'missing closure proof',
-                    affectedIrNodes: context.ir.nodes.map(n => n.id),
-                    riskLevel: 'CRITICAL',
-                    remediation: 'Run PermissionClosureEngine.provePermissionClosure and resolve all AUTHORITY_GAP findings before APPLY.'
-                },
-                timestamp: new Date(),
-                policyVersion: context.policyVersion
-            };
+        if (context.requirePermissionClosure === true) {
+            const proof = context.permissionClosureProof;
+            if (!context.expectedPlanDigest || !proof || proof.planDigest !== context.expectedPlanDigest ||
+                proof.status !== 'CLOSED' || !proof.roleIsolationVerified ||
+                proof.operationCoveragePercent < 100 || proof.lifecycleStageCoveragePercent !== 100 ||
+                proof.namingReservationVerified !== true || proof.effectiveIamReadbackVerified !== true) {
+                return {
+                    status: 'DENY',
+                    evidence: {
+                        policyId: 'UPM-PERMISSION-CLOSURE-001',
+                        requirement: 'A plan-digest-bound closure proof, complete lifecycle coverage, Ugondu name reservation, effective IAM readback and role isolation are mandatory before APPLY.',
+                        targetCapability: 'permission_closure',
+                        observedState: proof ? 'status=' + proof.status + ', planDigest=' + proof.planDigest : 'missing closure proof',
+                        affectedIrNodes: context.ir.nodes.map(n => n.id),
+                        riskLevel: 'CRITICAL',
+                        remediation: 'Run PermissionClosureEngine.provePermissionClosure and resolve all AUTHORITY_GAP findings before APPLY.'
+                    },
+                    timestamp: new Date(),
+                    policyVersion: context.policyVersion
+                };
+            }
         }
 
         const requiredActions = new Set<string>();
@@ -205,7 +211,17 @@ export class UpmExecutionGate {
             if (auth.envelopeHash !== expected.envelopeHash) throw new Error('ENVELOPE_HASH_MISMATCH');
             if (auth.policyVersion !== expected.policyVersion) throw new Error('POLICY_VERSION_MISMATCH');
         }
-        this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expected?.expectedPlanDigest);
+        const requireClosure = expected?.requirePermissionClosure === true || auth.requirePermissionClosure === true;
+        if (requireClosure) {
+            if (expected?.requirePermissionClosure === true && auth.requirePermissionClosure !== true) {
+                throw new Error('PERMISSION_CLOSURE_REQUIRED_IN_AUTHORIZATION');
+            }
+            const expectedDigest = expected?.expectedPlanDigest ?? auth.expectedPlanDigest;
+            if (auth.expectedPlanDigest && expectedDigest !== auth.expectedPlanDigest) {
+                throw new Error('PERMISSION_CLOSURE_PLAN_DIGEST_MISMATCH');
+            }
+            this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expectedDigest);
+        }
         Logger.info(__t('messages.upm.verifying_authorization', { id: auth.authorizationId }));
 
         if (new Date() > auth.expiresAt) {
@@ -227,7 +243,10 @@ export class UpmExecutionGate {
             irHash: auth.irHash,
             policyVersion: auth.policyVersion,
             decisionStatus: auth.decision.status,
-            envelopeHash: auth.envelopeHash
+            envelopeHash: auth.envelopeHash,
+            requirePermissionClosure: auth.requirePermissionClosure === true,
+            expectedPlanDigest: auth.expectedPlanDigest ?? null,
+            permissionClosureProof: auth.permissionClosureProof ?? null,
         };
         const expectedSeal = this.hashOf(authPayload);
 
