@@ -94,13 +94,17 @@ function evaluateTrustPolicy(
     };
     const actions = Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action];
     if (!actions.some((action) => typeof action === 'string' && (action === 'sts:AssumeRole' || action === '*'))) continue;
-    if (stmt.NotPrincipal !== undefined || stmt.Condition !== undefined) continue;
+    // Trust-policy conditions and NotPrincipal require full AWS context evaluation.
+    // Do not skip them: a skipped conditional Deny could incorrectly leave another Allow effective.
+    if (stmt.NotPrincipal !== undefined || stmt.Condition !== undefined) {
+      return { allowed: false, explicitlyDenied: stmt.Effect === 'Deny' };
+    }
     const awsPrincipal = typeof stmt.Principal === 'string'
       ? stmt.Principal
       : stmt.Principal?.AWS;
     const principals = Array.isArray(awsPrincipal) ? awsPrincipal : [awsPrincipal];
     // Deliberately support only exact AWS principal ARNs here. Wildcards, account-root
-    // delegation, service principals and conditions require a provider-native evaluator.
+    // delegation and service principals require a provider-native evaluator.
     const matches = principals.some((principal) => principal === callerPrincipalArn);
     if (!matches) continue;
     if (stmt.Effect === 'Deny') return { allowed: false, explicitlyDenied: true };
