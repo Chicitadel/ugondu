@@ -373,7 +373,7 @@ export class UniversalBootstrapRuntime {
           executionPayloadDigestSha256: ssmOp.rollbackCommandDigestSha256!,
           targetRoleId: 'execution_role', providerActions: [],
           verificationActions: [], rollbackActions: ['ssm:SendCommand'],
-          resourceArns: [instanceArn, ssmOp.rollbackDocumentArn],
+          resourceArns: [instanceArn, ssmOp.rollbackDocumentArn!],
         },
         {
           operationId: `op-ssm-read-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
