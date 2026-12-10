@@ -47,6 +47,29 @@
           ],
           "optional": false,
           "scope": "only for exact-command recovery/reconciliation discovery"
+        },
+        {
+          "action": "ssm:DescribeInstanceInformation",
+          "resources": [
+            "*"
+          ],
+          "scope": "required node readiness preflight; adapter filters exact InstanceId"
+        },
+        {
+          "action": "ssm:DescribeDocument",
+          "resources": [
+            "exact-deployment-ssm-document-arn",
+            "exact-rollback-ssm-document-arn"
+          ],
+          "scope": "read pinned document metadata and version"
+        },
+        {
+          "action": "ssm:GetDocument",
+          "resources": [
+            "exact-deployment-ssm-document-arn",
+            "exact-rollback-ssm-document-arn"
+          ],
+          "scope": "read pinned document content to verify expected document digest"
         }
       ],
       "preconditions": [
@@ -56,7 +79,9 @@
         "approved document exists and is pinned by name/version/hash",
         "command payload is derived from approved deployment plan and content-addressed artifacts",
         "deployment and rollback documents are distinct, pinned and approved by separate SHA-256 command digests",
-        "command digests are included in the operation graph and final plan digest"
+        "command digests are included in the operation graph and final plan digest",
+        "verify managed-node Online status and agent version using DescribeInstanceInformation filtered by exact InstanceId",
+        "verify deployment and rollback document metadata/content using DescribeDocument and GetDocument against exact document ARNs"
       ],
       "safety": [
         "prefer fixed-purpose Ugondu SSM document over AWS-RunShellScript",
