@@ -298,6 +298,12 @@
       "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
       "required": true,
       "purpose": "KMS key policy pinned by canonical SHA-256; account root administration plus target-tagged pre-provisioned bootstrap role signing and readback only."
+    },
+    {
+      "id": "aws-cli-root-bootstrap-transport",
+      "path": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
+      "required": true,
+      "purpose": "Concrete AWS CLI RootBootstrapTransport implementation with SimulatePrincipalPolicy, KMS key policy application, and IAM read-back verification."
     }
   ],
   "bundle_invariants": {
@@ -408,7 +414,8 @@
     "The lease adapter is AWS CLI-backed source with in-memory port tests; no live DynamoDB concurrent lease test has been executed.",
     "DynamoDB resource-policy absence/allowlist verification is an orchestration contract; no live GetResourcePolicy response has been qualified.",
     "Generic provider collision recovery is implemented and unit-tested; provider-specific create/error/ownership adapters are not physically qualified.",
-    "The bundle manifest is structurally validated and policy templates are target-rendered and hash-pinned by RootBootstrapEngine; a detached cryptographic signature over the entire bundle is not currently verified by the runtime.",
+    "AwsCliRootBootstrapTransport is implemented in source and unit-tested with mocked CLI runners; live AWS execution against an empty account has not yet been physically qualified.",
+    "Detached cryptographic signature verification (verifyDetachedBundleSignature) is implemented and enforced when UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM is configured; trusted production signing-key distribution and signed release bundle distribution are not yet provisioned.",
     "Generic provider naming requires a concrete provider adapter whose ownership read-back is strongly consistent or safely retried to a verified terminal result; this is not yet physically qualified for each provider.",
     "The generic resolver requires a fresh authorization callback for every provider create attempt; the production callback must regenerate the plan-bound policy pack and obtain a new effective-IAM authority receipt. That callback is not yet connected to each live provider apply adapter.",
     "DynamoDB root table creation, configuration and lease management execute under the caller provisioner policy; the assumed root role is not used for DynamoDB operations."
@@ -423,7 +430,7 @@
       "rendered root-bootstrap-role-trust-policy",
       "rendered root-bootstrap-kms-key-policy"
     ],
-    "source": "RootBootstrapEngine loads the structurally validated bundle, renders all five policy templates for the exact target account, region, caller and root identity, canonicalizes JSON, and derives SHA-256. Caller-provided expected digests must match those computed values exactly. This is target-specific source hash pinning; detached cryptographic signature verification of the complete bundle is not implemented.",
+    "source": "RootBootstrapEngine loads the structurally validated bundle, renders all five policy templates for the exact target account, region, caller and root identity, canonicalizes JSON, and derives SHA-256. Caller-provided expected digests must match those computed values exactly. Detached cryptographic signature verification (verifyDetachedBundleSignature) is enforced when UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM is configured.",
     "aws_readback": "Decode IAM GetPolicyVersion and KMS GetKeyPolicy documents, canonicalize using the same algorithm, and compare exact digests before authority activation."
   }
 }

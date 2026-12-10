@@ -3,10 +3,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const ts = require("typescript");
 
 const root = process.cwd();
 const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), "utf8"));
@@ -52,7 +48,8 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
   assert.equal(bundle.bundle_invariants.ambiguous_provider_create_failure_requires_owner_readback_before_abort_or_retry, true);
   assert.equal(bundle.bundle_invariants.every_provider_create_attempt_requires_fresh_plan_bound_authority, true);
   assert.equal(bundle.bundle_invariants.provider_collision_retry_must_recompile_plan_and_policy_before_retry, true);
-  assert.ok(bundle.non_claims.some(item => item.includes("no concrete AWS RootBootstrapTransport adapter")));
+  assert.ok(bundle.required_package_contents.some(item => item.path === "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts" && item.required));
+  assert.ok(bundle.non_claims.some(item => item.includes("live AWS execution against an empty account has not yet been physically qualified")));
 });
 
 
@@ -96,28 +93,34 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
     assert.equal(statement.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
   }
   const engine = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/RootBootstrapEngine.ts"), "utf8");
-  const sourceFile = ts.createSourceFile("RootBootstrapEngine.ts", engine, ts.ScriptTarget.Latest, true);
+  const stripComments = src => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   const extractActions = name => {
-    let found = null;
-    const visit = node => {
-      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === name && node.initializer) {
-        let arrNode = node.initializer;
-        if (ts.isCallExpression(arrNode) && arrNode.arguments.length === 1) {
-          arrNode = arrNode.arguments[0];
-        }
-        if (ts.isArrayLiteralExpression(arrNode)) {
-          found = arrNode.elements.map(el => {
-            assert.ok(ts.isStringLiteral(el), `non-literal element in ${name}`);
-            return el.text;
-          });
-        }
+    const clean = stripComments(engine);
+    const declRe = new RegExp(`export\\s+const\\s+${name}\\b[^=]*=\\s*Object\\.freeze\\s*\\(\\s*\\[`);
+    const match = declRe.exec(clean);
+    assert.ok(match, `missing ${name}`);
+    let idx = match.index + match[0].length;
+    let depth = 1;
+    let body = "";
+    while (idx < clean.length && depth > 0) {
+      const ch = clean[idx++];
+      if (ch === "[") depth++;
+      else if (ch === "]") {
+        depth--;
+        if (depth === 0) break;
       }
-      if (!found) ts.forEachChild(node, visit);
-    };
-    visit(sourceFile);
-    assert.ok(Array.isArray(found) && found.length > 0, `missing ${name}`);
-    assert.equal(new Set(found).size, found.length, `duplicate action in ${name}`);
-    return found;
+      body += ch;
+    }
+    assert.equal(depth, 0, `unterminated array for ${name}`);
+    const items = body.split(",").map(s => s.trim()).filter(Boolean);
+    const parsed = items.map(item => {
+      const m = item.match(/^['"]([^'"]+)['"]$/);
+      assert.ok(m, `non-literal element in ${name}: ${item}`);
+      return m[1];
+    });
+    assert.ok(parsed.length > 0, `empty ${name}`);
+    assert.equal(new Set(parsed).size, parsed.length, `duplicate action in ${name}`);
+    return parsed;
   };
   const callerActions = extractActions("REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS");
   const roleActions = extractActions("REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS");
@@ -155,7 +158,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(bundle.bundle_invariants.assumed_root_bootstrap_role_is_kms_signer_only, true);
   assert.equal(bundle.bundle_invariants.root_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
   assert.equal(bundle.bundle_invariants.root_caller_and_role_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
-  assert.ok(bundle.non_claims.some(item => item.includes("detached cryptographic signature over the entire bundle is not currently verified")));
+  assert.ok(bundle.non_claims.some(item => item.includes("trusted production signing-key distribution and signed release bundle distribution are not yet provisioned")));
 });
 
 test("role catalogue keeps runner, execution, bootstrap and verifier responsibilities distinct", () => {

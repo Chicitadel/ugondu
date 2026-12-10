@@ -55,7 +55,8 @@ function sortKeys(val: unknown): unknown {
 }
 
 export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
-  private activeSessionEnv: NodeJS.ProcessEnv | undefined;
+  private readonly sessionEnvs = new Map<string, NodeJS.ProcessEnv>();
+  private latestSessionKey: string | undefined;
 
   constructor(
     private readonly region: string,
@@ -132,9 +133,23 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       const polDoc = typeof rawDoc === 'string' ? JSON.parse(decodeURIComponent(rawDoc)) : rawDoc;
       const policyDigestVerified = sha256Canonical(polDoc) === input.bootstrapAuthorityPolicySha256;
 
+      const missingActions: string[] = [];
+      if (input.requiredCallerActions.length > 0) {
+        const sim = (await this.runner([
+          'iam', 'simulate-principal-policy',
+          '--policy-source-arn', input.callerPrincipalArn,
+          '--action-names', ...input.requiredCallerActions,
+        ])) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
+        for (const r of sim.EvaluationResults ?? []) {
+          if (r.EvalDecision !== 'allowed' && r.EvalActionName) {
+            missingActions.push(r.EvalActionName);
+          }
+        }
+      }
+
       return {
-        authorized: true,
-        missingActions: [],
+        authorized: missingActions.length === 0,
+        missingActions,
         roleOwnershipVerified,
         trustPolicyVerified,
         policyDigestVerified,
@@ -209,6 +224,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       keyOrigin: 'AWS_KMS';
       multiRegion: false;
       keyPolicySha256: string;
+      keyPolicyDocument?: string;
       product: 'ugondu';
     },
   ): Promise<RootSigningKeyState> {
@@ -217,26 +233,38 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       { TagKey: 'ManagedBy', TagValue: ownership.managedBy },
       { TagKey: 'Product', TagValue: ownership.product },
     ]);
-    const created = (await this.runner([
+    const createArgs = [
       'kms', 'create-key', '--region', this.region,
       '--key-spec', ownership.keySpec,
       '--key-usage', ownership.keyUsage,
       '--origin', ownership.keyOrigin,
       '--tags', tags,
-    ])) as { KeyMetadata?: { KeyId?: string } };
+    ];
+    if (ownership.keyPolicyDocument) {
+      createArgs.push('--policy', ownership.keyPolicyDocument);
+    }
+    const created = (await this.runner(createArgs)) as { KeyMetadata?: { KeyId?: string } };
     const keyId = created.KeyMetadata?.KeyId;
     if (!keyId) throw new Error('KMS_CREATE_KEY_NO_ID');
+    if (ownership.keyPolicyDocument) {
+      await this.runner(['kms', 'put-key-policy', '--region', this.region, '--key-id', keyId, '--policy-name', 'default', '--policy', ownership.keyPolicyDocument]);
+    }
     await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
-    return this.describeSigningKey(aliasName);
+    const state = await this.describeSigningKey(aliasName);
+    if (ownership.keyPolicySha256 && state.keyPolicySha256 !== ownership.keyPolicySha256) {
+      return { ...state, keyPolicyVerified: false };
+    }
+    return state;
   }
 
   public async signDigest(keyId: string, digestHex: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }> {
+    const sessionEnv = this.latestSessionKey ? this.sessionEnvs.get(this.latestSessionKey) : undefined;
     const res = (await this.runner([
       'kms', 'sign', '--region', this.region, '--key-id', keyId,
       '--message', Buffer.from(digestHex, 'utf8').toString('base64'),
       '--message-type', 'RAW',
       '--signing-algorithm', 'RSASSA_PSS_SHA_256',
-    ], this.activeSessionEnv)) as { Signature?: string };
+    ], sessionEnv)) as { Signature?: string };
     if (!res.Signature) throw new Error('KMS_SIGN_NO_SIGNATURE');
     return { signatureBase64: res.Signature, algorithm: 'RSASSA_PSS_SHA_256' };
   }
@@ -352,7 +380,31 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     };
     const arns = (attached.AttachedPolicies ?? []).map((p) => p.PolicyArn);
     const temporaryGrantAttached = arns.includes(input.policyArn);
-    if (temporaryGrantAttached) {
+    const noUnexpectedAttachedPoliciesVerified = arns.every((a) => a === input.policyArn);
+
+    const inline = (await this.runner(['iam', 'list-role-policies', '--role-name', roleName])) as { PolicyNames?: string[] };
+    const noInlinePoliciesVerified = (inline.PolicyNames ?? []).length === 0;
+
+    const roleData = (await this.runner(['iam', 'get-role', '--role-name', roleName])) as {
+      Role?: { AssumeRolePolicyDocument?: unknown };
+    };
+    const rawTrust = roleData.Role?.AssumeRolePolicyDocument;
+    const trustDoc = typeof rawTrust === 'string' ? JSON.parse(decodeURIComponent(rawTrust)) : rawTrust;
+    const trustStr = JSON.stringify(trustDoc ?? {});
+    const trustPolicyVerified = trustStr.includes(input.callerPrincipalArn);
+
+    const polMeta = (await this.runner(['iam', 'get-policy', '--policy-arn', input.policyArn])) as {
+      Policy?: { DefaultVersionId?: string };
+    };
+    const verId = polMeta.Policy?.DefaultVersionId ?? 'v1';
+    const polVer = (await this.runner([
+      'iam', 'get-policy-version', '--policy-arn', input.policyArn, '--version-id', verId,
+    ])) as { PolicyVersion?: { Document?: unknown } };
+    const rawDoc = polVer.PolicyVersion?.Document;
+    const polDoc = typeof rawDoc === 'string' ? JSON.parse(decodeURIComponent(rawDoc)) : rawDoc;
+    const policyDigestVerified = sha256Canonical(polDoc) === input.policySha256;
+
+    if (temporaryGrantAttached && trustPolicyVerified && policyDigestVerified) {
       const assumed = (await this.runner([
         'sts', 'assume-role', '--role-arn', input.roleArn,
         '--role-session-name', input.temporaryGrantName.slice(0, 64),
@@ -360,21 +412,22 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`,
       ])) as { Credentials?: { AccessKeyId: string; SecretAccessKey: string; SessionToken: string } };
       if (assumed.Credentials) {
-        this.activeSessionEnv = {
+        this.sessionEnvs.set(input.temporaryGrantName, {
           AWS_ACCESS_KEY_ID: assumed.Credentials.AccessKeyId,
           AWS_SECRET_ACCESS_KEY: assumed.Credentials.SecretAccessKey,
           AWS_SESSION_TOKEN: assumed.Credentials.SessionToken,
-        };
+        });
+        this.latestSessionKey = input.temporaryGrantName;
       }
     }
     return {
       roleArn: input.roleArn,
       temporaryGrantAttached,
       ownerIdentityDigest: input.ownerIdentityDigest,
-      trustPolicyVerified: true,
-      policyDigestVerified: true,
-      noInlinePoliciesVerified: true,
-      noUnexpectedAttachedPoliciesVerified: arns.every((a) => a === input.policyArn),
+      trustPolicyVerified,
+      policyDigestVerified,
+      noInlinePoliciesVerified,
+      noUnexpectedAttachedPoliciesVerified,
     };
   }
 
@@ -383,7 +436,8 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     policyArn: string;
     temporaryGrantName: string;
   }): Promise<{ revoked: boolean; readBackStillAttached: boolean; detail?: string }> {
-    this.activeSessionEnv = undefined;
+    this.sessionEnvs.delete(input.temporaryGrantName);
+    if (this.latestSessionKey === input.temporaryGrantName) this.latestSessionKey = undefined;
     const roleName = input.roleArn.split('/').pop() ?? input.roleArn;
     try {
       await this.runner(['iam', 'detach-role-policy', '--role-name', roleName, '--policy-arn', input.policyArn]);

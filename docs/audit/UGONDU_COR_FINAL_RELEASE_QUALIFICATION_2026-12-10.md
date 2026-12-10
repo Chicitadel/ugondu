@@ -418,3 +418,28 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - Complete AWS effective-IAM inspection adapters (`UG-COR-BOOT-003`), physical DynamoDB encryption/PITR/lease concurrency qualification (`UG-COR-BOOT-004`), Akpati PR `#13` (`238d26c4`) staging deployment + rollback (`UG-COR-DEP-001`), and multi-provider physical qualification (`UG-COR-MULTI-001`).
 
 **Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 18. CI/CD Root Dependency Removal, Transport Read-Back Hardening & Bundle Signature Enforcement (2026-12-10)
+
+### Implemented Controls
+1. **CI/CD Root Test Fix ([`tests/bootstrap-bundle-integrity.test.mjs`](../../tests/bootstrap-bundle-integrity.test.mjs))**:
+   - Removed the undeclared root `typescript` module dependency (`ERR_MODULE_NOT_FOUND` in CI/CD #1961) by implementing a zero-dependency comment-stripping balanced-bracket extractor that enforces literal-only elements, zero duplicates, and exact set equality against the five root bootstrap policy templates.
+2. **AWS Root Transport Read-Back & Isolation ([`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts))**:
+   - `verifyRootAuthority` now runs `iam simulate-principal-policy` on `callerPrincipalArn` for `requiredCallerActions` and fails closed on any non-`allowed` evaluation.
+   - `ensureMinimumBootstrapAuthority` replaces hardcoded `true` flags with actual AWS read-back of `iam get-role` (trust policy), `iam list-role-policies` (zero inline policies), `iam list-attached-role-policies`, and `iam get-policy-version` (canonical SHA-256 comparison against `policySha256`), and isolates STS session credentials per transaction in `sessionEnvs`.
+   - `provisionSigningKey` applies `keyPolicyDocument` via `--policy` / `kms put-key-policy` and verifies `kms get-key-policy` SHA-256 read-back against `keyPolicySha256`.
+3. **Detached Bundle Signature Enforcement & Manifest Reconciliation ([`UniversalBootstrapRuntime.ts`](../../server/capabilities/src/continuity/UniversalBootstrapRuntime.ts), [`universal-bootstrap-bundle.json`](../../.governance/platform/bootstrap/universal-bootstrap-bundle.json))**:
+   - `loadUniversalBootstrapBundle` enforces `verifyDetachedBundleSignature` whenever `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` is configured (without recursion), and `universal-bootstrap-bundle.json` `required_package_contents` and `non_claims` are reconciled with the implemented source controls.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` (all 9 workspaces): **PASS**
+- `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests, without `typescript` at root)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS**
+- `npm test` (all 9 workspaces: `shared` 63, `engine-core` 284, `repository-adapter` 17, `uppie` 281, `capabilities` 18 suites / 216 tests, `e2e-tests` 7): **PASS**
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**

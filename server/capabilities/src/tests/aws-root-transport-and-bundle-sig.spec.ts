@@ -55,6 +55,22 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
     });
     expect(bad.valid).toBe(false);
     expect(bad.reason).toBe('BUNDLE_SIGNATURE_INVALID');
+
+    const prevKey = process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM;
+    const prevSig = process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64;
+    try {
+      process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = publicKeyPem;
+      process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64 = sig;
+      expect(() => UniversalBootstrapRuntime.loadUniversalBootstrapBundle(repoRoot)).not.toThrow();
+
+      process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64 = Buffer.from('tampered').toString('base64');
+      expect(() => UniversalBootstrapRuntime.loadUniversalBootstrapBundle(repoRoot)).toThrow('BUNDLE_SIGNATURE_INVALID');
+    } finally {
+      if (prevKey === undefined) delete process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM;
+      else process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = prevKey;
+      if (prevSig === undefined) delete process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64;
+      else process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64 = prevSig;
+    }
   });
 
   it('exercises AwsCliRootBootstrapTransport authority verification, KMS/DynamoDB describe, attach/assume/detach, and readback', async () => {
@@ -106,6 +122,7 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
       if (cmd === 'iam list-role-policies') return { PolicyNames: [] };
       if (cmd === 'iam get-policy') return { Policy: { DefaultVersionId: 'v1' } };
       if (cmd === 'iam get-policy-version') return { PolicyVersion: { Document: execDoc } };
+      if (cmd === 'iam simulate-principal-policy') return { EvaluationResults: [] };
       if (cmd === 'iam attach-role-policy') { attached = true; return {}; }
       if (cmd === 'iam detach-role-policy') { attached = false; return {}; }
       if (cmd === 'sts assume-role') return { Credentials: { AccessKeyId: 'ASIA1', SecretAccessKey: 'sec1', SessionToken: 'tok1' } };

@@ -122,6 +122,21 @@ export class UniversalBootstrapRuntime {
       throw new Error('POLICY_CONTRACT_INVARIANT_VIOLATION');
     }
 
+    const publicKeyPem = process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM;
+    if (publicKeyPem?.trim()) {
+      const sigPath = path.join(rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.sig');
+      const sigBase64 = process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64?.trim()
+        || (fs.existsSync(sigPath) ? fs.readFileSync(sigPath, 'utf8').trim() : '');
+      const sigCheck = UniversalBootstrapRuntime.verifyDetachedBundleSignature({
+        signatureBase64: sigBase64,
+        publicKeyPem,
+        customRootDir: rootDir,
+      });
+      if (!sigCheck.valid) {
+        throw new Error(sigCheck.reason ?? 'BUNDLE_SIGNATURE_INVALID');
+      }
+    }
+
     return { rootDir, bundle, capabilities, roleCatalog, policyPackContract, schemas: { bundleSchema, roleCatalogSchema, policyPackSchema } };
   }
 
@@ -647,13 +662,14 @@ export class UniversalBootstrapRuntime {
     artifactDigests: Array<{ path: string; sha256: string }>;
     manifestDigest: string;
   } {
-    const gov = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(customRootDir);
-    const bundleRaw = fs.readFileSync(path.join(gov.rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json'), 'utf8');
+    const rootDir = UniversalBootstrapRuntime.resolveRepositoryRoot(customRootDir);
+    const bundleRaw = fs.readFileSync(path.join(rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json'), 'utf8');
+    const bundle = JSON.parse(bundleRaw) as UniversalBootstrapBundleManifest;
     const bundleSha256 = crypto.createHash('sha256').update(bundleRaw, 'utf8').digest('hex');
-    const artifactDigests = gov.bundle.required_package_contents
+    const artifactDigests = bundle.required_package_contents
       .filter((item) => item.required)
       .map((item) => {
-        const content = fs.readFileSync(path.join(gov.rootDir, item.path));
+        const content = fs.readFileSync(path.join(rootDir, item.path));
         return { path: item.path, sha256: crypto.createHash('sha256').update(content).digest('hex') };
       })
       .sort((a, b) => a.path.localeCompare(b.path));
