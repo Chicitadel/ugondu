@@ -279,6 +279,7 @@ export type SupportedClosureProvider =
   | 'generic_hosting';
 
 export type ProviderQualificationStatus =
+  | 'TARGET_DISCOVERY_VERIFIED_DEPLOYMENT_UNQUALIFIED'
   | 'PHYSICAL_VERIFIED'
   | 'BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED'
   | 'UNQUALIFIED';
