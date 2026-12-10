@@ -16,6 +16,7 @@ const request: ResourceNamingRequest = {
   environment: 'staging',
   provider: 'aws',
   accountOrTenantId: '971671216490',
+  partitionOrCloud: 'aws',
   regionOrLocation: 'eu-west-3',
   parentScope: 'global',
   resourceType: 'AWS::S3::Bucket',
@@ -31,7 +32,8 @@ describe('ResourceNamingStrategy', () => {
     expect(first).toEqual(second);
     expect(first.candidate).toMatch(new RegExp(profile.allowedPattern));
     expect(first.candidate.length).toBeLessThanOrEqual(profile.maxLength);
-    expect(first.scopeKey).toBe('aws:aws::s3::bucket');
+    expect(first.scopeKey).toBe('aws:aws::s3::bucket:aws');
+    expect(first.candidate.endsWith(first.identityDigest.slice(0, 12))).toBe(true);
   });
 
   it('changes the deterministic candidate when a namespace collision is reported', async () => {
