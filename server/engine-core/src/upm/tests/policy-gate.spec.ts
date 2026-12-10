@@ -49,7 +49,10 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             irHash: auth.irHash,
             policyVersion: auth.policyVersion,
             decisionStatus: auth.decision.status,
-            envelopeHash: auth.envelopeHash
+            envelopeHash: auth.envelopeHash,
+            requirePermissionClosure: false,
+            expectedPlanDigest: null,
+            permissionClosureProof: null
         });
 
         expect(() => UpmExecutionGate.verifyAuthorization(auth, baseContext.ir)).not.toThrow();
