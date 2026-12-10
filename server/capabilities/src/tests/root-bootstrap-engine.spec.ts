@@ -90,6 +90,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       kmsEncrypted: false,
       pitrEnabled: false,
       deletionProtectionEnabled: false,
+      resourcePolicyVerified: true,
       ownerIdentityDigest: ownership.identityDigest,
       managedBy: 'UgonduRootBootstrapEngine',
       product: 'ugondu',
@@ -158,6 +159,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
             kmsKeyArn,
             pitrEnabled: true,
             deletionProtectionEnabled: initial?.deletionProtectionFails ? false : deletionProtectionEnabled,
+            resourcePolicyVerified: !initial?.resourcePolicyFails,
             ownerIdentityDigest,
             managedBy,
             product,
@@ -189,6 +191,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           kmsKeyArn,
           pitrEnabled: true,
           deletionProtectionEnabled: initial?.deletionProtectionFails ? false : deletionProtectionEnabled,
+          resourcePolicyVerified: !initial?.resourcePolicyFails,
         };
         return { ...tableState };
       },
@@ -459,6 +462,12 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     }));
     expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
     expect(res.errorCode).toBe('ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE');
+  });
+
+  it('27. refuses a registry table with an unverified cross-account resource policy', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ resourcePolicyFails: true }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_RESOURCE_POLICY_UNVERIFIED');
   });
 
 });
