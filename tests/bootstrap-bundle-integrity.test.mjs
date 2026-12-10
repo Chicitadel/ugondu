@@ -50,6 +50,7 @@ test("permission-closed bundle includes reusable host capabilities and Akpati ta
   assert.equal(zoneDiscovery.resource, "*");
   assert.equal(zoneDiscovery.exact_name_match_required, true);
   assert.ok(profile.policy_templates.execution_role.Statement.some((statement) => statement.Sid === "AkpatiStagingSendApprovedRollbackCommandToExactHostAndDocument"));
+  assert.ok(profile.policy_templates.execution_role.Statement.some((statement) => statement.Sid === "AkpatiStagingReadPinnedDeploymentAndRollbackDocuments" && statement.Action.includes("ssm:GetDocument")));
   assert.deepEqual(
     profile.policy_templates.execution_role.Statement.find((statement) => statement.Sid === "AkpatiStagingReadExactCommandInvocation").Action,
     ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"]
@@ -61,7 +62,7 @@ test("permission-closed bundle includes reusable host capabilities and Akpati ta
     ...profile.policy_templates.dns_certificate_role.Statement,
   ];
   const wildcardStatements = policyStatements.filter((statement) => statement.Resource === "*");
-  assert.deepEqual(wildcardStatements.map((statement) => statement.Sid), ["AkpatiStagingReadExactCommandInvocation", "AkpatiStagingDiscoverHostedZoneByExactDomainName"]);
+  assert.deepEqual(wildcardStatements.map((statement) => statement.Sid), ["AkpatiStagingReadExactManagedNodeInformation", "AkpatiStagingReadExactCommandInvocation", "AkpatiStagingDiscoverHostedZoneByExactDomainName"]);
   assert.ok(profile.policy_templates.execution_role.Statement.find((statement) => statement.Action === "ssm:SendCommand").Resource.includes("arn:aws:ec2:eu-west-3:971671216490:instance/i-09d077ebb3f9dfa83"));
   assert.ok(profile.policy_templates.dns_certificate_role.Statement.find((statement) => statement.Action === "route53:ChangeResourceRecordSets").Condition["ForAllValues:StringEquals"]["route53:ChangeResourceRecordSetsNormalizedRecordNames"]);
 });
