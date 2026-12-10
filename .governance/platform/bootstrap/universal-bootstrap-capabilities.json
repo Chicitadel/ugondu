@@ -111,7 +111,7 @@
         "iam_bootstrap": "discover-existing-role-policy-trust-boundary-and-scp; scoped-role-handoff; read-back",
         "cloudformation": "stack-plan-change-set-apply-events-outputs-drift-rollback",
         "terraform": "init-validate-plan-apply-destroy-with-locked-state-and-plan-binding",
-        "route53": "Hosted-zone ownership verification; ListResourceRecordSets and GetHostedZone readback; ChangeResourceRecordSets constrained by hosted-zone ARN, normalized record names, record types and allowed change verbs; GetChange on change ARN; no account-wide DNS mutation",
+        "route53": "Read-only hosted-zone discovery through route53:ListHostedZonesByName using an exact DNSName and exact zone-name match; then GetHostedZone and ListResourceRecordSets on the resolved hosted-zone ARN; ChangeResourceRecordSets constrained to one exact normalized record name, one type and one action; GetChange on the returned change ARN. No account-wide zone listing or arbitrary DNS mutation.",
         "acm": "request-dns-validation-issuance-attachment-renewal-readiness",
         "cloudfront": "distribution-alias-oac-certificate-deploy-status-invalidation-rollback",
         "dynamic_ecs_ecr_bootstrap": "plan-bound-project-slug-environment-scoped-ecr-ecs-mapping; isolated-read-only-inventory; scoped-ecs-tasks-passrole",
