@@ -31,7 +31,8 @@
     "root_bootstrap_caller_provisioner_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
     "root_bootstrap_role_trust_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
     "root_bootstrap_iam_handoff": "docs/audit/UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md",
-    "dynamodb_root_bootstrap_lease": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts"
+    "dynamodb_root_bootstrap_lease": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+    "root_bootstrap_kms_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json"
   },
   "required_package_contents": [
     {
@@ -291,6 +292,12 @@
       "path": "server/capabilities/src/tests/dynamodb-root-bootstrap-lease.spec.ts",
       "required": true,
       "purpose": "Concurrency, expiry recovery, target isolation, owner-token release and invalid input regression coverage."
+    },
+    {
+      "id": "root-bootstrap-kms-key-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
+      "required": true,
+      "purpose": "KMS key policy pinned by canonical SHA-256; account root administration plus target-tagged pre-provisioned bootstrap role signing and readback only."
     }
   ],
   "bundle_invariants": {
@@ -327,7 +334,8 @@
     "root_bootstrap_requires_single_writer_registry_lease": true,
     "root_bootstrap_lease_release_requires_owner_token_readback": true,
     "root_registry_requires_deletion_protection": true,
-    "root_signing_key_requires_rsa_sign_verify_key_policy_verification": true
+    "root_signing_key_requires_rsa_sign_verify_key_policy_verification": true,
+    "root_signing_key_policy_must_be_target_role_and_algorithm_pinned": true
   },
   "execution_order": [
     "verify-bundle-integrity",
