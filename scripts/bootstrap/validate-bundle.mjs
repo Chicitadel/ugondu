@@ -110,7 +110,7 @@ if (namingCatalog) {
   if (new Set(resourceKeys).size !== resourceKeys.length) errors.push("RESOURCE_NAMING_DUPLICATE_RESOURCE_CLASSIFICATION");
   for (const profile of profiles) {
     if (!profile.profileId || !profile.provider || !profile.resourceType || !profile.prefix ||
-        !Number.isInteger(profile.maxLength) || profile.maxLength < 1 ||
+        !Number.isInteger(profile.maxLength) || profile.maxLength < 18 ||
         !["GLOBAL","ACCOUNT","ACCOUNT_REGION","SUBSCRIPTION","PROJECT","PARENT","CLUSTER","NAMESPACE"].includes(profile.uniquenessScope) ||
         !["LOWER_KEBAB","LOWER_DNS_LABEL","PRESERVE_CASE"].includes(profile.normalization) ||
         typeof profile.allowedPattern !== "string") {
