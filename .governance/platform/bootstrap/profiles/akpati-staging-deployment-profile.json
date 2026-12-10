@@ -35,7 +35,8 @@
         "ssm:GetCommandInvocation"
       ],
       "command_payload": "{{CONTENT_ADDRESSED_DEPLOYMENT_PLAN}}",
-      "requires_command_digest_approval": true
+      "requires_command_digest_approval": true,
+      "command_digest_sha256": "{{APPROVED_DEPLOYMENT_COMMAND_SHA256}}"
     },
     {
       "id": "akpati.route53.replace",
@@ -59,7 +60,7 @@
     "Resolve and verify AWS account ID using STS; do not infer account from EC2 instance ID.",
     "Verify target instance is the named Akpati staging host and is SSM ManagedInstance Online.",
     "Verify SSM Agent, instance profile or Default Host Management Configuration, and Systems Manager network connectivity.",
-    "Resolve exact SSM document ARN and pin its version/content digest; prefer fixed-purpose Ugondu deployment document.",
+    "Resolve both deployment and rollback SSM document ARNs, pin versions/content digests, and independently approve each command digest; prefer fixed-purpose Ugondu SSM documents.",
     "Resolve Route53 hosted-zone ID and exact record names/types from approved Akpati deployment configuration; do not grant wildcard DNS record names.",
     "Read current DNS records and service health before changing either.",
     "Resolve PR #13 source repository and verify candidate commit 238d26c4 is intended immutable source.",
@@ -132,6 +133,15 @@
           ]
         },
         {
+          "Sid": "AkpatiStagingSendApprovedRollbackCommandToExactHostAndDocument",
+          "Effect": "Allow",
+          "Action": "ssm:SendCommand",
+          "Resource": [
+            "arn:aws:ec2:eu-west-3:971671216490:instance/i-09d077ebb3f9dfa83",
+            "{{PINNED_APPROVED_SSM_ROLLBACK_DOCUMENT_ARN}}"
+          ]
+        },
+        {
           "Sid": "AkpatiStagingReadExactCommandInvocation",
           "Effect": "Allow",
           "Action": "ssm:GetCommandInvocation",
@@ -192,5 +202,5 @@
       }
     }
   },
-  "policy_templates_note": "These are parameterized templates, not attachable policies until every placeholder is resolved and validated. Never replace unresolved values with wildcards. The only Resource='*' is the SSM GetCommandInvocation readback action because AWS defines no resource type for it."
+  "policy_templates_note": "These are parameterized templates, not attachable policies until every placeholder is resolved and validated. Never replace unresolved values with wildcards. The only Resource='*' is the SSM GetCommandInvocation readback action because AWS defines no resource type for it. Deployment and rollback commands use separate pinned SSM document ARNs and separately approved SHA-256 digests."
 }
