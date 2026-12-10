@@ -42,6 +42,7 @@ describe('ProvisioningEngine Lifecycle Dispatch & Registry Gate', () => {
         closureId: 'test-closure',
         status: 'CLOSED',
         planDigest: 'a'.repeat(64),
+        executionIrHash: UpmExecutionGate.digestExecutionIr(ir),
         roleIsolationVerified: true,
         operationCoveragePercent: 100,
         lifecycleStageCoveragePercent: 100,
