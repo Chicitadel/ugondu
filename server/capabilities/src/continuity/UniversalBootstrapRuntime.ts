@@ -39,6 +39,7 @@ import {
   type PlanOperationGraphResult,
   type PolicyPackContractValidationResult,
   type Route53DnsOperationInput,
+  type SecretReadOperationInput,
   type SsmRunCommandOperationInput,
   type UniversalBootstrapBundleManifest,
   type UniversalBootstrapLifecycleStage,
@@ -136,6 +137,7 @@ export class UniversalBootstrapRuntime {
     dnsZoneDiscoveryOperations?: DnsHostedZoneDiscoveryInput[];
     dnsOperations?: Route53DnsOperationInput[];
     ssmOperations?: SsmRunCommandOperationInput[];
+    secretOperations?: SecretReadOperationInput[];
     providerOperations?: Array<{
       operationId: string;
       capabilityId: string;
@@ -370,6 +372,819 @@ export class UniversalBootstrapRuntime {
           resourceArns: [`arn:${partition}:route53:::change/*`],
         },
       );
+    }
+
+    for (const secretOp of input.secretOperations ?? []) {
+      const secretArnPattern = new RegExp(`^arn:${partition}:secretsmanager:${input.region}:${input.accountId}:secret:[A-Za-z0-9/_+=.@-]+/******************************************************************************
+ * Project        : Ugondu — Universal Delivery Operating System
+ * Module         : Capabilities / Universal Bootstrap & Cloud Provisioning Runtime
+ * File           : UniversalBootstrapRuntime.ts
+ * Version        : 1.0.0
+ * Author         : Ignatus Chika UJOMOR / Ujomor Systems Engineering & Governance Authority
+ * Organization   : Air Roofers SASU (RCS Paris 943 432 534)
+ * Created Date   : 2026-10-26
+ * Last Modified  : 2026-10-26
+ * Classification : ENTERPRISE
+ *
+ * Governance     : Corporate Policy Governed (https://policies.airroofers.eu)
+ * Standards      : ISO 27001:2022 / SOC 2 Type II / OWASP ASVS 4.0.3 / NIST SP 800-53 Rev. 5
+ * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+ ******************************************************************************/
+
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
+import { __t } from '@ugondu/shared';
+import {
+  buildAuthorityGapDiagnosis,
+  CLOUDFORMATION_RESOURCE_MAP,
+  computePlanDigest,
+  parseCloudFormationTemplateResources,
+  validatePolicyPackAgainstContract,
+} from './UniversalBootstrapCompiler';
+import {
+  POLICY_PACK_LIFECYCLE_STAGES,
+  UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES,
+  type AuthorityGapDiagnosis,
+  type CloudFormationResourceDescriptor,
+  type DenialRootCauseCategory,
+  type DnsHostedZoneDiscoveryInput,
+  type LoadedUniversalBootstrapGovernance,
+  type LogicalBootstrapRoleId,
+  type PlanBoundPolicyPack,
+  type PlannedCloudOperation,
+  type PlanOperationGraphResult,
+  type PolicyPackContractValidationResult,
+  type Route53DnsOperationInput,
+  type SecretReadOperationInput,
+  type SsmRunCommandOperationInput,
+  type UniversalBootstrapBundleManifest,
+  type UniversalBootstrapLifecycleStage,
+  type UniversalCapabilitiesManifest,
+  type UniversalEditionTier,
+  type UniversalPolicyPackContract,
+  type UniversalRoleCatalog,
+} from './UniversalBootstrapTypes';
+
+export * from './UniversalBootstrapTypes';
+export * from './UniversalBootstrapCompiler';
+
+export class UniversalBootstrapRuntime {
+  public static resolveRepositoryRoot(customRootDir?: string): string {
+    if (customRootDir) return path.resolve(customRootDir);
+    const candidates = [process.cwd(), path.resolve(__dirname, '../../../..'), path.resolve(__dirname, '../../../../..')];
+    for (const candidate of candidates) {
+      if (fs.existsSync(path.join(candidate, '.governance/platform/bootstrap/universal-bootstrap-bundle.json'))) {
+        return candidate;
+      }
+    }
+    return candidates[0];
+  }
+
+  public static loadUniversalBootstrapBundle(customRootDir?: string): LoadedUniversalBootstrapGovernance {
+    const rootDir = UniversalBootstrapRuntime.resolveRepositoryRoot(customRootDir);
+    const readJsonFile = <T>(relPath: string): T => {
+      const fullPath = path.join(rootDir, relPath);
+      if (!fs.existsSync(fullPath)) throw new Error(__t('uplm.error.missing_pack_yaml', { path: relPath }));
+      return JSON.parse(fs.readFileSync(fullPath, 'utf8')) as T;
+    };
+
+    const bundle = readJsonFile<UniversalBootstrapBundleManifest>('.governance/platform/bootstrap/universal-bootstrap-bundle.json');
+    const capabilities = readJsonFile<UniversalCapabilitiesManifest>('.governance/platform/bootstrap/universal-bootstrap-capabilities.json');
+    const roleCatalog = readJsonFile<UniversalRoleCatalog>('.governance/platform/bootstrap/role-catalog.json');
+    const policyPackContract = readJsonFile<UniversalPolicyPackContract>('.governance/platform/bootstrap/policy-pack-contract.json');
+    const bundleSchema = readJsonFile<Record<string, unknown>>('.governance/platform/bootstrap/schemas/universal-bootstrap-bundle.schema.json');
+    const roleCatalogSchema = readJsonFile<Record<string, unknown>>('.governance/platform/bootstrap/schemas/role-catalog.schema.json');
+    const policyPackSchema = readJsonFile<Record<string, unknown>>('.governance/platform/bootstrap/schemas/policy-pack.schema.json');
+
+    if (
+      bundle.bundle_id !== 'ugondu.universal-bootstrap.bundle' ||
+      bundle.task_id !== 'UG-UPLM-BOOTSTRAP-UNIVERSAL-001' ||
+      bundle.bundle_invariants?.fail_closed !== true ||
+      bundle.bundle_invariants?.unknown_or_missing_artifact_is_fatal !== true ||
+      bundle.bundle_invariants?.runtime_permissions_must_not_exceed_approved_plan !== true
+    ) {
+      throw new Error('BUNDLE_INVARIANT_VIOLATION');
+    }
+
+    for (const item of bundle.required_package_contents) {
+      if (item.required && !fs.existsSync(path.join(rootDir, item.path))) {
+        throw new Error(__t('uplm.error.missing_pack_yaml', { path: item.path }));
+      }
+    }
+
+    const roleMap = new Map(roleCatalog.roles.map((r) => [r.role_id, r]));
+    const mandatoryRoles: LogicalBootstrapRoleId[] = [
+      'bootstrap_authority', 'runner_base', 'execution_role', 'iac_service_role',
+      'workload_runtime_role', 'dns_certificate_role', 'state_artifact_role', 'observer_verifier',
+    ];
+    for (const rId of mandatoryRoles) {
+      const role = roleMap.get(rId);
+      if (!role || !role.scope || !Array.isArray(role.constraints) || role.constraints.length === 0) {
+        throw new Error('ROLE_CATALOG_CONTRACT_INCOMPLETE');
+      }
+    }
+    if (roleMap.get('runner_base')?.may_mutate_cloud_workloads !== false || roleMap.get('observer_verifier')?.may_mutate_cloud_workloads !== false) {
+      throw new Error('ROLE_SEPARATION_INVARIANT_VIOLATION');
+    }
+    if (
+      policyPackContract.coverage_model?.missing_mapping_behavior !== 'AUTHORITY_GAP' ||
+      policyPackContract.coverage_model?.unknown_action_behavior !== 'fail-closed' ||
+      policyPackContract.policy_safety_invariants?.administrator_access_default !== false ||
+      policyPackContract.policy_safety_invariants?.self_escalation !== false ||
+      policyPackContract.policy_safety_invariants?.success_without_readback !== false
+    ) {
+      throw new Error('POLICY_CONTRACT_INVARIANT_VIOLATION');
+    }
+
+    return { rootDir, bundle, capabilities, roleCatalog, policyPackContract, schemas: { bundleSchema, roleCatalogSchema, policyPackSchema } };
+  }
+
+  public static parseCloudFormationTemplateResources(templateContent: string): CloudFormationResourceDescriptor[] {
+    return parseCloudFormationTemplateResources(templateContent);
+  }
+
+  public static derivePlanOperationGraph(input: {
+    provider?: string; accountId: string; partition?: string; region: string;
+    environment: string; projectSlug: string; transactionId: string;
+    callerPrincipalArn: string; executionRoleArn: string; iacServiceRoleArn?: string;
+    cloudFormationTemplateContent?: string; cloudFormationStackName?: string;
+    terraformResources?: Array<{ address: string; type: string; values?: Record<string, unknown> }>;
+    terraformBackend?: { stateBucket: string; stateKeyPrefix: string; lockTableName: string; kmsKeyArn?: string };
+    dnsZoneDiscoveryOperations?: DnsHostedZoneDiscoveryInput[];
+    dnsOperations?: Route53DnsOperationInput[];
+    ssmOperations?: SsmRunCommandOperationInput[];
+    secretOperations?: SecretReadOperationInput[];
+    providerOperations?: Array<{
+      operationId: string;
+      capabilityId: string;
+      resourceFamily: string;
+      logicalResourceId: string;
+      resourceType: string;
+      targetRoleId: LogicalBootstrapRoleId;
+      providerActions: string[];
+      verificationActions: string[];
+      rollbackActions: string[];
+      resourceArns: string[];
+    }>;
+    acmCertificateRequest?: { domainName: string; certificateUsage: 'CLOUDFRONT_VIEWER' | 'REGIONAL_ALB_OR_APIGW'; certificateRegion: string };
+    cloudFrontDistribution?: { distributionId?: string; domainAliases: string[]; viewerCertificateArn?: string };
+  }): PlanOperationGraphResult {
+    const provider = input.provider ?? 'aws', partition = input.partition ?? 'aws';
+    const operations: PlannedCloudOperation[] = [], unmappedResourceTypes: string[] = [];
+    const capabilitySet = new Set<string>(), familySet = new Set<string>();
+
+    if (input.acmCertificateRequest) {
+      const { certificateUsage, certificateRegion, domainName } = input.acmCertificateRequest;
+      const acmMismatch = (certificateUsage === 'CLOUDFRONT_VIEWER' && certificateRegion !== 'us-east-1') ||
+        (certificateUsage === 'REGIONAL_ALB_OR_APIGW' && certificateRegion !== input.region);
+      if (acmMismatch) {
+        const planDigest = computePlanDigest({ input, operations: [], reason: 'ACM_REGION_VIOLATION' });
+        return {
+          status: 'AUTHORITY_GAP', exitCode: 1, provider, accountId: input.accountId, partition,
+          region: input.region, environment: input.environment, projectSlug: input.projectSlug,
+          transactionId: input.transactionId, planDigest, capabilityIds: [], resourceFamilies: [], operations: [],
+          authorityGap: buildAuthorityGapDiagnosis({
+            rootCauseCategory: 'WRONG_ACCOUNT_OR_REGION', callerPrincipalArn: input.callerPrincipalArn,
+            targetAccountId: input.accountId, targetRegion: certificateRegion, targetRoleId: 'dns_certificate_role',
+            targetRoleArn: input.executionRoleArn, deniedActions: ['acm:RequestCertificate'],
+            affectedResourceArns: [`arn:${partition}:acm:${certificateRegion}:${input.accountId}:certificate/*`],
+            unmappedResourceTypes: [`ACM_REGION_VIOLATION:${domainName}`], planDigest,
+          }),
+        };
+      }
+      capabilitySet.add('cap.tls.acm_certificate'); familySet.add('tls.acm_certificate');
+      operations.push({
+        operationId: `op-acm-${domainName.replace(/[^a-zA-Z0-9]/g, '-')}`, capabilityId: 'cap.tls.acm_certificate',
+        resourceFamily: 'tls.acm_certificate', logicalResourceId: `AcmCert-${domainName}`,
+        resourceType: 'AWS::CertificateManager::Certificate', targetRoleId: 'dns_certificate_role',
+        providerActions: ['acm:RequestCertificate', 'acm:AddTagsToCertificate'],
+        verificationActions: ['acm:DescribeCertificate', 'acm:GetCertificate', 'acm:ListCertificates'],
+        rollbackActions: ['acm:DeleteCertificate'],
+        resourceArns: [`arn:${partition}:acm:${certificateRegion}:${input.accountId}:certificate/*`],
+        conditions: { StringEquals: { 'aws:RequestedRegion': certificateRegion } },
+        requestContext: { 'aws:RequestedRegion': certificateRegion },
+      });
+    }
+
+    if (input.cloudFormationTemplateContent) {
+      const stackPattern = input.cloudFormationStackName ?? `${input.projectSlug}-${input.environment}-*`;
+      capabilitySet.add('cap.iac.cloudformation_stack'); familySet.add('iac.cloudformation_stack');
+      operations.push({
+        operationId: `op-cfn-stack-${stackPattern.replace(/[^a-zA-Z0-9-]/g, '')}`, capabilityId: 'cap.iac.cloudformation_stack',
+        resourceFamily: 'iac.cloudformation_stack', logicalResourceId: stackPattern, resourceType: 'AWS::CloudFormation::Stack',
+        targetRoleId: 'execution_role',
+        providerActions: ['cloudformation:ValidateTemplate', 'cloudformation:GetTemplateSummary', 'cloudformation:CreateChangeSet', 'cloudformation:DescribeChangeSet', 'cloudformation:ExecuteChangeSet', 'cloudformation:CreateStack', 'cloudformation:UpdateStack', 'cloudformation:DeleteChangeSet'],
+        verificationActions: ['cloudformation:DescribeStacks', 'cloudformation:DescribeStackEvents', 'cloudformation:DescribeStackResources'],
+        rollbackActions: ['cloudformation:CancelUpdateStack', 'cloudformation:DeleteStack'],
+        resourceArns: [`arn:${partition}:cloudformation:${input.region}:${input.accountId}:stack/${stackPattern}/*`],
+        conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+        requestContext: { 'aws:RequestedRegion': input.region },
+        passRoleTargetArn: input.iacServiceRoleArn,
+        passRoleService: input.iacServiceRoleArn ? 'cloudformation.amazonaws.com' : undefined,
+      });
+
+      for (const res of parseCloudFormationTemplateResources(input.cloudFormationTemplateContent)) {
+        const rule = CLOUDFORMATION_RESOURCE_MAP[res.resourceType];
+        if (!rule) { unmappedResourceTypes.push(res.resourceType); continue; }
+        capabilitySet.add(rule.capabilityId); familySet.add(rule.resourceFamily);
+        operations.push({
+          operationId: `op-cfn-res-${res.logicalId}`, capabilityId: rule.capabilityId, resourceFamily: rule.resourceFamily,
+          logicalResourceId: res.logicalId, resourceType: res.resourceType, targetRoleId: rule.targetRoleId,
+          providerActions: [...rule.createAndUpdateActions], verificationActions: [...rule.verifyActions], rollbackActions: [...rule.rollbackActions],
+          resourceArns: rule.arnBuilder({ partition, region: input.region, accountId: input.accountId, projectSlug: input.projectSlug, environment: input.environment, logicalId: res.logicalId, properties: res.properties }),
+          conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+          passRoleService: rule.requiresPassRole?.servicePrincipal,
+          passRoleTargetArn: rule.requiresPassRole?.roleArnBuilder({ partition, accountId: input.accountId, projectSlug: input.projectSlug, environment: input.environment }),
+        });
+      }
+    }
+
+    if (input.terraformBackend) {
+      const { stateBucket, stateKeyPrefix, lockTableName, kmsKeyArn } = input.terraformBackend;
+      capabilitySet.add('cap.iac.terraform_workspace'); familySet.add('state.terraform_backend');
+      const tfActions = ['s3:ListBucket', 's3:GetObject', 's3:PutObject', 's3:DeleteObject', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem'];
+      const tfVerify = ['s3:GetBucketVersioning', 's3:GetEncryptionConfiguration', 'dynamodb:DescribeTable'];
+      const tfArns = [`arn:${partition}:s3:::${stateBucket}`, `arn:${partition}:s3:::${stateBucket}/${stateKeyPrefix}*`, `arn:${partition}:dynamodb:${input.region}:${input.accountId}:table/${lockTableName}`];
+      if (kmsKeyArn) { tfActions.push('kms:Decrypt', 'kms:Encrypt', 'kms:GenerateDataKey'); tfVerify.push('kms:DescribeKey'); tfArns.push(kmsKeyArn); }
+      operations.push({
+        operationId: `op-tf-backend-${stateBucket}`, capabilityId: 'cap.iac.terraform_workspace', resourceFamily: 'state.terraform_backend',
+        logicalResourceId: `tf-backend-${stateBucket}`, resourceType: 'Terraform::Backend::S3DynamoDB', targetRoleId: 'state_artifact_role',
+        providerActions: tfActions, verificationActions: tfVerify, rollbackActions: ['dynamodb:DeleteItem'], resourceArns: tfArns,
+      });
+    }
+
+    if (input.terraformResources) {
+      const tfMap: Record<string, string> = {
+        aws_vpc: 'AWS::EC2::VPC', aws_internet_gateway: 'AWS::EC2::InternetGateway', aws_subnet: 'AWS::EC2::Subnet',
+        aws_route_table: 'AWS::EC2::RouteTable', aws_route: 'AWS::EC2::Route', aws_route_table_association: 'AWS::EC2::SubnetRouteTableAssociation',
+        aws_security_group: 'AWS::EC2::SecurityGroup', aws_iam_role: 'AWS::IAM::Role', aws_iam_instance_profile: 'AWS::IAM::InstanceProfile',
+        aws_instance: 'AWS::EC2::Instance', aws_s3_bucket: 'AWS::S3::Bucket', aws_db_instance: 'AWS::RDS::DBInstance',
+        aws_ecr_repository: 'AWS::ECR::Repository', aws_ecs_cluster: 'AWS::ECS::Cluster',
+        aws_ecs_service: 'AWS::ECS::Service', aws_ecs_task_definition: 'AWS::ECS::TaskDefinition',
+        aws_route53_record: 'AWS::Route53::RecordSet', aws_acm_certificate: 'AWS::CertificateManager::Certificate', aws_cloudfront_distribution: 'AWS::CloudFront::Distribution',
+      };
+      for (const tfRes of input.terraformResources) {
+        const rule = tfMap[tfRes.type] ? CLOUDFORMATION_RESOURCE_MAP[tfMap[tfRes.type]] : undefined;
+        if (!rule) { unmappedResourceTypes.push(tfRes.type); continue; }
+        capabilitySet.add('cap.iac.terraform_workspace'); capabilitySet.add(rule.capabilityId); familySet.add(rule.resourceFamily);
+        operations.push({
+          operationId: `op-tf-res-${tfRes.address.replace(/[^a-zA-Z0-9_-]/g, '_')}`, capabilityId: rule.capabilityId, resourceFamily: rule.resourceFamily,
+          logicalResourceId: tfRes.address, resourceType: tfRes.type, targetRoleId: 'execution_role',
+          providerActions: [...rule.createAndUpdateActions], verificationActions: [...rule.verifyActions], rollbackActions: [...rule.rollbackActions],
+          resourceArns: rule.arnBuilder({ partition, region: input.region, accountId: input.accountId, projectSlug: input.projectSlug, environment: input.environment, logicalId: tfRes.address, properties: tfRes.values ?? {} }),
+        });
+      }
+    }
+
+    // Container discovery APIs are account/region inventory operations. Keep their
+    // Resource="*" grants isolated to read-only actions; never merge them with mutations.
+    if (operations.some((operation) => operation.resourceFamily.startsWith('container.'))) {
+      capabilitySet.add('cap.workload.runtime_compute_data');
+      familySet.add('container.discovery');
+      operations.push(
+        {
+          operationId: 'op-ecr-discovery', capabilityId: 'cap.workload.runtime_compute_data',
+          resourceFamily: 'container.discovery', logicalResourceId: 'ECRRepositoryInventory',
+          resourceType: 'AWS::ECR::Repository::Discovery', targetRoleId: 'iac_service_role',
+          providerActions: [], verificationActions: ['ecr:DescribeRepositories'],
+          rollbackActions: [], resourceArns: ['*'],
+          conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+        },
+        {
+          operationId: 'op-ecs-discovery', capabilityId: 'cap.workload.runtime_compute_data',
+          resourceFamily: 'container.discovery', logicalResourceId: 'ECSClusterInventory',
+          resourceType: 'AWS::ECS::Cluster::Discovery', targetRoleId: 'iac_service_role',
+          providerActions: [], verificationActions: ['ecs:ListClusters'],
+          rollbackActions: [], resourceArns: ['*'],
+          conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+        },
+      );
+    }
+
+    for (const discovery of input.dnsZoneDiscoveryOperations ?? []) {
+      const dnsName = discovery.dnsName.toLowerCase().replace(/\.$/, '');
+      const invalid = !dnsName || /\{\{.*\}\}/.test(dnsName) || dnsName.includes('*') ||
+        (discovery.expectedHostedZoneId !== undefined && (!discovery.expectedHostedZoneId || /\{\{.*\}\}/.test(discovery.expectedHostedZoneId) || discovery.expectedHostedZoneId.includes('*')));
+      if (invalid) {
+        unmappedResourceTypes.push(`UNRESOLVED_ROUTE53_ZONE_DISCOVERY:${discovery.dnsName}`);
+        continue;
+      }
+      capabilitySet.add('cap.dns.route53_records');
+      familySet.add('dns.route53_zone_discovery');
+      operations.push({
+        operationId: discovery.operationId ?? `op-r53-discover-${dnsName.replace(/[^a-zA-Z0-9]/g, '-')}`,
+        capabilityId: 'cap.dns.route53_records',
+        resourceFamily: 'dns.route53_zone_discovery',
+        logicalResourceId: dnsName,
+        resourceType: 'AWS::Route53::HostedZoneDiscovery',
+        targetRoleId: 'dns_certificate_role',
+        providerActions: [],
+        verificationActions: ['route53:ListHostedZonesByName'],
+        rollbackActions: [],
+        resourceArns: ['*'],
+        requestContext: { 'route53:DNSName': dnsName, ...(discovery.expectedHostedZoneId ? { 'route53:ExpectedHostedZoneId': discovery.expectedHostedZoneId } : {}) },
+      });
+    }
+
+    for (const dnsOp of input.dnsOperations ?? []) {
+      const normalizedRecordName = dnsOp.recordName.toLowerCase().replace(/\.$/, '');
+      const normalizedNames = dnsOp.normalizedRecordNames?.length ? dnsOp.normalizedRecordNames : [normalizedRecordName];
+      const recordTypes = dnsOp.recordTypes?.length ? dnsOp.recordTypes : [dnsOp.recordType];
+      const changeActions = dnsOp.allowedChangeActions?.length ? dnsOp.allowedChangeActions : [dnsOp.action];
+      const exactScope =
+        normalizedNames.length === 1 && normalizedNames[0] === normalizedRecordName &&
+        recordTypes.length === 1 && recordTypes[0] === dnsOp.recordType &&
+        changeActions.length === 1 && changeActions[0] === dnsOp.action;
+      const hasUnresolved =
+        !dnsOp.hostedZoneId ||
+        !dnsOp.recordName ||
+        /\{\{.*\}\}/.test(dnsOp.hostedZoneId) ||
+        /\{\{.*\}\}/.test(dnsOp.recordName) ||
+        [...normalizedNames, ...recordTypes, ...changeActions].some((value) => /\{\{.*\}\}/.test(value) || value.includes('*')) ||
+        dnsOp.hostedZoneId.includes('*') ||
+        dnsOp.recordName.includes('*') ||
+        !exactScope;
+      if (hasUnresolved) {
+        unmappedResourceTypes.push(`UNRESOLVED_ROUTE53_SCOPE_OR_OVERBROAD_CONDITION:${dnsOp.hostedZoneId}:${dnsOp.recordName}`);
+        continue;
+      }
+      capabilitySet.add('cap.dns.route53_records'); familySet.add('dns.route53_record');
+      const opSlug = `${dnsOp.hostedZoneId}-${dnsOp.recordName.replace(/[^a-zA-Z0-9]/g, '-')}`;
+      operations.push(
+        {
+          operationId: `op-r53-read-${opSlug}`, capabilityId: 'cap.dns.route53_records',
+          resourceFamily: 'dns.route53_record', logicalResourceId: `${dnsOp.recordName}:${dnsOp.recordType}:read`, resourceType: 'AWS::Route53::HostedZone',
+          targetRoleId: 'dns_certificate_role', providerActions: [],
+          verificationActions: ['route53:GetHostedZone', 'route53:ListResourceRecordSets'],
+          rollbackActions: [],
+          resourceArns: [`arn:${partition}:route53:::hostedzone/${dnsOp.hostedZoneId}`],
+        },
+        {
+          operationId: `op-r53-change-${opSlug}`, capabilityId: 'cap.dns.route53_records',
+          resourceFamily: 'dns.route53_record', logicalResourceId: `${dnsOp.recordName}:${dnsOp.recordType}`, resourceType: 'AWS::Route53::RecordSet',
+          targetRoleId: 'dns_certificate_role', providerActions: ['route53:ChangeResourceRecordSets'],
+          verificationActions: [],
+          rollbackActions: ['route53:ChangeResourceRecordSets'],
+          resourceArns: [`arn:${partition}:route53:::hostedzone/${dnsOp.hostedZoneId}`],
+          conditions: {
+            'ForAllValues:StringEquals': {
+              'route53:ChangeResourceRecordSetsNormalizedRecordNames': normalizedNames,
+              'route53:ChangeResourceRecordSetsRecordTypes': recordTypes,
+              'route53:ChangeResourceRecordSetsActions': changeActions,
+            },
+          },
+          requestContext: {
+            'route53:ChangeResourceRecordSetsNormalizedRecordNames': normalizedNames,
+            'route53:ChangeResourceRecordSetsRecordTypes': [dnsOp.recordType],
+            'route53:ChangeResourceRecordSetsActions': [dnsOp.action],
+          },
+        },
+        {
+          operationId: `op-r53-poll-${opSlug}`, capabilityId: 'cap.dns.route53_records',
+          resourceFamily: 'dns.route53_record', logicalResourceId: `${dnsOp.recordName}:${dnsOp.recordType}:poll`, resourceType: 'AWS::Route53::Change',
+          targetRoleId: 'dns_certificate_role', providerActions: [],
+          verificationActions: ['route53:GetChange'],
+          rollbackActions: [],
+          resourceArns: [`arn:${partition}:route53:::change/*`],
+        },
+      );
+    }
+
+);
+      const kmsArnPattern = new RegExp(`^arn:${partition}:kms:${input.region}:${input.accountId}:key/[A-Za-z0-9-]+/******************************************************************************
+ * Project        : Ugondu — Universal Delivery Operating System
+ * Module         : Capabilities / Universal Bootstrap & Cloud Provisioning Runtime
+ * File           : UniversalBootstrapRuntime.ts
+ * Version        : 1.0.0
+ * Author         : Ignatus Chika UJOMOR / Ujomor Systems Engineering & Governance Authority
+ * Organization   : Air Roofers SASU (RCS Paris 943 432 534)
+ * Created Date   : 2026-10-26
+ * Last Modified  : 2026-10-26
+ * Classification : ENTERPRISE
+ *
+ * Governance     : Corporate Policy Governed (https://policies.airroofers.eu)
+ * Standards      : ISO 27001:2022 / SOC 2 Type II / OWASP ASVS 4.0.3 / NIST SP 800-53 Rev. 5
+ * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+ ******************************************************************************/
+
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
+import { __t } from '@ugondu/shared';
+import {
+  buildAuthorityGapDiagnosis,
+  CLOUDFORMATION_RESOURCE_MAP,
+  computePlanDigest,
+  parseCloudFormationTemplateResources,
+  validatePolicyPackAgainstContract,
+} from './UniversalBootstrapCompiler';
+import {
+  POLICY_PACK_LIFECYCLE_STAGES,
+  UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES,
+  type AuthorityGapDiagnosis,
+  type CloudFormationResourceDescriptor,
+  type DenialRootCauseCategory,
+  type DnsHostedZoneDiscoveryInput,
+  type LoadedUniversalBootstrapGovernance,
+  type LogicalBootstrapRoleId,
+  type PlanBoundPolicyPack,
+  type PlannedCloudOperation,
+  type PlanOperationGraphResult,
+  type PolicyPackContractValidationResult,
+  type Route53DnsOperationInput,
+  type SecretReadOperationInput,
+  type SsmRunCommandOperationInput,
+  type UniversalBootstrapBundleManifest,
+  type UniversalBootstrapLifecycleStage,
+  type UniversalCapabilitiesManifest,
+  type UniversalEditionTier,
+  type UniversalPolicyPackContract,
+  type UniversalRoleCatalog,
+} from './UniversalBootstrapTypes';
+
+export * from './UniversalBootstrapTypes';
+export * from './UniversalBootstrapCompiler';
+
+export class UniversalBootstrapRuntime {
+  public static resolveRepositoryRoot(customRootDir?: string): string {
+    if (customRootDir) return path.resolve(customRootDir);
+    const candidates = [process.cwd(), path.resolve(__dirname, '../../../..'), path.resolve(__dirname, '../../../../..')];
+    for (const candidate of candidates) {
+      if (fs.existsSync(path.join(candidate, '.governance/platform/bootstrap/universal-bootstrap-bundle.json'))) {
+        return candidate;
+      }
+    }
+    return candidates[0];
+  }
+
+  public static loadUniversalBootstrapBundle(customRootDir?: string): LoadedUniversalBootstrapGovernance {
+    const rootDir = UniversalBootstrapRuntime.resolveRepositoryRoot(customRootDir);
+    const readJsonFile = <T>(relPath: string): T => {
+      const fullPath = path.join(rootDir, relPath);
+      if (!fs.existsSync(fullPath)) throw new Error(__t('uplm.error.missing_pack_yaml', { path: relPath }));
+      return JSON.parse(fs.readFileSync(fullPath, 'utf8')) as T;
+    };
+
+    const bundle = readJsonFile<UniversalBootstrapBundleManifest>('.governance/platform/bootstrap/universal-bootstrap-bundle.json');
+    const capabilities = readJsonFile<UniversalCapabilitiesManifest>('.governance/platform/bootstrap/universal-bootstrap-capabilities.json');
+    const roleCatalog = readJsonFile<UniversalRoleCatalog>('.governance/platform/bootstrap/role-catalog.json');
+    const policyPackContract = readJsonFile<UniversalPolicyPackContract>('.governance/platform/bootstrap/policy-pack-contract.json');
+    const bundleSchema = readJsonFile<Record<string, unknown>>('.governance/platform/bootstrap/schemas/universal-bootstrap-bundle.schema.json');
+    const roleCatalogSchema = readJsonFile<Record<string, unknown>>('.governance/platform/bootstrap/schemas/role-catalog.schema.json');
+    const policyPackSchema = readJsonFile<Record<string, unknown>>('.governance/platform/bootstrap/schemas/policy-pack.schema.json');
+
+    if (
+      bundle.bundle_id !== 'ugondu.universal-bootstrap.bundle' ||
+      bundle.task_id !== 'UG-UPLM-BOOTSTRAP-UNIVERSAL-001' ||
+      bundle.bundle_invariants?.fail_closed !== true ||
+      bundle.bundle_invariants?.unknown_or_missing_artifact_is_fatal !== true ||
+      bundle.bundle_invariants?.runtime_permissions_must_not_exceed_approved_plan !== true
+    ) {
+      throw new Error('BUNDLE_INVARIANT_VIOLATION');
+    }
+
+    for (const item of bundle.required_package_contents) {
+      if (item.required && !fs.existsSync(path.join(rootDir, item.path))) {
+        throw new Error(__t('uplm.error.missing_pack_yaml', { path: item.path }));
+      }
+    }
+
+    const roleMap = new Map(roleCatalog.roles.map((r) => [r.role_id, r]));
+    const mandatoryRoles: LogicalBootstrapRoleId[] = [
+      'bootstrap_authority', 'runner_base', 'execution_role', 'iac_service_role',
+      'workload_runtime_role', 'dns_certificate_role', 'state_artifact_role', 'observer_verifier',
+    ];
+    for (const rId of mandatoryRoles) {
+      const role = roleMap.get(rId);
+      if (!role || !role.scope || !Array.isArray(role.constraints) || role.constraints.length === 0) {
+        throw new Error('ROLE_CATALOG_CONTRACT_INCOMPLETE');
+      }
+    }
+    if (roleMap.get('runner_base')?.may_mutate_cloud_workloads !== false || roleMap.get('observer_verifier')?.may_mutate_cloud_workloads !== false) {
+      throw new Error('ROLE_SEPARATION_INVARIANT_VIOLATION');
+    }
+    if (
+      policyPackContract.coverage_model?.missing_mapping_behavior !== 'AUTHORITY_GAP' ||
+      policyPackContract.coverage_model?.unknown_action_behavior !== 'fail-closed' ||
+      policyPackContract.policy_safety_invariants?.administrator_access_default !== false ||
+      policyPackContract.policy_safety_invariants?.self_escalation !== false ||
+      policyPackContract.policy_safety_invariants?.success_without_readback !== false
+    ) {
+      throw new Error('POLICY_CONTRACT_INVARIANT_VIOLATION');
+    }
+
+    return { rootDir, bundle, capabilities, roleCatalog, policyPackContract, schemas: { bundleSchema, roleCatalogSchema, policyPackSchema } };
+  }
+
+  public static parseCloudFormationTemplateResources(templateContent: string): CloudFormationResourceDescriptor[] {
+    return parseCloudFormationTemplateResources(templateContent);
+  }
+
+  public static derivePlanOperationGraph(input: {
+    provider?: string; accountId: string; partition?: string; region: string;
+    environment: string; projectSlug: string; transactionId: string;
+    callerPrincipalArn: string; executionRoleArn: string; iacServiceRoleArn?: string;
+    cloudFormationTemplateContent?: string; cloudFormationStackName?: string;
+    terraformResources?: Array<{ address: string; type: string; values?: Record<string, unknown> }>;
+    terraformBackend?: { stateBucket: string; stateKeyPrefix: string; lockTableName: string; kmsKeyArn?: string };
+    dnsZoneDiscoveryOperations?: DnsHostedZoneDiscoveryInput[];
+    dnsOperations?: Route53DnsOperationInput[];
+    ssmOperations?: SsmRunCommandOperationInput[];
+    secretOperations?: SecretReadOperationInput[];
+    providerOperations?: Array<{
+      operationId: string;
+      capabilityId: string;
+      resourceFamily: string;
+      logicalResourceId: string;
+      resourceType: string;
+      targetRoleId: LogicalBootstrapRoleId;
+      providerActions: string[];
+      verificationActions: string[];
+      rollbackActions: string[];
+      resourceArns: string[];
+    }>;
+    acmCertificateRequest?: { domainName: string; certificateUsage: 'CLOUDFRONT_VIEWER' | 'REGIONAL_ALB_OR_APIGW'; certificateRegion: string };
+    cloudFrontDistribution?: { distributionId?: string; domainAliases: string[]; viewerCertificateArn?: string };
+  }): PlanOperationGraphResult {
+    const provider = input.provider ?? 'aws', partition = input.partition ?? 'aws';
+    const operations: PlannedCloudOperation[] = [], unmappedResourceTypes: string[] = [];
+    const capabilitySet = new Set<string>(), familySet = new Set<string>();
+
+    if (input.acmCertificateRequest) {
+      const { certificateUsage, certificateRegion, domainName } = input.acmCertificateRequest;
+      const acmMismatch = (certificateUsage === 'CLOUDFRONT_VIEWER' && certificateRegion !== 'us-east-1') ||
+        (certificateUsage === 'REGIONAL_ALB_OR_APIGW' && certificateRegion !== input.region);
+      if (acmMismatch) {
+        const planDigest = computePlanDigest({ input, operations: [], reason: 'ACM_REGION_VIOLATION' });
+        return {
+          status: 'AUTHORITY_GAP', exitCode: 1, provider, accountId: input.accountId, partition,
+          region: input.region, environment: input.environment, projectSlug: input.projectSlug,
+          transactionId: input.transactionId, planDigest, capabilityIds: [], resourceFamilies: [], operations: [],
+          authorityGap: buildAuthorityGapDiagnosis({
+            rootCauseCategory: 'WRONG_ACCOUNT_OR_REGION', callerPrincipalArn: input.callerPrincipalArn,
+            targetAccountId: input.accountId, targetRegion: certificateRegion, targetRoleId: 'dns_certificate_role',
+            targetRoleArn: input.executionRoleArn, deniedActions: ['acm:RequestCertificate'],
+            affectedResourceArns: [`arn:${partition}:acm:${certificateRegion}:${input.accountId}:certificate/*`],
+            unmappedResourceTypes: [`ACM_REGION_VIOLATION:${domainName}`], planDigest,
+          }),
+        };
+      }
+      capabilitySet.add('cap.tls.acm_certificate'); familySet.add('tls.acm_certificate');
+      operations.push({
+        operationId: `op-acm-${domainName.replace(/[^a-zA-Z0-9]/g, '-')}`, capabilityId: 'cap.tls.acm_certificate',
+        resourceFamily: 'tls.acm_certificate', logicalResourceId: `AcmCert-${domainName}`,
+        resourceType: 'AWS::CertificateManager::Certificate', targetRoleId: 'dns_certificate_role',
+        providerActions: ['acm:RequestCertificate', 'acm:AddTagsToCertificate'],
+        verificationActions: ['acm:DescribeCertificate', 'acm:GetCertificate', 'acm:ListCertificates'],
+        rollbackActions: ['acm:DeleteCertificate'],
+        resourceArns: [`arn:${partition}:acm:${certificateRegion}:${input.accountId}:certificate/*`],
+        conditions: { StringEquals: { 'aws:RequestedRegion': certificateRegion } },
+        requestContext: { 'aws:RequestedRegion': certificateRegion },
+      });
+    }
+
+    if (input.cloudFormationTemplateContent) {
+      const stackPattern = input.cloudFormationStackName ?? `${input.projectSlug}-${input.environment}-*`;
+      capabilitySet.add('cap.iac.cloudformation_stack'); familySet.add('iac.cloudformation_stack');
+      operations.push({
+        operationId: `op-cfn-stack-${stackPattern.replace(/[^a-zA-Z0-9-]/g, '')}`, capabilityId: 'cap.iac.cloudformation_stack',
+        resourceFamily: 'iac.cloudformation_stack', logicalResourceId: stackPattern, resourceType: 'AWS::CloudFormation::Stack',
+        targetRoleId: 'execution_role',
+        providerActions: ['cloudformation:ValidateTemplate', 'cloudformation:GetTemplateSummary', 'cloudformation:CreateChangeSet', 'cloudformation:DescribeChangeSet', 'cloudformation:ExecuteChangeSet', 'cloudformation:CreateStack', 'cloudformation:UpdateStack', 'cloudformation:DeleteChangeSet'],
+        verificationActions: ['cloudformation:DescribeStacks', 'cloudformation:DescribeStackEvents', 'cloudformation:DescribeStackResources'],
+        rollbackActions: ['cloudformation:CancelUpdateStack', 'cloudformation:DeleteStack'],
+        resourceArns: [`arn:${partition}:cloudformation:${input.region}:${input.accountId}:stack/${stackPattern}/*`],
+        conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+        requestContext: { 'aws:RequestedRegion': input.region },
+        passRoleTargetArn: input.iacServiceRoleArn,
+        passRoleService: input.iacServiceRoleArn ? 'cloudformation.amazonaws.com' : undefined,
+      });
+
+      for (const res of parseCloudFormationTemplateResources(input.cloudFormationTemplateContent)) {
+        const rule = CLOUDFORMATION_RESOURCE_MAP[res.resourceType];
+        if (!rule) { unmappedResourceTypes.push(res.resourceType); continue; }
+        capabilitySet.add(rule.capabilityId); familySet.add(rule.resourceFamily);
+        operations.push({
+          operationId: `op-cfn-res-${res.logicalId}`, capabilityId: rule.capabilityId, resourceFamily: rule.resourceFamily,
+          logicalResourceId: res.logicalId, resourceType: res.resourceType, targetRoleId: rule.targetRoleId,
+          providerActions: [...rule.createAndUpdateActions], verificationActions: [...rule.verifyActions], rollbackActions: [...rule.rollbackActions],
+          resourceArns: rule.arnBuilder({ partition, region: input.region, accountId: input.accountId, projectSlug: input.projectSlug, environment: input.environment, logicalId: res.logicalId, properties: res.properties }),
+          conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+          passRoleService: rule.requiresPassRole?.servicePrincipal,
+          passRoleTargetArn: rule.requiresPassRole?.roleArnBuilder({ partition, accountId: input.accountId, projectSlug: input.projectSlug, environment: input.environment }),
+        });
+      }
+    }
+
+    if (input.terraformBackend) {
+      const { stateBucket, stateKeyPrefix, lockTableName, kmsKeyArn } = input.terraformBackend;
+      capabilitySet.add('cap.iac.terraform_workspace'); familySet.add('state.terraform_backend');
+      const tfActions = ['s3:ListBucket', 's3:GetObject', 's3:PutObject', 's3:DeleteObject', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem'];
+      const tfVerify = ['s3:GetBucketVersioning', 's3:GetEncryptionConfiguration', 'dynamodb:DescribeTable'];
+      const tfArns = [`arn:${partition}:s3:::${stateBucket}`, `arn:${partition}:s3:::${stateBucket}/${stateKeyPrefix}*`, `arn:${partition}:dynamodb:${input.region}:${input.accountId}:table/${lockTableName}`];
+      if (kmsKeyArn) { tfActions.push('kms:Decrypt', 'kms:Encrypt', 'kms:GenerateDataKey'); tfVerify.push('kms:DescribeKey'); tfArns.push(kmsKeyArn); }
+      operations.push({
+        operationId: `op-tf-backend-${stateBucket}`, capabilityId: 'cap.iac.terraform_workspace', resourceFamily: 'state.terraform_backend',
+        logicalResourceId: `tf-backend-${stateBucket}`, resourceType: 'Terraform::Backend::S3DynamoDB', targetRoleId: 'state_artifact_role',
+        providerActions: tfActions, verificationActions: tfVerify, rollbackActions: ['dynamodb:DeleteItem'], resourceArns: tfArns,
+      });
+    }
+
+    if (input.terraformResources) {
+      const tfMap: Record<string, string> = {
+        aws_vpc: 'AWS::EC2::VPC', aws_internet_gateway: 'AWS::EC2::InternetGateway', aws_subnet: 'AWS::EC2::Subnet',
+        aws_route_table: 'AWS::EC2::RouteTable', aws_route: 'AWS::EC2::Route', aws_route_table_association: 'AWS::EC2::SubnetRouteTableAssociation',
+        aws_security_group: 'AWS::EC2::SecurityGroup', aws_iam_role: 'AWS::IAM::Role', aws_iam_instance_profile: 'AWS::IAM::InstanceProfile',
+        aws_instance: 'AWS::EC2::Instance', aws_s3_bucket: 'AWS::S3::Bucket', aws_db_instance: 'AWS::RDS::DBInstance',
+        aws_ecr_repository: 'AWS::ECR::Repository', aws_ecs_cluster: 'AWS::ECS::Cluster',
+        aws_ecs_service: 'AWS::ECS::Service', aws_ecs_task_definition: 'AWS::ECS::TaskDefinition',
+        aws_route53_record: 'AWS::Route53::RecordSet', aws_acm_certificate: 'AWS::CertificateManager::Certificate', aws_cloudfront_distribution: 'AWS::CloudFront::Distribution',
+      };
+      for (const tfRes of input.terraformResources) {
+        const rule = tfMap[tfRes.type] ? CLOUDFORMATION_RESOURCE_MAP[tfMap[tfRes.type]] : undefined;
+        if (!rule) { unmappedResourceTypes.push(tfRes.type); continue; }
+        capabilitySet.add('cap.iac.terraform_workspace'); capabilitySet.add(rule.capabilityId); familySet.add(rule.resourceFamily);
+        operations.push({
+          operationId: `op-tf-res-${tfRes.address.replace(/[^a-zA-Z0-9_-]/g, '_')}`, capabilityId: rule.capabilityId, resourceFamily: rule.resourceFamily,
+          logicalResourceId: tfRes.address, resourceType: tfRes.type, targetRoleId: 'execution_role',
+          providerActions: [...rule.createAndUpdateActions], verificationActions: [...rule.verifyActions], rollbackActions: [...rule.rollbackActions],
+          resourceArns: rule.arnBuilder({ partition, region: input.region, accountId: input.accountId, projectSlug: input.projectSlug, environment: input.environment, logicalId: tfRes.address, properties: tfRes.values ?? {} }),
+        });
+      }
+    }
+
+    // Container discovery APIs are account/region inventory operations. Keep their
+    // Resource="*" grants isolated to read-only actions; never merge them with mutations.
+    if (operations.some((operation) => operation.resourceFamily.startsWith('container.'))) {
+      capabilitySet.add('cap.workload.runtime_compute_data');
+      familySet.add('container.discovery');
+      operations.push(
+        {
+          operationId: 'op-ecr-discovery', capabilityId: 'cap.workload.runtime_compute_data',
+          resourceFamily: 'container.discovery', logicalResourceId: 'ECRRepositoryInventory',
+          resourceType: 'AWS::ECR::Repository::Discovery', targetRoleId: 'iac_service_role',
+          providerActions: [], verificationActions: ['ecr:DescribeRepositories'],
+          rollbackActions: [], resourceArns: ['*'],
+          conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+        },
+        {
+          operationId: 'op-ecs-discovery', capabilityId: 'cap.workload.runtime_compute_data',
+          resourceFamily: 'container.discovery', logicalResourceId: 'ECSClusterInventory',
+          resourceType: 'AWS::ECS::Cluster::Discovery', targetRoleId: 'iac_service_role',
+          providerActions: [], verificationActions: ['ecs:ListClusters'],
+          rollbackActions: [], resourceArns: ['*'],
+          conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+        },
+      );
+    }
+
+    for (const discovery of input.dnsZoneDiscoveryOperations ?? []) {
+      const dnsName = discovery.dnsName.toLowerCase().replace(/\.$/, '');
+      const invalid = !dnsName || /\{\{.*\}\}/.test(dnsName) || dnsName.includes('*') ||
+        (discovery.expectedHostedZoneId !== undefined && (!discovery.expectedHostedZoneId || /\{\{.*\}\}/.test(discovery.expectedHostedZoneId) || discovery.expectedHostedZoneId.includes('*')));
+      if (invalid) {
+        unmappedResourceTypes.push(`UNRESOLVED_ROUTE53_ZONE_DISCOVERY:${discovery.dnsName}`);
+        continue;
+      }
+      capabilitySet.add('cap.dns.route53_records');
+      familySet.add('dns.route53_zone_discovery');
+      operations.push({
+        operationId: discovery.operationId ?? `op-r53-discover-${dnsName.replace(/[^a-zA-Z0-9]/g, '-')}`,
+        capabilityId: 'cap.dns.route53_records',
+        resourceFamily: 'dns.route53_zone_discovery',
+        logicalResourceId: dnsName,
+        resourceType: 'AWS::Route53::HostedZoneDiscovery',
+        targetRoleId: 'dns_certificate_role',
+        providerActions: [],
+        verificationActions: ['route53:ListHostedZonesByName'],
+        rollbackActions: [],
+        resourceArns: ['*'],
+        requestContext: { 'route53:DNSName': dnsName, ...(discovery.expectedHostedZoneId ? { 'route53:ExpectedHostedZoneId': discovery.expectedHostedZoneId } : {}) },
+      });
+    }
+
+    for (const dnsOp of input.dnsOperations ?? []) {
+      const normalizedRecordName = dnsOp.recordName.toLowerCase().replace(/\.$/, '');
+      const normalizedNames = dnsOp.normalizedRecordNames?.length ? dnsOp.normalizedRecordNames : [normalizedRecordName];
+      const recordTypes = dnsOp.recordTypes?.length ? dnsOp.recordTypes : [dnsOp.recordType];
+      const changeActions = dnsOp.allowedChangeActions?.length ? dnsOp.allowedChangeActions : [dnsOp.action];
+      const exactScope =
+        normalizedNames.length === 1 && normalizedNames[0] === normalizedRecordName &&
+        recordTypes.length === 1 && recordTypes[0] === dnsOp.recordType &&
+        changeActions.length === 1 && changeActions[0] === dnsOp.action;
+      const hasUnresolved =
+        !dnsOp.hostedZoneId ||
+        !dnsOp.recordName ||
+        /\{\{.*\}\}/.test(dnsOp.hostedZoneId) ||
+        /\{\{.*\}\}/.test(dnsOp.recordName) ||
+        [...normalizedNames, ...recordTypes, ...changeActions].some((value) => /\{\{.*\}\}/.test(value) || value.includes('*')) ||
+        dnsOp.hostedZoneId.includes('*') ||
+        dnsOp.recordName.includes('*') ||
+        !exactScope;
+      if (hasUnresolved) {
+        unmappedResourceTypes.push(`UNRESOLVED_ROUTE53_SCOPE_OR_OVERBROAD_CONDITION:${dnsOp.hostedZoneId}:${dnsOp.recordName}`);
+        continue;
+      }
+      capabilitySet.add('cap.dns.route53_records'); familySet.add('dns.route53_record');
+      const opSlug = `${dnsOp.hostedZoneId}-${dnsOp.recordName.replace(/[^a-zA-Z0-9]/g, '-')}`;
+      operations.push(
+        {
+          operationId: `op-r53-read-${opSlug}`, capabilityId: 'cap.dns.route53_records',
+          resourceFamily: 'dns.route53_record', logicalResourceId: `${dnsOp.recordName}:${dnsOp.recordType}:read`, resourceType: 'AWS::Route53::HostedZone',
+          targetRoleId: 'dns_certificate_role', providerActions: [],
+          verificationActions: ['route53:GetHostedZone', 'route53:ListResourceRecordSets'],
+          rollbackActions: [],
+          resourceArns: [`arn:${partition}:route53:::hostedzone/${dnsOp.hostedZoneId}`],
+        },
+        {
+          operationId: `op-r53-change-${opSlug}`, capabilityId: 'cap.dns.route53_records',
+          resourceFamily: 'dns.route53_record', logicalResourceId: `${dnsOp.recordName}:${dnsOp.recordType}`, resourceType: 'AWS::Route53::RecordSet',
+          targetRoleId: 'dns_certificate_role', providerActions: ['route53:ChangeResourceRecordSets'],
+          verificationActions: [],
+          rollbackActions: ['route53:ChangeResourceRecordSets'],
+          resourceArns: [`arn:${partition}:route53:::hostedzone/${dnsOp.hostedZoneId}`],
+          conditions: {
+            'ForAllValues:StringEquals': {
+              'route53:ChangeResourceRecordSetsNormalizedRecordNames': normalizedNames,
+              'route53:ChangeResourceRecordSetsRecordTypes': recordTypes,
+              'route53:ChangeResourceRecordSetsActions': changeActions,
+            },
+          },
+          requestContext: {
+            'route53:ChangeResourceRecordSetsNormalizedRecordNames': normalizedNames,
+            'route53:ChangeResourceRecordSetsRecordTypes': [dnsOp.recordType],
+            'route53:ChangeResourceRecordSetsActions': [dnsOp.action],
+          },
+        },
+        {
+          operationId: `op-r53-poll-${opSlug}`, capabilityId: 'cap.dns.route53_records',
+          resourceFamily: 'dns.route53_record', logicalResourceId: `${dnsOp.recordName}:${dnsOp.recordType}:poll`, resourceType: 'AWS::Route53::Change',
+          targetRoleId: 'dns_certificate_role', providerActions: [],
+          verificationActions: ['route53:GetChange'],
+          rollbackActions: [],
+          resourceArns: [`arn:${partition}:route53:::change/*`],
+        },
+      );
+    }
+
+);
+      if (
+        !secretOp.secretName || /\{\{.*\}\}/.test(secretOp.secretName) ||
+        !secretArnPattern.test(secretOp.secretArn) || secretOp.secretArn.includes('*') ||
+        (secretOp.kmsKeyArn !== undefined && (!kmsArnPattern.test(secretOp.kmsKeyArn) || secretOp.kmsKeyArn.includes('*')))
+      ) {
+        unmappedResourceTypes.push(`UNRESOLVED_SECRET_OR_KMS_SCOPE:${secretOp.secretName || 'missing'}`);
+        continue;
+      }
+      capabilitySet.add('cap.secrets.secretsmanager');
+      familySet.add('secrets.secretsmanager_secret');
+      const secretSlug = secretOp.secretName.replace(/[^a-zA-Z0-9-]/g, '-');
+      operations.push({
+        operationId: secretOp.operationId ?? `op-secret-read-${secretSlug}`,
+        capabilityId: 'cap.secrets.secretsmanager',
+        resourceFamily: 'secrets.secretsmanager_secret',
+        logicalResourceId: secretOp.secretName,
+        resourceType: 'AWS::SecretsManager::Secret',
+        targetRoleId: 'workload_runtime_role',
+        providerActions: ['secretsmanager:GetSecretValue'],
+        verificationActions: ['secretsmanager:DescribeSecret'],
+        rollbackActions: [],
+        resourceArns: [secretOp.secretArn],
+      });
+      if (secretOp.kmsKeyArn) {
+        operations.push({
+          operationId: `op-secret-kms-decrypt-${secretSlug}`,
+          capabilityId: 'cap.secrets.secretsmanager',
+          resourceFamily: 'secrets.secretsmanager_kms_key',
+          logicalResourceId: `${secretOp.secretName}:kms-decrypt`,
+          resourceType: 'AWS::KMS::Key',
+          targetRoleId: 'workload_runtime_role',
+          providerActions: ['kms:Decrypt'],
+          verificationActions: [],
+          rollbackActions: [],
+          resourceArns: [secretOp.kmsKeyArn],
+          conditions: { StringEquals: {
+            'kms:ViaService': `secretsmanager.${input.region}.amazonaws.com`,
+            'kms:EncryptionContext:SecretARN': secretOp.secretArn,
+          } },
+          requestContext: {
+            'kms:ViaService': `secretsmanager.${input.region}.amazonaws.com`,
+            'kms:EncryptionContext:SecretARN': secretOp.secretArn,
+          },
+        }, {
+          operationId: `op-secret-kms-describe-${secretSlug}`,
+          capabilityId: 'cap.secrets.secretsmanager',
+          resourceFamily: 'secrets.secretsmanager_kms_key',
+          logicalResourceId: `${secretOp.secretName}:kms-metadata`,
+          resourceType: 'AWS::KMS::Key',
+          targetRoleId: 'workload_runtime_role',
+          providerActions: [],
+          verificationActions: ['kms:DescribeKey'],
+          rollbackActions: [],
+          resourceArns: [secretOp.kmsKeyArn],
+        });
+      }
     }
 
     for (const ssmOp of input.ssmOperations ?? []) {
