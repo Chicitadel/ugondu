@@ -176,6 +176,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           kmsKeyArn,
           pitrEnabled: false,
           deletionProtectionEnabled,
+          resourcePolicyVerified: !initial?.resourcePolicyFails,
           ownerIdentityDigest,
           managedBy,
           product,
