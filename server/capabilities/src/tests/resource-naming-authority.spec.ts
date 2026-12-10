@@ -1,18 +1,18 @@
 import { ResourceNamingAuthority, type ResourceNameReservationStore, type NameReservationRequest, type NameReservationResult } from '../ResourceNamingAuthority';
 
 class InMemoryNamingRegistry implements ResourceNameReservationStore {
-  private readonly names = new Map<string, string>();
+  private readonly names = new Map<string, { canonicalKey: string; name: string }>();
   private readonly keys = new Map<string, string>();
   public async reserveAtomically(request: NameReservationRequest): Promise<NameReservationResult> {
     const scope = `${request.provider}|${request.providerScope}|${request.candidateName}`;
     const existingKey = this.keys.get(request.canonicalKey);
     if (existingKey) {
       const current = this.names.get(existingKey)!;
-      return { status: 'EXISTING', reservationId: `res-${request.canonicalKey.slice(0, 12)}`, canonicalKey: request.canonicalKey, name: current, registryVersion: 'test-v1' };
+      return { status: 'EXISTING', reservationId: `res-${request.canonicalKey.slice(0, 12)}`, canonicalKey: request.canonicalKey, name: current.name, registryVersion: 'test-v1' };
     }
     const owner = this.names.get(scope);
-    if (owner && owner !== request.canonicalKey) return { status: 'COLLISION', ownerCanonicalKey: owner };
-    this.names.set(scope, request.canonicalKey);
+    if (owner && owner.canonicalKey !== request.canonicalKey) return { status: 'COLLISION', ownerCanonicalKey: owner.canonicalKey };
+    this.names.set(scope, { canonicalKey: request.canonicalKey, name: request.candidateName });
     this.keys.set(request.canonicalKey, scope);
     return { status: 'RESERVED', reservationId: `res-${request.canonicalKey.slice(0, 12)}`, canonicalKey: request.canonicalKey, name: request.candidateName, registryVersion: 'test-v1' };
   }
@@ -38,10 +38,19 @@ describe('ResourceNamingAuthority', () => {
   it('resolves a provider-scope collision with a deterministic alternate name', async () => {
     const store = new InMemoryNamingRegistry();
     const first = await ResourceNamingAuthority.reservePlanNames({ planDigest: 'c'.repeat(64), identities: [identity], store });
-    const collidingIdentity = { ...identity, tenantId: 'tenant-other' };
-    const second = await ResourceNamingAuthority.reservePlanNames({ planDigest: 'd'.repeat(64), identities: [collidingIdentity], store });
+    let forceCollision = true;
+    const collidingStore: ResourceNameReservationStore = {
+      reserveAtomically: async (request) => {
+        if (forceCollision) {
+          forceCollision = false;
+          return { status: 'COLLISION', ownerCanonicalKey: 'foreign-owner' };
+        }
+        return store.reserveAtomically(request);
+      },
+    };
+    const second = await ResourceNamingAuthority.reservePlanNames({ planDigest: 'd'.repeat(64), identities: [identity], store: collidingStore });
     expect(second.allocations[0].name).not.toBe(first.allocations[0].name);
-    expect(second.allocations[0].attempt).toBe(0);
+    expect(second.allocations[0].attempt).toBe(1);
   });
 
   it('fails closed when the central naming registry is unavailable', async () => {
