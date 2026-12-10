@@ -105,7 +105,7 @@ export interface RootBootstrapTransport {
     managedBy: string;
     deletionProtectionEnabled: true;
   }): Promise<RootRegistryTableState>;
-  enableRegistryEncryptionAndPitr(input: { tableName: string; kmsKeyArn: string }): Promise<RootRegistryTableState>;
+  enableRegistryEncryptionAndPitr(input: { tableName: string; kmsKeyArn: string; deletionProtectionEnabled: true }): Promise<RootRegistryTableState>;
 
   /**
    * Activates only the administrator-preprovisioned role and exact hash-pinned
@@ -444,6 +444,7 @@ export class RootBootstrapEngine {
       registryTable = await transport.enableRegistryEncryptionAndPitr({
         tableName: rootResourceNames.registryTableName,
         kmsKeyArn: signingKey.keyArn,
+        deletionProtectionEnabled: true,
       });
     }
     if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.deletionProtectionEnabled ||
