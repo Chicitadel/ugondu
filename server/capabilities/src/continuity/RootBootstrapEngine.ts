@@ -408,6 +408,16 @@ export class RootBootstrapEngine {
       });
       const receiptDigest = crypto.createHash('sha256').update(evidencePayload, 'utf8').digest('hex');
       const signed = await transport.signDigest(signingKey.keyId, receiptDigest);
+      if (signed.algorithm !== 'RSASSA_PSS_SHA_256' || !signed.signatureBase64) {
+        throw new Error('ROOT_BOOTSTRAP_SIGNATURE_ALGORITHM_OR_VALUE_INVALID');
+      }
+      const signatureVerified = crypto.verify(
+        'sha256',
+        Buffer.from(receiptDigest, 'utf8'),
+        { key: crypto.createPublicKey(signingKey.publicKeyPem), padding: crypto.constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 },
+        Buffer.from(signed.signatureBase64, 'base64'),
+      );
+      if (!signatureVerified) throw new Error('ROOT_BOOTSTRAP_SIGNATURE_PUBLIC_KEY_VERIFICATION_FAILED');
       signedEvidence = {
         receiptDigest,
         signatureBase64: signed.signatureBase64,
