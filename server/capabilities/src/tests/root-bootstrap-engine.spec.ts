@@ -732,6 +732,60 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(tableStatusReads).toBeGreaterThanOrEqual(2);
   });
 
+  it('waits for KMS encryption and PITR read-back after DynamoDB protection updates', async () => {
+    let reads = 0;
+    const targetKeyArn = 'arn:aws:kms:eu-west-3:971671216490:key/root-key';
+    const runner: AwsCliJsonRunner = async (args) => {
+      if (args[1] === 'update-table' || args[1] === 'update-continuous-backups') return {};
+      if (args[1] === 'describe-table') {
+        reads += 1;
+        return {
+          Table: {
+            TableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/ugondu-root-registry',
+            TableStatus: 'ACTIVE',
+            KeySchema: [
+              { AttributeName: 'scopeKey', KeyType: 'HASH' },
+              { AttributeName: 'candidate', KeyType: 'RANGE' },
+            ],
+            SSEDescription: {
+              Status: reads === 1 ? 'UPDATING' : 'ENABLED',
+              SSEType: 'KMS',
+              KMSMasterKeyArn: targetKeyArn,
+            },
+            DeletionProtectionEnabled: true,
+          },
+        };
+      }
+      if (args[1] === 'describe-continuous-backups') return {
+        ContinuousBackupsDescription: {
+          PointInTimeRecoveryDescription: {
+            PointInTimeRecoveryStatus: reads === 1 ? 'ENABLING' : 'ENABLED',
+          },
+        },
+      };
+      if (args[1] === 'list-tags-of-resource') return {
+        Tags: [
+          { Key: 'UgonduIdentityDigest', Value: 'a'.repeat(64) },
+          { Key: 'ManagedBy', Value: 'UgonduRootBootstrapEngine' },
+          { Key: 'Product', Value: 'ugondu' },
+        ],
+      };
+      if (args[1] === 'get-resource-policy') throw new Error('PolicyNotFoundException');
+      throw new Error(`UNEXPECTED_AWS_COMMAND:${args.join(' ')}`);
+    };
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', runner, 1, 1000);
+    const state = await transport.enableRegistryEncryptionAndPitr({
+      tableName: 'ugondu-root-registry',
+      kmsKeyArn: targetKeyArn,
+      deletionProtectionEnabled: true,
+    });
+    expect(state.kmsEncrypted).toBe(true);
+    expect(state.kmsKeyArn).toBe(targetKeyArn);
+    expect(state.pitrEnabled).toBe(true);
+    expect(state.deletionProtectionEnabled).toBe(true);
+    expect(reads).toBe(2);
+  });
+
   it('does not accept an existing public or cross-account DynamoDB resource policy', async () => {
     const runner: AwsCliJsonRunner = async (args) => {
       if (args[1] === 'describe-table') return {
