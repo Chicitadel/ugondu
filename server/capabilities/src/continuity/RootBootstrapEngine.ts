@@ -456,10 +456,10 @@ export class RootBootstrapEngine {
       identityDigest,
       registryTableName: derive('aws-dynamodb-table-root', 'AWS::DynamoDB::Table', 'root-name-registry', rootDeploymentKey),
       kmsAliasName: `alias/${derive('aws-kms-alias-root', 'AWS::KMS::Alias', 'root-signing-key-alias', rootDeploymentKey)}`,
-      bootstrapAuthorityRoleName: derive('aws-iam-role-root', 'AWS::IAM::Role', 'bootstrap-authority-role', rootDeploymentKey),
+      bootstrapAuthorityRoleName: derive('aws-iam-role', 'AWS::IAM::Role', 'bootstrap-authority-role', rootDeploymentKey),
       bootstrapAuthorityPolicyName: derive('aws-iam-managed-policy-root', 'AWS::IAM::ManagedPolicy', 'bootstrap-authority-policy', rootDeploymentKey),
       temporaryGrantName: derive(
-        'aws-iam-role-root',
+        'aws-iam-role',
         'AWS::IAM::Role',
         'temporary-bootstrap-grant',
         `${rootDeploymentKey}:${input.transactionId}`,
