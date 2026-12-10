@@ -18,6 +18,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { __t } from '@ugondu/shared';
+import { ResourceNamingStrategy, type ResourceNameProfile, type ResourceNameReservationReceipt } from './ResourceNamingStrategy';
 import {
   buildAuthorityGapDiagnosis,
   CLOUDFORMATION_RESOURCE_MAP,
@@ -126,7 +127,7 @@ export class UniversalBootstrapRuntime {
   }
 
   public static derivePlanOperationGraph(input: {
-    provider?: string; accountId: string; partition?: string; region: string;
+    provider?: string; accountId: string; partition?: string; region: string; namingNamespace?: string;
     environment: string; projectSlug: string; transactionId: string;
     callerPrincipalArn: string; executionRoleArn: string; iacServiceRoleArn?: string;
     cloudFormationTemplateContent?: string; cloudFormationStackName?: string;
@@ -392,12 +393,40 @@ export class UniversalBootstrapRuntime {
       });
     }
 
-    const planDigest = computePlanDigest({ provider, accountId: input.accountId, region: input.region, environment: input.environment, projectSlug: input.projectSlug, transactionId: input.transactionId, operations, unmappedResourceTypes });
+    const resourceNameIntents: NonNullable<PlanOperationGraphResult['resourceNameIntents']> = [];
+    try {
+      const namingCatalogPath = path.join(UniversalBootstrapRuntime.resolveRepositoryRoot(), '.governance/platform/bootstrap/resource-naming-profile-catalog.json');
+      if (!fs.existsSync(namingCatalogPath)) throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_MISSING');
+      const namingCatalog = JSON.parse(fs.readFileSync(namingCatalogPath, 'utf8')) as { profiles?: ResourceNameProfile[] };
+      if (!Array.isArray(namingCatalog.profiles)) throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_INVALID');
+      for (const operation of operations) {
+        const profile = namingCatalog.profiles.find((item) => item.provider === provider && item.resourceType === operation.resourceType);
+        if (!profile) continue; // Provider-generated physical IDs remain preferred where no explicit profile exists.
+        const request = {
+          organizationNamespace: input.namingNamespace ?? 'airroofers',
+          productSlug: input.projectSlug,
+          environment: input.environment,
+          provider,
+          accountOrTenantId: input.accountId,
+          partitionOrCloud: partition,
+          regionOrLocation: input.region,
+          parentScope: operation.resourceFamily,
+          resourceType: operation.resourceType,
+          logicalResourceId: operation.logicalResourceId,
+          deploymentKey: input.transactionId,
+          profile,
+        };
+        resourceNameIntents.push({ profileId: profile.profileId, request, candidate: ResourceNamingStrategy.createCandidate(request) });
+      }
+    } catch (error) {
+      unmappedResourceTypes.push(error instanceof Error ? error.message : 'RESOURCE_NAMING_PLAN_FAILED');
+    }
+    const planDigest = computePlanDigest({ provider, accountId: input.accountId, region: input.region, environment: input.environment, projectSlug: input.projectSlug, transactionId: input.transactionId, operations, resourceNameIntents, unmappedResourceTypes });
     if (unmappedResourceTypes.length > 0) {
       return {
         status: 'AUTHORITY_GAP', exitCode: 1, provider, accountId: input.accountId, partition, region: input.region,
         environment: input.environment, projectSlug: input.projectSlug, transactionId: input.transactionId, planDigest,
-        capabilityIds: Array.from(capabilitySet), resourceFamilies: Array.from(familySet), operations,
+        capabilityIds: Array.from(capabilitySet), resourceFamilies: Array.from(familySet), operations, resourceNameIntents,
         authorityGap: buildAuthorityGapDiagnosis({
           rootCauseCategory: 'UNMAPPED_PLAN_OPERATION', callerPrincipalArn: input.callerPrincipalArn,
           targetAccountId: input.accountId, targetRegion: input.region, targetRoleId: 'execution_role',
@@ -409,8 +438,29 @@ export class UniversalBootstrapRuntime {
     return {
       status: 'READY', exitCode: 0, provider, accountId: input.accountId, partition, region: input.region,
       environment: input.environment, projectSlug: input.projectSlug, transactionId: input.transactionId, planDigest,
-      capabilityIds: Array.from(capabilitySet), resourceFamilies: Array.from(familySet), operations,
+      capabilityIds: Array.from(capabilitySet), resourceFamilies: Array.from(familySet), operations, resourceNameIntents,
     };
+  }
+
+  public static applyNameReservationsToPlan(
+    graph: PlanOperationGraphResult,
+    receipts: ResourceNameReservationReceipt[],
+  ): PlanOperationGraphResult {
+    if (graph.status !== 'READY') throw new Error('AUTHORITY_GAP');
+    const intents = graph.resourceNameIntents ?? [];
+    if (receipts.length !== intents.length) throw new Error('RESOURCE_NAME_RESERVATION_SET_INCOMPLETE');
+    const updated = intents.map((intent) => {
+      const receipt = receipts.find((item) => item.ownerKey === intent.candidate.ownerKey);
+      if (!receipt) throw new Error(`RESOURCE_NAME_RESERVATION_MISSING:${intent.candidate.ownerKey}`);
+      ResourceNamingStrategy.assertReservationMatches(receipt, intent.request);
+      return { ...intent, candidate: { candidate: receipt.candidate, scopeKey: receipt.scopeKey, ownerKey: receipt.ownerKey, identityDigest: receipt.identityDigest, collisionAttempt: receipt.collisionAttempt } };
+    });
+    const planDigest = computePlanDigest({
+      provider: graph.provider, accountId: graph.accountId, partition: graph.partition, region: graph.region,
+      environment: graph.environment, projectSlug: graph.projectSlug, transactionId: graph.transactionId,
+      operations: graph.operations, resourceNameIntents: updated,
+    });
+    return { ...graph, planDigest, resourceNameIntents: updated, resourceNameReservations: receipts };
   }
 
   public static generatePlanBoundPolicyPack(input: {
@@ -471,7 +521,7 @@ export class UniversalBootstrapRuntime {
         tenant_or_account_or_project: input.graph.accountId, partition_or_cloud: input.graph.partition,
         region_or_location: input.graph.region, environment: input.graph.environment,
         resource_families: Array.from(new Set(roleOperations.map((operation) => operation.resourceFamily))),
-        resource_names_or_tags: [`UgonduTransactionId=${input.graph.transactionId}`, `Project=${input.graph.projectSlug}`],
+        resource_names_or_tags: [`UgonduTransactionId=${input.graph.transactionId}`, `Project=${input.graph.projectSlug}`, ...(input.graph.resourceNameReservations ?? []).filter((receipt) => roleOperations.some((operation) => operation.logicalResourceId === receipt.ownerKey.split(':').slice(-1)[0])).map((receipt) => `PhysicalName=${receipt.candidate}`)],
         operation_ids: roleOperations.map((operation) => operation.operationId), identity_ids: [input.targetRoleArn],
         network_or_namespace_scope_when_applicable: input.graph.region,
       },
