@@ -492,7 +492,26 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       'dynamodb', 'update-continuous-backups', '--region', this.region, '--table-name', input.tableName,
       '--point-in-time-recovery-specification', 'PointInTimeRecoveryEnabled=true',
     ]);
-    return this.describeRegistryTable(input.tableName);
+
+    const deadline = Date.now() + this.tableCreationTimeoutMs;
+    let lastState: RootRegistryTableState | undefined;
+    while (Date.now() < deadline) {
+      lastState = await this.describeRegistryTable(input.tableName);
+      if (!lastState.exists) throw new Error('DYNAMODB_ROOT_REGISTRY_DISAPPEARED_DURING_PROTECTION_UPDATE');
+      if (!lastState.resourcePolicyVerified) throw new Error('DYNAMODB_ROOT_REGISTRY_RESOURCE_POLICY_NOT_VERIFIED');
+      if (lastState.kmsEncrypted && lastState.kmsKeyArn !== input.kmsKeyArn) {
+        throw new Error('DYNAMODB_ROOT_REGISTRY_KMS_KEY_MISMATCH');
+      }
+      if (lastState.status === 'ACTIVE' && lastState.kmsEncrypted &&
+          lastState.kmsKeyArn === input.kmsKeyArn && lastState.pitrEnabled &&
+          lastState.deletionProtectionEnabled === input.deletionProtectionEnabled) {
+        return lastState;
+      }
+      await new Promise((resolve) => setTimeout(resolve, this.tableCreationPollIntervalMs));
+    }
+    throw new Error(
+      `DYNAMODB_ROOT_REGISTRY_PROTECTION_TIMEOUT:${input.tableName}:kms=${lastState?.kmsEncrypted}:pitr=${lastState?.pitrEnabled}:deletionProtection=${lastState?.deletionProtectionEnabled}`,
+    );
   }
 
   public async ensureMinimumBootstrapAuthority(input: {
