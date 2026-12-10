@@ -31,6 +31,7 @@ import {
   type AuthorityGapDiagnosis,
   type CloudFormationResourceDescriptor,
   type DenialRootCauseCategory,
+  type DnsHostedZoneDiscoveryInput,
   type LoadedUniversalBootstrapGovernance,
   type LogicalBootstrapRoleId,
   type PlanBoundPolicyPack,
@@ -132,6 +133,7 @@ export class UniversalBootstrapRuntime {
     cloudFormationTemplateContent?: string; cloudFormationStackName?: string;
     terraformResources?: Array<{ address: string; type: string; values?: Record<string, unknown> }>;
     terraformBackend?: { stateBucket: string; stateKeyPrefix: string; lockTableName: string; kmsKeyArn?: string };
+    dnsZoneDiscoveryOperations?: DnsHostedZoneDiscoveryInput[];
     dnsOperations?: Route53DnsOperationInput[];
     ssmOperations?: SsmRunCommandOperationInput[];
     providerOperations?: Array<{
@@ -279,6 +281,31 @@ export class UniversalBootstrapRuntime {
           conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
         },
       );
+    }
+
+    for (const discovery of input.dnsZoneDiscoveryOperations ?? []) {
+      const dnsName = discovery.dnsName.toLowerCase().replace(/\.$/, '');
+      const invalid = !dnsName || /\{\{.*\}\}/.test(dnsName) || dnsName.includes('*') ||
+        (discovery.expectedHostedZoneId !== undefined && (!discovery.expectedHostedZoneId || /\{\{.*\}\}/.test(discovery.expectedHostedZoneId) || discovery.expectedHostedZoneId.includes('*')));
+      if (invalid) {
+        unmappedResourceTypes.push(`UNRESOLVED_ROUTE53_ZONE_DISCOVERY:${discovery.dnsName}`);
+        continue;
+      }
+      capabilitySet.add('cap.dns.route53_records');
+      familySet.add('dns.route53_zone_discovery');
+      operations.push({
+        operationId: discovery.operationId ?? `op-r53-discover-${dnsName.replace(/[^a-zA-Z0-9]/g, '-')}`,
+        capabilityId: 'cap.dns.route53_records',
+        resourceFamily: 'dns.route53_zone_discovery',
+        logicalResourceId: dnsName,
+        resourceType: 'AWS::Route53::HostedZoneDiscovery',
+        targetRoleId: 'dns_certificate_role',
+        providerActions: [],
+        verificationActions: ['route53:ListHostedZonesByName'],
+        rollbackActions: [],
+        resourceArns: ['*'],
+        requestContext: { 'route53:DNSName': dnsName, ...(discovery.expectedHostedZoneId ? { 'route53:ExpectedHostedZoneId': discovery.expectedHostedZoneId } : {}) },
+      });
     }
 
     for (const dnsOp of input.dnsOperations ?? []) {
