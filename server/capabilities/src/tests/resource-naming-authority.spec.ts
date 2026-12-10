@@ -1,4 +1,4 @@
-import { ResourceNamingAuthority, type ResourceNameReservationStore, type NameReservationRequest, type NameReservationResult } from '../ResourceNamingAuthority';
+import { ResourceNamingAuthority, type ResourceNameReservationStore, type NameReservationRequest, type NameReservationResult } from '../continuity/ResourceNamingAuthority';
 
 class InMemoryNamingRegistry implements ResourceNameReservationStore {
   private readonly names = new Map<string, { canonicalKey: string; name: string }>();
