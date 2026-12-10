@@ -194,64 +194,52 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
         seenPairs.size === requiredActions.length * resourceArns.length;
     }
 
-    // Inspect Organizations SCPs across the complete inherited account -> OU -> Root hierarchy
+    // Inspect Organizations SCPs across account -> OU(s) -> Root. Preserve every level,
+    // including empty policy sets; missing authorization evidence must never be skipped.
     const accountId = roleArn.split(':')[4] ?? '';
     const serviceControlPolicyLevels: EffectiveIamPolicyDocument[][] = [];
     let organizationSCPs = false;
-    if (/^\d{12}$/.test(accountId)) {
+    if (/^\\d{12}$/.test(accountId)) {
       try {
-        const targetsToInspect: string[] = [accountId];
+        type OrganizationTarget = { id: string; type: 'ACCOUNT' | 'ORGANIZATIONAL_UNIT' | 'ROOT' };
+        const targetsToInspect: OrganizationTarget[] = [{ id: accountId, type: 'ACCOUNT' }];
         const visitedTargets = new Set<string>();
         let reachedRoot = false;
         while (targetsToInspect.length > 0 && visitedTargets.size < 16) {
-          const targetId = targetsToInspect.shift()!;
-          if (visitedTargets.has(targetId)) continue;
-          visitedTargets.add(targetId);
-
+          const target = targetsToInspect.shift()!;
+          if (visitedTargets.has(target.id)) throw new Error('ORGANIZATIONS_HIERARCHY_CYCLE');
+          visitedTargets.add(target.id);
           const scpList = await this.runAwsJson<{ Policies?: Array<{ Id: string }> }>([
-            'organizations', 'list-policies-for-target', '--target-id', targetId, '--filter', 'SERVICE_CONTROL_POLICY',
+            'organizations', 'list-policies-for-target', '--target-id', target.id, '--filter', 'SERVICE_CONTROL_POLICY',
           ]);
           const levelDocs: EffectiveIamPolicyDocument[] = [];
           for (const p of scpList.Policies ?? []) {
+            if (!p.Id) throw new Error('ORGANIZATIONS_SCP_ID_MISSING');
             const desc = await this.runAwsJson<{ Policy?: { Content?: string } }>([
               'organizations', 'describe-policy', '--policy-id', p.Id,
             ]);
-            if (desc.Policy?.Content) {
-              levelDocs.push(JSON.parse(desc.Policy.Content) as EffectiveIamPolicyDocument);
-            }
+            if (!desc.Policy?.Content) throw new Error('ORGANIZATIONS_SCP_DOCUMENT_MISSING');
+            levelDocs.push(JSON.parse(desc.Policy.Content) as EffectiveIamPolicyDocument);
           }
-          if (levelDocs.length > 0) {
-            serviceControlPolicyLevels.push(levelDocs);
-          }
-
-          try {
-            const parents = await this.runAwsJson<{ Parents?: Array<{ Id: string; Type?: string }> }>([
-              'organizations', 'list-parents', '--child-id', targetId,
-            ]);
-            const parentList = parents.Parents ?? [];
-            if (parentList.length === 0) {
-              reachedRoot = true;
-            } else {
-              for (const parent of parentList) {
-                if (parent.Id && !visitedTargets.has(parent.Id)) {
-                  targetsToInspect.push(parent.Id);
-                }
-              }
-            }
-          } catch (parentErr: unknown) {
-            const pMsg = parentErr instanceof Error ? parentErr.message : String(parentErr);
-            if (/InvalidInputException|ChildNotFoundException|RootNotFoundException/i.test(pMsg)) {
-              reachedRoot = true;
-            } else {
-              throw parentErr;
-            }
+          serviceControlPolicyLevels.push(levelDocs);
+          const parents = await this.runAwsJson<{ Parents?: Array<{ Id: string; Type?: string }> }>([
+            'organizations', 'list-parents', '--child-id', target.id,
+          ]);
+          const parentList = parents.Parents ?? [];
+          if (target.type === 'ROOT') {
+            if (parentList.length !== 0) throw new Error('ORGANIZATIONS_ROOT_HAS_PARENT');
+            reachedRoot = true;
+          } else {
+            if (parentList.length !== 1 || !parentList[0]?.Id) throw new Error('ORGANIZATIONS_ROOT_NOT_PROVEN');
+            const parent = parentList[0];
+            if (parent.Type !== 'ROOT' && parent.Type !== 'ORGANIZATIONAL_UNIT') throw new Error('ORGANIZATIONS_PARENT_TYPE_UNSUPPORTED');
+            targetsToInspect.push({ id: parent.Id, type: parent.Type });
           }
         }
         organizationSCPs = reachedRoot && targetsToInspect.length === 0;
       } catch (scpErr: unknown) {
-        if (/AWSOrganizationsNotInUseException/i.test(scpErr instanceof Error ? scpErr.message : String(scpErr))) {
-          organizationSCPs = true;
-        }
+        const message = scpErr instanceof Error ? scpErr.message : String(scpErr);
+        organizationSCPs = /AWSOrganizationsNotInUseException/i.test(message);
       }
     }
 
