@@ -512,7 +512,7 @@ export class RootBootstrapEngine {
       stage: 'ROOT_BOOTSTRAP_SUBSTEP',
       step: 'verify-encryption-and-recovery',
       status: 'PASS',
-      detail: `Verified ACTIVE registry ${registryTable.tableArn} with KMS SSE and PITR enabled`,
+      detail: `Verified ACTIVE registry ${registryTable.tableArn} with exact KMS key binding, SSE, PITR and deletion protection`,
     });
 
     // Serialize the temporary managed-policy attach/detach so concurrent first-use
