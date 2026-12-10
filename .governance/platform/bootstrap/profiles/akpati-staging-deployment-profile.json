@@ -23,6 +23,17 @@
   },
   "operations": [
     {
+      "id": "akpati.route53.discover",
+      "capability": "route53.hosted_zone_discovery",
+      "role_id": "dns_certificate_role",
+      "dns_name": "{{EXACT_AKPATI_HOSTED_ZONE_DOMAIN}}",
+      "expected_hosted_zone_id": "{{DISCOVERED_HOSTED_ZONE_ID}}",
+      "action": "route53:ListHostedZonesByName",
+      "resource": "*",
+      "exact_name_match_required": true,
+      "read_only": true
+    },
+    {
       "id": "akpati.ssm.deploy",
       "capability": "systems_manager.run_command",
       "role_id": "execution_role",
@@ -66,7 +77,8 @@
     "Resolve PR #13 source repository and verify candidate commit 238d26c4 is intended immutable source.",
     "Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY from approved secret store at execution time; never serialize values into policy, profile, logs or evidence.",
     "Verify rollback artifact/revision and preserve current service 3a5e9611 until candidate health checks pass.",
-    "Discover the hosted zone using ListHostedZonesByName with the exact requested domain; runtime must select only the exact domain match and then pin its hosted-zone ID for all subsequent zone-scoped operations."
+    "Discover the hosted zone using ListHostedZonesByName with the exact requested domain; runtime must select only the exact domain match and then pin its hosted-zone ID for all subsequent zone-scoped operations.",
+    "Execute the read-only hosted-zone discovery preflight with the exact Akpati DNS zone name, verify an exact zone-name match, record the returned hosted-zone ID, then compile the final record-change plan using that resolved ID."
   ],
   "runtime_prerequisites_observed": {
     "observed_at": "2026-12-10T08:36:30Z",
@@ -87,6 +99,7 @@
       "ssm:GetCommandInvocation"
     ],
     "dns_certificate_role": [
+      "route53:ListHostedZonesByName",
       "route53:GetHostedZone",
       "route53:ListResourceRecordSets",
       "route53:ChangeResourceRecordSets",
