@@ -1247,11 +1247,11 @@
       "checkpoint_storage_endpoint_not_configured": "نقطة نهاية تخزين نقطة التحقق غير مهيأة.",
       "unknown_action_type": "نوع إجراء غير معروف محدد في خطوة المعاملة.",
       "directadmin_unverified_instance_state": "منع محول DirectAdmin إرجاع حالة مثيل غير متحقق منها للمعرف {id} في بيئة الإنتاج.",
-      "replay_ledger_unreadable": "Replay ledger cannot be read; refusing replay decisions.",
-      "replay_ledger_malformed": "Replay ledger is malformed; refusing replay decisions.",
-      "replay_ledger_invalid_structure": "Replay ledger has an invalid structure; refusing replay decisions.",
-      "replay_ledger_invalid_expiry": "Replay ledger contains an invalid expiry; refusing replay decisions.",
-      "replay_ledger_lock_timeout": "Replay ledger lock acquisition timed out; operation denied."
+      "replay_ledger_unreadable": "تعذّرت قراءة سجل منع إعادة التشغيل؛ رُفض اتخاذ قرارات إعادة التشغيل.",
+      "replay_ledger_malformed": "سجل منع إعادة التشغيل تالف؛ رُفض اتخاذ قرارات إعادة التشغيل.",
+      "replay_ledger_invalid_structure": "بنية سجل منع إعادة التشغيل غير صالحة؛ رُفض اتخاذ قرارات إعادة التشغيل.",
+      "replay_ledger_invalid_expiry": "يحتوي سجل منع إعادة التشغيل على تاريخ انتهاء غير صالح؛ رُفض اتخاذ قرارات إعادة التشغيل.",
+      "replay_ledger_lock_timeout": "انتهت مهلة قفل سجل منع إعادة التشغيل؛ رُفضت العملية."
     },
     "system": {
       "unknown_passport_subcommand": "غير معروف: passport subcommand",
