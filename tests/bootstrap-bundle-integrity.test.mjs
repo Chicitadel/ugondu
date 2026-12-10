@@ -42,8 +42,13 @@ test("permission-closed bundle includes reusable host capabilities and Akpati ta
   assert.equal(profile.target.existing_service_revision, "3a5e9611");
   assert.equal(profile.target.candidate_revision, "238d26c4");
   assert.equal(profile.target.secret_values_in_bundle, false);
-  assert.ok(profile.operations[0].rollback_document_arn.includes("PINNED_APPROVED_SSM_ROLLBACK_DOCUMENT_ARN"));
-  assert.ok(profile.operations[0].rollback_command_digest_sha256.includes("APPROVED_ROLLBACK_COMMAND_SHA256"));
+  const ssmDeployment = profile.operations.find((operation) => operation.id === "akpati.ssm.deploy");
+  const zoneDiscovery = profile.operations.find((operation) => operation.id === "akpati.route53.discover");
+  assert.ok(ssmDeployment.rollback_document_arn.includes("PINNED_APPROVED_SSM_ROLLBACK_DOCUMENT_ARN"));
+  assert.ok(ssmDeployment.rollback_command_digest_sha256.includes("APPROVED_ROLLBACK_COMMAND_SHA256"));
+  assert.equal(zoneDiscovery.action, "route53:ListHostedZonesByName");
+  assert.equal(zoneDiscovery.resource, "*");
+  assert.equal(zoneDiscovery.exact_name_match_required, true);
   assert.ok(profile.policy_templates.execution_role.Statement.some((statement) => statement.Sid === "AkpatiStagingSendApprovedRollbackCommandToExactHostAndDocument"));
   assert.deepEqual(
     profile.policy_templates.execution_role.Statement.find((statement) => statement.Sid === "AkpatiStagingReadExactCommandInvocation").Action,
