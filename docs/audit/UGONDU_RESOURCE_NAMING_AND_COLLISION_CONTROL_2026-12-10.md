@@ -112,3 +112,12 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 - The DynamoDB registry exposes `abortReservation` as a permanent ABORTED tombstone operation; legacy `releaseReservation` delegates to it and never deletes/recycles the name.
 
 **Qualification boundary:** provider-specific `create`, `isNameConflict` and `verifyOwnership` adapters still require live provider qualification. The generic resolver is unit-tested, but AWS/GCP/Azure/Kubernetes/hosted-provider collision behavior is not yet physically qualified.
+
+
+## Mandatory post-create ownership readback (2026-12-10)
+
+- A provider `CREATED` response is no longer treated as proof of ownership. The resolver calls `verifyOwnership(candidate, identityDigest)` after every create and accepts success only when the target account confirms the exact identity digest; failed verification tombstones the reservation and stops.
+- Any provider create error, including a timeout or lost response, now triggers an ownership read-back before abort/retry. If the provider committed the resource before the response was lost, the resolver adopts it only after exact identity proof. If ownership cannot be read, it tombstones and fails closed; if the name conflict is proven and ownership is foreign/absent, it tombstones and advances the deterministic collision attempt.
+- Regression tests cover response-lost-after-create adoption and create-success-without-owner-readback rejection.
+
+**Qualification boundary:** The generic resolver contract is unit-tested; provider adapters must implement bounded eventual-consistency read-back and physical collision tests for each supported provider before production qualification.
