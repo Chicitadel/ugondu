@@ -72,32 +72,24 @@ export class ProvisioningEngine {
     const rejected = new Set(checked.rejections.map((r) => r.nodeId));
     const nodes: ExecutionPlanNode[] = [];
     for (const n of checked.nodes) {
-      if (!rejected.has(n.node.id)) nodes.push(await this.describe(n));
-    }
-    return { accepted: checked.rejections.length === 0, nodes, rejections: checked.rejections };
-  }
-
-  public async executePlan(ir: ArchitectureIR, auth?: ExecutionAuthorization): Promise<ProvisioningReport> {
-    if (!auth) {
-      throw new Error(__t('messages.error.missing_execution_authorization'));
-    }
-    UpmExecutionGate.verifyAuthorization(auth!, ir);
-    if (auth.permissionClosureProof) {
-      UpmExecutionGate.assertPermissionClosureBeforeApply(auth.permissionClosureProof);
-    }
-    const bindings = auth.resourceNameBindings ?? {};
-    const checked = preflight(ir, this.registry, this.policy);
-    if (checked.rejections.length > 0) await this.reject(checked.rejections);
-    for (const n of checked.nodes) {
       const boundName = bindings[n.node.id];
-      if (boundName) {
+      if (boundName !== undefined) {
+        if (typeof boundName !== 'string' || boundName.trim() === '') {
+          throw new Error(`RESOURCE_NAME_BINDING_INVALID:${n.node.id}`);
+        }
         const cfg = (n.node as unknown as { config?: Record<string, unknown> }).config;
-        if (cfg && typeof cfg.name === 'string' && cfg.name !== boundName) {
-          throw new Error(`RESOURCE_NAME_BINDING_CONFLICT:${n.node.id}:${cfg.name}!=${boundName}`);
+        if (!cfg) throw new Error(`RESOURCE_NAME_BINDING_CONFIG_MISSING:${n.node.id}`);
+        const nameFields = ['name', 'instanceName'].filter((field) => Object.prototype.hasOwnProperty.call(cfg, field));
+        if (nameFields.length !== 1) {
+          throw new Error(`RESOURCE_NAME_BINDING_FIELD_UNSUPPORTED:${n.node.id}`);
         }
-        if (cfg) {
-          cfg.deployerPhysicalName = boundName;
+        const field = nameFields[0];
+        const requestedName = cfg[field];
+        if (typeof requestedName === 'string' && requestedName !== boundName) {
+          throw new Error(`RESOURCE_NAME_BINDING_CONFLICT:${n.node.id}:${requestedName}!=${boundName}`);
         }
+        cfg[field] = boundName;
+        cfg.deployerPhysicalName = boundName;
       }
     }
     const waves = provisioningWaves(ir);
