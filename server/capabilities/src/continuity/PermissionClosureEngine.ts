@@ -268,6 +268,7 @@ export class PermissionClosureEngine {
     runtimePrerequisites?: string[];
     secretNamesRequired?: string[];
     bootstrapMode?: 'DELEGATED_BOOTSTRAP_TRANSACTION' | 'COMPLETE_OPERATOR_HANDOFF';
+    namingProof?: { status: 'RESERVED'; planDigest: string; reservationCount: number; reservationIds: string[]; registryVersions: string[]; collisionChecksPassed: true; namingAuthority: 'UGONDU' };
   }): PermissionClosureReport {
     const provider = (SUPPORTED_PROVIDERS.has(input.graph.provider as SupportedClosureProvider)
       ? input.graph.provider
@@ -383,6 +384,14 @@ export class PermissionClosureEngine {
       roleIsolationErrors.length === 0 &&
       rolePolicyPacks.length === roleIds.length;
     const scopeResolutionOk = unresolvedPlaceholders.length === 0 && disallowedWildcards.length === 0;
+    const namingProof = input.namingProof;
+    const namingAuthorityOk = Boolean(
+      namingProof && namingProof.status === 'RESERVED' && namingProof.namingAuthority === 'UGONDU'
+      && namingProof.planDigest === input.graph.planDigest && namingProof.collisionChecksPassed === true
+      && namingProof.reservationCount > 0 && namingProof.reservationIds.length === namingProof.reservationCount
+      && new Set(namingProof.reservationIds).size === namingProof.reservationIds.length
+      && namingProof.registryVersions.length > 0
+    );
     const prereqsAndRollbackOk = (input.runtimePrerequisites?.length ?? 0) > 0;
     // A closure proof is not CLOSED until every mutating role has a verified
     // effective-authority readback. Missing evaluation data is not a pass.
@@ -420,6 +429,7 @@ export class PermissionClosureEngine {
       { gate: 'LIFECYCLE_STAGE_COVERAGE', passed: lifecycleOk, detail: lifecycleOk ? 'Discovery, execution, verification, and rollback actions present' : 'Missing verification or rollback actions' },
       { gate: 'LOGICAL_ROLE_ISOLATION', passed: roleIsolationOk, detail: roleIsolationOk ? `Isolated ${rolePolicyPacks.length} role policy pack(s)` : `Role isolation errors: ${roleIsolationErrors.join(', ')}` },
       { gate: 'RESOURCE_SCOPE_RESOLUTION', passed: scopeResolutionOk, detail: scopeResolutionOk ? 'All resource ARNs/scopes resolved' : `Unresolved: ${[...unresolvedPlaceholders, ...disallowedWildcards].join(', ')}` },
+      { gate: 'RESOURCE_NAMING_AUTHORITY', passed: namingAuthorityOk, detail: namingAuthorityOk ? `Ugondu reserved ${namingProof!.reservationCount} collision-checked resource names for this plan digest` : 'Missing, stale, incomplete, or invalid Ugondu atomic naming reservation proof' },
       { gate: 'PREREQUISITES_AND_ROLLBACK', passed: prereqsAndRollbackOk, detail: prereqsAndRollbackOk ? 'Runtime prerequisites and rollback plan included' : 'Missing runtime prerequisites' },
       { gate: 'EFFECTIVE_IAM_AUTHORITY', passed: effectiveIamOk, detail: `Effective IAM status: ${aggregatedEffectiveIam.status} (readBack=${aggregatedEffectiveIam.readBackVerified})` },
       { gate: 'FIRST_USE_BOOTSTRAP_OR_HANDOFF', passed: true, detail: `Generated ${firstUseBootstrap.mode} package with ${rolePolicyPacks.length} role pack(s)` },
