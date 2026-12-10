@@ -49,6 +49,12 @@ test("permission-closed bundle includes reusable host capabilities and Akpati ta
   assert.equal(zoneDiscovery.action, "route53:ListHostedZonesByName");
   assert.equal(zoneDiscovery.resource, "*");
   assert.equal(zoneDiscovery.exact_name_match_required, true);
+  assert.deepEqual(profile.secret_store.secret_names, ["AKPATI_MANDATAG_API_KEY", "AEROBILL_API_KEY"]);
+  assert.equal(profile.secret_store.secret_values_in_bundle, false);
+  assert.equal(profile.secret_store.secret_values_in_logs, false);
+  assert.ok(profile.policy_templates.workload_runtime_role.Statement.some((statement) => statement.Action.includes("secretsmanager:GetSecretValue") && statement.Resource === "{{EXACT_AKPATI_MANDATAG_SECRET_ARN}}"));
+  assert.ok(profile.policy_templates.workload_runtime_role.Statement.some((statement) => statement.Action === "kms:Decrypt" && statement.Condition.StringEquals["kms:ViaService"] === "secretsmanager.eu-west-3.amazonaws.com"));
+  assert.ok(!profile.policy_templates.workload_runtime_role.Statement.some((statement) => statement.Action === "secretsmanager:ListSecrets"));
   assert.ok(profile.policy_templates.execution_role.Statement.some((statement) => statement.Sid === "AkpatiStagingSendApprovedRollbackCommandToExactHostAndDocument"));
   assert.ok(profile.policy_templates.execution_role.Statement.some((statement) => statement.Sid === "AkpatiStagingReadPinnedDeploymentAndRollbackDocuments" && statement.Action.includes("ssm:GetDocument")));
   assert.deepEqual(
