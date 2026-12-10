@@ -1246,7 +1246,12 @@
       "failed_to_compile_compliance_evidence": "규정 준수 증거 패키지를 컴파일하지 못했습니다.",
       "checkpoint_storage_endpoint_not_configured": "체크포인트 스토리지 엔드포인트가 구성되지 않았습니다.",
       "unknown_action_type": "트랜잭션 단계에 알 수 없는 작업 유형이 지정되었습니다.",
-      "directadmin_unverified_instance_state": "DirectAdmin 어댑터가 프로덕션 환경에서 {id}의 검증되지 않은 인스턴스 상태 반환을 차단했습니다."
+      "directadmin_unverified_instance_state": "DirectAdmin 어댑터가 프로덕션 환경에서 {id}의 검증되지 않은 인스턴스 상태 반환을 차단했습니다.",
+      "replay_ledger_unreadable": "Replay ledger cannot be read; refusing replay decisions.",
+      "replay_ledger_malformed": "Replay ledger is malformed; refusing replay decisions.",
+      "replay_ledger_invalid_structure": "Replay ledger has an invalid structure; refusing replay decisions.",
+      "replay_ledger_invalid_expiry": "Replay ledger contains an invalid expiry; refusing replay decisions.",
+      "replay_ledger_lock_timeout": "Replay ledger lock acquisition timed out; operation denied."
     },
     "system": {
       "unknown_passport_subcommand": "알 수 없는 passport subcommand",

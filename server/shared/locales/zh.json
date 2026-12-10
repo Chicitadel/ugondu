@@ -1246,7 +1246,12 @@
       "failed_to_compile_compliance_evidence": "编译合规证据包失败。",
       "checkpoint_storage_endpoint_not_configured": "未配置检查点存储端点。",
       "unknown_action_type": "事务步骤中指定了未知的操作类型。",
-      "directadmin_unverified_instance_state": "DirectAdmin 适配器已阻止在生产环境中返回 {id} 的未验证实例状态。"
+      "directadmin_unverified_instance_state": "DirectAdmin 适配器已阻止在生产环境中返回 {id} 的未验证实例状态。",
+      "replay_ledger_unreadable": "Replay ledger cannot be read; refusing replay decisions.",
+      "replay_ledger_malformed": "Replay ledger is malformed; refusing replay decisions.",
+      "replay_ledger_invalid_structure": "Replay ledger has an invalid structure; refusing replay decisions.",
+      "replay_ledger_invalid_expiry": "Replay ledger contains an invalid expiry; refusing replay decisions.",
+      "replay_ledger_lock_timeout": "Replay ledger lock acquisition timed out; operation denied."
     },
     "system": {
       "unknown_passport_subcommand": "未知的 passport subcommand",

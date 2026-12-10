@@ -1246,7 +1246,12 @@
       "failed_to_compile_compliance_evidence": "Échec de la compilation du package de preuves de conformité.",
       "checkpoint_storage_endpoint_not_configured": "Le point de terminaison de stockage des points de contrôle n'est pas configuré.",
       "unknown_action_type": "Type d'action inconnu spécifié dans l'étape de transaction.",
-      "directadmin_unverified_instance_state": "L'adaptateur DirectAdmin a empêché le renvoi d'un état d'instance non vérifié pour {id} en production."
+      "directadmin_unverified_instance_state": "L'adaptateur DirectAdmin a empêché le renvoi d'un état d'instance non vérifié pour {id} en production.",
+      "replay_ledger_unreadable": "Replay ledger cannot be read; refusing replay decisions.",
+      "replay_ledger_malformed": "Replay ledger is malformed; refusing replay decisions.",
+      "replay_ledger_invalid_structure": "Replay ledger has an invalid structure; refusing replay decisions.",
+      "replay_ledger_invalid_expiry": "Replay ledger contains an invalid expiry; refusing replay decisions.",
+      "replay_ledger_lock_timeout": "Replay ledger lock acquisition timed out; operation denied."
     },
     "system": {
       "unknown_passport_subcommand": "Inconnu passeport subcommand",

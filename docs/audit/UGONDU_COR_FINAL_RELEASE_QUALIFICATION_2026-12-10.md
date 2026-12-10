@@ -732,3 +732,24 @@ These are operator-reported local results, not independently executed in this en
 
 ### Disposition
 **PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Treat the replay-ledger code and regression test as implemented but unverified until exact-head workflows pass. Live AWS root bootstrap, signing trust-root, physical provider, Akpati staging/rollback, centralized billing federation and multi-provider gates remain open.
+
+---
+
+## 32. `e63b16ba` Local Reconciliation & Track T03 Tokenization Remediation (2026-12-10)
+
+### Findings & Remediations
+1. **Local Synchronization**: Fast-forwarded local `feat/universal-bootstrap-preflight-closure-2026-12-10` from `cabd22ff` to `e63b16ba6dd3749342607ddc3a53b7dd8df53dbe`.
+2. **Track T03 Failure Caught at `e63b16ba`**: `npm run verify:t03` failed on `server/shared/identity.ts` due to 5 un-tokenized error strings (`Replay ledger cannot be read...`, `Replay ledger is malformed...`, `Replay ledger has an invalid structure...`, `Replay ledger contains an invalid expiry...`, `Replay ledger lock acquisition timed out...`).
+3. **Tokenization Fix ([`identity.ts`](../../server/shared/identity.ts#L84-L158), `server/shared/locales/*.json`)**: Replaced all 5 raw strings with `__t('messages.error.replay_ledger_*')` and added the corresponding keys across all 12 locale dictionaries (`ar`, `de`, `en`, `es`, `fr`, `hi`, `it`, `ja`, `ko`, `pt`, `ru`, `zh`).
+
+### Fresh Local Verification Evidence
+- `e63b16ba` baseline before T03 fix: `npm run build`, `npm run typecheck`, `npm run test:bootstrap-fail-closed` (`14/14`), `node --test tests/qualification/permission-closure-apply-gate.test.mjs` (`1/1`), `npm run bootstrap:validate`, and `npm test` (`--workspaces`) all **PASS** (`verify:t03` failed with 5 violations).
+- Post-T03 fix:
+  - `npm run build` (all workspaces): **PASS**
+  - `npm test --workspace=@ugondu/shared`: **PASS** (`3/3` suites, `65/65` tests including `locales.spec.ts` and `durable-replay-store.concurrent.spec.ts`)
+  - `npm test --workspace=@airroofers/ugondu-billing-gateway`: **PASS** (`3/3` suites, `21/21` tests)
+  - `npm run verify:t03`: **PASS** (`718` files, `0` raw string violations)
+  - `npm run verify:attribution`: **PASS** (`0` prohibited phrases across `4792` tracked files)
+  - `npm run verify:t04`: **PASS** (`5/5` microservice conformance gates)
+
+**Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Exact-head GitHub Actions for the resulting commit, live AWS root bootstrap, KMS signing/trust-root distribution, DynamoDB registry physical verification, Akpati PR `#13` (`238d26c4`) staging deployment/rollback, multi-host replay authority, and multi-provider physical qualification remain outstanding.

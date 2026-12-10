@@ -1246,7 +1246,12 @@
       "failed_to_compile_compliance_evidence": "Не удалось скомпилировать пакет доказательств соответствия.",
       "checkpoint_storage_endpoint_not_configured": "Конечная точка хранилища контрольных точек не настроена.",
       "unknown_action_type": "Указан неизвестный тип действия на шаге транзакции.",
-      "directadmin_unverified_instance_state": "Адаптер DirectAdmin предотвратил возврат непроверенного состояния экземпляра для {id} в рабочей среде."
+      "directadmin_unverified_instance_state": "Адаптер DirectAdmin предотвратил возврат непроверенного состояния экземпляра для {id} в рабочей среде.",
+      "replay_ledger_unreadable": "Replay ledger cannot be read; refusing replay decisions.",
+      "replay_ledger_malformed": "Replay ledger is malformed; refusing replay decisions.",
+      "replay_ledger_invalid_structure": "Replay ledger has an invalid structure; refusing replay decisions.",
+      "replay_ledger_invalid_expiry": "Replay ledger contains an invalid expiry; refusing replay decisions.",
+      "replay_ledger_lock_timeout": "Replay ledger lock acquisition timed out; operation denied."
     },
     "system": {
       "unknown_passport_subcommand": "Неизвестный паспорт subcommand",

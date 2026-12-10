@@ -1246,7 +1246,12 @@
       "failed_to_compile_compliance_evidence": "अनुपालन साक्ष्य पैकेज संकलित करने में विफल।",
       "checkpoint_storage_endpoint_not_configured": "चेकपॉइंट संग्रहण एंडपॉइंट कॉन्फ़िगर नहीं किया गया है।",
       "unknown_action_type": "लेन-देन चरण में अज्ञात क्रिया प्रकार निर्दिष्ट किया गया है।",
-      "directadmin_unverified_instance_state": "DirectAdmin एडाप्टर ने प्रोडक्शन में {id} के लिए असत्यापित इंस्टेंस स्थिति लौटाने से रोक दिया।"
+      "directadmin_unverified_instance_state": "DirectAdmin एडाप्टर ने प्रोडक्शन में {id} के लिए असत्यापित इंस्टेंस स्थिति लौटाने से रोक दिया।",
+      "replay_ledger_unreadable": "Replay ledger cannot be read; refusing replay decisions.",
+      "replay_ledger_malformed": "Replay ledger is malformed; refusing replay decisions.",
+      "replay_ledger_invalid_structure": "Replay ledger has an invalid structure; refusing replay decisions.",
+      "replay_ledger_invalid_expiry": "Replay ledger contains an invalid expiry; refusing replay decisions.",
+      "replay_ledger_lock_timeout": "Replay ledger lock acquisition timed out; operation denied."
     },
     "system": {
       "unknown_passport_subcommand": "अज्ञात passport subcommand",

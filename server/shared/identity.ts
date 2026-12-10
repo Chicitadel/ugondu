@@ -81,23 +81,23 @@ export class DurableTokenReplayStore implements IReplayAuthority {
             raw = fs.readFileSync(this.ledgerPath, 'utf8');
         } catch (error: any) {
             if (error?.code === 'ENOENT') return;
-            throw new Error('Replay ledger cannot be read; refusing replay decisions.');
+            throw new Error(__t('messages.error.replay_ledger_unreadable'));
         }
 
         let data: unknown;
         try {
             data = JSON.parse(raw);
         } catch {
-            throw new Error('Replay ledger is malformed; refusing replay decisions.');
+            throw new Error(__t('messages.error.replay_ledger_malformed'));
         }
         if (!data || typeof data !== 'object' || Array.isArray(data)) {
-            throw new Error('Replay ledger has an invalid structure; refusing replay decisions.');
+            throw new Error(__t('messages.error.replay_ledger_invalid_structure'));
         }
 
         const now = Math.floor(Date.now() / 1000);
         for (const [key, exp] of Object.entries(data)) {
             if (typeof exp !== 'number' || !Number.isFinite(exp)) {
-                throw new Error('Replay ledger contains an invalid expiry; refusing replay decisions.');
+                throw new Error(__t('messages.error.replay_ledger_invalid_expiry'));
             }
             if (exp > now) this.entries.set(key, exp);
         }
@@ -155,7 +155,7 @@ export class DurableTokenReplayStore implements IReplayAuthority {
                 }
 
                 if (Date.now() >= deadline) {
-                    throw new Error('Replay ledger lock acquisition timed out; operation denied.');
+                    throw new Error(__t('messages.error.replay_ledger_lock_timeout'));
                 }
                 Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
             }
