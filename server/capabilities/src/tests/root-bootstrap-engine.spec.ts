@@ -64,6 +64,11 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       exists: false,
       aliasName: 'alias/ugondu-root-authority-airroofers-staging-eu-west-3',
       enabled: false,
+      keySpec: 'RSA_2048',
+      keyUsage: 'SIGN_VERIFY',
+      keyOrigin: 'AWS_KMS',
+      multiRegion: false,
+      keyPolicyVerified: true,
       ownerIdentityDigest: ownership.identityDigest,
       managedBy: 'UgonduRootBootstrapEngine',
       ...initial?.key,
@@ -74,6 +79,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       keySchemaValid: false,
       kmsEncrypted: false,
       pitrEnabled: false,
+      deletionProtectionEnabled: false,
       ownerIdentityDigest: ownership.identityDigest,
       managedBy: 'UgonduRootBootstrapEngine',
       ...initial?.table,
@@ -82,10 +88,14 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
 
     return {
       async verifyRootAuthority() {
-        if (initial?.authorized === false) {
-          return { authorized: false, missingActions: initial.missingActions ?? ['dynamodb:CreateTable', 'kms:CreateKey'] };
-        }
-        return { authorized: true, missingActions: [] };
+        return {
+          authorized: initial?.authorized ?? true,
+          missingActions: initial?.missingActions ?? [],
+          roleOwnershipVerified: true,
+          trustPolicyVerified: true,
+          policyDigestVerified: !initial?.policyDigestFails,
+          policyAlreadyAttached: initial?.policyAlreadyAttached ?? false,
+        };
       },
       async describeSigningKey(aliasName) {
         return { ...keyState, aliasName };
@@ -98,6 +108,11 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-root-001',
           enabled: true,
           publicKeyPem,
+          keySpec: owner.keySpec,
+          keyUsage: owner.keyUsage,
+          keyOrigin: owner.keyOrigin,
+          multiRegion: owner.multiRegion,
+          keyPolicyVerified: true,
           ownerIdentityDigest: owner.ownerIdentityDigest,
           managedBy: owner.managedBy,
         };
@@ -115,7 +130,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       async describeRegistryTable(tableName) {
         return { ...tableState, tableName };
       },
-      async createRegistryTable({ tableName, kmsKeyArn, ownerIdentityDigest, managedBy }) {
+      async createRegistryTable({ tableName, kmsKeyArn, ownerIdentityDigest, managedBy, deletionProtectionEnabled }) {
         if (initial?.concurrentCreate) {
           // Simulate concurrent initializer winning creation; read-back returns the active table
           tableState = {
@@ -127,6 +142,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
             kmsEncrypted: true,
             kmsKeyArn,
             pitrEnabled: true,
+            deletionProtectionEnabled,
             ownerIdentityDigest,
             managedBy,
           };
@@ -141,12 +157,13 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           kmsEncrypted: true,
           kmsKeyArn,
           pitrEnabled: false,
+          deletionProtectionEnabled,
           ownerIdentityDigest,
           managedBy,
         };
         return { ...tableState };
       },
-      async enableRegistryEncryptionAndPitr({ tableName, kmsKeyArn }) {
+      async enableRegistryEncryptionAndPitr({ tableName, kmsKeyArn, deletionProtectionEnabled }) {
         tableState = {
           ...tableState,
           tableName,
@@ -154,6 +171,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           kmsEncrypted: true,
           kmsKeyArn,
           pitrEnabled: true,
+          deletionProtectionEnabled,
         };
         return { ...tableState };
       },
