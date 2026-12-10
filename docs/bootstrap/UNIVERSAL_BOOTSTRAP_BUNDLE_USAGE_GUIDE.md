@@ -103,3 +103,6 @@ Capability coverage, policy generation, an online SSM agent, or a successful dry
 
 
 **Implementation boundary:** the repository currently contains the naming authority contract and deterministic allocation engine. A production-backed atomic registry adapter and complete binding of every provider resource compiler to allocated names remain required before this control can be considered operationally complete. The test in-memory registry is test-only and is not a production authority.
+
+
+Route 53 operations are decomposed to one exact normalized record name, one record type and one change action per operation. Multi-record or multi-action condition sets are rejected rather than widened. Resource naming rules are explicit per provider/resource type; an unlisted type stops at preflight with `RESOURCE_NAME_RULE_UNSUPPORTED` until a reviewed rule is added.
