@@ -520,7 +520,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
           targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
           trustPolicy: {
-            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }],
+            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' } }],
           },
           identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
@@ -537,7 +537,15 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           readBackVerified: true,
         },
       },
-      requireEffectiveIamReadback: true,
+      namingProof: {
+        status: 'RESERVED',
+        planDigest: graph.planDigest,
+        reservationCount: 2,
+        reservationIds: ['reservation-exec-001', 'reservation-dns-001'],
+        registryVersions: ['naming-registry-v1'],
+        collisionChecksPassed: true,
+        namingAuthority: 'UGONDU',
+      },      requireEffectiveIamReadback: true,
       runtimePrerequisites: ['Verify SSM node online', 'Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY'],
       secretNamesRequired: ['AKPATI_MANDATAG_API_KEY', 'AEROBILL_API_KEY'],
     });
@@ -610,6 +618,15 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           readBackVerified: true,
         },
       },
+      namingProof: {
+        status: 'RESERVED',
+        planDigest: readyGraph.planDigest,
+        reservationCount: 1,
+        reservationIds: ['reservation-ssm-001'],
+        registryVersions: ['naming-registry-v1'],
+        collisionChecksPassed: true,
+        namingAuthority: 'UGONDU',
+      },
       requireEffectiveIamReadback: true,
       runtimePrerequisites: ['Verify SSM node online'],
     });
@@ -644,7 +661,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
       roleArns: { execution_role: 'sp://executor' },
       runtimePrerequisites: ['Verify Azure SP'],
     });
-    expect(azureClosure.status).toBe('CLOSED');
+    expect(azureClosure.status).toBe('AUTHORITY_GAP');
     expect(azureClosure.qualificationStatus).toBe('UNQUALIFIED');
   });
 });
