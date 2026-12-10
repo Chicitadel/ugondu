@@ -66,6 +66,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.ok(actions(rolePolicy).includes("dynamodb:GetItem"));
   assert.ok(actions(rolePolicy).includes("dynamodb:PutItem"));
   assert.ok(actions(rolePolicy).includes("dynamodb:UpdateItem"));
+  assert.ok(actions(rolePolicy).includes("dynamodb:GetResourcePolicy"));
   assert.ok(actions(rolePolicy).includes("kms:GetKeyPolicy"));
   const attach = activation.Statement.find(s => s.Sid === "AttachOrDetachOnlyPinnedRootBootstrapPolicy");
   assert.equal(attach.Condition.ArnEquals["iam:PolicyARN"], "arn:aws:iam::${ACCOUNT_ID}:policy/${ROOT_BOOTSTRAP_POLICY_NAME}");
