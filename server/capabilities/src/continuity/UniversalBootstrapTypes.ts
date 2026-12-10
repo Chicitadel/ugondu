@@ -300,6 +300,7 @@ export interface SsmRunCommandOperationInput {
 export interface DnsHostedZoneDiscoveryInput {
   operationId?: string;
   dnsName: string;
+  expectedHostedZoneId?: string;
 }
 
 export interface Route53DnsOperationInput {
