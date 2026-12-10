@@ -305,4 +305,28 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(res.errorCode).toBe('ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED');
   });
 
+  it('15. derives deterministic bounded root names with a target-identity collision suffix', () => {
+    const longInput = {
+      ...baseInput,
+      organizationNamespace: 'air-roofers-enterprise-namespace-'.repeat(12),
+      environment: 'staging-production-qualification-'.repeat(8),
+    };
+    const first = RootBootstrapEngine.deriveRootResourceNames(longInput);
+    const second = RootBootstrapEngine.deriveRootResourceNames(longInput);
+    expect(first).toEqual(second);
+    expect(first.identityDigest).toHaveLength(64);
+    expect(first.registryTableName.length).toBeLessThanOrEqual(255);
+    expect(first.kmsAliasName.length).toBeLessThanOrEqual(256);
+    expect(first.bootstrapAuthorityRoleName.length).toBeLessThanOrEqual(64);
+    expect(first.temporaryGrantName.length).toBeLessThanOrEqual(64);
+    const otherAccount = RootBootstrapEngine.deriveRootResourceNames({ ...longInput, accountId: '000000000001' });
+    expect(first.registryTableName).not.toBe(otherAccount.registryTableName);
+    expect(first.kmsAliasName).not.toBe(otherAccount.kmsAliasName);
+  });
+
+  it('16. rejects malformed root target identity before attempting provisioning', () => {
+    expect(() => RootBootstrapEngine.deriveRootResourceNames({ ...baseInput, accountId: 'not-an-account' }))
+      .toThrow('ROOT_BOOTSTRAP_TARGET_IDENTITY_INVALID');
+  });
+
 });
