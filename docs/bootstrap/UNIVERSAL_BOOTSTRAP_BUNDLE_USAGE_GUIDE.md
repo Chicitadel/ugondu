@@ -85,3 +85,12 @@ Every Ugondu deployment adapter must pass `UpmExecutionGate.assertPermissionClos
 | `aws` | AWS capability compilation and SSM managed-node discovery | `TARGET_DISCOVERY_VERIFIED_DEPLOYMENT_UNQUALIFIED` (IAM attestation, DNS scope, deployment, rollback and revocation remain unverified) |
 | `gcp` | WIF bootstrap + provider operations | `BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED` |
 | `azure`, `kubernetes`, `vps_private_cloud`, `cpanel_directadmin_shared_hosting`, `generic_hosting` | Capability-operation closure supported | `UNQUALIFIED` (until physical staging receipts are recorded) |
+
+
+## Final execution hardening (2026-12-10)
+
+- The authorization signature covers the permission-closure proof, deployer physical-name bindings, authorization ID and expiry. A binding cannot be appended or changed after approval.
+- The fabric applies the approved physical name to the concrete provider config field (`name` or `instanceName`) before handler validation and provider dispatch; unsupported resource shapes fail closed.
+- Aborted DynamoDB reservations are tombstoned and never deleted/recycled. Re-provisioning after an abort receives the next deterministic collision suffix.
+- AWS authority receipts use an asymmetric AWS KMS `RSASSA_PSS_SHA_256` signature verified against a pinned public key and key ID. The signer is a dedicated KMS key; the private key is not placed in Ugondu.
+- Attestation is denied unless the read-back transport proves trust, identity policies, permissions boundary, Organizations SCPs, session policy, resource policies, KMS key policies, an AssumeRole canary and complete action/resource simulation. The current AWS CLI transport does not yet collect all these layers, so it deliberately returns `AUTHORITY_GAP`; no live authority receipt is issued from incomplete inspection.
