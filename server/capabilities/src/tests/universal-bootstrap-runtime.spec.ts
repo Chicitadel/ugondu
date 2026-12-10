@@ -28,6 +28,7 @@ import * as path from 'path';
 import {
   CanonicalPolicyRegistry,
   PermissionClosureEngine,
+  ResourceNamingStrategy,
   UniversalBootstrapRuntime,
   UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES,
   POLICY_PACK_LIFECYCLE_STAGES,
@@ -129,7 +130,18 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(graph.status).toBe('READY');
     expect(graph.exitCode).toBe(0);
     expect(graph.operations.length).toBe(16);
+
     expect(graph.resourceNameIntents?.some((intent) => intent.profileId === 'aws-cloudformation-stack')).toBe(true);
+    const nameReceipts = await Promise.all((graph.resourceNameIntents ?? []).map((intent) =>
+      ResourceNamingStrategy.reserve(intent.request, {
+        reserveName: async (candidate) => ({ status: 'RESERVED' as const, reservationId: `test-${candidate.identityDigest}` }),
+      })
+    ));
+    const namedGraph = UniversalBootstrapRuntime.applyNameReservationsToPlan(graph, nameReceipts);
+    expect(namedGraph.planDigest).not.toBe(graph.planDigest);
+    expect(namedGraph.resourceNameBindings?.length).toBe(nameReceipts.length);
+    expect(namedGraph.operations.filter((operation) => operation.deployerPhysicalName).length).toBe(nameReceipts.length);
+
     const budgetOperation = graph.operations.find((operation) => operation.resourceType === 'AWS::Budgets::Budget');
     expect(budgetOperation?.capabilityId).toBe('cap.cost.aws_budget');
     expect(budgetOperation?.resourceArns).toContain(
