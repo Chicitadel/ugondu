@@ -6,7 +6,7 @@ export interface ResourceNameProfile {
   profileId: string;
   provider: string;
   resourceType: string;
-  uniquenessScope: 'GLOBAL' | 'ACCOUNT' | 'ACCOUNT_REGION' | 'PARENT' | 'CLUSTER' | 'NAMESPACE';
+  uniquenessScope: 'GLOBAL' | 'ACCOUNT' | 'ACCOUNT_REGION' | 'SUBSCRIPTION' | 'PROJECT' | 'PARENT' | 'CLUSTER' | 'NAMESPACE';
   maxLength: number;
   allowedPattern: string;
   normalization: 'LOWER_KEBAB' | 'LOWER_DNS_LABEL' | 'PRESERVE_CASE';
@@ -69,7 +69,7 @@ function scopeFor(input: ResourceNamingRequest): string {
   const scope = input.profile.uniquenessScope;
   const fields = [input.provider, input.profile.resourceType];
   if (scope === 'GLOBAL') fields.push(input.partitionOrCloud);
-  if (scope === 'ACCOUNT' || scope === 'ACCOUNT_REGION') fields.push(input.accountOrTenantId);
+  if (scope === 'ACCOUNT' || scope === 'ACCOUNT_REGION' || scope === 'SUBSCRIPTION' || scope === 'PROJECT') fields.push(input.accountOrTenantId);
   if (scope === 'ACCOUNT_REGION') fields.push(input.regionOrLocation);
   if (scope === 'PARENT' || scope === 'NAMESPACE') fields.push(input.parentScope);
   if (scope === 'CLUSTER') fields.push(input.parentScope, input.regionOrLocation);
@@ -79,7 +79,7 @@ function scopeFor(input: ResourceNamingRequest): string {
 export class ResourceNamingStrategy {
   public static createCandidate(input: ResourceNamingRequest, collisionAttempt = 0): ResourceNameCandidate {
     const { profile } = input;
-    if (!profile || profile.maxLength < 12 || !profile.allowedPattern) {
+    if (!profile || profile.maxLength < 14 || !profile.allowedPattern || profile.provider !== input.provider || profile.resourceType !== input.resourceType || collisionAttempt < 0 || !Number.isInteger(collisionAttempt)) {
       throw new Error('RESOURCE_NAMING_PROFILE_INVALID');
     }
     const identity = [
@@ -139,7 +139,8 @@ export class ResourceNamingStrategy {
       receipt.scopeKey !== expectedOwner.scopeKey ||
       receipt.candidate !== expectedOwner.candidate ||
       !receipt.reservationId ||
-      !/^[a-f0-9]{64}$/.test(receipt.receiptDigest)
+      !['RESERVED', 'ALREADY_RESERVED_BY_OWNER'].includes(receipt.status) ||
+      receipt.receiptDigest !== hash(JSON.stringify({ ...expectedOwner, status: receipt.status, reservationId: receipt.reservationId }), 64)
     ) throw new Error('RESOURCE_NAME_RESERVATION_MISMATCH');
   }
 }
