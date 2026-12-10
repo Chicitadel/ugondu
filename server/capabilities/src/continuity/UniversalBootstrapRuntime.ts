@@ -400,11 +400,26 @@ export class UniversalBootstrapRuntime {
     try {
       const namingCatalogPath = path.join(UniversalBootstrapRuntime.resolveRepositoryRoot(), '.governance/platform/bootstrap/resource-naming-profile-catalog.json');
       if (!fs.existsSync(namingCatalogPath)) throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_MISSING');
-      const namingCatalog = JSON.parse(fs.readFileSync(namingCatalogPath, 'utf8')) as { profiles?: ResourceNameProfile[] };
-      if (!Array.isArray(namingCatalog.profiles)) throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_INVALID');
+      const namingCatalog = JSON.parse(fs.readFileSync(namingCatalogPath, 'utf8')) as {
+        profiles?: ResourceNameProfile[];
+        resourceNameExemptions?: Array<{ provider: string; resourceType: string; authority: 'PROVIDER_GENERATED' | 'CALLER_APPROVED_DOMAIN'; reason: string }>;
+      };
+      if (!Array.isArray(namingCatalog.profiles) || !Array.isArray(namingCatalog.resourceNameExemptions)) {
+        throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_INVALID');
+      }
       for (const operation of operations) {
-        const profile = namingCatalog.profiles.find((item) => item.provider === provider && item.resourceType === operation.resourceType);
-        if (!profile) continue; // Provider-generated physical IDs remain preferred where no explicit profile exists.
+        const matches = namingCatalog.profiles.filter((item) => item.provider === provider && item.resourceType === operation.resourceType);
+        const exemptions = namingCatalog.resourceNameExemptions.filter((item) => item.provider === provider && item.resourceType === operation.resourceType);
+        if (matches.length > 1 || exemptions.length > 1 || (matches.length === 1 && exemptions.length === 1)) {
+          throw new Error(`RESOURCE_NAMING_PROFILE_AMBIGUOUS:${provider}:${operation.resourceType}`);
+        }
+        const profile = matches[0];
+        if (!profile) {
+          const exemption = exemptions[0];
+          if (exemption && exemption.reason.trim().length > 0) continue;
+          unmappedResourceTypes.push(`RESOURCE_NAMING_PROFILE_MISSING:${provider}:${operation.resourceType}`);
+          continue;
+        }
         const request = {
           organizationNamespace: input.namingNamespace ?? 'airroofers',
           productSlug: input.projectSlug,
