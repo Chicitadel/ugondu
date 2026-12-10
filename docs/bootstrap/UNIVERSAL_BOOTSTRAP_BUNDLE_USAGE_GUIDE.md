@@ -32,6 +32,12 @@ npm run test:bootstrap-fail-closed
 ```
 *(Note: `npm run bootstrap:validate:strict` intentionally exits with code `2` unless physical qualification receipts are present.)*
 
+### Canonical naming authority for bootstrap resources
+
+All Ugondu-created physical names, including the first-use root resources, are derived by `ResourceNamingStrategy` from `.governance/platform/bootstrap/resource-naming-profile-catalog.json`. The catalogue authority is `ugondu-deployer`; the root bootstrap profiles are `aws-dynamodb-table-root`, `aws-kms-alias-root`, `aws-iam-role-root` and `aws-iam-managed-policy-root`.
+
+The naming registry table cannot reserve its own name before it exists. This is the only bootstrap exception: Ugondu derives the table, KMS alias and pre-provisioned IAM role/policy names deterministically from the same catalogue, verifies exact owner metadata before adoption, and fails closed on a foreign-name collision. After the table is active, all ordinary deployment resources require durable atomic reservation before permission closure and `APPLY`. No second hard-coded root naming algorithm is permitted.
+
 ### Step 2: Execute `ROOT_BOOTSTRAP` for Empty Targets (Resolves Registry Circular Dependency)
 On an `EMPTY_TARGET` cloud account where the DynamoDB naming registry and KMS signing key do not yet exist, run `RootBootstrapEngine.execute(...)` **before** `NORMAL_DEPLOYER_NAME_RESERVATION`:
 1. `BUNDLE_AND_TARGET_PREFLIGHT` -> validate canonical bundle and target parameters.
