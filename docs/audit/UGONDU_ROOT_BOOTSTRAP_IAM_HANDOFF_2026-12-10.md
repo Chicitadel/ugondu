@@ -11,10 +11,10 @@ This handoff removes bootstrap self-escalation. The bootstrap caller must not cr
 - `policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json`
 - `policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json`
 
-The role execution policy is a customer-managed policy. Its rendered JSON SHA-256 must be passed as `bootstrapAuthorityPolicySha256`; the ARN is passed as `bootstrapAuthorityPolicyArn`. The digest is computed from minified JSON preserving the template property order:
+The role execution policy is a customer-managed policy. Its rendered JSON SHA-256 must be passed as `bootstrapAuthorityPolicySha256`; the ARN is passed as `bootstrapAuthorityPolicyArn`. The digest is computed from canonical JSON: recursively sort object keys, preserve array order, then serialize without whitespace. Apply the same canonicalization to the decoded `GetPolicyVersion` document before comparing the digest:
 
 ```bash
-node -e "const fs=require('fs'),c=require('crypto');const p=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));process.stdout.write(c.createHash('sha256').update(JSON.stringify(p)).digest('hex')+'\n')" rendered-root-bootstrap-execution-policy.json
+node -e "const fs=require('fs'),c=require('crypto');const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v;const p=sort(JSON.parse(fs.readFileSync(process.argv[1],'utf8')));process.stdout.write(c.createHash('sha256').update(JSON.stringify(p)).digest('hex')+'\n')" rendered-root-bootstrap-execution-policy.json
 ```
 
 ## Target identity and role pre-provisioning
