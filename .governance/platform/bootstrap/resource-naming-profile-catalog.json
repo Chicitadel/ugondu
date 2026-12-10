@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "catalog_id": "ugondu.resource-naming-profile-catalog",
-  "status": "initial-profile-set-requires-provider-adapter-qualification",
+  "status": "explicit-resource-name-coverage-required-provider-adapter-qualification-pending",
   "authority": "ugondu-deployer",
   "profiles": [
     {
@@ -76,6 +76,83 @@
       "allowedPattern": "^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$",
       "normalization": "LOWER_DNS_LABEL",
       "prefix": "ar"
+    },
+    {
+      "profileId": "aws-iam-instance-profile",
+      "provider": "aws",
+      "resourceType": "AWS::IAM::InstanceProfile",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 128,
+      "allowedPattern": "^[A-Za-z0-9+=,.@_-]{1,128}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-ecr-repository",
+      "provider": "aws",
+      "resourceType": "AWS::ECR::Repository",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 256,
+      "allowedPattern": "^[a-z0-9]+(?:[._/-][a-z0-9]+)*$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-ecs-cluster",
+      "provider": "aws",
+      "resourceType": "AWS::ECS::Cluster",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 255,
+      "allowedPattern": "^[A-Za-z0-9_-]{1,255}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-ecs-service",
+      "provider": "aws",
+      "resourceType": "AWS::ECS::Service",
+      "uniquenessScope": "PARENT",
+      "maxLength": 255,
+      "allowedPattern": "^[A-Za-z0-9_-]{1,255}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-ecs-task-family",
+      "provider": "aws",
+      "resourceType": "AWS::ECS::TaskDefinition",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 255,
+      "allowedPattern": "^[A-Za-z0-9_-]{1,255}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-rds-instance",
+      "provider": "aws",
+      "resourceType": "AWS::RDS::DBInstance",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-budget",
+      "provider": "aws",
+      "resourceType": "AWS::Budgets::Budget",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 100,
+      "allowedPattern": "^[A-Za-z0-9._-]{1,100}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
     }
   ],
   "invariants": [
@@ -87,5 +164,79 @@
     "provider-generated physical IDs allowed when safer or required",
     "never rename existing resources automatically",
     "provider ownership readback mandatory"
+  ],
+  "resourceNameExemptions": [
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::VPC",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns the immutable VPC physical ID; Ugondu controls logical ID, tags and ownership metadata."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::InternetGateway",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns the immutable gateway physical ID; Ugondu controls logical ID, tags and attachment mapping."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::VPCGatewayAttachment",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns attachment identity; Ugondu controls the referenced VPC and gateway identities."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::Subnet",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns subnet physical ID; Ugondu controls logical ID, tags, VPC and CIDR bindings."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::RouteTable",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns route-table physical ID; Ugondu controls logical ID, tags and VPC binding."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::Route",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "Route identity is defined by the target route table and destination, not a separately assignable physical name."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::SubnetRouteTableAssociation",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns association identity; Ugondu controls subnet and route-table bindings."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::SecurityGroup",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns security-group ID; Ugondu controls GroupName, VPC binding, tags and ownership metadata."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::Instance",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns instance ID; Ugondu controls the Name tag, instance profile, subnet and deployment ownership tags."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::CertificateManager::Certificate",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "ACM assigns certificate ARN; requested domain/SAN names are immutable caller-approved identifiers."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::CloudFront::Distribution",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "CloudFront assigns distribution ID; Ugondu controls origin, aliases, tags and configuration digest."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::Route53::RecordSet",
+      "authority": "CALLER_APPROVED_DOMAIN",
+      "reason": "DNS owner supplies the exact FQDN/type/value; Ugondu must validate zone ownership and approval, never synthesize or rename the domain."
+    }
   ]
 }
