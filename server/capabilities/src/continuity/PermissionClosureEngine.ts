@@ -61,13 +61,24 @@ function matchesIamPattern(pattern: string, value: string): boolean {
 }
 
 function statementMatches(
-  stmt: { Action?: string | string[]; Resource?: string | string[] },
+  stmt: { Effect?: string; Action?: string | string[]; NotAction?: string | string[]; Resource?: string | string[]; NotResource?: string | string[]; Condition?: Record<string, unknown> },
   action: string,
   resource: string,
 ): boolean {
+  // Conditions are not evaluated here: conditioned Deny is conservatively matching;
+  // conditioned Allow is never accepted as proof of permission.
+  if (stmt.Condition && Object.keys(stmt.Condition).length > 0) return stmt.Effect === 'Deny';
   const actions = (Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action]).filter((a): a is string => typeof a === 'string');
+  const notActions = (Array.isArray(stmt.NotAction) ? stmt.NotAction : [stmt.NotAction]).filter((a): a is string => typeof a === 'string');
   const resources = (Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource]).filter((r): r is string => typeof r === 'string');
-  return actions.some((a) => matchesIamPattern(a, action)) && resources.some((r) => matchesIamPattern(r, resource));
+  const notResources = (Array.isArray(stmt.NotResource) ? stmt.NotResource : [stmt.NotResource]).filter((r): r is string => typeof r === 'string');
+  const actionMatches = actions.length > 0
+    ? actions.some((pattern) => matchesIamPattern(pattern, action))
+    : notActions.length > 0 && !notActions.some((pattern) => matchesIamPattern(pattern, action));
+  const resourceMatches = resources.length > 0
+    ? resources.some((pattern) => matchesIamPattern(pattern, resource))
+    : notResources.length > 0 && !notResources.some((pattern) => matchesIamPattern(pattern, resource));
+  return actionMatches && resourceMatches;
 }
 
 function evaluateTrustPolicy(
