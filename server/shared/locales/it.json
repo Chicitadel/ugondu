@@ -1247,11 +1247,11 @@
       "checkpoint_storage_endpoint_not_configured": "L'endpoint di archiviazione dei checkpoint non è configurato.",
       "unknown_action_type": "Tipo di azione sconosciuto specificato nel passaggio della transazione.",
       "directadmin_unverified_instance_state": "L'adattatore DirectAdmin ha impedito la restituzione di uno stato dell'istanza non verificato per {id} in produzione.",
-      "replay_ledger_unreadable": "Replay ledger cannot be read; refusing replay decisions.",
-      "replay_ledger_malformed": "Replay ledger is malformed; refusing replay decisions.",
-      "replay_ledger_invalid_structure": "Replay ledger has an invalid structure; refusing replay decisions.",
-      "replay_ledger_invalid_expiry": "Replay ledger contains an invalid expiry; refusing replay decisions.",
-      "replay_ledger_lock_timeout": "Replay ledger lock acquisition timed out; operation denied."
+      "replay_ledger_unreadable": "Impossibile leggere il registro anti-replay; le decisioni di replay vengono rifiutate.",
+      "replay_ledger_malformed": "Il registro anti-replay è danneggiato; le decisioni di replay vengono rifiutate.",
+      "replay_ledger_invalid_structure": "La struttura del registro anti-replay non è valida; le decisioni di replay vengono rifiutate.",
+      "replay_ledger_invalid_expiry": "Il registro anti-replay contiene una scadenza non valida; le decisioni di replay vengono rifiutate.",
+      "replay_ledger_lock_timeout": "È scaduto il tempo di attesa per il blocco del registro anti-replay; l'operazione viene negata."
     },
     "system": {
       "unknown_passport_subcommand": "Sconosciuto passaporto subcommand",
