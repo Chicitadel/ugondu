@@ -428,8 +428,8 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
 
     const pack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
       graph,
-      roleId: 'execution_role',
-      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      roleId: 'iac_service_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduIacServiceRole',
     });
     const statements = pack.policy_documents.flatMap((doc) => doc.document.Statement);
     const ecrInventory = statements.find((statement) =>
@@ -444,6 +444,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(ecsInventory).toBeDefined();
     expect(ecrInventory?.Action).toEqual(['ecr:DescribeRepositories']);
     expect(ecsInventory?.Action).toEqual(['ecs:ListClusters']);
+    expect(pack.target_scope.operation_ids).not.toContain('op-cfn-stack-customer-portal-production');
     expect(UniversalBootstrapRuntime.validatePolicyPackAgainstContract(pack).valid).toBe(true);
   });
 
