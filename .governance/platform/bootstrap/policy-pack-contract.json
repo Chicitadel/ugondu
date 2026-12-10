@@ -136,7 +136,9 @@
     "permission_closure_required_before_apply": true,
     "role_isolation_required": true,
     "runtime_permission_discovery_is_not_authorization": true,
-    "client_side_permission_adjustment_after_handoff": "prohibited"
+    "client_side_permission_adjustment_after_handoff": "prohibited",
+    "resource_naming_coverage": "every deployer-assigned name must have a provider/resource-specific profile and atomic reservation receipt before APPLY",
+    "name_collision_behavior": "deterministic retry, persist selected allocation, recompile plan digest"
   },
   "policy_safety_invariants": {
     "administrator_access_default": false,
@@ -150,7 +152,10 @@
     "apply_without_required_approval": false,
     "success_without_readback": false,
     "success_on_permission_denial": false,
-    "success_for_unqualified_adapter": false
+    "success_for_unqualified_adapter": false,
+    "resource_name_reservations_before_apply": true,
+    "provider_specific_name_profiles_required": true,
+    "unreserved_name_apply_prohibited": true
   },
   "policy_pack_types": [
     {
