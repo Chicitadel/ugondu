@@ -346,7 +346,7 @@ export interface EffectiveIamEvaluationInput {
   authorityReceipt?: {
     provider: string; planDigest: string; roleArn: string; decision: 'ALLOWED' | 'DENIED';
     policySnapshotDigest: string; verifiedAt: string; expiresAt: string; signature: string;
-    inspectionCoverageDigest?: string;
+    inspectionCoverageDigest: string;
   };
 }
 
