@@ -993,3 +993,10 @@ This is a metadata/contract reconciliation, not proof of physical readiness. The
 GitHub CI at the intermediate candidate `91b312b8` exposed two TypeScript strict-null errors in the new registry ACTIVE-state polling path. The refreshed DynamoDB table response made `TableArn` optional again from the compiler's perspective. Added an explicit post-poll ARN guard and a narrowed local `tableArn` value used for tag/resource-policy read-back and the returned state.
 
 This correction is committed on the branch after the failed candidate. The earlier CI failure remains recorded as a failure; the corrected head must pass fresh workflows before the remediation is qualified.
+
+
+### Runtime naming-catalogue integrity enforcement
+
+The root bootstrap name resolver now validates the entire resource classification for each root resource type, not just the selected profile ID. It fails closed unless there is exactly one matching provider/resource profile, no competing exemption, and the profile explicitly declares `DEPLOYER_ASSIGNED` authority plus `immutableAfterCreate: true`. The regression test asserts the IAM role resource class has exactly one canonical profile with those authority attributes.
+
+This prevents a malformed or duplicate catalogue from being accepted by root bootstrap even if the standalone bundle validator was not run immediately beforehand. Exact-head build/test execution remains pending.
