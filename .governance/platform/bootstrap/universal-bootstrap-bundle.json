@@ -239,6 +239,7 @@
     "prove-logical-role-isolation-and-resource-scope",
     "render-provider-native-policy-packs-per-role",
     "validate-policy-semantics-conditions-and-provider-quotas",
+    "validate-policy-semantics-and-boundaries",
     "evaluate-trust-boundary-SCP-session-and-resource-policy-layers",
     "emit-complete-reviewable-policy-and-first-use-bootstrap-handoff",
     "obtain-required-approval",
