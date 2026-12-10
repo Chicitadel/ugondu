@@ -67,7 +67,8 @@ export interface RootBootstrapTransport {
     bootstrapAuthorityRoleArn: string;
     bootstrapAuthorityPolicyArn: string;
     bootstrapAuthorityPolicySha256: string;
-    requiredActions: string[];
+    requiredCallerActions: string[];
+    requiredRoleActions: string[];
   }): Promise<{
     authorized: boolean;
     missingActions: string[];
@@ -175,9 +176,10 @@ function slug(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
 }
 
-export const REQUIRED_ROOT_BOOTSTRAP_ACTIONS: readonly string[] = Object.freeze([
+export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.freeze([
   'sts:GetCallerIdentity',
   'sts:AssumeRole',
+  'sts:TagSession',
   'iam:GetRole',
   'iam:ListRoleTags',
   'iam:ListAttachedRolePolicies',
@@ -186,6 +188,9 @@ export const REQUIRED_ROOT_BOOTSTRAP_ACTIONS: readonly string[] = Object.freeze(
   'iam:ListPolicyVersions',
   'iam:AttachRolePolicy',
   'iam:DetachRolePolicy',
+]);
+
+export const REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS: readonly string[] = Object.freeze([
   'dynamodb:DescribeTable',
   'dynamodb:CreateTable',
   'dynamodb:ListTagsOfResource',
@@ -198,6 +203,11 @@ export const REQUIRED_ROOT_BOOTSTRAP_ACTIONS: readonly string[] = Object.freeze(
   'kms:ListResourceTags',
   'kms:GetPublicKey',
   'kms:Sign',
+]);
+
+export const REQUIRED_ROOT_BOOTSTRAP_ACTIONS: readonly string[] = Object.freeze([
+  ...REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS,
+  ...REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS,
 ]);
 
 export class RootBootstrapEngine {
@@ -279,7 +289,8 @@ export class RootBootstrapEngine {
       bootstrapAuthorityRoleArn: expectedRoleArn,
       bootstrapAuthorityPolicyArn: input.bootstrapAuthorityPolicyArn,
       bootstrapAuthorityPolicySha256: input.bootstrapAuthorityPolicySha256,
-      requiredActions: [...REQUIRED_ROOT_BOOTSTRAP_ACTIONS],
+      requiredCallerActions: [...REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS],
+      requiredRoleActions: [...REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS],
     });
     if (!authCheck.authorized || !authCheck.roleOwnershipVerified || !authCheck.trustPolicyVerified ||
         !authCheck.policyDigestVerified || authCheck.policyAlreadyAttached) {
