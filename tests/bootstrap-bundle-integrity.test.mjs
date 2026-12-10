@@ -58,6 +58,12 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   }
   assert.ok(actions(activation).includes("iam:AttachRolePolicy"));
   assert.ok(actions(activation).includes("iam:DetachRolePolicy"));
+  assert.ok(actions(activation).includes("iam:ListRolePolicies"));
+  assert.ok(actions(activation).includes("iam:GetRolePolicy"));
+  assert.ok(actions(rolePolicy).includes("dynamodb:GetItem"));
+  assert.ok(actions(rolePolicy).includes("dynamodb:PutItem"));
+  assert.ok(actions(rolePolicy).includes("dynamodb:UpdateItem"));
+  assert.ok(actions(rolePolicy).includes("kms:GetKeyPolicy"));
   const attach = activation.Statement.find(s => s.Sid === "AttachOrDetachOnlyPinnedRootBootstrapPolicy");
   assert.equal(attach.Condition.ArnEquals["iam:PolicyARN"], "arn:aws:iam::${ACCOUNT_ID}:policy/${ROOT_BOOTSTRAP_POLICY_NAME}");
   const sign = provisioner.Statement.find(s => s.Action === "kms:Sign");
@@ -78,6 +84,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
     "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
   ]) assert.ok(bundle.required_package_contents.some(item => item.path === file && item.required), `bundle missing ${file}`);
   assert.equal(bundle.bundle_invariants.root_bootstrap_must_not_create_roles_or_write_inline_policies, true);
+  assert.equal(bundle.bundle_invariants.root_bootstrap_requires_single_writer_registry_lease, true);
 });
 
 test("role catalogue keeps runner, execution, bootstrap and verifier responsibilities distinct", () => {
