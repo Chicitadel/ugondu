@@ -545,3 +545,16 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - `npm run verify:attribution`: **PASS**
 
 **Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+
+---
+
+## 24. SCP Evaluator Fail-Closed Semantics and Root-Path Validation (2026-12-10)
+
+- Central policy matching now handles `NotAction` and `NotResource` for identity, boundary, SCP and session-policy layers.
+- Conditions are not guessed: a conditioned Allow cannot establish permission; a conditioned Deny is conservatively treated as denial until a provider-native condition evaluator is used.
+- SCP inspection retains every hierarchy level, including empty policy attachment sets.
+- Root traversal requires typed ROOT/ORGANIZATIONAL_UNIT parent evidence, exactly one parent for each non-root node, a ROOT node with no parent, and a drained traversal queue. Parent lookup errors other than AWSOrganizationsNotInUseException no longer prove root reachability.
+- Adversarial fixture now models account -> OU -> Root explicitly.
+
+**Validation:** changes are committed for exact-head CI validation. No test outcome is claimed until workflows complete. Live AWS organization/SCP semantics remain unqualified.
