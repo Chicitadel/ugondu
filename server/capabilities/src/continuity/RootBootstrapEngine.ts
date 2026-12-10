@@ -309,7 +309,7 @@ export class RootBootstrapEngine {
         recoveryGuidance: `DynamoDB table ${rootResourceNames.registryTableName} lacks the expected Ugondu ownership digest; do not adopt, modify or delete it.`,
       };
     }
-    if (!registryTable.exists || registryTable.status === 'CORRUPT' || registryTable.status === 'DELETING' || !registryTable.keySchemaValid) {
+    if (!registryTable.exists || registryTable.status !== 'ACTIVE' || !registryTable.keySchemaValid) {
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
         step: 'create-or-verify-naming-registry',
@@ -336,12 +336,13 @@ export class RootBootstrapEngine {
         kmsKeyArn: signingKey.keyArn,
       });
     }
-    if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.tableArn) {
+    if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.tableArn ||
+        registryTable.kmsKeyArn !== signingKey.keyArn) {
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
         step: 'verify-encryption-and-recovery',
         status: 'FAIL',
-        detail: `Failed to verify KMS encryption (${registryTable.kmsEncrypted}) and PITR (${registryTable.pitrEnabled}) on ${rootResourceNames.registryTableName}`,
+        detail: `Failed to verify ACTIVE status, KMS key binding (${registryTable.kmsKeyArn === signingKey.keyArn}), encryption (${registryTable.kmsEncrypted}) and PITR (${registryTable.pitrEnabled}) on ${rootResourceNames.registryTableName}`,
       });
       return {
         status: 'ROOT_BOOTSTRAP_FAILED',
