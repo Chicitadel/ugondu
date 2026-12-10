@@ -185,6 +185,60 @@
         "no DNS mutation occurs in discovery stage",
         "the resolved hosted-zone ID is pinned into the subsequent final operation graph"
       ]
+    },
+    "secretsmanager.secret_read": {
+      "lifecycle": [
+        "resolve-exact-secret-arn",
+        "verify-secret-metadata",
+        "verify-kms-key-if-customer-managed",
+        "read-secret-at-workload-runtime",
+        "redact-secret-material",
+        "emit-reference-only-evidence"
+      ],
+      "permissions": [
+        {
+          "action": "secretsmanager:DescribeSecret",
+          "resources": [
+            "exact-secret-arn"
+          ]
+        },
+        {
+          "action": "secretsmanager:GetSecretValue",
+          "resources": [
+            "exact-secret-arn"
+          ]
+        },
+        {
+          "action": "kms:DescribeKey",
+          "resources": [
+            "exact-customer-managed-key-arn"
+          ],
+          "optional": true
+        },
+        {
+          "action": "kms:Decrypt",
+          "resources": [
+            "exact-customer-managed-key-arn"
+          ],
+          "optional": true,
+          "conditions": {
+            "StringEquals": {
+              "kms:ViaService": "secretsmanager.<region>.amazonaws.com",
+              "kms:EncryptionContext:SecretARN": "exact-secret-arn"
+            }
+          }
+        }
+      ],
+      "preconditions": [
+        "secret ARN resolved exactly before policy rendering",
+        "secret values are never present in deployment plans or evidence",
+        "customer-managed KMS access is granted only when required and bound to the exact secret encryption context"
+      ],
+      "safety": [
+        "assign reads to workload_runtime_role, not runner_base",
+        "never grant secretsmanager:ListSecrets for known exact secret ARNs",
+        "never log secret values or include them in SSM command parameters"
+      ]
     }
   },
   "global_invariants": [
@@ -196,6 +250,7 @@
     "all policy packs separated by logical role",
     "unknown provider resource types have no default naming fallback; naming rule must be explicitly catalogued before reservation",
     "SSM invocation list reads are always bound to exact transaction CommandId and managed InstanceId",
-    "Route 53 zone discovery uses ListHostedZonesByName exact DNSName and never widens record mutation scope"
+    "Route 53 zone discovery uses ListHostedZonesByName exact DNSName and never widens record mutation scope",
+    "secret values are never distributed in bootstrap bundles; only exact secret ARNs and names are included"
   ]
 }
