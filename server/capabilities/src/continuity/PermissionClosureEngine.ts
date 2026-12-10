@@ -35,6 +35,7 @@ import type {
 const DOCUMENTED_WILDCARD_EXCEPTIONS: Record<string, string> = {
   'ssm:GetCommandInvocation': 'AWS Systems Manager defines no resource type for GetCommandInvocation; adapter binds exact CommandId and InstanceId.',
   'ssm:ListCommandInvocations': 'AWS Systems Manager defines no resource type for ListCommandInvocations; adapter always filters exact CommandId and InstanceId.',
+  'ssm:DescribeInstanceInformation': 'AWS Systems Manager defines no resource type for DescribeInstanceInformation; adapter filters the exact managed InstanceId.',
   'ecr:DescribeRepositories': 'AWS ECR repository inventory discovery is account/region-scoped and read-only.',
   'ecs:ListClusters': 'AWS ECS cluster inventory discovery is account/region-scoped and read-only.',
   'route53:GetChange': 'Route 53 exposes change status by change ID and does not support a hosted-zone resource ARN for this action.',
