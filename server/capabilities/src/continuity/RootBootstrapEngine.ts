@@ -507,10 +507,42 @@ export class RootBootstrapEngine {
       detail: `Verified ACTIVE registry ${registryTable.tableArn} with KMS SSE and PITR enabled`,
     });
 
+    // Serialize the temporary managed-policy attach/detach so concurrent first-use
+    // attempts cannot detach each other's authority grant.
+    let lease: { leaseToken: string; expiresAt: string };
+    try {
+      const acquired = await transport.acquireRootBootstrapLease({
+        tableName: rootResourceNames.registryTableName,
+        ownerIdentityDigest: rootResourceNames.identityDigest,
+        transactionId: input.transactionId,
+        leaseTtlSeconds: 1800,
+      });
+      if (!acquired.acquired || !acquired.leaseToken || !acquired.expiresAt) {
+        return {
+          status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_CONCURRENT_EXECUTION',
+          rootResourceNames, registryTable, signingKey, temporaryPrivilegesRevoked: true, steps,
+          recoveryGuidance: `Another bootstrap transaction holds the target lease or lease read-back failed. Retry only after the 30-minute lease expires or an administrator verifies the owner. ${acquired.detail ?? ''}`,
+        };
+      }
+      lease = { leaseToken: acquired.leaseToken, expiresAt: acquired.expiresAt };
+    } catch (err: unknown) {
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_CONCURRENT_EXECUTION',
+        rootResourceNames, registryTable, signingKey, temporaryPrivilegesRevoked: true, steps,
+        recoveryGuidance: `Could not acquire the target-bound bootstrap lease: ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+    steps.push({
+      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+      step: 'acquire-root-bootstrap-lease',
+      status: 'PASS',
+      detail: `Acquired target-bound first-use lease through ${lease.expiresAt}`,
+    });
+
     // 6–8. Configure temporary authority, sign evidence, and ALWAYS attempt cleanup.
     // The cleanup call is idempotent because an IAM mutation may succeed remotely
     // even when the CLI/client times out before receiving its response.
-    let authoritySetup: { roleArn: string; temporaryGrantAttached: boolean; ownerIdentityDigest: string; trustPolicyVerified: boolean; policyDigestVerified: boolean } | undefined;
+    let authoritySetup: { roleArn: string; temporaryGrantAttached: boolean; ownerIdentityDigest: string; trustPolicyVerified: boolean; policyDigestVerified: boolean; noInlinePoliciesVerified: boolean; noUnexpectedAttachedPoliciesVerified: boolean } | undefined;
     let authorityConfigured = false;
     let signedEvidence: RootBootstrapResult['signedEvidence'];
     let stageError: string | undefined;
