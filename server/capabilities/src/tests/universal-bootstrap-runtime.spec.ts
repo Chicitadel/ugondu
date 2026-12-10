@@ -608,7 +608,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(closure.operationCoveragePercent).toBe(100);
     expect(closure.roleIsolationVerified).toBe(true);
     expect(closure.effectiveIam.status).toBe('EFFECTIVE');
-    expect(closure.wildcardExceptions.map((w) => w.action)).toEqual(['ssm:DescribeInstanceInformation', 'ssm:GetCommandInvocation', 'ssm:ListCommandInvocations', 'route53:ListHostedZonesByName']);
+    expect(closure.wildcardExceptions.map((w) => w.action)).toEqual(['ssm:DescribeInstanceInformation', 'ssm:GetCommandInvocation', 'ssm:ListCommandInvocations', 'route53:ListHostedZonesByName', 'route53:GetChange']);
     expect(closure.firstUseBootstrap.noIncrementalAdjustment).toBe(true);
     expect(closure.rolePolicyPacks).toHaveLength(3);
   });
