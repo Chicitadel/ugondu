@@ -17,6 +17,7 @@
 import * as crypto from 'crypto';
 import { buildAuthorityGapDiagnosis } from './UniversalBootstrapCompiler';
 import { UniversalBootstrapRuntime } from './UniversalBootstrapRuntime';
+import { ResourceNamingStrategy } from './ResourceNamingStrategy';
 import type {
   EffectiveIamEvaluationInput,
   EffectiveIamEvaluationResult,
@@ -274,6 +275,19 @@ export class PermissionClosureEngine {
       }
     }
 
+    const nameIntents = input.graph.resourceNameIntents ?? [];
+    const nameReceipts = input.graph.resourceNameReservations ?? [];
+    let resourceNamesOk = nameIntents.length === nameReceipts.length;
+    if (resourceNamesOk) {
+      for (const intent of nameIntents) {
+        const receipt = nameReceipts.find((item) => item.ownerKey === intent.candidate.ownerKey);
+        if (!receipt) { resourceNamesOk = false; break; }
+        try {
+          ResourceNamingStrategy.assertReservationMatches(receipt, intent.request);
+          if (receipt.candidate !== intent.candidate.candidate || receipt.collisionAttempt !== intent.candidate.collisionAttempt) resourceNamesOk = false;
+        } catch { resourceNamesOk = false; }
+      }
+    }
     const roleIds = Array.from(new Set(mutatingOps.map((op) => op.targetRoleId)));
     const rolePolicyPacks: PlanBoundPolicyPack[] = [];
     const roleIsolationErrors: string[] = [];
@@ -386,6 +400,7 @@ export class PermissionClosureEngine {
       { gate: 'RESOURCE_SCOPE_RESOLUTION', passed: scopeResolutionOk, detail: scopeResolutionOk ? 'All resource ARNs/scopes resolved' : `Unresolved: ${[...unresolvedPlaceholders, ...disallowedWildcards].join(', ')}` },
       { gate: 'PREREQUISITES_AND_ROLLBACK', passed: prereqsAndRollbackOk, detail: prereqsAndRollbackOk ? 'Runtime prerequisites and rollback plan included' : 'Missing runtime prerequisites' },
       { gate: 'EFFECTIVE_IAM_AUTHORITY', passed: effectiveIamOk, detail: `Effective IAM status: ${aggregatedEffectiveIam.status} (readBack=${aggregatedEffectiveIam.readBackVerified})` },
+      { gate: 'RESOURCE_NAME_RESERVATIONS', passed: resourceNamesOk, detail: resourceNamesOk ? `Reserved ${nameReceipts.length} deployer-controlled physical name(s)` : `Required ${nameIntents.length} name reservation(s), verified ${nameReceipts.length}` },
       { gate: 'FIRST_USE_BOOTSTRAP_OR_HANDOFF', passed: rolePolicyPacks.length === roleIds.length && roleIds.length > 0 && firstUseBootstrap.trustPolicyPrerequisites.every((v) => !v.includes('UNASSIGNED')) && firstUseBootstrap.runtimePrerequisites.length > 0 && firstUseBootstrap.rollbackPlan.length > 0 && firstUseBootstrap.readBackVerificationCommands.length === roleIds.length, detail: `Generated ${firstUseBootstrap.mode} package with ${rolePolicyPacks.length}/${roleIds.length} role pack(s); trust, prerequisites, rollback and read-back must be complete` },
     ];
 
