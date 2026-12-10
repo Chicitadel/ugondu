@@ -54,3 +54,11 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 - Different deployments never silently share a reservation.
 - Existing resources are never renamed automatically.
 - No APPLY until all required name reservations and ownership checks are complete.
+
+
+## Continuation hardening (2026-12-10)
+
+- Aborted reservations are now tombstoned as `ABORTED`; the DynamoDB adapter no longer deletes reservation records and silently makes names reusable. A retry advances to the next deterministic suffix.
+- Provisioning now writes the signed deployer name into the actual provider-consumed `name` or `instanceName` field. The original requested name is retained as `requestedLogicalName` for evidence. Unsupported resource config shapes fail closed.
+- UPM authorization seals now cover the permission-closure proof, resource-name bindings, authorization ID and expiry. Tampering with a proof or physical name invalidates the seal.
+- Provider create-call regression tests assert that the reserved names, not caller-requested names, reach the provider adapter.
