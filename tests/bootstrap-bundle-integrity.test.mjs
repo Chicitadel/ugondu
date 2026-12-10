@@ -62,6 +62,12 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(attach.Condition.ArnEquals["iam:PolicyARN"], "arn:aws:iam::${ACCOUNT_ID}:policy/${ROOT_BOOTSTRAP_POLICY_NAME}");
   const sign = provisioner.Statement.find(s => s.Action === "kms:Sign");
   assert.equal(sign.Condition.StringEquals["kms:SigningAlgorithm"], "RSASSA_PSS_SHA_256");
+  const createKey = provisioner.Statement.find(s => s.Sid === "CreateOnlyTaggedTargetRootSigningKey");
+  assert.equal(createKey.Condition.StringEquals["kms:KeySpec"], "RSA_2048");
+  assert.equal(createKey.Condition.StringEquals["kms:KeyUsage"], "SIGN_VERIFY");
+  assert.equal(createKey.Condition.StringEquals["kms:KeyOrigin"], "AWS_KMS");
+  assert.equal(createKey.Condition.StringEquals["kms:MultiRegion"], "false");
+  assert.ok(actions(provisioner).includes("kms:GetKeyPolicy"));
   assert.equal(sign.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
   assert.ok(trust.Statement[0].Principal.AWS.endsWith(":user/UgonduPhysicalTest"));
   const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
