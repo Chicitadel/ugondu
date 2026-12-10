@@ -130,3 +130,32 @@ The local Windows checkout was unavailable to this execution environment. No Git
 **PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
 
 The architecture and code controls have materially improved, but the durable name registry, live authority attestation, provider adapter execution, fresh exact-head tests and Akpati physical staging deployment remain open. No production deployment is authorized by this report.
+
+---
+
+## 8. Continuation remediation & exact-head verification (2026-12-10)
+
+### Implemented in this continuation
+1. **Durable DynamoDB Name Registry Adapter (`server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts`)**:
+   - Implements `ResourceNameRegistryPort` with atomic conditional writes (`attribute_not_exists(scopeKey)`), consistent read-back verification (`--consistent-read`), idempotent owner re-entry (`ALREADY_RESERVED_BY_OWNER`), collision retry signaling (`COLLISION`), and owner-guarded compensation (`releaseReservation`).
+2. **Trusted Live IAM Readback & HMAC Attestation Adapter (`server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts`)**:
+   - Inspects live AWS STS/IAM role trust policy, attached managed policies, inline policies, permissions boundary, and `SimulatePrincipalPolicy`, evaluates effective authority via `PermissionClosureEngine`, and signs a candidate-bound HMAC-SHA256 `LiveAuthorityReceipt` only when zero denies exist; fails closed on `AccessDenied`.
+3. **Provider Physical-Name Binding & Pre-`APPLY` Gate (`server/engine-core/src/fabric/provisioning-engine.ts`, `server/engine-core/src/upm/policy-gate.ts`)**:
+   - `ProvisioningEngine.executePlan` enforces `UpmExecutionGate.assertPermissionClosureBeforeApply` when `permissionClosureProof` is attached and binds `auth.resourceNameBindings` (`deployerPhysicalName`) onto IR nodes while rejecting conflicting physical names.
+4. **Test Fixes**:
+   - Fixed `async` test signature in `server/capabilities/src/tests/universal-bootstrap-runtime.spec.ts:90`, updated `tests/bootstrap-bundle-integrity.test.mjs:42` to match the full 40-char `existing_service_revision` SHA, and updated `server/engine-core` fabric/UPM tests to supply valid `permissionClosureProof` objects.
+
+### Fresh Exact-Head Test & Validation Evidence
+- `npm run build` (all 9 workspaces): **PASS**
+- `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm --workspace=server/capabilities run test`: **PASS** (15 suites, 167 tests)
+- `npm --workspace=server/engine-core run test`: **PASS** (44 suites, 284 tests)
+- `npm --workspace=server/uppie run test`: **PASS** (18 suites, 281 tests)
+- `npm run test:bootstrap-fail-closed`: **PASS** (11/11 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS** (`--strict` exits `2` as expected without physical receipts)
+- `npm run verify:attribution`: **PASS** (0 prohibited AI phrases across 4,775 tracked files)
+
+### Remaining External & Physical Blockers
+- Live AWS `UgonduPhysicalTest` IAM `AccessDenied` on `route53:ListHostedZones` and `iam:ListAttachedUserPolicies` (blocks live DynamoDB table provisioning, live IAM attestation run, Akpati PR #13 `238d26c4` deployment, and rollback rehearsal).
+- Physical qualification of GCP workloads, Azure, Kubernetes, VPS, and shared hosting.

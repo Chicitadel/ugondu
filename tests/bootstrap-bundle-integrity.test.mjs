@@ -39,7 +39,7 @@ test("permission-closed bundle includes reusable host capabilities and Akpati ta
   assert.ok(catalog.capabilities["route53.record_change"]);
   assert.equal(profile.target.region, "eu-west-3");
   assert.equal(profile.target.ec2_instance_id, "i-09d077ebb3f9dfa83");
-  assert.equal(profile.target.existing_service_revision, "3a5e9611");
+  assert.equal(profile.target.existing_service_revision, "3a5e961186d92ad0b57ce9a4725297b8ead05e0d");
   assert.equal(profile.target.candidate_revision, "238d26c4");
   assert.equal(profile.target.secret_values_in_bundle, false);
   assert.equal(profile.first_use_bootstrap.no_incremental_adjustment, true);

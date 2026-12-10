@@ -38,6 +38,13 @@ describe('ProvisioningEngine Lifecycle Dispatch & Registry Gate', () => {
       policyVersion: '1.0.0',
       envelope: { edition: 'ENTERPRISE', allowedActions, tenantId: 'tenant-eng' },
       activePolicies: [],
+      permissionClosureProof: {
+        closureId: 'closure-eng',
+        status: 'CLOSED',
+        planDigest: 'a'.repeat(64),
+        roleIsolationVerified: true,
+        operationCoveragePercent: 100,
+      },
     });
 
   it('dispatches multi-wave plans in topological order, resolves references, and skips unchanged nodes on re-run', async () => {

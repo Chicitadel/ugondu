@@ -87,7 +87,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(runner?.scope.length).toBeGreaterThan(10);
   });
 
-  it('parses infrastructure/aws/dumcholu-pilot-staging.yaml and derives a plan-bound policy pack', () => {
+  it('parses infrastructure/aws/dumcholu-pilot-staging.yaml and derives a plan-bound policy pack', async () => {
     expect(fs.existsSync(dumcholuTemplatePath)).toBe(true);
     const templateContent = fs.readFileSync(dumcholuTemplatePath, 'utf8');
     const resources =

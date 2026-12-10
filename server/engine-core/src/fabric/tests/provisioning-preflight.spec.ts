@@ -58,6 +58,13 @@ describe('ProvisioningPreflight Validation & Capability Gate', () => {
       policyVersion: '1.0.0',
       envelope: { edition: 'ENTERPRISE', allowedActions: ['kubernetes', 'cpanel'], tenantId: 'tenant-1' },
       activePolicies: [],
+      permissionClosureProof: {
+        closureId: 'closure-preflight',
+        status: 'CLOSED',
+        planDigest: 'a'.repeat(64),
+        roleIsolationVerified: true,
+        operationCoveragePercent: 100,
+      },
     });
 
     await expect(engine.executePlan(ir, auth)).rejects.toBeInstanceOf(PlanRejectedError);

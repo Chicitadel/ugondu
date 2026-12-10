@@ -41,7 +41,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             envelopeHash: 'stub-hash',
             intentHash: 'hash-intent-001',
             twinHash: 'hash-twin-001',
-            irHash: UpmExecutionGate['hashOf'](baseContext.ir)
+            irHash: UpmExecutionGate['hashOf'](baseContext.ir),
+            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 }
         };
         auth.cryptographicSeal = UpmExecutionGate['hashOf']({
             intentHash: auth.intentHash,
@@ -65,7 +66,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             envelopeHash: 'stub-hash',
             intentHash: 'hash-intent-001',
             twinHash: 'hash-twin-001',
-            irHash: UpmExecutionGate['hashOf'](baseContext.ir)
+            irHash: UpmExecutionGate['hashOf'](baseContext.ir),
+            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 }
         };
         auth.cryptographicSeal = UpmExecutionGate['hashOf']({
             intentHash: auth.intentHash,
@@ -91,7 +93,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             envelopeHash: 'stub-hash',
             intentHash: 'hash-intent-001',
             twinHash: 'hash-twin-001',
-            irHash: UpmExecutionGate['hashOf'](baseContext.ir)
+            irHash: UpmExecutionGate['hashOf'](baseContext.ir),
+            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 }
         };
         auth.cryptographicSeal = UpmExecutionGate['hashOf']({
             intentHash: auth.intentHash,
@@ -115,7 +118,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             envelopeHash: 'stub-hash',
             intentHash: 'hash-intent-001',
             twinHash: 'hash-twin-001',
-            irHash: UpmExecutionGate['hashOf'](baseContext.ir)
+            irHash: UpmExecutionGate['hashOf'](baseContext.ir),
+            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 }
         };
         auth.cryptographicSeal = UpmExecutionGate['hashOf']({
             intentHash: auth.intentHash,
@@ -139,7 +143,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             envelopeHash: 'stub-hash',
             intentHash: 'hash-intent-001',
             twinHash: 'hash-twin-001',
-            irHash: UpmExecutionGate['hashOf'](baseContext.ir)
+            irHash: UpmExecutionGate['hashOf'](baseContext.ir),
+            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 }
         };
         auth.cryptographicSeal = UpmExecutionGate['hashOf']({
             intentHash: auth.intentHash,

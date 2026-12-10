@@ -1,0 +1,217 @@
+/******************************************************************************
+ * Project        : Ugondu — Universal Delivery Operating System
+ * Module         : Capabilities / DynamoDB Name Registry & Live IAM Attestation Tests
+ * File           : dynamodb-registry-and-iam-attestation.spec.ts
+ * Version        : 1.0.0
+ * Author         : Ignatus Chika UJOMOR / Ujomor Systems Engineering & Governance Authority
+ * Organization   : Air Roofers SASU (RCS Paris 943 432 534)
+ * Created Date   : 2026-12-10
+ * Last Modified  : 2026-12-10
+ * Classification : ENTERPRISE
+ *
+ * Governance     : Corporate Policy Governed (https://policies.airroofers.eu)
+ * Standards      : ISO 27001:2022 / SOC 2 Type II / OWASP ASVS 4.0.3 / NIST SP 800-53 Rev. 5
+ * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+ ******************************************************************************/
+
+import {
+  AwsLiveIamAttestationAdapter,
+  DynamoDbResourceNameRegistry,
+  PermissionClosureEngine,
+  ResourceNamingStrategy,
+  UniversalBootstrapRuntime,
+  type DynamoDbAtomicTransport,
+  type DynamoDbReservedNameRecord,
+  type IamStsInspectionTransport,
+} from '../continuity';
+
+describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
+  const ORIGINAL_SECRET = process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET;
+
+  beforeEach(() => {
+    process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET = 'test-attestation-secret-32-chars-min';
+  });
+
+  afterAll(() => {
+    if (ORIGINAL_SECRET === undefined) delete process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET;
+    else process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET = ORIGINAL_SECRET;
+  });
+
+  function createInMemoryDynamoTransport(): DynamoDbAtomicTransport {
+    const store = new Map<string, DynamoDbReservedNameRecord>();
+    const keyOf = (scopeKey: string, candidate: string) => `${scopeKey}::${candidate}`;
+    return {
+      async putItemIfAbsentOrOwned(record) {
+        const k = keyOf(record.scopeKey, record.candidate);
+        const existing = store.get(k);
+        if (existing) {
+          return { conditionalCheckFailed: true };
+        }
+        store.set(k, { ...record });
+        return { conditionalCheckFailed: false };
+      },
+      async getItemConsistent(scopeKey, candidate) {
+        return store.get(keyOf(scopeKey, candidate)) ?? null;
+      },
+      async deleteItemIfOwned(scopeKey, candidate, ownerKey) {
+        const k = keyOf(scopeKey, candidate);
+        const existing = store.get(k);
+        if (!existing || existing.ownerKey !== ownerKey) return { deleted: false };
+        store.delete(k);
+        return { deleted: true };
+      },
+    };
+  }
+
+  it('reserves names atomically, handles idempotent re-entry, retries on collision, and releases on rollback', async () => {
+    const transport = createInMemoryDynamoTransport();
+    const registry = new DynamoDbResourceNameRegistry(transport);
+
+    const request = {
+      organizationNamespace: 'airroofers',
+      productSlug: 'akpati',
+      environment: 'staging',
+      provider: 'aws',
+      accountOrTenantId: '971671216490',
+      partitionOrCloud: 'aws',
+      regionOrLocation: 'eu-west-3',
+      parentScope: '971671216490',
+      resourceType: 'AWS::S3::Bucket',
+      logicalResourceId: 'EvidenceBucket',
+      deploymentKey: 'dep-001',
+      profile: {
+        profileId: 'aws-s3-bucket',
+        provider: 'aws',
+        resourceType: 'AWS::S3::Bucket',
+        uniquenessScope: 'GLOBAL' as const,
+        maxLength: 63,
+        allowedPattern: '^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$',
+        normalization: 'LOWER_DNS_LABEL' as const,
+        prefix: 'ug',
+      },
+    };
+
+    const first = await ResourceNamingStrategy.reserve(request, registry);
+    expect(first.status).toBe('RESERVED');
+
+    const idempotent = await ResourceNamingStrategy.reserve(request, registry);
+    expect(idempotent.status).toBe('ALREADY_RESERVED_BY_OWNER');
+    expect(idempotent.candidate).toBe(first.candidate);
+
+    // Pre-occupy attempt 0 candidate with another owner to force collision retry
+    const otherRequest = { ...request, deploymentKey: 'dep-002' };
+    const candidate0 = ResourceNamingStrategy.createCandidate(otherRequest, 0);
+    await transport.putItemIfAbsentOrOwned({
+      scopeKey: candidate0.scopeKey,
+      candidate: candidate0.candidate,
+      ownerKey: 'other-owner',
+      identityDigest: 'other-digest',
+      reservationId: 'res-other',
+      collisionAttempt: 0,
+      reservedAt: new Date().toISOString(),
+    });
+
+    const retried = await ResourceNamingStrategy.reserve(otherRequest, registry);
+    expect(retried.status).toBe('RESERVED');
+    expect(retried.collisionAttempt).toBe(1);
+    expect(retried.candidate).not.toBe(candidate0.candidate);
+
+    const released = await registry.releaseReservation(first.scopeKey, first.candidate, first.ownerKey);
+    expect(released.deleted).toBe(true);
+  });
+
+  it('attests live IAM role policies with HMAC receipt and closes PermissionClosureEngine', async () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-live-attest-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      ssmOperations: [{
+        instanceId: 'i-09d077ebb3f9dfa83',
+        documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
+        commandDigestSha256: 'c'.repeat(64),
+        requiresCommandDigestApproval: true,
+      }],
+    });
+
+    const execPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph,
+      roleId: 'execution_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+    });
+
+    const okTransport: IamStsInspectionTransport = {
+      async inspectRoleSnapshot(roleArn) {
+        return {
+          callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+          roleArn,
+          trustPolicy: {
+            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }],
+          },
+          identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
+          simulatedDenies: [],
+        };
+      },
+    };
+
+    const adapter = new AwsLiveIamAttestationAdapter(okTransport);
+    const attested = await adapter.attestRoleAuthority({
+      planDigest: graph.planDigest,
+      roleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      operations: graph.operations,
+    });
+
+    expect(attested.status).toBe('ATTESTED');
+    expect(attested.evaluationResult?.authorityReceiptVerified).toBe(true);
+
+    const closure = PermissionClosureEngine.provePermissionClosure({
+      graph,
+      roleArns: {
+        runner_base: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+        execution_role: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      },
+      effectiveIamByRole: {
+        execution_role: attested.evaluationInput!,
+      },
+      requireEffectiveIamReadback: true,
+      runtimePrerequisites: ['Verify SSM node online'],
+    });
+    expect(closure.status).toBe('CLOSED');
+    expect(closure.effectiveIam.authorityReceiptVerified).toBe(true);
+  });
+
+  it('fails closed with AUTHORITY_GAP when live IAM inspection throws AccessDenied or SimulatePrincipalPolicy denies', async () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-live-attest-deny-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      ssmOperations: [{
+        instanceId: 'i-09d077ebb3f9dfa83',
+        documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
+        commandDigestSha256: 'd'.repeat(64),
+        requiresCommandDigestApproval: true,
+      }],
+    });
+
+    const denyTransport: IamStsInspectionTransport = {
+      async inspectRoleSnapshot() {
+        throw new Error('AccessDenied: iam:ListAttachedRolePolicies');
+      },
+    };
+    const adapter = new AwsLiveIamAttestationAdapter(denyTransport);
+    const res = await adapter.attestRoleAuthority({
+      planDigest: graph.planDigest,
+      roleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      operations: graph.operations,
+    });
+    expect(res.status).toBe('AUTHORITY_GAP');
+    expect(res.errorDetail).toContain('AccessDenied');
+  });
+});

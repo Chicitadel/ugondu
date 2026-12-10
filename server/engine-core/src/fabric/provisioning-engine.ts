@@ -82,8 +82,24 @@ export class ProvisioningEngine {
       throw new Error(__t('messages.error.missing_execution_authorization'));
     }
     UpmExecutionGate.verifyAuthorization(auth!, ir);
+    if (auth.permissionClosureProof) {
+      UpmExecutionGate.assertPermissionClosureBeforeApply(auth.permissionClosureProof);
+    }
+    const bindings = auth.resourceNameBindings ?? {};
     const checked = preflight(ir, this.registry, this.policy);
     if (checked.rejections.length > 0) await this.reject(checked.rejections);
+    for (const n of checked.nodes) {
+      const boundName = bindings[n.node.id];
+      if (boundName) {
+        const cfg = (n.node as unknown as { config?: Record<string, unknown> }).config;
+        if (cfg && typeof cfg.name === 'string' && cfg.name !== boundName) {
+          throw new Error(`RESOURCE_NAME_BINDING_CONFLICT:${n.node.id}:${cfg.name}!=${boundName}`);
+        }
+        if (cfg) {
+          cfg.deployerPhysicalName = boundName;
+        }
+      }
+    }
     const waves = provisioningWaves(ir);
     const checkedById = new Map(checked.nodes.map((n) => [n.node.id, n]));
     const resources = new Map<string, string>();

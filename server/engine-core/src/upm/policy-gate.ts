@@ -58,6 +58,7 @@ export interface ExecutionAuthorization {
     cryptographicSeal: string;
     expiresAt: Date;
     permissionClosureProof?: PermissionClosureProofSummary;
+    resourceNameBindings?: Record<string, string>;
 }
 
 export interface GatingContext {
@@ -68,6 +69,7 @@ export interface GatingContext {
     envelope: CapabilityEnvelope;
     activePolicies: string[];
     permissionClosureProof?: PermissionClosureProofSummary;
+    resourceNameBindings?: Record<string, string>;
 }
 
 export class UpmExecutionGate {
