@@ -1247,11 +1247,11 @@
       "checkpoint_storage_endpoint_not_configured": "Checkpoint-Speicherendpunkt ist nicht konfiguriert.",
       "unknown_action_type": "Unbekannter Aktionstyp im Transaktionsschritt angegeben.",
       "directadmin_unverified_instance_state": "Der DirectAdmin-Adapter hat die Rückgabe eines nicht verifizierten Instanzstatus für {id} in der Produktion verhindert.",
-      "replay_ledger_unreadable": "Replay ledger cannot be read; refusing replay decisions.",
-      "replay_ledger_malformed": "Replay ledger is malformed; refusing replay decisions.",
-      "replay_ledger_invalid_structure": "Replay ledger has an invalid structure; refusing replay decisions.",
-      "replay_ledger_invalid_expiry": "Replay ledger contains an invalid expiry; refusing replay decisions.",
-      "replay_ledger_lock_timeout": "Replay ledger lock acquisition timed out; operation denied."
+      "replay_ledger_unreadable": "Das Replay-Sperrprotokoll kann nicht gelesen werden; Replay-Entscheidungen werden verweigert.",
+      "replay_ledger_malformed": "Das Replay-Sperrprotokoll ist fehlerhaft; Replay-Entscheidungen werden verweigert.",
+      "replay_ledger_invalid_structure": "Das Replay-Sperrprotokoll hat eine ungültige Struktur; Replay-Entscheidungen werden verweigert.",
+      "replay_ledger_invalid_expiry": "Das Replay-Sperrprotokoll enthält einen ungültigen Ablaufzeitpunkt; Replay-Entscheidungen werden verweigert.",
+      "replay_ledger_lock_timeout": "Die Wartezeit für die Sperre des Replay-Protokolls ist abgelaufen; der Vorgang wird verweigert."
     },
     "system": {
       "unknown_passport_subcommand": "Unbekannt Pass subcommand",
