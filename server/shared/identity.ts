@@ -108,8 +108,15 @@ export class DurableTokenReplayStore implements IReplayAuthority {
 
         while (lockFd === undefined) {
             try {
-                lockFd = fs.openSync(lockPath, 'wx', 0o600);
-                fs.writeFileSync(lockFd, `${process.pid}\\n${Date.now()}`, 'utf8');
+                const candidateFd = fs.openSync(lockPath, 'wx', 0o600);
+                try {
+                    fs.writeFileSync(candidateFd, `${process.pid}\\n${Date.now()}`, 'utf8');
+                    lockFd = candidateFd;
+                } catch (writeError) {
+                    try { fs.closeSync(candidateFd); } catch {}
+                    try { fs.unlinkSync(lockPath); } catch {}
+                    throw writeError;
+                }
             } catch (error: any) {
                 if (error?.code !== 'EEXIST') throw error;
 
