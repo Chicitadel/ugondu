@@ -544,6 +544,56 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(changed.bootstrapAuthorityPolicySha256).toBe(policyDigests.bootstrapAuthorityPolicySha256);
   });
 
+  it('creates the KMS key with the pinned policy and does not require redundant PutKeyPolicy authority', async () => {
+    const calls: string[][] = [];
+    const policyDocument = { Statement: [], Version: '2012-10-17' };
+    const policyJson = JSON.stringify(policyDocument);
+    const policySha256 = crypto.createHash('sha256').update(policyJson, 'utf8').digest('hex');
+    const runner: AwsCliJsonRunner = async (args) => {
+      calls.push(args);
+      if (args[1] === 'create-key') return { KeyMetadata: { KeyId: 'key-root-created' } };
+      if (args[1] === 'create-alias') return {};
+      if (args[1] === 'describe-key') return {
+        KeyMetadata: {
+          KeyId: 'key-root-created',
+          Arn: 'arn:aws:kms:eu-west-3:971671216490:key/key-root-created',
+          Enabled: true,
+          KeySpec: 'RSA_2048',
+          KeyUsage: 'SIGN_VERIFY',
+          Origin: 'AWS_KMS',
+          MultiRegion: false,
+        },
+      };
+      if (args[1] === 'get-public-key') return { PublicKey: 'AQID' };
+      if (args[1] === 'list-resource-tags') return {
+        Tags: [
+          { TagKey: 'UgonduIdentityDigest', TagValue: 'a'.repeat(64) },
+          { TagKey: 'ManagedBy', TagValue: 'UgonduRootBootstrapEngine' },
+          { TagKey: 'Product', TagValue: 'ugondu' },
+        ],
+      };
+      if (args[1] === 'get-key-policy') return { Policy: policyJson };
+      throw new Error(`UNEXPECTED_AWS_COMMAND:${args.join(' ')}`);
+    };
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', runner);
+    const state = await transport.provisionSigningKey('alias/ugondu-root-key', {
+      ownerIdentityDigest: 'a'.repeat(64),
+      managedBy: 'UgonduRootBootstrapEngine',
+      keySpec: 'RSA_2048',
+      keyUsage: 'SIGN_VERIFY',
+      keyOrigin: 'AWS_KMS',
+      multiRegion: false,
+      keyPolicySha256: policySha256,
+      keyPolicyDocument: policyJson,
+      product: 'ugondu',
+    });
+    expect(state.exists).toBe(true);
+    expect(state.keyPolicyVerified).toBe(true);
+    expect(state.keyPolicySha256).toBe(policySha256);
+    expect(calls.find((args) => args[1] === 'create-key')).toContain('--policy');
+    expect(calls.some((args) => args[1] === 'put-key-policy')).toBe(false);
+  });
+
   it('reads back DynamoDB ownership tags from the real AWS transport before root bootstrap adopts its registry', async () => {
     const calls: string[][] = [];
     const runner: AwsCliJsonRunner = async (args) => {
