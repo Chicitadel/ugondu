@@ -183,7 +183,9 @@ export interface RootBootstrapInput {
   organizationNamespace: string;
   callerPrincipalArn: string;
   bootstrapAuthorityPolicyArn: string;
+  /** Canonical SHA-256 from the signature-verified rendered bundle; never free-form operator input. */
   bootstrapAuthorityPolicySha256: string;
+  /** Canonical SHA-256 of the rendered root KMS key policy from that same verified bundle. */
   rootKmsKeyPolicySha256: string;
   transactionId: string;
   customRootDir?: string;
