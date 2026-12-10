@@ -399,6 +399,15 @@ export class UniversalBootstrapRuntime {
       });
     }
 
+    for (const operation of operations) {
+      operation.lifecycleStages = [
+        'DISCOVER', 'RESOLVE_TARGET', 'PLAN', 'VALIDATE', 'AUTHORIZE', 'APPROVE',
+        ...(operation.providerActions.length > 0 ? ['APPLY' as const] : []),
+        ...(operation.verificationActions.length > 0 ? ['VERIFY' as const] : []),
+        ...(operation.rollbackActions.length > 0 ? ['ROLLBACK' as const] : []),
+        'CERTIFY', 'FREEZE', 'HANDOFF',
+      ];
+    }
     const planDigest = computePlanDigest({ provider, accountId: input.accountId, region: input.region, environment: input.environment, projectSlug: input.projectSlug, transactionId: input.transactionId, operations, unmappedResourceTypes });
     if (unmappedResourceTypes.length > 0) {
       return {
