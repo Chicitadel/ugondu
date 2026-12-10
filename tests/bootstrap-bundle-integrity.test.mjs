@@ -45,6 +45,11 @@ test("permission-closed bundle includes reusable host capabilities and Akpati ta
   assert.ok(profile.operations[0].rollback_document_arn.includes("PINNED_APPROVED_SSM_ROLLBACK_DOCUMENT_ARN"));
   assert.ok(profile.operations[0].rollback_command_digest_sha256.includes("APPROVED_ROLLBACK_COMMAND_SHA256"));
   assert.ok(profile.policy_templates.execution_role.Statement.some((statement) => statement.Sid === "AkpatiStagingSendApprovedRollbackCommandToExactHostAndDocument"));
+  assert.deepEqual(
+    profile.policy_templates.execution_role.Statement.find((statement) => statement.Sid === "AkpatiStagingReadExactCommandInvocation").Action,
+    ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"]
+  );
+  assert.ok(profile.policy_templates.dns_certificate_role.Statement.some((statement) => statement.Sid === "AkpatiStagingDiscoverHostedZoneByExactDomainName" && statement.Resource === "*" && statement.Action === "route53:ListHostedZonesByName"));
   assert.equal(profile.first_use_bootstrap.no_incremental_adjustment, true);
   const policyStatements = [
     ...profile.policy_templates.execution_role.Statement,
