@@ -28,6 +28,7 @@ export interface PermissionClosureProofSummary {
     closureId: string;
     status: 'CLOSED' | 'AUTHORITY_GAP';
     planDigest: string;
+    executionIrHash?: string;
     roleIsolationVerified: boolean;
     operationCoveragePercent: number;
     lifecycleStageCoveragePercent?: number;
@@ -78,6 +79,8 @@ export interface GatingContext {
 }
 
 export class UpmExecutionGate {
+    public static digestExecutionIr(ir: ArchitectureIR): string { return this.hashOf(ir); }
+
     private static hashOf(obj: any): string {
         if (!process.env.UGONDU_UPM_SECRET) {
             throw new Error(__t('msg_security_violation_ugondu_upm_secret_is'));
@@ -93,7 +96,7 @@ export class UpmExecutionGate {
         const irHash = this.hashOf(context.ir);
         const envelopeHash = this.hashOf(context.envelope);
 
-        const decision = await this.executePolicyRules(context);
+        const decision = await this.executePolicyRules(context, irHash);
 
         const authPayload = {
             intentHash: context.intentHash,
@@ -124,10 +127,10 @@ export class UpmExecutionGate {
         };
     }
 
-    private static async executePolicyRules(context: GatingContext): Promise<UpmDecision> {
+    private static async executePolicyRules(context: GatingContext, irHash: string): Promise<UpmDecision> {
         if (context.requirePermissionClosure === true) {
             const proof = context.permissionClosureProof;
-            if (!context.expectedPlanDigest || !proof || proof.planDigest !== context.expectedPlanDigest ||
+            if (!context.expectedPlanDigest || !proof || proof.planDigest !== context.expectedPlanDigest || proof.executionIrHash !== irHash ||
                 proof.status !== 'CLOSED' || !proof.roleIsolationVerified ||
                 proof.operationCoveragePercent < 100 || proof.lifecycleStageCoveragePercent !== 100 ||
                 proof.namingReservationVerified !== true || proof.effectiveIamReadbackVerified !== true) {
@@ -221,6 +224,7 @@ export class UpmExecutionGate {
                 throw new Error('PERMISSION_CLOSURE_PLAN_DIGEST_MISMATCH');
             }
             this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expectedDigest);
+            if (auth.permissionClosureProof?.executionIrHash !== auth.irHash) throw new Error('PERMISSION_CLOSURE_IR_HASH_MISMATCH');
         }
         Logger.info(__t('messages.upm.verifying_authorization', { id: auth.authorizationId }));
 
