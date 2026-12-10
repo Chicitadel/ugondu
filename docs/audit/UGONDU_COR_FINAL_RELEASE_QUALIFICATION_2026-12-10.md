@@ -935,3 +935,24 @@ Finding `UG-COR-NAMING-ROOT-001` remains **IMPLEMENTED — EXACT-HEAD VERIFICATI
 A final source-level review of the remediation patch found that the account-ID regular expression had been over-escaped in the generated TypeScript source. That would have rejected valid 12-digit AWS account IDs before bootstrap. Corrected the expression to match exactly 12 decimal digits and added an explicit positive regression assertion for the valid baseline target alongside the existing malformed-account rejection test.
 
 This correction is included in the next candidate. It has not yet been executed by TypeScript/Jest or GitHub Actions; exact-head verification remains mandatory.
+
+
+---
+
+## 37. P0 Root Registry Ownership Read-Back — AWS Transport Defect (2026-12-10)
+
+### Finding: UG-COR-BOOTSTRAP-OWNERSHIP-READBACK-001
+- Severity: **P0 / RELEASE BLOCKER**.
+- Confirmed source defect: `RootBootstrapEngine.execute` requires `ownerIdentityDigest`, `managedBy` and `product` when it reads back the DynamoDB root naming registry. The real `AwsCliRootBootstrapTransport.describeRegistryTable` used `dynamodb describe-table` but did not call `dynamodb list-tags-of-resource`; consequently the returned state omitted all three ownership fields. A newly created registry could therefore be rejected by the engine as an ownership conflict.
+- The in-memory root bootstrap transport populated these fields directly, so the existing lifecycle tests did not exercise this real-transport contract.
+
+### Implemented remediation
+- `describeRegistryTable` now calls `dynamodb list-tags-of-resource` against the exact table ARN and maps `UgonduIdentityDigest`, `ManagedBy` and `Product` into `RootRegistryTableState`.
+- Tag-readback permission is already included in `REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS` and the root bootstrap caller policy template; no broader permission was added.
+- Added real-transport regression coverage for successful tag read-back and fail-closed behavior when `dynamodb:ListTagsOfResource` is denied.
+
+### Verification
+- Source and test updates are synchronized to the Ugondu PR #85 branch.
+- The test suite and AWS CLI transport have not yet been executed on the resulting exact head. GitHub Actions and local Windows test execution remain pending.
+
+**Finding status: IMPLEMENTED — EXACT-HEAD EXECUTION PENDING.** Release remains blocked; no physical AWS qualification is inferred.
