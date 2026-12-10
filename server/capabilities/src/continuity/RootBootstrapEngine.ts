@@ -399,7 +399,7 @@ export class RootBootstrapEngine {
     transactionId: string;
     customRootDir?: string;
   }): RootResourceNames {
-    if (!/^\\d{12}$/.test(input.accountId) || !input.region?.trim() || !input.environment?.trim() ||
+    if (!/^\d{12}$/.test(input.accountId) || !input.region?.trim() || !input.environment?.trim() ||
         !input.organizationNamespace?.trim() || !input.transactionId?.trim()) {
       throw new Error('ROOT_BOOTSTRAP_TARGET_IDENTITY_INVALID');
     }
