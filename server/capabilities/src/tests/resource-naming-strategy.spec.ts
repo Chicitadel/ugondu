@@ -106,7 +106,21 @@ describe('ResourceNamingStrategy', () => {
       verifyOwnership: async () => ({ owned: seen.length > 1, resourceId: 'provider-resource-2' }),
       isNameConflict: (err: unknown) => err instanceof Error && err.message.includes('AlreadyExistsException'),
     };
-    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization, 3);
+    const authorizedAttempts: number[] = [];
+    const authorization = {
+      authorizeCandidate: async (candidate: { collisionAttempt: number }) => {
+        authorizedAttempts.push(candidate.collisionAttempt);
+        return {
+          authorized: true,
+          planDigest: candidate.collisionAttempt === 0 ? 'a'.repeat(64) : 'b'.repeat(64),
+          authorityReceiptDigest: 'c'.repeat(64),
+        };
+      },
+    };
+    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, authorization, 3);
+    expect(authorizedAttempts).toEqual([0, 1]);
+    expect(receipt.planDigest).toBe('b'.repeat(64));
+    expect(receipt.authorityReceiptDigest).toBe('c'.repeat(64));
     expect(seen).toHaveLength(2);
     expect(seen[0]).not.toBe(seen[1]);
     expect(aborted).toEqual([seen[0]]);
@@ -229,6 +243,29 @@ describe('ResourceNamingStrategy', () => {
     };
     await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization))
       .rejects.toThrow('RESOURCE_NAME_CREATED_OWNERSHIP_MISMATCH');
+    expect(aborted).toBe(true);
+  });
+
+  it('refuses to create or retry without fresh plan-bound authority approval', async () => {
+    let providerCreateCalls = 0;
+    let aborted = false;
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-unauthorized' }),
+      abortReservation: async () => { aborted = true; return { released: true }; },
+    };
+    const provider = {
+      create: async () => { providerCreateCalls++; return { status: 'CREATED' as const }; },
+      verifyOwnership: async () => ({ owned: true }),
+      isNameConflict: () => false,
+    };
+    const authorization = {
+      authorizeCandidate: async () => ({
+        authorized: false, planDigest: 'a'.repeat(64), authorityReceiptDigest: 'b'.repeat(64),
+      }),
+    };
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, authorization))
+      .rejects.toThrow('RESOURCE_NAME_REAUTHORIZATION_REQUIRED');
+    expect(providerCreateCalls).toBe(0);
     expect(aborted).toBe(true);
   });
 
