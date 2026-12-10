@@ -388,6 +388,8 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
           throw new Error(`DYNAMODB_ROOT_REGISTRY_ACTIVE_TIMEOUT:${tableName}:lastStatus=${t.TableStatus ?? 'UNKNOWN'}`);
         }
       }
+      const tableArn = t.TableArn;
+      if (!tableArn) throw new Error('DYNAMODB_ROOT_REGISTRY_ARN_MISSING');
       const ks = t.KeySchema ?? [];
       const keySchemaValid =
         ks.some((k) => k.AttributeName === 'scopeKey' && k.KeyType === 'HASH') &&
@@ -397,12 +399,12 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       };
       const pitrEnabled = backups.ContinuousBackupsDescription?.PointInTimeRecoveryDescription?.PointInTimeRecoveryStatus === 'ENABLED';
       const tagsRes = (await this.runner([
-        'dynamodb', 'list-tags-of-resource', '--region', this.region, '--resource-arn', t.TableArn,
+        'dynamodb', 'list-tags-of-resource', '--region', this.region, '--resource-arn', tableArn,
       ])) as { Tags?: Array<{ Key: string; Value: string }> };
       const tagMap = new Map((tagsRes.Tags ?? []).map((tag) => [tag.Key, tag.Value]));
       let resourcePolicyVerified = false;
       try {
-        await this.runner(['dynamodb', 'get-resource-policy', '--region', this.region, '--resource-arn', t.TableArn]);
+        await this.runner(['dynamodb', 'get-resource-policy', '--region', this.region, '--resource-arn', tableArn]);
         resourcePolicyVerified = true;
       } catch (rpErr: unknown) {
         if (/PolicyNotFoundException/i.test(rpErr instanceof Error ? rpErr.message : String(rpErr))) {
@@ -412,7 +414,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       return {
         exists: true,
         tableName,
-        tableArn: t.TableArn,
+        tableArn,
         status: (t.TableStatus as RootRegistryTableState['status']) ?? 'ACTIVE',
         keySchemaValid,
         kmsEncrypted: t.SSEDescription?.Status === 'ENABLED' && t.SSEDescription?.SSEType === 'KMS',
