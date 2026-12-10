@@ -114,3 +114,11 @@ For a DNS zone whose ID is not yet known, compile and run the read-only `route53
 
 ### Secret delivery
 Resolve exact Secrets Manager ARNs before policy generation. Grant `DescribeSecret` and `GetSecretValue` only to `workload_runtime_role` for those exact ARNs. If a customer-managed KMS key is used, grant `kms:Decrypt` only on its exact key ARN with `kms:ViaService` bound to the regional Secrets Manager endpoint and `kms:EncryptionContext:SecretARN` bound to the exact secret. Secret values must never be embedded in the bundle, plan, SSM command payload, logs or evidence.
+
+
+### UPM authorization binding
+For an APPLY authorization, pass `requirePermissionClosure: true`, the exact operation-graph `expectedPlanDigest`, and `PermissionClosureEngine.toApplyGateProofSummary(report)` into `UpmExecutionGate.evaluate`. The summary must include the SHA-256 of the exact execution IR; UPM compares it with its own IR digest and includes the closure proof and digest in the authorization seal. `ProvisioningEngine.executePlan` rejects generic authorizations without this bound proof before provider preflight or mutation.
+
+
+### Conditional KMS policy
+If a secret uses the AWS-managed Secrets Manager key, omit the customer-managed KMS operations and their KMS policy statements. If a customer-managed key is used, resolve its exact key ARN and retain the per-secret `kms:ViaService` and `kms:EncryptionContext:SecretARN` conditions. Do not leave placeholders or grant a wildcard key.
