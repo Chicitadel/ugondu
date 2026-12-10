@@ -149,3 +149,5 @@ A JSON schema pass or generated policy is not proof of effective permissions or 
 - Added `PermissionClosureEngine.toApplyGateProofSummary(report)` as the canonical bridge to UPM; the gate requires the independently expected 64-character plan digest.
 - Naming now includes resource-type-specific safe constraints for Azure Storage accounts, GCP project IDs, cPanel/DirectAdmin account names and AWS S3 global namespace scope. Unsupported provider-specific constraints remain fail-closed rather than silently generalized.
 - Effective-IAM readback now also requires the adapter to assert that the complete applicable policy-layer inventory was inspected; this remains a trusted-adapter boundary, not a cryptographic receipt.
+
+- CI governance run 1617 exposed a missing canonical `validate-policy-semantics-and-boundaries` execution-order token after the expanded lifecycle was introduced. The bundle order was corrected in the subsequent commit; the corrected head still requires a fresh exact-head CI run.
