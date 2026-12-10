@@ -36,6 +36,8 @@ const DOCUMENTED_WILDCARD_EXCEPTIONS: Record<string, string> = {
   'ssm:GetCommandInvocation': 'AWS Systems Manager defines no resource type for GetCommandInvocation; adapter binds exact CommandId and InstanceId.',
   'ecr:DescribeRepositories': 'AWS ECR repository inventory discovery is account/region-scoped and read-only.',
   'ecs:ListClusters': 'AWS ECS cluster inventory discovery is account/region-scoped and read-only.',
+  'route53:GetChange': 'Route 53 exposes change status by change ID and does not support a hosted-zone resource ARN for this action.',
+  'acm:ListCertificates': 'AWS Certificate Manager certificate inventory is read-only and does not support resource-level authorization for this action.',
 };
 
 const SUPPORTED_PROVIDERS = new Set<SupportedClosureProvider>([
@@ -296,7 +298,7 @@ export class PermissionClosureEngine {
       const allActions = [...op.providerActions, ...op.verificationActions, ...op.rollbackActions];
       if (allActions.length === 0) unmappedOperations.push(op.operationId);
 
-      if (op.resourceArns.includes('*')) {
+      for (const resourceArn of op.resourceArns.filter((resource) => resource.includes('*'))) {
         for (const action of allActions) {
           if (DOCUMENTED_WILDCARD_EXCEPTIONS[action]) {
             wildcardExceptions.push({
@@ -305,7 +307,7 @@ export class PermissionClosureEngine {
               justification: DOCUMENTED_WILDCARD_EXCEPTIONS[action],
             });
           } else {
-            disallowedWildcards.push(`${op.operationId}:${action}`);
+            disallowedWildcards.push(`${op.operationId}:${action}:${resourceArn}`);
           }
         }
       }
