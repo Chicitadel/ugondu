@@ -45,6 +45,9 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     table?: Partial<RootRegistryTableState>;
     concurrentCreate?: boolean;
     revocationFails?: boolean;
+    failSigning?: boolean;
+    failAuthorityAfterGrant?: boolean;
+    onRevoke?: () => void;
   }): RootBootstrapTransport {
     let keyState: RootSigningKeyState = {
       exists: false,
@@ -84,6 +87,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
         return { ...keyState };
       },
       async signDigest(_keyId, digestHex) {
+        if (initial?.failSigning) throw new Error('kms:Sign denied');
         const sig = crypto.sign('sha256', Buffer.from(digestHex, 'utf8'), {
           key: keyPair.privateKey,
           padding: crypto.constants.RSA_PKCS1_PSS_PADDING,
@@ -134,12 +138,14 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       },
       async ensureMinimumBootstrapAuthority({ roleName }) {
         tempAttached = true;
+        if (initial?.failAuthorityAfterGrant) throw new Error('iam:PutRolePolicy response lost after remote mutation');
         return {
           roleArn: `arn:aws:iam::971671216490:role/${roleName}`,
           temporaryGrantAttached: tempAttached,
         };
       },
       async revokeTemporaryBootstrapGrant() {
+        initial?.onRevoke?.();
         if (initial?.revocationFails) {
           return { revoked: false, readBackStillAttached: true, detail: 'iam:DeleteRolePolicy denied' };
         }
@@ -233,4 +239,28 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(res.errorCode).toBe('ROOT_BOOTSTRAP_REVOCATION_FAILED');
     expect(res.temporaryPrivilegesRevoked).toBe(false);
   });
+  it('10. revokes a temporary grant when evidence signing fails after authority setup', async () => {
+    let revokeAttempted = false;
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      failSigning: true,
+      onRevoke: () => { revokeAttempted = true; },
+    }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED');
+    expect(res.temporaryPrivilegesRevoked).toBe(true);
+    expect(revokeAttempted).toBe(true);
+  });
+
+  it('11. attempts cleanup when authority setup fails after a possibly successful remote grant', async () => {
+    let revokeAttempted = false;
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      failAuthorityAfterGrant: true,
+      onRevoke: () => { revokeAttempted = true; },
+    }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED');
+    expect(res.temporaryPrivilegesRevoked).toBe(true);
+    expect(revokeAttempted).toBe(true);
+  });
+
 });
