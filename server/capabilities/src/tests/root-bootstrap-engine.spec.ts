@@ -487,8 +487,17 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const first = RootBootstrapEngine.deriveRootBootstrapPolicyDigests(baseTarget);
     const second = RootBootstrapEngine.deriveRootBootstrapPolicyDigests(baseTarget);
     expect(first).toEqual(second);
-    expect(first.bootstrapAuthorityPolicySha256).toMatch(/^[a-f0-9]{64}$/);
-    expect(first.rootKmsKeyPolicySha256).toMatch(/^[a-f0-9]{64}$/);
+    for (const digest of Object.values(first)) expect(digest).toMatch(/^[a-f0-9]{64}$/);
+    expect(Object.keys(first)).toHaveLength(5);
+  });
+
+  it('30. binds the rendered trust policy digest to the exact caller principal ARN', () => {
+    const changed = RootBootstrapEngine.deriveRootBootstrapPolicyDigests({
+      ...baseTarget,
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UnexpectedCaller',
+    });
+    expect(changed.bootstrapAuthorityTrustPolicySha256).not.toBe(policyDigests.bootstrapAuthorityTrustPolicySha256);
+    expect(changed.bootstrapAuthorityPolicySha256).toBe(policyDigests.bootstrapAuthorityPolicySha256);
   });
 
 });
