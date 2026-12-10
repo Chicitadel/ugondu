@@ -570,7 +570,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(closure.rolePolicyPacks).toHaveLength(2);
   });
 
-  it('fails closed with AUTHORITY_GAP when SCP denies or capability is unknown or placeholders remain', () => {
+  it('fails closed with AUTHORITY_GAP when SCP denies or capability is unknown or placeholders remain', async () => {
     expect(() => UniversalBootstrapRuntime.resolveUniversalCapabilityAccess(
       'cap.nonexistent.capability',
       'enterprise',
@@ -608,6 +608,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
         commandDigestSha256: 'b'.repeat(64),
         rollbackDocumentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiRollback',
         rollbackCommandDigestSha256: 'c'.repeat(64),
+        requiresCommandDigestApproval: true,
       }],
     });
     const execPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
