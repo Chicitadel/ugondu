@@ -528,6 +528,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
           readBackVerified: true,
+          policyLayerInventoryComplete: true,
         },
         dns_certificate_role: {
           callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
