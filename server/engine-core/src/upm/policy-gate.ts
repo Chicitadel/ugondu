@@ -192,9 +192,6 @@ export class UpmExecutionGate {
             if (auth.twinHash !== expected.twinHash) throw new Error('TWIN_HASH_MISMATCH');
             if (auth.envelopeHash !== expected.envelopeHash) throw new Error('ENVELOPE_HASH_MISMATCH');
             if (auth.policyVersion !== expected.policyVersion) throw new Error('POLICY_VERSION_MISMATCH');
-            if (expected.requirePermissionClosure) {
-                this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expected.expectedPlanDigest);
-            }
         }
         this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expected?.expectedPlanDigest);
         Logger.info(__t('messages.upm.verifying_authorization', { id: auth.authorizationId }));
