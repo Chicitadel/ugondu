@@ -68,7 +68,7 @@ The repository still lacks a concrete AWS `RootBootstrapTransport` implementatio
 ## Least-privilege and policy-digest closure update (2026-12-10)
 
 - Split caller provisioning from assumed-role signing privileges. The caller policies contain only the actions needed to inspect/activate the pre-provisioned role and create/verify the initial KMS key and DynamoDB registry. The assumed role no longer receives `dynamodb:CreateTable`, `dynamodb:UpdateTable`, `dynamodb:UpdateContinuousBackups`, `kms:CreateKey` or `kms:CreateAlias`.
-- The assumed role is limited to target-tagged DynamoDB registry inspection/lease item operations and target-tagged KMS key inspection/signing. KMS signing is restricted to `RSASSA_PSS_SHA_256`.
+- The assumed role is now KMS-signer-only: target-tagged KMS key inspection and signing, with signing restricted to `RSASSA_PSS_SHA_256`. The caller provisioner—not the assumed role—owns DynamoDB table creation/configuration and the first-use lease.
 - Root registry table ARNs and KMS alias ARNs are now rendered to exact deterministic names, not prefix wildcards. Table and key permissions require the expected identity digest, `UgonduRootBootstrapEngine` manager tag and `ugondu` product tag. Create requests require the corresponding request tags.
 - The role trust template now renders the exact `callerPrincipalArn`; it is not hardcoded to one IAM username.
 - `RootBootstrapEngine.deriveRootBootstrapPolicyDigests` renders all five policy templates (caller activation, caller provisioner, role trust, role execution, KMS key policy) for the target identity, canonicalizes JSON by recursively sorting object keys while preserving arrays, and computes SHA-256. The supplied expected digests must match these derived values before any AWS mutation.
