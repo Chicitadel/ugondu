@@ -73,6 +73,7 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 - The AWS compiler's resource types are checked against the naming catalogue in `tests/bootstrap-bundle-integrity.test.mjs`.
 - Root KMS key, DynamoDB registry and bootstrap IAM role adoption now require the root identity digest/managed-by metadata and trust-policy verification. Root names include a stable target identity suffix and are length-bounded.
 - Temporary root grants are now revoked even if authority setup or evidence signing fails after a possibly successful remote IAM mutation. Cleanup is idempotent and must read back absence.
+- Root evidence signatures must be `RSASSA_PSS_SHA_256` and are verified against the KMS-returned public key before the bootstrap receipt is accepted.
 
 ## Remaining naming/first-use qualification gaps
 
