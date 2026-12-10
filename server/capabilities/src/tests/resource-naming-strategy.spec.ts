@@ -77,4 +77,117 @@ describe('ResourceNamingStrategy', () => {
     await expect(ResourceNamingStrategy.reserve(request, registry, 2))
       .rejects.toThrow('RESOURCE_NAME_COLLISION_BUDGET_EXHAUSTED');
   });
+  it('retries a provider-side AlreadyExists conflict after permanently aborting the first reservation', async () => {
+    const seen: string[] = [];
+    const aborted: string[] = [];
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async (candidate) => {
+        seen.push(candidate.candidate);
+        return { status: 'RESERVED', reservationId: `reservation-${seen.length}` };
+      },
+      abortReservation: async (_scopeKey, candidate) => {
+        aborted.push(candidate);
+        return { released: true };
+      },
+    };
+    const provider = {
+      create: async (candidate: { candidate: string }) => {
+        if (seen.length === 1) throw new Error('AlreadyExistsException');
+        return { status: 'CREATED' as const, resourceId: 'provider-resource-2' };
+      },
+      verifyOwnership: async () => ({ owned: false }),
+      isNameConflict: (err: unknown) => err instanceof Error && err.message.includes('AlreadyExistsException'),
+    };
+    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, 3);
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).not.toBe(seen[1]);
+    expect(aborted).toEqual([seen[0]]);
+    expect(receipt.collisionAttempt).toBe(1);
+    expect(receipt.providerStatus).toBe('CREATED');
+  });
+
+  it('adopts an existing provider resource only after exact owner verification', async () => {
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-owned' }),
+      abortReservation: async () => ({ released: true }),
+    };
+    const provider = {
+      create: async () => { throw new Error('AlreadyExistsException'); },
+      verifyOwnership: async (_candidate: unknown, digest: string) => ({ owned: digest === ResourceNamingStrategy.createCandidate(request).identityDigest, resourceId: 'same-owner-resource' }),
+      isNameConflict: (err: unknown) => err instanceof Error && err.message.includes('AlreadyExistsException'),
+    };
+    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider);
+    expect(receipt.providerStatus).toBe('ALREADY_EXISTS_SAME_OWNER');
+    expect(receipt.resourceId).toBe('same-owner-resource');
+  });
+
+  it('aborts and retries when the provider name exists but ownership is foreign or unknown', async () => {
+    const seen: string[] = [];
+    const aborted: string[] = [];
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async (candidate) => {
+        seen.push(candidate.candidate);
+        return { status: 'RESERVED', reservationId: `reservation-${seen.length}` };
+      },
+      abortReservation: async (_scopeKey, candidate) => {
+        aborted.push(candidate);
+        return { released: true };
+      },
+    };
+    const provider = {
+      create: async (candidate: { candidate: string }) => seen.length === 1
+        ? { status: 'ALREADY_EXISTS' as const }
+        : { status: 'CREATED' as const, resourceId: 'new-resource' },
+      verifyOwnership: async () => ({ owned: false }),
+      isNameConflict: () => false,
+    };
+    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, 3);
+    expect(seen).toHaveLength(2);
+    expect(aborted).toEqual([seen[0]]);
+    expect(receipt.collisionAttempt).toBe(1);
+  });
+
+  it('tombstones a reservation before surfacing a non-conflict provider failure', async () => {
+    let aborted = false;
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-error' }),
+      abortReservation: async () => { aborted = true; return { released: true }; },
+    };
+    const provider = {
+      create: async () => { throw new Error('AccessDeniedException'); },
+      verifyOwnership: async () => ({ owned: false }),
+      isNameConflict: () => false,
+    };
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider))
+      .rejects.toThrow('AccessDeniedException');
+    expect(aborted).toBe(true);
+  });
+
+  it('fails closed if a provider collision cannot be tombstoned', async () => {
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-abort-fail' }),
+      abortReservation: async () => ({ released: false }),
+    };
+    const provider = {
+      create: async () => { throw new Error('AlreadyExistsException'); },
+      verifyOwnership: async () => ({ owned: false }),
+      isNameConflict: (err: unknown) => err instanceof Error && err.message.includes('AlreadyExistsException'),
+    };
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider))
+      .rejects.toThrow('RESOURCE_NAME_ABORT_FAILED');
+  });
+
+  it('fails closed when the registry cannot tombstone provider-conflicted reservations', async () => {
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-no-abort' }),
+    };
+    const provider = {
+      create: async () => { throw new Error('AlreadyExistsException'); },
+      verifyOwnership: async () => ({ owned: false }),
+      isNameConflict: (err: unknown) => err instanceof Error && err.message.includes('AlreadyExistsException'),
+    };
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider))
+      .rejects.toThrow('RESOURCE_NAME_ABORT_NOT_SUPPORTED');
+  });
+
 });
