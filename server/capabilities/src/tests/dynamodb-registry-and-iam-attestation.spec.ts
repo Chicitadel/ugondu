@@ -321,9 +321,9 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
       }
       if (cmd === 'organizations list-parents') {
         const child = args[args.indexOf('--child-id') + 1];
-        if (child === '971671216490') return { Parents: [{ Id: 'ou-1234', Type: 'ORGANIZATIONAL_UNIT' }] } as T;
-        if (child === 'ou-1234') return { Parents: [{ Id: 'r-root1', Type: 'ROOT' }] } as T;
-        if (child === 'r-root1') return { Parents: [] } as T;
+        if (child === '971671216490') return { Parents: [{ Id: 'ou-abcd-12345678', Type: 'ORGANIZATIONAL_UNIT' }] } as T;
+        if (child === 'ou-abcd-12345678') return { Parents: [{ Id: 'r-abcd', Type: 'ROOT' }] } as T;
+        if (child === 'r-abcd') return { Parents: [] } as T;
         return { Parents: [] } as T;
       }
       if (cmd === 'organizations list-policies-for-target') {
@@ -426,17 +426,17 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
         if (cmd === 'organizations list-parents') {
           const child = args[args.indexOf('--child-id') + 1];
           if (opts.incompleteHierarchy) {
-            const nextIdx = child === '971671216490' ? 1 : Number(child.replace('ou-', '')) + 1;
-            return { Parents: [{ Id: `ou-${nextIdx}`, Type: 'ORGANIZATIONAL_UNIT' }] } as T;
+            const nextIdx = child === '971671216490' ? 1 : Number(child.split('-').pop() ?? '0') + 1;
+            return { Parents: [{ Id: `ou-abcd-${String(nextIdx).padStart(8, '0')}`, Type: 'ORGANIZATIONAL_UNIT' }] } as T;
           }
-          if (child === '971671216490') return { Parents: [{ Id: 'ou-1234', Type: 'ORGANIZATIONAL_UNIT' }] } as T;
-          if (child === 'ou-1234') return { Parents: [{ Id: 'r-root1', Type: 'ROOT' }] } as T;
-          if (child === 'r-root1') return { Parents: [] } as T;
+          if (child === '971671216490') return { Parents: [{ Id: 'ou-abcd-12345678', Type: 'ORGANIZATIONAL_UNIT' }] } as T;
+          if (child === 'ou-abcd-12345678') return { Parents: [{ Id: 'r-abcd', Type: 'ROOT' }] } as T;
+          if (child === 'r-abcd') throw new Error('ListParents must never be called with a Root ID');
           return { Parents: [] } as T;
         }
         if (cmd === 'organizations list-policies-for-target') {
           const tgt = args[args.indexOf('--target-id') + 1];
-          return { Policies: [{ Id: tgt === 'ou-1234' ? 'p-ou' : 'p-acct' }] } as T;
+          return { Policies: [{ Id: tgt === 'ou-abcd-12345678' ? 'p-ou' : 'p-acct' }] } as T;
         }
         if (cmd === 'organizations describe-policy') {
           const pid = args[args.indexOf('--policy-id') + 1];
