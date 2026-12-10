@@ -15,6 +15,8 @@
  ******************************************************************************/
 
 import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
 import { UniversalBootstrapRuntime } from './UniversalBootstrapRuntime';
 
 export type RootBootstrapLifecycleStage =
@@ -288,6 +290,60 @@ export const REQUIRED_ROOT_BOOTSTRAP_ACTIONS: readonly string[] = Object.freeze(
 ]);
 
 export class RootBootstrapEngine {
+  /**
+   * Render the two policy documents that become active during root bootstrap,
+   * canonicalize their JSON and derive their SHA-256 pins from the validated bundle.
+   * This prevents a caller from supplying arbitrary digest strings.
+   */
+  public static deriveRootBootstrapPolicyDigests(input: {
+    accountId: string;
+    region: string;
+    environment: string;
+    organizationNamespace: string;
+    transactionId: string;
+    customRootDir?: string;
+  }): { bootstrapAuthorityPolicySha256: string; rootKmsKeyPolicySha256: string } {
+    const loaded = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
+    const bundlePath = path.join(loaded.rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json');
+    const manifest = JSON.parse(fs.readFileSync(bundlePath, 'utf8')) as {
+      entrypoints: Record<string, string>;
+    };
+    const names = this.deriveRootResourceNames(input);
+    const variables: Record<string, string> = {
+      ACCOUNT_ID: input.accountId,
+      AWS_REGION: input.region,
+      ROOT_IDENTITY_DIGEST: names.identityDigest,
+      ROOT_BOOTSTRAP_ROLE_NAME: names.bootstrapAuthorityRoleName,
+      ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
+    };
+    const canonicalize = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(canonicalize);
+      if (value && typeof value === 'object') {
+        return Object.fromEntries(Object.keys(value as Record<string, unknown>).sort()
+          .map(key => [key, canonicalize((value as Record<string, unknown>)[key])]));
+      }
+      return value;
+    };
+    const digestEntrypoint = (entrypoint: string): string => {
+      const relativePath = manifest.entrypoints[entrypoint];
+      if (!relativePath || path.isAbsolute(relativePath) || relativePath.split(/[\\/]/).includes('..')) {
+        throw new Error(`ROOT_BOOTSTRAP_POLICY_ENTRYPOINT_INVALID:${entrypoint}`);
+      }
+      const template = fs.readFileSync(path.join(loaded.rootDir, relativePath), 'utf8');
+      const rendered = template.replace(/\\$\\{([A-Z0-9_]+)\\}/g, (_match, name: string) => {
+        if (!(name in variables)) throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNSUPPORTED:${name}`);
+        return variables[name];
+      });
+      if (/\\$\\{[A-Z0-9_]+\\}/.test(rendered)) throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNRESOLVED:${entrypoint}`);
+      const canonical = JSON.stringify(canonicalize(JSON.parse(rendered)));
+      return crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
+    };
+    return {
+      bootstrapAuthorityPolicySha256: digestEntrypoint('root_bootstrap_execution_role_policy'),
+      rootKmsKeyPolicySha256: digestEntrypoint('root_bootstrap_kms_key_policy'),
+    };
+  }
+
   public static deriveRootResourceNames(input: {
     accountId: string;
     region: string;
@@ -329,8 +385,10 @@ export class RootBootstrapEngine {
     const rootResourceNames = RootBootstrapEngine.deriveRootResourceNames(input);
 
     // 1. BUNDLE_AND_TARGET_PREFLIGHT
+    let renderedPolicyDigests: { bootstrapAuthorityPolicySha256: string; rootKmsKeyPolicySha256: string };
     try {
       UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
+      renderedPolicyDigests = RootBootstrapEngine.deriveRootBootstrapPolicyDigests(input);
       steps.push({
         stage: 'BUNDLE_AND_TARGET_PREFLIGHT',
         step: 'verify-bundle-and-target',
@@ -355,13 +413,15 @@ export class RootBootstrapEngine {
     const expectedRoleArn = `arn:aws:iam::${input.accountId}:role/${rootResourceNames.bootstrapAuthorityRoleName}`;
     const expectedPolicyArn = `arn:aws:iam::${input.accountId}:policy/${rootResourceNames.bootstrapAuthorityPolicyName}`;
     const policyArnValid = input.bootstrapAuthorityPolicyArn === expectedPolicyArn;
-    const policyDigestValid = /^[a-f0-9]{64}$/.test(input.bootstrapAuthorityPolicySha256);
-    const kmsKeyPolicyDigestValid = /^[a-f0-9]{64}$/.test(input.rootKmsKeyPolicySha256);
+    const policyDigestValid = /^[a-f0-9]{64}$/.test(input.bootstrapAuthorityPolicySha256) &&
+      input.bootstrapAuthorityPolicySha256 === renderedPolicyDigests.bootstrapAuthorityPolicySha256;
+    const kmsKeyPolicyDigestValid = /^[a-f0-9]{64}$/.test(input.rootKmsKeyPolicySha256) &&
+      input.rootKmsKeyPolicySha256 === renderedPolicyDigests.rootKmsKeyPolicySha256;
     if (!policyArnValid || !policyDigestValid || !kmsKeyPolicyDigestValid) {
       return {
         status: 'AUTHORITY_GAP', exitCode: 1, errorCode: 'ROOT_AUTHORITY_INSUFFICIENT',
         rootResourceNames, temporaryPrivilegesRevoked: true, steps,
-        recoveryGuidance: 'Provide the exact account-scoped administrator-managed root bootstrap policy ARN, its canonical SHA-256 digest, and the canonical SHA-256 digest of the target KMS key policy.',
+        recoveryGuidance: 'Use the canonical SHA-256 digests derived from the validated bootstrap bundle rendered for this exact account, region and root identity. Do not supply free-form hashes.',
       };
     }
     const authCheck = await transport.verifyRootAuthority({
