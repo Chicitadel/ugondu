@@ -76,7 +76,7 @@ Run `PermissionClosureEngine.provePermissionClosure(...)` to:
 - **Option B — Complete Operator Handoff (`community` or restricted environments)**: The operator applies all policy packs, trust prerequisites, and runtime prerequisites from `report.firstUseBootstrap` in a single pass. Client execution remains blocked until read-back verification succeeds.
 
 ### Step 6: Mandatory Pre-`APPLY` Gate
-Every Ugondu deployment adapter must pass `UpmExecutionGate.assertPermissionClosureBeforeApply(proof, planDigest)` before entering `APPLY`. Any missing, unclosed, or digest-mismatched closure proof fails closed.
+Every Ugondu deployment adapter must convert the verified report with `PermissionClosureEngine.toApplyGateProofSummary(report)` and pass that summary plus the independently expected plan digest to `UpmExecutionGate.assertPermissionClosureBeforeApply(proof, planDigest)` before entering `APPLY`. Any missing, unclosed, or digest-mismatched closure proof fails closed.
 
 ### Step 7: Provider Qualification Matrix
 | Provider | Capability Closure | Physical Qualification Status |
