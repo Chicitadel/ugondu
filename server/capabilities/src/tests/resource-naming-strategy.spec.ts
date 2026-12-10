@@ -64,6 +64,12 @@ describe('ResourceNamingStrategy', () => {
     expect(receipt.reservationId).toBe('stable-id');
   });
 
+  it('rejects a tampered reservation receipt digest', async () => {
+    const registry: ResourceNameRegistryPort = { reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-0003' }) };
+    const receipt = await ResourceNamingStrategy.reserve(request, registry);
+    expect(() => ResourceNamingStrategy.assertReservationMatches({ ...receipt, receiptDigest: '0'.repeat(64) }, request)).toThrow('RESOURCE_NAME_RESERVATION_MISMATCH');
+  });
+
   it('fails closed when the registry cannot allocate a collision-free name', async () => {
     const registry: ResourceNameRegistryPort = {
       reserveName: async () => ({ status: 'COLLISION', existingOwnerKey: 'foreign-owner' }),
