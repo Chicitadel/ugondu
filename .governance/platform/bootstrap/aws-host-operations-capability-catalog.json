@@ -115,6 +115,103 @@
         "existing records snapshotted for rollback",
         "change actions restricted to approved verbs"
       ]
+    },
+    "dynamodb.atomic_resource_name_registry": {
+      "lifecycle": [
+        "bootstrap-table-or-verify-existing",
+        "verify-encryption-and-pitr",
+        "read-name-allocation",
+        "conditional-reserve-name",
+        "idempotent-owner-resume",
+        "record-collision-and-allocate-next-deterministic-suffix",
+        "read-back-reservation",
+        "reconcile-stale-incomplete-reservations",
+        "backup-and-recovery"
+      ],
+      "permissions": [
+        {
+          "action": "dynamodb:DescribeTable",
+          "resources": [
+            "exact-name-registry-table-arn"
+          ]
+        },
+        {
+          "action": "dynamodb:GetItem",
+          "resources": [
+            "exact-name-registry-table-arn"
+          ]
+        },
+        {
+          "action": "dynamodb:PutItem",
+          "resources": [
+            "exact-name-registry-table-arn"
+          ],
+          "scope": "conditional PutItem only; enforce attribute_not_exists(PK) or owner-key idempotency in trusted adapter"
+        },
+        {
+          "action": "dynamodb:UpdateItem",
+          "resources": [
+            "exact-name-registry-table-arn"
+          ],
+          "scope": "conditional state transition only; no arbitrary client expression"
+        },
+        {
+          "action": "dynamodb:TransactWriteItems",
+          "resources": [
+            "exact-name-registry-table-arn"
+          ],
+          "optional": true,
+          "scope": "only when atomic reservation plus ledger update spans multiple items"
+        }
+      ],
+      "first_use_bootstrap_permissions": [
+        {
+          "action": "dynamodb:CreateTable",
+          "resources": [
+            "*"
+          ],
+          "scope": "bootstrap-only; constrain request tags, exact table name, key schema, billing mode, encryption and PITR; revoke after table read-back"
+        },
+        {
+          "action": "dynamodb:TagResource",
+          "resources": [
+            "exact-name-registry-table-arn"
+          ]
+        },
+        {
+          "action": "dynamodb:UpdateContinuousBackups",
+          "resources": [
+            "exact-name-registry-table-arn"
+          ]
+        },
+        {
+          "action": "dynamodb:DescribeContinuousBackups",
+          "resources": [
+            "exact-name-registry-table-arn"
+          ]
+        }
+      ],
+      "key_contract": {
+        "partition_key": "SCOPE#<uniqueness-scope>#<normalized-name>",
+        "sort_key": "OWNER#<stable-owner-key>",
+        "conditional_create": "attribute_not_exists(PK)",
+        "idempotent_resume": "same owner key and identity digest only",
+        "foreign_owner_collision": "allocate deterministic next candidate and persist it before APPLY"
+      },
+      "prerequisites": [
+        "durable table or equivalent transactional store exists before client handoff",
+        "server-side encryption and backup/restore verified",
+        "strongly consistent conditional writes available",
+        "registry adapter validates owner key, scope, profile, collision attempt and plan digest",
+        "registry read-back evidence is candidate-bound"
+      ],
+      "safety": [
+        "no read-then-write reservation",
+        "no delete-and-reuse of names",
+        "no arbitrary client-supplied key expressions",
+        "no registry writes from workload runtime role",
+        "bootstrap table creation permissions are temporary and revoked after read-back"
+      ]
     }
   },
   "global_invariants": [
@@ -123,6 +220,8 @@
     "no unrestricted SSM document unless explicitly approved",
     "no account-wide IAM permissions in workload execution role",
     "all permissions precomputed before client handoff",
-    "all policy packs separated by logical role"
+    "all policy packs separated by logical role",
+    "name registry is a mandatory bootstrap dependency when concurrent deployments or deployer-assigned physical names are in scope",
+    "name allocation uses atomic conditional writes and idempotent owner identity"
   ]
 }
