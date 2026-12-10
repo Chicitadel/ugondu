@@ -17,7 +17,7 @@ test("UpmExecutionGate blocks APPLY when permission closure proof is missing, un
   assert.throws(
     () =>
       UpmExecutionGate.assertPermissionClosureBeforeApply(
-        { closureId: "c1", status: "AUTHORITY_GAP", planDigest: "a".repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 },
+        { closureId: "c1", status: "AUTHORITY_GAP", planDigest: "a".repeat(64), executionIrHash: "b".repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 },
         "a".repeat(64)
       ),
     /PERMISSION_CLOSURE_NOT_CLOSED/
