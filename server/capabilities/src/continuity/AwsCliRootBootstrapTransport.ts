@@ -368,8 +368,26 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
           DeletionProtectionEnabled?: boolean;
         };
       };
-      const t = desc.Table;
+      let t = desc.Table;
       if (!t?.TableArn) return { exists: false, tableName, keySchemaValid: false, kmsEncrypted: false, pitrEnabled: false, deletionProtectionEnabled: false, resourcePolicyVerified: false };
+      // A table can already exist in CREATING/UPDATING when another first-use
+      // bootstrap wins the create or an earlier update is still converging.
+      // Never classify that transient state as corruption; wait for ACTIVE
+      // before reading tags, policies, encryption and backup state.
+      if (t.TableStatus === 'CREATING' || t.TableStatus === 'UPDATING') {
+        const deadline = Date.now() + this.tableCreationTimeoutMs;
+        while (Date.now() < deadline && t.TableStatus !== 'ACTIVE') {
+          await new Promise((resolve) => setTimeout(resolve, this.tableCreationPollIntervalMs));
+          const refreshed = (await this.runner([
+            'dynamodb', 'describe-table', '--region', this.region, '--table-name', tableName,
+          ])) as { Table?: typeof t };
+          if (!refreshed.Table?.TableArn) throw new Error('DYNAMODB_ROOT_REGISTRY_DISAPPEARED_DURING_WAIT');
+          t = refreshed.Table;
+        }
+        if (t.TableStatus !== 'ACTIVE') {
+          throw new Error(`DYNAMODB_ROOT_REGISTRY_ACTIVE_TIMEOUT:${tableName}:lastStatus=${t.TableStatus ?? 'UNKNOWN'}`);
+        }
+      }
       const ks = t.KeySchema ?? [];
       const keySchemaValid =
         ks.some((k) => k.AttributeName === 'scopeKey' && k.KeyType === 'HASH') &&
