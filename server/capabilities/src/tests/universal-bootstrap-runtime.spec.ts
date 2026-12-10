@@ -582,7 +582,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(closure.operationCoveragePercent).toBe(100);
     expect(closure.roleIsolationVerified).toBe(true);
     expect(closure.effectiveIam.status).toBe('EFFECTIVE');
-    expect(closure.wildcardExceptions.map((w) => w.action)).toEqual(['ssm:GetCommandInvocation']);
+    expect(closure.wildcardExceptions.map((w) => w.action)).toEqual(['ssm:GetCommandInvocation', 'ssm:ListCommandInvocations']);
     expect(closure.firstUseBootstrap.noIncrementalAdjustment).toBe(true);
     expect(closure.rolePolicyPacks).toHaveLength(2);
   });
