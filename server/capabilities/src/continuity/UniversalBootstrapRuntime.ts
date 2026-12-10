@@ -282,22 +282,29 @@ export class UniversalBootstrapRuntime {
     }
 
     for (const dnsOp of input.dnsOperations ?? []) {
+      const normalizedRecordName = dnsOp.recordName.toLowerCase().replace(/\.$/, '');
+      const normalizedNames = dnsOp.normalizedRecordNames?.length ? dnsOp.normalizedRecordNames : [normalizedRecordName];
+      const recordTypes = dnsOp.recordTypes?.length ? dnsOp.recordTypes : [dnsOp.recordType];
+      const changeActions = dnsOp.allowedChangeActions?.length ? dnsOp.allowedChangeActions : [dnsOp.action];
+      const exactScope =
+        normalizedNames.length === 1 && normalizedNames[0] === normalizedRecordName &&
+        recordTypes.length === 1 && recordTypes[0] === dnsOp.recordType &&
+        changeActions.length === 1 && changeActions[0] === dnsOp.action;
       const hasUnresolved =
+        !dnsOp.hostedZoneId ||
+        !dnsOp.recordName ||
         /\{\{.*\}\}/.test(dnsOp.hostedZoneId) ||
         /\{\{.*\}\}/.test(dnsOp.recordName) ||
+        [...normalizedNames, ...recordTypes, ...changeActions].some((value) => /\{\{.*\}\}/.test(value) || value.includes('*')) ||
         dnsOp.hostedZoneId.includes('*') ||
-        dnsOp.recordName.includes('*');
+        dnsOp.recordName.includes('*') ||
+        !exactScope;
       if (hasUnresolved) {
-        unmappedResourceTypes.push(`UNRESOLVED_ROUTE53_SCOPE:${dnsOp.hostedZoneId}:${dnsOp.recordName}`);
+        unmappedResourceTypes.push(`UNRESOLVED_ROUTE53_SCOPE_OR_OVERBROAD_CONDITION:${dnsOp.hostedZoneId}:${dnsOp.recordName}`);
         continue;
       }
       capabilitySet.add('cap.dns.route53_records'); familySet.add('dns.route53_record');
       const opSlug = `${dnsOp.hostedZoneId}-${dnsOp.recordName.replace(/[^a-zA-Z0-9]/g, '-')}`;
-      const normalizedNames = dnsOp.normalizedRecordNames?.length
-        ? dnsOp.normalizedRecordNames
-        : [dnsOp.recordName.toLowerCase().replace(/\.$/, '')];
-      const recordTypes = dnsOp.recordTypes?.length ? dnsOp.recordTypes : [dnsOp.recordType];
-      const changeActions = dnsOp.allowedChangeActions?.length ? dnsOp.allowedChangeActions : [dnsOp.action];
       operations.push(
         {
           operationId: `op-r53-read-${opSlug}`, capabilityId: 'cap.dns.route53_records',
