@@ -363,14 +363,14 @@ export class UniversalBootstrapRuntime {
     const pack: PlanBoundPolicyPack = {
       policy_pack_id: input.policyPackId ?? `ugondu.plan-pack.${input.graph.projectSlug}.${input.graph.environment}`,
       version: input.version ?? '1.0.0', provider: input.graph.provider,
-      capability_ids: input.graph.capabilityIds.length > 0 ? input.graph.capabilityIds : ['cap.bootstrap.policy_synthesis'],
+      capability_ids: Array.from(new Set(roleOperations.map((operation) => operation.capabilityId))),
       role_id: roleId,
       target_scope: {
         tenant_or_account_or_project: input.graph.accountId, partition_or_cloud: input.graph.partition,
         region_or_location: input.graph.region, environment: input.graph.environment,
-        resource_families: input.graph.resourceFamilies.length > 0 ? input.graph.resourceFamilies : ['identity.bootstrap'],
+        resource_families: Array.from(new Set(roleOperations.map((operation) => operation.resourceFamily))),
         resource_names_or_tags: [`UgonduTransactionId=${input.graph.transactionId}`, `Project=${input.graph.projectSlug}`],
-        operation_ids: input.graph.operations.map((o) => o.operationId), identity_ids: [input.targetRoleArn],
+        operation_ids: roleOperations.map((operation) => operation.operationId), identity_ids: [input.targetRoleArn],
         network_or_namespace_scope_when_applicable: input.graph.region,
       },
       plan_digest: input.graph.planDigest, generated_at: nowIso, expires_at_or_session_limit: input.sessionLimitSeconds ?? 3600,
