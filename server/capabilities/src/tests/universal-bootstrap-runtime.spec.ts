@@ -543,6 +543,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
 
     const closure = PermissionClosureEngine.provePermissionClosure({
       graph,
+      executionIrHash: 'f'.repeat(64),
       roleArns: {
         runner_base: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
         execution_role: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
