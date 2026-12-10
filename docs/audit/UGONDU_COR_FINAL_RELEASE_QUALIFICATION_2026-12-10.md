@@ -159,3 +159,32 @@ The architecture and code controls have materially improved, but the durable nam
 ### Remaining External & Physical Blockers
 - Live AWS `UgonduPhysicalTest` IAM `AccessDenied` on `route53:ListHostedZones` and `iam:ListAttachedUserPolicies` (blocks live DynamoDB table provisioning, live IAM attestation run, Akpati PR #13 `238d26c4` deployment, and rollback rehearsal).
 - Physical qualification of GCP workloads, Azure, Kubernetes, VPS, and shared hosting.
+
+
+## 9. Continuation security hardening after the reported 3d8e43ee baseline
+
+**Source findings corrected in subsequent branch commits:**
+
+1. **UG-UPM-SEAL-002 — mutable authorization evidence:** authorization sealing now includes the permission-closure proof, deployer resource-name bindings, authorization ID and expiry. Added adversarial tests proving proof/name tampering invalidates the seal.
+2. **UG-FABRIC-NAME-003 — name not reaching provider:** provisioning now maps the signed reserved name into the provider handler's actual `name` or `instanceName` field. Original caller name is retained as `requestedLogicalName`; unsupported config shapes fail closed. Regression tests assert actual provider create calls receive the reserved name.
+3. **UG-NAME-004 — reservation deletion/reuse:** DynamoDB rollback compensation now marks a reservation `ABORTED` instead of deleting it. An aborted name remains tombstoned; retries use the next deterministic suffix.
+4. **UG-IAM-ATTEST-005 — incomplete IAM layers:** attestation requires explicit inspection coverage for trust, identity policies, boundary, SCPs, session policies, resource policies, KMS key policies, AssumeRole canary and complete simulation. Missing coverage returns `AUTHORITY_GAP` before receipt issuance. The current AWS CLI transport explicitly marks unsupported layers false; this prevents a false positive.
+5. **UG-IAM-TRUST-006 — trust-policy model mismatch:** trust policy evaluation now uses `Principal` and `Action`, not a nonexistent `Resource` field. Only exact AWS principal ARNs without unsupported conditions are accepted; unsupported principal forms/conditions fail closed.
+6. **UG-IAM-SIGN-007 — symmetric signer trust:** replaced process-shared HMAC authority receipts with AWS KMS asymmetric `RSASSA_PSS_SHA_256` signing and pinned-public-key verification. Private key material remains in KMS.
+
+### Current exact-head CI evidence (GitHub)
+
+The branch currently has 86 commits ahead of `main`, 0 behind. The latest candidate commit is `700b19eda3ed456af4bf658d40042d41f7413b20`.
+
+- Ugondu CI run #177: in progress at last inspection (dependency installation).
+- COR Certification run #1671: pending/in progress; AWS Physical Qualification Gate job was skipped.
+- Deployment Manifest Qualification run #540: in progress; ECS task definition rendering/fail-closed validation had passed, CloudFormation linter installation was still running.
+- No combined commit status checks were returned at that inspection.
+- Local test evidence reported for `3d8e43ee` does not cover the later security-hardening commits. It is not current exact-head evidence.
+
+### Additional physical blockers
+
+- The AWS CLI inspection transport currently reports Organizations SCP, session policy, resource policy, KMS key policy and AssumeRole canary coverage as incomplete. This is intentional fail-closed behavior; provider-specific readback adapters must implement and verify those layers before AWS attestation can succeed.
+- A dedicated KMS asymmetric signing key, pinned public key, key policy and least-privilege signing role must be provisioned and physically verified.
+- The DynamoDB table, encryption, PITR, schema and concurrency/recovery behavior still require live provisioning and physical qualification. The adapter's unit test uses an in-memory conditional transport and is not proof of a deployed DynamoDB table.
+- AWS Route53/IAM access denials and Akpati deployment/rollback blockers remain unresolved.
