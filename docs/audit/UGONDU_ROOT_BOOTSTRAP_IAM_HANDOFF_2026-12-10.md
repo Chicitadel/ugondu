@@ -25,7 +25,7 @@ Target identity is the SHA-256 of the UTF-8 JSON serialization of:
 
 where `slug` lowercases and replaces each run of non-ASCII-alphanumeric characters with `-`, trimming leading/trailing hyphens and falling back to `x`.
 
-The root engine derives the deterministic role name from the target identity and verifies the exact role ARN. An administrator must create that role before execution with:
+The root engine derives the deterministic role name and policy name from the target identity and verifies the exact ARNs. The policy name is the bounded string `UgonduRootBootstrapExecution-<slug(org)>-<slug(env)>-<slug(region)>-<first-12-hex-of-identity-digest>`. An administrator must create that role before execution with:
 
 - Trust principal exactly `arn:aws:iam::971671216490:user/UgonduPhysicalTest`.
 - Trust policy matching the supplied role-trust template and requiring `UgonduCOR=true` plus a non-empty `UgonduTransactionId` session tag.
@@ -40,13 +40,13 @@ Do not let the bootstrap caller create the role or modify its trust relationship
 1. Render the role-trust, root-execution, caller-activation and caller-provisioner templates with the exact account, region, role name, policy name and root identity digest.
 2. Create the customer-managed `UgonduRootBootstrapExecution` policy from the rendered execution-role policy. Record its ARN, default version ID and SHA-256.
 3. Create the pre-provisioned role with the exact trust policy and target identity tags. Leave the root execution policy detached initially.
-4. Attach the caller-activation and caller-provisioner customer-managed policies to `UgonduPhysicalTest`.
+4. Attach both the caller-activation and caller-provisioner customer-managed policies to `UgonduPhysicalTest`. The caller-provisioner policy supplies the target-scoped KMS/DynamoDB actions; the activation policy supplies STS and exact managed-policy attachment/readback actions.
 5. Do not attach `UgonduRootBootstrapExecution` permanently. The engine attaches this one policy to the pre-provisioned role for the transaction, verifies the attachment, assumes the role, signs the receipt, then detaches the policy and verifies absence.
 6. After physical root bootstrap, detach `UgonduRootBootstrapCallerProvisioner` from `UgonduPhysicalTest`; retain only the read-only discovery policy unless another separately approved workflow requires more.
 
 ## Permission boundary
 
-The caller activation policy is limited to STS identity/assume-role/session-tag operations and inspection/attachment of the exact pre-provisioned role and exact managed policy. The caller provisioner policy is limited to target-tagged KMS signing-key and DynamoDB registry operations in the target region. The role execution policy is limited to the target root KMS key/alias and root registry table.
+The caller activation policy is limited to STS identity/assume-role/session-tag operations and inspection/attachment of the exact pre-provisioned role and exact managed policy. The caller provisioner policy is limited to target-tagged KMS signing-key and DynamoDB registry operations in the target region. The role execution policy is limited to the target root KMS key/alias and root registry table. The engine requires the role policy ARN to equal the deterministic target policy ARN and verifies its SHA-256 before attachment.
 
 The templates intentionally do **not** grant:
 
