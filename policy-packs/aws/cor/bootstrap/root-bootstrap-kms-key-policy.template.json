@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EnableTargetAccountRootKeyAdministration",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::${ACCOUNT_ID}:root"
+      },
+      "Action": "kms:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "AllowOnlyTargetBootstrapRoleToInspectAndSign",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::${ACCOUNT_ID}:role/${ROOT_BOOTSTRAP_ROLE_NAME}"
+      },
+      "Action": [
+        "kms:DescribeKey",
+        "kms:GetKeyPolicy",
+        "kms:GetPublicKey",
+        "kms:ListResourceTags",
+        "kms:Sign"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:PrincipalTag/UgonduCOR": "true",
+          "kms:SigningAlgorithm": "RSASSA_PSS_SHA_256"
+        }
+      }
+    }
+  ]
+}
