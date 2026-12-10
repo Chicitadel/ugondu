@@ -212,6 +212,55 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     ).toThrow('AUTHORITY_GAP');
   });
 
+
+  it('requires an explicit naming profile or governed exemption for every planned resource type', () => {
+    const generatedPhysicalId = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-explicit-name-exemption-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      cloudFormationTemplateContent: [
+        "AWSTemplateFormatVersion: '2010-09-09'",
+        'Resources:',
+        '  Network:',
+        '    Type: AWS::EC2::VPC',
+        '    Properties:',
+        '      CidrBlock: 10.0.0.0/16',
+      ].join('\\n'),
+    });
+    expect(generatedPhysicalId.status).toBe('READY');
+    expect(generatedPhysicalId.resourceNameIntents).toHaveLength(0);
+
+    const unknownProviderType = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      provider: 'azure',
+      accountId: 'sub-123',
+      region: 'westeurope',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-unclassified-provider-resource-001',
+      callerPrincipalArn: 'sp://runner',
+      executionRoleArn: 'sp://executor',
+      providerOperations: [{
+        operationId: 'op-unknown-az-resource',
+        capabilityId: 'cap.iac.azure_unknown',
+        resourceFamily: 'iac.unknown',
+        logicalResourceId: 'unknown-resource',
+        resourceType: 'Microsoft.Unknown/providerResources',
+        targetRoleId: 'execution_role',
+        providerActions: ['Microsoft.Unknown/providerResources/write'],
+        verificationActions: ['Microsoft.Unknown/providerResources/read'],
+        rollbackActions: ['Microsoft.Unknown/providerResources/delete'],
+        resourceArns: ['/subscriptions/sub-123/resourceGroups/rg-akpati/providers/Microsoft.Unknown/providerResources/unknown-resource'],
+      }],
+    });
+    expect(unknownProviderType.status).toBe('AUTHORITY_GAP');
+    expect(unknownProviderType.authorityGap?.unmappedResourceTypes)
+      .toContain('RESOURCE_NAMING_PROFILE_MISSING:azure:Microsoft.Unknown/providerResources');
+  });
+
   it('enforces ACM us-east-1 for CloudFront viewer certificates and target region for regional services', () => {
     const badCloudFrontCert = UniversalBootstrapRuntime.derivePlanOperationGraph({
       accountId: '971671216490',
