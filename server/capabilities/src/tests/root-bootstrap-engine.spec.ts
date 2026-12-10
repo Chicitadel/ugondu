@@ -75,6 +75,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       keyPolicyVerified: true,
       ownerIdentityDigest: ownership.identityDigest,
       managedBy: 'UgonduRootBootstrapEngine',
+      product: 'ugondu',
       ...initial?.key,
     };
     let tableState: RootRegistryTableState = {
@@ -201,7 +202,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       async revokeTemporaryBootstrapGrant() {
         initial?.onRevoke?.();
         if (initial?.revocationFails) {
-          return { revoked: false, readBackStillAttached: true, detail: 'iam:DeleteRolePolicy denied' };
+          return { revoked: false, readBackStillAttached: true, detail: 'iam:DetachRolePolicy denied' };
         }
         tempAttached = false;
         return { revoked: true, readBackStillAttached: false };
