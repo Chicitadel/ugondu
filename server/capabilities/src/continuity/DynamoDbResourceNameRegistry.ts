@@ -172,8 +172,13 @@ export class DynamoDbResourceNameRegistry implements ResourceNameRegistryPort {
   }
 
   /** Tombstones an aborted reservation; names are never deleted and silently recycled. */
-  public async releaseReservation(scopeKey: string, candidate: string, ownerKey: string): Promise<{ released: boolean }> {
+  public async abortReservation(scopeKey: string, candidate: string, ownerKey: string): Promise<{ released: boolean }> {
     const result = await this.transport.markItemAbortedIfOwned(scopeKey, candidate, ownerKey);
     return { released: result.marked };
+  }
+
+  /** Backward-compatible alias; this does not delete or recycle the name. */
+  public async releaseReservation(scopeKey: string, candidate: string, ownerKey: string): Promise<{ released: boolean }> {
+    return this.abortReservation(scopeKey, candidate, ownerKey);
   }
 }
