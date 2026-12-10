@@ -326,6 +326,7 @@ export class RootBootstrapEngine {
       ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
       ROOT_REGISTRY_TABLE_NAME: names.registryTableName,
       ROOT_KMS_ALIAS_NAME: names.kmsAliasName.replace(/^alias\//, ''),
+      CALLER_PRINCIPAL_ARN: input.callerPrincipalArn,
     };
     const canonicalize = (value: unknown): unknown => {
       if (Array.isArray(value)) return value.map(canonicalize);
