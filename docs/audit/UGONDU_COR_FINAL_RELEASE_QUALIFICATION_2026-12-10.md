@@ -570,3 +570,22 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - Regression fixtures use a valid account -> OU -> Root path, reject any ListParents call on the Root, and cover empty SCP attachment levels and conditional trust Deny.
 
 **Validation:** exact-head workflows for the resulting candidate are pending. No new test pass or physical AWS qualification is claimed.
+
+---
+
+## 26. Exact-Head Remediation & Local Verification (`06ebb239` Continuation, 2026-12-10)
+
+### Remediations Applied
+1. **[`dynamodb-registry-and-iam-attestation.spec.ts`](../../server/capabilities/src/tests/dynamodb-registry-and-iam-attestation.spec.ts)**: Moved `opts.conditionalTrustDeny` from `mkTransport` (where `opts` was out of scope, causing `TS2304`) to `runScenario(opts)`.
+2. **[`AwsLiveIamAttestationAdapter.ts`](../../server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts)**: Corrected account ID regex literal from `/^\\d{12}$/` to `/^\d{12}$/` so Organizations SCP hierarchy inspection executes for 12-digit AWS account IDs.
+3. **[`PermissionClosureEngine.ts`](../../server/capabilities/src/continuity/PermissionClosureEngine.ts)**: Updated `statementMatches` and `evaluatePolicyLayer` so `identityPolicy` `Allow` statements carrying a `Condition` match only when canonically equal to the planned operation's own bound `Condition` (`op.conditions` or `iam:PassRole` `iam:PassedToService`), while SCP, permissions-boundary, and session-policy layers continue to reject conditioned `Allow` statements fail-closed.
+
+### Fresh Verification Evidence (Local)
+- `npm run build` & `npm run typecheck`: **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS** (11 required files, 7 providers, 8 logical roles, 10 lifecycle stages)
+- Workspace tests: `@ugondu/capabilities` **PASS** (18/18 suites, 219/219 tests), `@ugondu/uppie` **PASS** (18/18 suites, 281/281 tests), `@ugondu/shared` **PASS** (2/2 suites, 63/63 tests), `@airroofers/ugondu-repository-adapter` **PASS** (1/1 suite, 17/17 tests), `@ugondu/e2e-tests` **PASS** (2/2 suites, 7/7 tests), `@airroofers/ugondu-billing-gateway` **PASS** sequentially (`--runInBand`, 3/3 suites, 21/21 tests; parallel run failed `commercial-edition.spec.ts:269` with `401`).
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Live AWS root bootstrap, KMS signing/trust-root qualification, DynamoDB registry physical verification, Akpati PR `#13` (`238d26c4`) staging deployment/rollback, and multi-provider physical qualification remain outstanding.

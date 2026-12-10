@@ -60,14 +60,28 @@ function matchesIamPattern(pattern: string, value: string): boolean {
   return wildcardPatternToRegex(pattern).test(value);
 }
 
+function canonicalizeCondition(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map((item) => canonicalizeCondition(item)).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalizeCondition(v)}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
 function statementMatches(
   stmt: { Effect?: string; Action?: string | string[]; NotAction?: string | string[]; Resource?: string | string[]; NotResource?: string | string[]; Condition?: Record<string, unknown> },
   action: string,
   resource: string,
+  expectedCondition?: Record<string, unknown>,
 ): boolean {
   // Conditions are not evaluated here: conditioned Deny is conservatively matching;
-  // conditioned Allow is never accepted as proof of permission.
-  if (stmt.Condition && Object.keys(stmt.Condition).length > 0) return stmt.Effect === 'Deny';
+  // conditioned Allow is never accepted unless it exactly matches the planned operation's bound condition.
+  if (stmt.Condition && Object.keys(stmt.Condition).length > 0) {
+    if (stmt.Effect === 'Deny') return true;
+    if (!expectedCondition || Object.keys(expectedCondition).length === 0) return false;
+    if (canonicalizeCondition(stmt.Condition) !== canonicalizeCondition(expectedCondition)) return false;
+  }
   const actions = (Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action]).filter((a): a is string => typeof a === 'string');
   const notActions = (Array.isArray(stmt.NotAction) ? stmt.NotAction : [stmt.NotAction]).filter((a): a is string => typeof a === 'string');
   const resources = (Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource]).filter((r): r is string => typeof r === 'string');
@@ -117,11 +131,12 @@ function evaluatePolicyLayer(
   docs: EffectiveIamPolicyDocument[],
   action: string,
   resource: string,
+  expectedCondition?: Record<string, unknown>,
 ): { allowed: boolean; explicitlyDenied: boolean } {
   let allowed = false;
   for (const doc of docs) {
     for (const stmt of doc.Statement ?? []) {
-      if (!statementMatches(stmt, action, resource)) continue;
+      if (!statementMatches(stmt, action, resource, expectedCondition)) continue;
       if (stmt.Effect === 'Deny') return { allowed: false, explicitlyDenied: true };
       if (stmt.Effect === 'Allow') allowed = true;
     }
@@ -201,7 +216,11 @@ export class PermissionClosureEngine {
       const actions = Array.from(new Set([...op.providerActions, ...op.verificationActions, ...op.rollbackActions]));
       for (const action of actions) {
         for (const resource of op.resourceArns) {
-          const idRes = evaluatePolicyLayer(identityDocs, action, resource);
+          const expectedCondition =
+            action === 'iam:PassRole' && op.passRoleService
+              ? { StringEquals: { 'iam:PassedToService': op.passRoleService } }
+              : op.conditions;
+          const idRes = evaluatePolicyLayer(identityDocs, action, resource, expectedCondition);
           if (idRes.explicitlyDenied || !idRes.allowed) {
             if (idRes.explicitlyDenied) explicitDeniesFound++;
             deniedActions.push({

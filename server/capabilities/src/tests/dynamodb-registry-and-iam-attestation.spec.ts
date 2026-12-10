@@ -304,7 +304,6 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
             AssumeRolePolicyDocument: {
               Statement: [
                 { Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' }, Action: 'sts:AssumeRole' },
-                ...(opts.conditionalTrustDeny ? [{ Effect: 'Deny', Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' }, Action: 'sts:AssumeRole', Condition: { StringEquals: { 'aws:SourceIp': '192.0.2.1' } } }] : []),
               ],
             },
           },
@@ -405,7 +404,10 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
             Role: {
               Arn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
               AssumeRolePolicyDocument: {
-                Statement: [{ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' }, Action: 'sts:AssumeRole' }],
+                Statement: [
+                  { Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' }, Action: 'sts:AssumeRole' },
+                  ...(opts.conditionalTrustDeny ? [{ Effect: 'Deny', Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' }, Action: 'sts:AssumeRole', Condition: { StringEquals: { 'aws:SourceIp': '192.0.2.1' } } }] : []),
+                ],
               },
             },
           } as T;

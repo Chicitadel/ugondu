@@ -199,7 +199,7 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
     const accountId = roleArn.split(':')[4] ?? '';
     const serviceControlPolicyLevels: EffectiveIamPolicyDocument[][] = [];
     let organizationSCPs = false;
-    if (/^\\d{12}$/.test(accountId)) {
+    if (/^\d{12}$/.test(accountId)) {
       try {
         type OrganizationTarget = { id: string; type: 'ACCOUNT' | 'ORGANIZATIONAL_UNIT' | 'ROOT' };
         const targetsToInspect: OrganizationTarget[] = [{ id: accountId, type: 'ACCOUNT' }];
