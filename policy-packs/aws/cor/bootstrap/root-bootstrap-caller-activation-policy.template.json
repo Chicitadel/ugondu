@@ -10,33 +10,58 @@
     {
       "Sid": "AssumeOnlyPreProvisionedRootBootstrapRole",
       "Effect": "Allow",
-      "Action": ["sts:AssumeRole", "sts:TagSession"],
+      "Action": [
+        "sts:AssumeRole",
+        "sts:TagSession"
+      ],
       "Resource": "arn:aws:iam::${ACCOUNT_ID}:role/${ROOT_BOOTSTRAP_ROLE_NAME}",
       "Condition": {
-        "Null": {"aws:RequestTag/UgonduTransactionId": "false"},
-        "StringNotEquals": {"aws:RequestTag/UgonduTransactionId": ""},
-        "StringEquals": {"aws:RequestTag/UgonduCOR": "true"},
+        "Null": {
+          "aws:RequestTag/UgonduTransactionId": "false"
+        },
+        "StringNotEquals": {
+          "aws:RequestTag/UgonduTransactionId": ""
+        },
+        "StringEquals": {
+          "aws:RequestTag/UgonduCOR": "true"
+        },
         "ForAllValues:StringEquals": {
-          "aws:TagKeys": ["UgonduTransactionId", "UgonduCOR"]
+          "aws:TagKeys": [
+            "UgonduTransactionId",
+            "UgonduCOR"
+          ]
         }
       }
     },
     {
       "Sid": "InspectOnlyPreProvisionedRootBootstrapRole",
       "Effect": "Allow",
-      "Action": ["iam:GetRole", "iam:ListRoleTags", "iam:ListAttachedRolePolicies"],
+      "Action": [
+        "iam:GetRole",
+        "iam:ListRoleTags",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRolePolicies",
+        "iam:GetRolePolicy"
+      ],
       "Resource": "arn:aws:iam::${ACCOUNT_ID}:role/${ROOT_BOOTSTRAP_ROLE_NAME}"
     },
     {
       "Sid": "ReadOnlyInspectPinnedRootBootstrapPolicy",
       "Effect": "Allow",
-      "Action": ["iam:GetPolicy", "iam:GetPolicyVersion", "iam:ListPolicyVersions"],
+      "Action": [
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListPolicyVersions"
+      ],
       "Resource": "arn:aws:iam::${ACCOUNT_ID}:policy/${ROOT_BOOTSTRAP_POLICY_NAME}"
     },
     {
       "Sid": "AttachOrDetachOnlyPinnedRootBootstrapPolicy",
       "Effect": "Allow",
-      "Action": ["iam:AttachRolePolicy", "iam:DetachRolePolicy"],
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
       "Resource": "arn:aws:iam::${ACCOUNT_ID}:role/${ROOT_BOOTSTRAP_ROLE_NAME}",
       "Condition": {
         "ArnEquals": {
