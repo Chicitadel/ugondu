@@ -27,6 +27,7 @@ import * as path from 'path';
 import {
   CanonicalPolicyRegistry,
   PermissionClosureEngine,
+  ResourceNamingAuthority,
   UniversalBootstrapRuntime,
   UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES,
   POLICY_PACK_LIFECYCLE_STAGES,
@@ -473,7 +474,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(graph.operations.some((op) => op.verificationActions.includes('ecr:DescribeRepositories'))).toBe(true);
   });
 
-  it('compiles scoped SSM + Route53 operations and proves full permission closure with effective IAM evaluation', () => {
+  it('compiles scoped SSM + Route53 operations and proves full permission closure with effective IAM evaluation', async () => {
     const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
       accountId: '971671216490',
       region: 'eu-west-3',
@@ -537,15 +538,20 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           readBackVerified: true,
         },
       },
-      namingProof: {
-        status: 'RESERVED',
+      namingProof: (await ResourceNamingAuthority.reservePlanNames({
         planDigest: graph.planDigest,
-        reservationCount: 2,
-        reservationIds: ['reservation-exec-001', 'reservation-dns-001'],
-        registryVersions: ['naming-registry-v1'],
-        collisionChecksPassed: true,
-        namingAuthority: 'UGONDU',
-      },
+        identities: [{
+          organizationId: 'Air Roofers', tenantId: 'tenant-akpati', productId: 'Akpati',
+          applicationId: 'gateway', environment: 'staging', componentId: 'deployment',
+          resourceType: 'AkpatiDeployment', provider: 'aws', providerScope: '971671216490/eu-west-3',
+        }],
+        store: {
+          reserveAtomically: async (request) => ({
+            status: 'RESERVED', reservationId: 'reservation-' + request.canonicalKey.slice(0, 12),
+            canonicalKey: request.canonicalKey, name: request.candidateName, registryVersion: 'test-registry-v1',
+          }),
+        },
+      })).proof,
       requireEffectiveIamReadback: true,
       runtimePrerequisites: ['Verify SSM node online', 'Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY'],
       secretNamesRequired: ['AKPATI_MANDATAG_API_KEY', 'AEROBILL_API_KEY'],
@@ -619,15 +625,20 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           readBackVerified: true,
         },
       },
-      namingProof: {
-        status: 'RESERVED',
+      namingProof: (await ResourceNamingAuthority.reservePlanNames({
         planDigest: readyGraph.planDigest,
-        reservationCount: 1,
-        reservationIds: ['reservation-ssm-001'],
-        registryVersions: ['naming-registry-v1'],
-        collisionChecksPassed: true,
-        namingAuthority: 'UGONDU',
-      },
+        identities: [{
+          organizationId: 'Air Roofers', tenantId: 'tenant-akpati', productId: 'Akpati',
+          applicationId: 'gateway', environment: 'staging', componentId: 'ssm-deployment',
+          resourceType: 'AkpatiSsmDeployment', provider: 'aws', providerScope: '971671216490/eu-west-3',
+        }],
+        store: {
+          reserveAtomically: async (request) => ({
+            status: 'RESERVED', reservationId: 'reservation-' + request.canonicalKey.slice(0, 12),
+            canonicalKey: request.canonicalKey, name: request.candidateName, registryVersion: 'test-registry-v1',
+          }),
+        },
+      })).proof,
       requireEffectiveIamReadback: true,
       runtimePrerequisites: ['Verify SSM node online'],
     });
