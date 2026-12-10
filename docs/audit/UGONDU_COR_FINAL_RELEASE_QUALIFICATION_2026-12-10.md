@@ -174,13 +174,15 @@ The architecture and code controls have materially improved, but the durable nam
 
 ### Current exact-head CI evidence (GitHub)
 
-The branch currently has 86 commits ahead of `main`, 0 behind. The latest candidate commit is `700b19eda3ed456af4bf658d40042d41f7413b20`.
+The branch currently has 97 commits ahead of `main`, 0 behind. The latest branch head is `7bd7a1e71247ac1e6667ac08c9a03c51bde8b890`. It is 35 commits ahead of the user's last reported local HEAD `3d8e43eea2d91025564173d8571aef8896b5f441`; local sync is no longer current.
 
-- Ugondu CI run #177: in progress at last inspection (dependency installation).
-- COR Certification run #1671: pending/in progress; AWS Physical Qualification Gate job was skipped.
-- Deployment Manifest Qualification run #540: in progress; ECS task definition rendering/fail-closed validation had passed, CloudFormation linter installation was still running.
-- No combined commit status checks were returned at that inspection.
-- Local test evidence reported for `3d8e43ee` does not cover the later security-hardening commits. It is not current exact-head evidence.
+- Ugondu CI run #177 failed during `npm run build`; its checked-out PR merge ref was `90a8f8a250b438258bed580a43c80ccbc926040f` (PR head ancestor `700b19eda3ed456af4bf658d40042d41f7413b20`). TypeScript errors showed the provider-name binding loop had been inserted into `preview()` rather than `executePlan()`, plus two type-narrowing errors in the IAM/KMS code. Workspace tests were skipped after build failure.
+- The follow-up commits restored `preview()` and `executePlan()`, moved name binding into `executePlan()`, narrowed IAM action/resource fields and KMS key ID. The latest head has not yet been rebuilt by CI; the corrections are not yet independently verified.
+- COR Certification run #1671 failed at Build. The AWS Physical Qualification Gate job was skipped; the COR final gate failed because mandatory checks did not pass; evidence upload failed after earlier stages were skipped.
+- CI/CD run #1789 was cancelled after the foundational workspace build failed. Linux Go thin-client jobs passed; most downstream build/test jobs were cancelled or skipped.
+- Deployment Manifest Qualification run #540 completed successfully: ECS task-definition rendering and fail-closed validation, CloudFormation lint and missing-identifier rejection passed.
+- No combined commit status checks were returned for latest head `7bd7a1e7`.
+- Earlier local test evidence reported for `3d8e43ee` predates the 35 subsequent commits and does not qualify the current head.
 
 ### Additional physical blockers
 
@@ -204,3 +206,23 @@ The branch currently has 86 commits ahead of `main`, 0 behind. The latest candid
 ### Repository synchronization
 
 The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d8571aef8896b5f441`, with a clean working tree. GitHub now shows the working branch 32 commits ahead of that reported local commit and 0 behind. The local checkout has not been updated by this execution environment; local synchronization is therefore no longer current. Reconcile the latest remote branch using a reviewed fast-forward after inspecting local status.
+
+
+## 11. Latest exact-head synchronization and CI disposition (2026-12-10)
+
+- Current branch head: `7bd7a1e71247ac1e6667ac08c9a03c51bde8b890`.
+- Branch comparison: 97 commits ahead of `main`, 0 behind.
+- Relative to the user's reported local HEAD `3d8e43eea2d91025564173d8571aef8896b5f441`, remote branch is 35 commits ahead and 0 behind. The local checkout was clean and synchronized at the reported SHA, but this execution continued on GitHub after that point; the local checkout is no longer current.
+- PR #85 remains open and Draft. PR #83 remains closed and unmerged.
+- Latest exact-head GitHub Actions query returned no runs/status checks. The previous CI failure belongs to the merge ref at `700b19ed`, not the current corrected head. Re-run the full suite from the updated local branch or a new exact-head Actions run before claiming success.
+- Workflow dependency warning: `canonicalize@5.1.0` declares Node `>=22`, while the observed CI runner used Node 20.20.2. The same install reported 32 dependency vulnerabilities (24 moderate, 7 high, 1 critical). Resolve the Node engine mismatch and triage the audit findings before release.
+
+### Final current blockers
+1. Latest branch requires fresh build/typecheck/tests after the corrective commits; the previous CI build failed.
+2. Live AWS IAM inspection coverage is intentionally incomplete for SCPs, session policies, resource policies, KMS key policies and AssumeRole canary; no AWS attestation can pass until those adapters are implemented and verified.
+3. KMS signing key, pinned public key, key policy and signer role have not been provisioned/read back.
+4. DynamoDB registry table, encryption, PITR, schema, conditional concurrency and recovery remain unqualified in AWS.
+5. AWS Route53/IAM access denials and Akpati staging/rollback remain unresolved.
+6. GCP, Azure, Kubernetes, VPS and shared-hosting physical qualification remains outstanding.
+
+**Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
