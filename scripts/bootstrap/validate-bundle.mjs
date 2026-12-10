@@ -167,7 +167,10 @@ if (errors.length) {
   process.exitCode = 1;
 } else {
   console.log("UNIVERSAL BOOTSTRAP BUNDLE: PASS — structural and cross-artifact integrity only");
-  console.log(`Required baseline files checked: ${required.length}`);\n  console.log(`Required manifest artifacts checked: ${bundle.required_package_contents.filter(item => item.required).length}`);\n  console.log("Bundle and role catalogue JSON Schema validation: PASS");\n  console.log("Manifest uniqueness/path and resource-naming catalogue checks: PASS");
+  console.log(`Required baseline files checked: ${required.length}`);
+  console.log(`Required manifest artifacts checked: ${bundle.required_package_contents.filter(item => item.required).length}`);
+  console.log("Bundle and role catalogue JSON Schema validation: PASS");
+  console.log("Manifest uniqueness/path and resource-naming catalogue checks: PASS");
   console.log(`Provider definitions: ${Object.keys(registry.providers).length}`);
   console.log(`Logical role definitions: ${roles.roles.length}`);
   console.log(`Policy lifecycle stages: ${policy.generation_pipeline.length}`);

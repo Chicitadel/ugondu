@@ -614,3 +614,21 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - Live AWS root bootstrap, production signing trust-root distribution, DynamoDB encryption/PITR/deletion protection and concurrency/lease qualification, assumed-role session policy evidence, Akpati staging/DNS/rollback, live AeroBill/Mandatag federation and non-AWS provider physical qualification remain external release gates.
 
 **Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 28. `47967246` Local Reconciliation & `validate-bundle.mjs` Syntax Fix (2026-12-10)
+
+### Remediations Applied
+1. **Local Synchronization**: Fast-forwarded local `feat/universal-bootstrap-preflight-closure-2026-12-10` from `75a04575` to `47967246819257b4815cd2940eb073d37ca35e37`.
+2. **[`validate-bundle.mjs`](../../scripts/bootstrap/validate-bundle.mjs#L170-L173)**: Replaced literal `\n` characters on line 170 (introduced at `59cec393` / present at `47967246`, which caused `SyntaxError: Invalid or unexpected token` in `bootstrap:validate` and `test:bootstrap-fail-closed`) with actual line breaks.
+
+### Fresh Exact-Head Local Verification Evidence
+- `npm run build` & `npm run typecheck`: **PASS** (all workspaces)
+- `npm run test:bootstrap-fail-closed`: **PASS** (`14/14` tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (`1/1` test)
+- `npm run bootstrap:validate`: **PASS** (`11` baseline files, `43` manifest artifacts, bundle/role schema validation PASS, manifest uniqueness/path and resource-naming catalogue checks PASS)
+- `npm test` (`--workspaces`): **PASS** (exit code `0` across all workspaces)
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+**Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Exact-head GitHub Actions for the resulting commit, live AWS root bootstrap, KMS signing/trust-root distribution, DynamoDB registry physical verification, Akpati PR `#13` (`238d26c4`) staging deployment/rollback, and multi-provider physical qualification remain outstanding.
