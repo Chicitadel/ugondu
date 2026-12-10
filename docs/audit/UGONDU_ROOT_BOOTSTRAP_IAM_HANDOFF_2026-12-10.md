@@ -14,7 +14,7 @@ This handoff removes bootstrap self-escalation. The bootstrap caller must not cr
 The role execution policy is a customer-managed policy. Its rendered JSON SHA-256 must be passed as `bootstrapAuthorityPolicySha256`; the ARN is passed as `bootstrapAuthorityPolicyArn`. The digest is computed from minified JSON preserving the template property order:
 
 ```bash
-node -e "const fs=require('fs'),c=require('crypto');const p=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));process.stdout.write(c.createHash('sha256').update(JSON.stringify(p)).digest('hex')+'\\n')" rendered-root-bootstrap-execution-policy.json
+node -e "const fs=require('fs'),c=require('crypto');const p=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));process.stdout.write(c.createHash('sha256').update(JSON.stringify(p)).digest('hex')+'\n')" rendered-root-bootstrap-execution-policy.json
 ```
 
 ## Target identity and role pre-provisioning
@@ -30,6 +30,8 @@ The root engine derives the deterministic role name and policy name from the tar
 - Trust principal exactly `arn:aws:iam::971671216490:user/UgonduPhysicalTest`.
 - Trust policy matching the supplied role-trust template and requiring `UgonduCOR=true` plus a non-empty `UgonduTransactionId` session tag.
 - Role tags: `UgonduManagedBy=UgonduRootBootstrapEngine`, `UgonduIdentityDigest=<computed digest>`, `UgonduProduct=ugondu`.
+- Root KMS key must be `RSA_2048`, `SIGN_VERIFY`, `AWS_KMS` origin, single-region, and have a read-back-verified key policy.
+- Root DynamoDB table must be ACTIVE, use the expected `scopeKey` HASH + `candidate` RANGE schema, use the exact root KMS key, have PITR enabled and deletion protection enabled.
 - No inline policies and no pre-attached root execution policy.
 - Maximum session duration set to 900 seconds.
 
