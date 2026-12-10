@@ -13,7 +13,11 @@
           "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
         },
         "ForAllValues:StringEquals": {
-          "aws:TagKeys": ["UgonduManagedBy", "UgonduIdentityDigest", "UgonduProduct"]
+          "aws:TagKeys": [
+            "UgonduManagedBy",
+            "UgonduIdentityDigest",
+            "UgonduProduct"
+          ]
         }
       }
     },
@@ -28,7 +32,11 @@
         "dynamodb:UpdateContinuousBackups"
       ],
       "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/ugondu-root-name-registry-*",
-      "Condition": {"StringEquals": {"aws:RequestedRegion": "${AWS_REGION}"}}
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}"
+        }
+      }
     },
     {
       "Sid": "CreateOnlyTaggedTargetRootSigningKey",
@@ -42,22 +50,34 @@
           "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
         },
         "ForAllValues:StringEquals": {
-          "aws:TagKeys": ["UgonduManagedBy", "UgonduIdentityDigest", "UgonduProduct"]
+          "aws:TagKeys": [
+            "UgonduManagedBy",
+            "UgonduIdentityDigest",
+            "UgonduProduct"
+          ]
         }
       }
     },
     {
-      "Sid": "CreateOnlyTargetRootSigningAlias",
+      "Sid": "AuthorizeRootAliasOnlyOnTargetTaggedKey",
       "Effect": "Allow",
       "Action": "kms:CreateAlias",
-      "Resource": [
-        "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
-        "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:alias/ugondu-root-authority-*"
-      ],
+      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
           "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
+        }
+      }
+    },
+    {
+      "Sid": "CreateOnlyTargetRootAliasName",
+      "Effect": "Allow",
+      "Action": "kms:CreateAlias",
+      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:alias/ugondu-root-authority-*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}"
         }
       }
     },
@@ -70,7 +90,11 @@
         "kms:GetPublicKey"
       ],
       "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
-      "Condition": {"StringEquals": {"aws:RequestedRegion": "${AWS_REGION}"}}
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}"
+        }
+      }
     },
     {
       "Sid": "SignOnlyWithTargetRootSigningKeyAndApprovedAlgorithm",
