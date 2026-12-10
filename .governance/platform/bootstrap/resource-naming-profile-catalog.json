@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0.0",
+  "catalog_id": "ugondu.resource-naming-profile-catalog",
+  "status": "initial-profile-set-requires-provider-adapter-qualification",
+  "authority": "ugondu-deployer",
+  "profiles": [
+    {
+      "profileId": "aws-s3-global",
+      "provider": "aws",
+      "resourceType": "AWS::S3::Bucket",
+      "uniquenessScope": "GLOBAL",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "aws-iam-role",
+      "provider": "aws",
+      "resourceType": "AWS::IAM::Role",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 64,
+      "allowedPattern": "^[a-zA-Z0-9+=,.@_-]{1,64}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar"
+    },
+    {
+      "profileId": "aws-cloudformation-stack",
+      "provider": "aws",
+      "resourceType": "AWS::CloudFormation::Stack",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 128,
+      "allowedPattern": "^[A-Za-z][A-Za-z0-9-]{0,127}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "azure-resource-group",
+      "provider": "azure",
+      "resourceType": "Microsoft.Resources/resourceGroups",
+      "uniquenessScope": "SUBSCRIPTION",
+      "maxLength": 90,
+      "allowedPattern": "^[A-Za-z0-9._()-]{1,90}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar"
+    },
+    {
+      "profileId": "kubernetes-dns-label",
+      "provider": "kubernetes",
+      "resourceType": "Kubernetes/DNSLabel",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar"
+    },
+    {
+      "profileId": "kubernetes-dns-subdomain",
+      "provider": "kubernetes",
+      "resourceType": "Kubernetes/DNSSubdomain",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 253,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar"
+    },
+    {
+      "profileId": "gcp-cloud-storage-bucket",
+      "provider": "gcp",
+      "resourceType": "google.storage.bucket",
+      "uniquenessScope": "GLOBAL",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar"
+    }
+  ],
+  "invariants": [
+    "resource type specific profile required",
+    "deployer controls physical naming",
+    "deterministic identity tuple and stable hash suffix",
+    "atomic durable reservation before apply",
+    "collision retry changes deterministic suffix and recompiles digest",
+    "provider-generated physical IDs allowed when safer or required",
+    "never rename existing resources automatically",
+    "provider ownership readback mandatory"
+  ]
+}
