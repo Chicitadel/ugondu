@@ -508,6 +508,10 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
         rollbackCommandDigestSha256: 'b'.repeat(64),
         requiresCommandDigestApproval: true,
       }],
+      dnsZoneDiscoveryOperations: [{
+        dnsName: 'akpati.example',
+        expectedHostedZoneId: 'Z0123456789ABCDEF',
+      }],
       dnsOperations: [{
         hostedZoneId: 'Z0123456789ABCDEF',
         recordName: 'staging.akpati.example',
@@ -582,7 +586,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(closure.operationCoveragePercent).toBe(100);
     expect(closure.roleIsolationVerified).toBe(true);
     expect(closure.effectiveIam.status).toBe('EFFECTIVE');
-    expect(closure.wildcardExceptions.map((w) => w.action)).toEqual(['ssm:GetCommandInvocation', 'ssm:ListCommandInvocations']);
+    expect(closure.wildcardExceptions.map((w) => w.action)).toEqual(['ssm:GetCommandInvocation', 'ssm:ListCommandInvocations', 'route53:ListHostedZonesByName']);
     expect(closure.firstUseBootstrap.noIncrementalAdjustment).toBe(true);
     expect(closure.rolePolicyPacks).toHaveLength(2);
   });
