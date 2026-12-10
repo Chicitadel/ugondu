@@ -183,7 +183,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
   it('2. idempotently verifies an existing qualified registry and signing key', async () => {
     const transport = createInMemoryRootTransport({
       key: { exists: true, enabled: true, keyId: 'key-existing', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-existing', publicKeyPem },
-      table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/existing', keySchemaValid: true, kmsEncrypted: true, pitrEnabled: true },
+      table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/existing', keySchemaValid: true, kmsEncrypted: true, kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-root-001', pitrEnabled: true },
     });
     const res = await RootBootstrapEngine.execute(baseInput, transport);
     expect(res.status).toBe('READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION');
@@ -294,6 +294,15 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
     expect(res.errorCode).toBe('ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED');
     expect(res.temporaryPrivilegesRevoked).toBe(true);
+  });
+
+  it('14. rejects a registry encrypted with a different KMS key than the verified root signer', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      key: { exists: true, enabled: true, keyId: 'key-ok', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-ok', publicKeyPem },
+      table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/other', keySchemaValid: true, kmsEncrypted: true, kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/other-key', pitrEnabled: true },
+    }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED');
   });
 
 });
