@@ -423,6 +423,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
   });
 
   it('16. rejects malformed root target identity before attempting provisioning', () => {
+    expect(() => RootBootstrapEngine.deriveRootResourceNames(baseTarget)).not.toThrow();
     expect(() => RootBootstrapEngine.deriveRootResourceNames({ ...baseInput, accountId: 'not-an-account' }))
       .toThrow('ROOT_BOOTSTRAP_TARGET_IDENTITY_INVALID');
   });
