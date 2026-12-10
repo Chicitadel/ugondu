@@ -367,6 +367,23 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(entCfn.deliveryMode).toBe('AUTONOMOUS_OR_DELEGATED');
   });
 
+  it('rejects Route53 condition sets broader than one exact record, type and action', () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490', region: 'eu-west-3', environment: 'staging',
+      projectSlug: 'akpati', transactionId: 'tx-dns-overbroad-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      dnsOperations: [{
+        hostedZoneId: 'Z0123456789ABCDEF', recordName: 'staging.example.test',
+        recordType: 'A', action: 'UPSERT',
+        normalizedRecordNames: ['staging.example.test', 'api.example.test'],
+        recordTypes: ['A', 'AAAA'], allowedChangeActions: ['UPSERT', 'DELETE'],
+      }],
+    });
+    expect(graph.status).toBe('AUTHORITY_GAP');
+    expect(graph.unmappedResourceTypes.join('|')).toContain('UNRESOLVED_ROUTE53_SCOPE_OR_OVERBROAD_CONDITION');
+  });
+
   it('keeps generated policy packs isolated to operations assigned to the selected logical role', () => {
     const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
       accountId: '971671216490', region: 'eu-west-3', environment: 'staging', projectSlug: 'akpati',
