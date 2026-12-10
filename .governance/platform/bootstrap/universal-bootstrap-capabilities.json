@@ -156,7 +156,7 @@
         },
         "root_bootstrap": {
           "capability_id": "cap.bootstrap.root_empty_target",
-          "status": "ABSTRACT_TRANSPORT_ONLY_NOT_PHYSICALLY_EXECUTABLE",
+          "status": "CONCRETE_AWS_CLI_TRANSPORT_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING",
           "lifecycle": [
             "EMPTY_TARGET",
             "BUNDLE_AND_TARGET_PREFLIGHT",
@@ -164,14 +164,14 @@
             "ROOT_BOOTSTRAP",
             "NORMAL_DEPLOYER_NAME_RESERVATION"
           ],
-          "transport_status": "RootBootstrapTransport interface is present; no concrete AWS implementation is in the repository. Mock tests do not establish physical provisioning.",
+          "transport_status": "AwsCliRootBootstrapTransport is a concrete AWS CLI adapter exported by the capabilities package and required by the bootstrap bundle. RootBootstrapEngine.execute invokes it programmatically. No standalone root-bootstrap CLI wrapper is included. Live target-account execution, full effective-IAM evidence, detached whole-bundle signature verification and physical qualification remain outstanding.",
           "required_next": [
-            "implement concrete AWS RootBootstrapTransport wiring caller identity/policy/trust verification, KMS provisioning/signing, DynamoDB table lifecycle, policy activation/cleanup and lease",
-            "implement full effective IAM inspection including SCP/session/resource/KMS key policy and actual AssumeRole canary",
-            "attach and read back caller activation/provisioner policies and administrator-preprovisioned role in controlled AWS account",
-            "execute empty-target ROOT_BOOTSTRAP and failure cleanup in controlled AWS account",
-            "physically qualify DynamoDB table schema, KMS encryption, PITR, deletion protection, resource policy and concurrent lease",
-            "implement detached cryptographic signature verification for the complete bootstrap bundle"
+            "execute the concrete AWS CLI transport against a controlled empty AWS account using the approved operator handoff and candidate-bound evidence",
+            "complete effective IAM inspection including SCP, session policy, resource policy and KMS key policy semantics; unsupported constructs must remain fail-closed",
+            "verify caller activation/provisioner policies, pre-provisioned role ownership/trust and exact policy digests in the target account",
+            "physically qualify KMS key creation/signing, DynamoDB table schema, ownership tags, encryption, PITR, deletion protection, resource policy, ACTIVE-state convergence, concurrent lease and cleanup",
+            "verify temporary bootstrap grant revocation and absence by consistent read-back on success and every failure path",
+            "implement detached cryptographic signature verification for the complete bootstrap bundle and independently distribute the production trust root"
           ],
           "signed_evidence": "RSASSA_PSS_SHA_256 signature must verify against the KMS-returned public key before the bootstrap receipt is accepted",
           "failure_cleanup": "temporary bootstrap grant removal and absence read-back are mandatory after success and all failure paths",
@@ -190,7 +190,9 @@
           "assumed_role_scope": "KMS signer only; no DynamoDB permissions and no root infrastructure create/update permissions",
           "caller_provisioner_scope": "Caller owns target DynamoDB table creation/configuration, resource-policy inspection and conditional first-use lease; caller activation policy only inspects and attaches/detaches the exact pinned managed policy",
           "policy_digest_source": "RootBootstrapEngine.deriveRootBootstrapPolicyDigests renders all five target templates for exact account, region, caller and root identity, canonicalizes JSON and computes SHA-256; caller-supplied values must match. Detached whole-bundle signature verification remains unimplemented.",
-          "resource_arn_scope": "Exact deterministic DynamoDB table ARN and KMS alias ARN; KMS key ARNs use target identity/manager/product resource-tag conditions."
+          "resource_arn_scope": "Exact deterministic DynamoDB table ARN and KMS alias ARN; KMS key ARNs use target identity/manager/product resource-tag conditions.",
+          "invocation_mode": "programmatic-exported-transport",
+          "standalone_cli_wrapper": false
         }
       },
       "regional_rules": {
