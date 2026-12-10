@@ -64,8 +64,19 @@ export interface RootSigningKeyState {
 export interface RootBootstrapTransport {
   verifyRootAuthority(input: {
     callerPrincipalArn: string;
+    bootstrapAuthorityRoleArn: string;
+    bootstrapAuthorityPolicyArn: string;
+    bootstrapAuthorityPolicySha256: string;
     requiredActions: string[];
-  }): Promise<{ authorized: boolean; missingActions: string[]; detail?: string }>;
+  }): Promise<{
+    authorized: boolean;
+    missingActions: string[];
+    roleOwnershipVerified: boolean;
+    trustPolicyVerified: boolean;
+    policyDigestVerified: boolean;
+    policyAlreadyAttached: boolean;
+    detail?: string;
+  }>;
 
   describeSigningKey(aliasName: string): Promise<RootSigningKeyState>;
   provisionSigningKey(aliasName: string, ownership: { ownerIdentityDigest: string; managedBy: string }): Promise<RootSigningKeyState>;
@@ -75,14 +86,30 @@ export interface RootBootstrapTransport {
   createRegistryTable(input: { tableName: string; kmsKeyArn: string; ownerIdentityDigest: string; managedBy: string }): Promise<RootRegistryTableState>;
   enableRegistryEncryptionAndPitr(input: { tableName: string; kmsKeyArn: string }): Promise<RootRegistryTableState>;
 
+  /**
+   * Activates only the administrator-preprovisioned role and exact hash-pinned
+   * customer-managed policy. MUST NOT create/modify IAM roles, trust policies,
+   * managed policy documents, or inline policies. The role must already exist,
+   * be tagged for this target identity, and trust only callerPrincipalArn.
+   * If the exact policy is already attached before this transaction, fail closed.
+   */
   ensureMinimumBootstrapAuthority(input: {
-    roleName: string;
+    roleArn: string;
+    policyArn: string;
+    policySha256: string;
+    callerPrincipalArn: string;
     tableArn: string;
     kmsKeyArn: string;
     temporaryGrantName: string;
     ownerIdentityDigest: string;
     managedBy: string;
-  }): Promise<{ roleArn: string; temporaryGrantAttached: boolean; ownerIdentityDigest: string; trustPolicyVerified: boolean }>;
+  }): Promise<{
+    roleArn: string;
+    temporaryGrantAttached: boolean;
+    ownerIdentityDigest: string;
+    trustPolicyVerified: boolean;
+    policyDigestVerified: boolean;
+  }>;
 
   /**
    * Must be idempotent and safe when the preceding grant operation failed after
@@ -90,7 +117,8 @@ export interface RootBootstrapTransport {
    * It must inspect, remove if present, and read back absence.
    */
   revokeTemporaryBootstrapGrant(input: {
-    roleName: string;
+    roleArn: string;
+    policyArn: string;
     temporaryGrantName: string;
   }): Promise<{ revoked: boolean; readBackStillAttached: boolean; detail?: string }>;
 }
@@ -101,6 +129,8 @@ export interface RootBootstrapInput {
   environment: string;
   organizationNamespace: string;
   callerPrincipalArn: string;
+  bootstrapAuthorityPolicyArn: string;
+  bootstrapAuthorityPolicySha256: string;
   transactionId: string;
   customRootDir?: string;
 }
@@ -146,20 +176,28 @@ function slug(value: string): string {
 }
 
 export const REQUIRED_ROOT_BOOTSTRAP_ACTIONS: readonly string[] = Object.freeze([
+  'sts:GetCallerIdentity',
+  'sts:AssumeRole',
+  'iam:GetRole',
+  'iam:ListRoleTags',
+  'iam:ListAttachedRolePolicies',
+  'iam:GetPolicy',
+  'iam:GetPolicyVersion',
+  'iam:ListPolicyVersions',
+  'iam:AttachRolePolicy',
+  'iam:DetachRolePolicy',
   'dynamodb:DescribeTable',
   'dynamodb:CreateTable',
+  'dynamodb:ListTagsOfResource',
   'dynamodb:DescribeContinuousBackups',
   'dynamodb:UpdateContinuousBackups',
   'dynamodb:UpdateTable',
   'kms:CreateKey',
   'kms:CreateAlias',
   'kms:DescribeKey',
+  'kms:ListResourceTags',
   'kms:GetPublicKey',
   'kms:Sign',
-  'iam:GetRole',
-  'iam:CreateRole',
-  'iam:PutRolePolicy',
-  'iam:DeleteRolePolicy',
 ]);
 
 export class RootBootstrapEngine {
@@ -224,17 +262,32 @@ export class RootBootstrapEngine {
       };
     }
 
-    // 2. ROOT_AUTHORITY_VERIFICATION (no unrestricted self-escalation)
+    // 2. ROOT_AUTHORITY_VERIFICATION. IAM role/policy mutation is limited to
+    // attaching one pre-approved, hash-pinned managed policy to an admin-created role.
+    const expectedRoleArn = `arn:aws:iam::${input.accountId}:role/${rootResourceNames.bootstrapAuthorityRoleName}`;
+    const policyArnValid = input.bootstrapAuthorityPolicyArn.startsWith(`arn:aws:iam::${input.accountId}:policy/`);
+    const policyDigestValid = /^[a-f0-9]{64}$/.test(input.bootstrapAuthorityPolicySha256);
+    if (!policyArnValid || !policyDigestValid) {
+      return {
+        status: 'AUTHORITY_GAP', exitCode: 1, errorCode: 'ROOT_AUTHORITY_INSUFFICIENT',
+        rootResourceNames, temporaryPrivilegesRevoked: true, steps,
+        recoveryGuidance: 'Provide the exact account-scoped administrator-managed root bootstrap policy ARN and its pinned SHA-256 digest.',
+      };
+    }
     const authCheck = await transport.verifyRootAuthority({
       callerPrincipalArn: input.callerPrincipalArn,
+      bootstrapAuthorityRoleArn: expectedRoleArn,
+      bootstrapAuthorityPolicyArn: input.bootstrapAuthorityPolicyArn,
+      bootstrapAuthorityPolicySha256: input.bootstrapAuthorityPolicySha256,
       requiredActions: [...REQUIRED_ROOT_BOOTSTRAP_ACTIONS],
     });
-    if (!authCheck.authorized) {
+    if (!authCheck.authorized || !authCheck.roleOwnershipVerified || !authCheck.trustPolicyVerified ||
+        !authCheck.policyDigestVerified || authCheck.policyAlreadyAttached) {
       steps.push({
         stage: 'ROOT_AUTHORITY_VERIFICATION',
         step: 'verify-root-authority',
         status: 'FAIL',
-        detail: `Missing root bootstrap actions: ${authCheck.missingActions.join(', ')}`,
+        detail: `Root authority preflight failed. Missing actions: ${authCheck.missingActions.join(', ')}; owner=${authCheck.roleOwnershipVerified}; trust=${authCheck.trustPolicyVerified}; policyDigest=${authCheck.policyDigestVerified}; policyAlreadyAttached=${authCheck.policyAlreadyAttached}. ${authCheck.detail ?? ''}`,
       });
       return {
         status: 'AUTHORITY_GAP',
@@ -243,14 +296,14 @@ export class RootBootstrapEngine {
         rootResourceNames,
         temporaryPrivilegesRevoked: true,
         steps,
-        recoveryGuidance: `Grant narrowly scoped root bootstrap actions (${authCheck.missingActions.join(', ')}) to ${input.callerPrincipalArn} and re-run.`,
+        recoveryGuidance: `Pre-provision the target-bound role ${expectedRoleArn}, trust only ${input.callerPrincipalArn}, tag it with the expected owner digest, and ensure the exact managed policy ${input.bootstrapAuthorityPolicyArn} has SHA-256 ${input.bootstrapAuthorityPolicySha256}. Do not grant iam:CreateRole, iam:PutRolePolicy or inline-policy mutation.`,
       };
     }
     steps.push({
       stage: 'ROOT_AUTHORITY_VERIFICATION',
       step: 'verify-root-authority',
       status: 'PASS',
-      detail: `Verified root bootstrap authority for ${input.callerPrincipalArn}`,
+      detail: `Verified pre-provisioned root role ${expectedRoleArn}, pinned managed policy and activation authority for ${input.callerPrincipalArn}`,
     });
 
     // 3. Provision or verify KMS signing infrastructure first (needed for table SSE & signed evidence)
@@ -368,7 +421,7 @@ export class RootBootstrapEngine {
     // 6–8. Configure temporary authority, sign evidence, and ALWAYS attempt cleanup.
     // The cleanup call is idempotent because an IAM mutation may succeed remotely
     // even when the CLI/client times out before receiving its response.
-    let authoritySetup: { roleArn: string; temporaryGrantAttached: boolean; ownerIdentityDigest: string; trustPolicyVerified: boolean } | undefined;
+    let authoritySetup: { roleArn: string; temporaryGrantAttached: boolean; ownerIdentityDigest: string; trustPolicyVerified: boolean; policyDigestVerified: boolean } | undefined;
     let authorityConfigured = false;
     let signedEvidence: RootBootstrapResult['signedEvidence'];
     let stageError: string | undefined;
@@ -378,15 +431,20 @@ export class RootBootstrapEngine {
     try {
       grantSetupAttempted = true;
       authoritySetup = await transport.ensureMinimumBootstrapAuthority({
-        roleName: rootResourceNames.bootstrapAuthorityRoleName,
+        roleArn: expectedRoleArn,
+        policyArn: input.bootstrapAuthorityPolicyArn,
+        policySha256: input.bootstrapAuthorityPolicySha256,
+        callerPrincipalArn: input.callerPrincipalArn,
         tableArn: registryTable.tableArn,
         kmsKeyArn: signingKey.keyArn,
         temporaryGrantName: rootResourceNames.temporaryGrantName,
         ownerIdentityDigest: rootResourceNames.identityDigest,
         managedBy: 'UgonduRootBootstrapEngine',
       });
-      if (authoritySetup.ownerIdentityDigest !== rootResourceNames.identityDigest ||
-          !authoritySetup.trustPolicyVerified || !authoritySetup.roleArn || !authoritySetup.temporaryGrantAttached) {
+      if (authoritySetup.roleArn !== expectedRoleArn ||
+          authoritySetup.ownerIdentityDigest !== rootResourceNames.identityDigest ||
+          !authoritySetup.trustPolicyVerified || !authoritySetup.policyDigestVerified ||
+          !authoritySetup.temporaryGrantAttached) {
         throw new Error('ROOT_BOOTSTRAP_AUTHORITY_OWNERSHIP_OR_TRUST_NOT_VERIFIED');
       }
       authorityConfigured = true;
@@ -452,7 +510,8 @@ export class RootBootstrapEngine {
     if (grantSetupAttempted) {
       try {
         const revocation = await transport.revokeTemporaryBootstrapGrant({
-          roleName: rootResourceNames.bootstrapAuthorityRoleName,
+          roleArn: expectedRoleArn,
+          policyArn: input.bootstrapAuthorityPolicyArn,
           temporaryGrantName: rootResourceNames.temporaryGrantName,
         });
         temporaryPrivilegesRevoked = revocation.revoked && !revocation.readBackStillAttached;
@@ -482,7 +541,7 @@ export class RootBootstrapEngine {
         bootstrapAuthorityRoleArn: authoritySetup?.roleArn,
         temporaryPrivilegesRevoked: false,
         steps,
-        recoveryGuidance: `Inspect role ${rootResourceNames.bootstrapAuthorityRoleName}, remove temporary policy ${rootResourceNames.temporaryGrantName}, and verify absence with IAM read-back before retrying. ${revocationDetail}`,
+        recoveryGuidance: `Inspect pre-provisioned role ${expectedRoleArn}, detach only approved managed policy ${input.bootstrapAuthorityPolicyArn}, and verify absence with IAM read-back before retrying. ${revocationDetail}`,
       };
     }
 
