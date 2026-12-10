@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import {
   DynamoDbRootBootstrapLeaseAdapter,
   type DynamoDbRootBootstrapLeasePort,
@@ -55,15 +56,15 @@ describe('DynamoDbRootBootstrapLeaseAdapter', () => {
       transactionId: 'tx-lease-001',
       leaseTtlSeconds: 1800,
     });
-    expect(acquired.acquired).toBe(true);
-    expect(acquired.leaseToken).toMatch(/^[a-f0-9]{64}$/);
+    assert.equal(acquired.acquired, true);
+    assert.match(acquired.leaseToken ?? '', /^[a-f0-9]{64}$/);
     const released = await adapter.releaseRootBootstrapLease({
       tableName: 'ugondu-root-name-registry',
       ownerIdentityDigest: digestA,
       transactionId: 'tx-lease-001',
       leaseToken: acquired.leaseToken!,
     });
-    expect(released).toEqual({ released: true, readBackStillOwned: false, detail: undefined });
+    assert.deepEqual(released, { released: true, readBackStillOwned: false, detail: undefined });
   });
 
   it('rejects a second concurrent transaction for the same target identity', async () => {
@@ -75,9 +76,9 @@ describe('DynamoDbRootBootstrapLeaseAdapter', () => {
     const second = await adapter.acquireRootBootstrapLease({
       tableName: 'registry', ownerIdentityDigest: digestA, transactionId: 'tx-two', leaseTtlSeconds: 1800,
     });
-    expect(first.acquired).toBe(true);
-    expect(second.acquired).toBe(false);
-    expect(second.detail).toContain('tx-one');
+    assert.equal(first.acquired, true);
+    assert.equal(second.acquired, false);
+    assert.ok(second.detail?.includes('tx-one'));
   });
 
   it('isolates leases by full target identity digest', async () => {
@@ -89,8 +90,8 @@ describe('DynamoDbRootBootstrapLeaseAdapter', () => {
     const b = await adapter.acquireRootBootstrapLease({
       tableName: 'registry', ownerIdentityDigest: digestB, transactionId: 'tx-b', leaseTtlSeconds: 1800,
     });
-    expect(a.acquired).toBe(true);
-    expect(b.acquired).toBe(true);
+    assert.equal(a.acquired, true);
+    assert.equal(b.acquired, true);
   });
 
   it('allows recovery only after the previous lease has expired', async () => {
@@ -106,8 +107,8 @@ describe('DynamoDbRootBootstrapLeaseAdapter', () => {
       tableName: 'registry', ownerIdentityDigest: digestA, transactionId: 'tx-new', leaseTtlSeconds: 1800,
     });
     expect(first.acquired).toBe(true);
-    expect(recovered.acquired).toBe(true);
-    expect(recovered.leaseToken).not.toBe(first.leaseToken);
+    assert.equal(recovered.acquired, true);
+    assert.notEqual(recovered.leaseToken, first.leaseToken);
   });
 
   it('does not release another transaction lease with a wrong token', async () => {
@@ -119,14 +120,14 @@ describe('DynamoDbRootBootstrapLeaseAdapter', () => {
     const released = await adapter.releaseRootBootstrapLease({
       tableName: 'registry', ownerIdentityDigest: digestA, transactionId: 'tx-owner', leaseToken: 'f'.repeat(64),
     });
-    expect(released.released).toBe(false);
-    expect(released.readBackStillOwned).toBe(false);
-    expect(released.detail).toContain('could not be proven');
+    assert.equal(released.released, false);
+    assert.equal(released.readBackStillOwned, false);
+    assert.ok(released.detail?.includes('could not be proven'));
   });
 
   it('fails closed on table, identity, transaction and TTL mismatches', async () => {
     const adapter = new DynamoDbRootBootstrapLeaseAdapter('registry', new InMemoryLeasePort());
-    await expect(adapter.acquireRootBootstrapLease({
+    await assert.rejects(adapter.acquireRootBootstrapLease({
       tableName: 'other', ownerIdentityDigest: digestA, transactionId: 'tx', leaseTtlSeconds: 1800,
     })).rejects.toThrow('DYNAMODB_BOOTSTRAP_LEASE_INPUT_INVALID');
     await expect(adapter.acquireRootBootstrapLease({
