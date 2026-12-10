@@ -64,7 +64,14 @@
       "required": [
         "fail_closed",
         "unknown_or_missing_artifact_is_fatal",
-        "runtime_permissions_must_not_exceed_approved_plan"
+        "runtime_permissions_must_not_exceed_approved_plan",
+        "permission_closure_before_client_handoff",
+        "policy_documents_must_be_partitioned_by_logical_role",
+        "ugondu_is_authoritative_resource_naming_controller",
+        "atomic_name_reservation_and_collision_check_before_apply",
+        "effective_iam_readback_required_for_closed_status",
+        "provider_physical_qualification_requires_candidate_bound_receipt",
+        "apply_gate_requires_closure_naming_and_iam_proof"
       ],
       "properties": {
         "fail_closed": {
@@ -74,6 +81,27 @@
           "const": true
         },
         "runtime_permissions_must_not_exceed_approved_plan": {
+          "const": true
+        },
+        "permission_closure_before_client_handoff": {
+          "const": true
+        },
+        "policy_documents_must_be_partitioned_by_logical_role": {
+          "const": true
+        },
+        "ugondu_is_authoritative_resource_naming_controller": {
+          "const": true
+        },
+        "atomic_name_reservation_and_collision_check_before_apply": {
+          "const": true
+        },
+        "effective_iam_readback_required_for_closed_status": {
+          "const": true
+        },
+        "provider_physical_qualification_requires_candidate_bound_receipt": {
+          "const": true
+        },
+        "apply_gate_requires_closure_naming_and_iam_proof": {
           "const": true
         }
       }
