@@ -29,7 +29,10 @@
         "dynamodb:ListTagsOfResource",
         "dynamodb:UpdateTable",
         "dynamodb:DescribeContinuousBackups",
-        "dynamodb:UpdateContinuousBackups"
+        "dynamodb:UpdateContinuousBackups",
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem"
       ],
       "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/ugondu-root-name-registry-*",
       "Condition": {
