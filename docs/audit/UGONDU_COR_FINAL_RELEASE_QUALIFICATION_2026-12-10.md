@@ -722,6 +722,7 @@ These are operator-reported local results, not independently executed in this en
 - `4ec13ff2b4912d3afed2ea8c831600fc6e0e718b` — add per-worker temporary ledger setup.
 - `691485c4793d2133eed976327b7943639aeb3b78` — serialize cross-process replay ledger claims.
 - `a105d42f14ada12bae8476eab4f5603e3b9637ea` — add cross-process concurrency regression test.
+- `a1bc3491ce42ce717f8a5337626ffcec828254ef` — ensure failed lock initialization closes the descriptor and removes its partial lock file.
 
 ### Verification status and limitations
 - The previous candidate `cabd22ffd140ad0987f2cade8697c4cffe2f0439` had all four GitHub workflows conclude successfully. Its COR workflow nevertheless skipped evidence freshness, trust-root verification and final authority signing; AWS Physical Qualification was skipped; and live AeroBill/Mandatag federation was skipped.
