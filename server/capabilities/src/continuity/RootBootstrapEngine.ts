@@ -413,15 +413,24 @@ export class RootBootstrapEngine {
     if (!fs.existsSync(catalogPath)) throw new Error('ROOT_BOOTSTRAP_NAMING_CATALOG_MISSING');
     const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8')) as {
       authority?: string;
-      profiles?: ResourceNameProfile[];
+      profiles?: Array<ResourceNameProfile & { nameAuthority?: string; immutableAfterCreate?: boolean }>;
+      resourceNameExemptions?: Array<{ provider: string; resourceType: string }>;
     };
-    if (catalog.authority !== 'ugondu-deployer' || !Array.isArray(catalog.profiles)) {
+    if (catalog.authority !== 'ugondu-deployer' || !Array.isArray(catalog.profiles) ||
+        !Array.isArray(catalog.resourceNameExemptions)) {
       throw new Error('ROOT_BOOTSTRAP_NAMING_CATALOG_INVALID');
     }
     const profileFor = (profileId: string, resourceType: string): ResourceNameProfile => {
       const matches = catalog.profiles!.filter((profile) =>
         profile.profileId === profileId && profile.provider === 'aws' && profile.resourceType === resourceType);
-      if (matches.length !== 1) throw new Error(`ROOT_BOOTSTRAP_NAMING_PROFILE_MISSING_OR_AMBIGUOUS:${profileId}`);
+      const resourceClassMatches = catalog.profiles!.filter((profile) =>
+        profile.provider === 'aws' && profile.resourceType === resourceType);
+      const exemptionMatches = catalog.resourceNameExemptions!.filter((item) =>
+        item.provider === 'aws' && item.resourceType === resourceType);
+      if (matches.length !== 1 || resourceClassMatches.length !== 1 || exemptionMatches.length !== 0 ||
+          matches[0].nameAuthority !== 'DEPLOYER_ASSIGNED' || matches[0].immutableAfterCreate !== true) {
+        throw new Error(`ROOT_BOOTSTRAP_NAMING_PROFILE_MISSING_AMBIGUOUS_OR_UNAUTHORIZED:${profileId}`);
+      }
       return matches[0];
     };
     const common = {
