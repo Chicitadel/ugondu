@@ -395,6 +395,11 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       'utf8',
     )) as { authority: string; profiles: Array<{ profileId: string; provider: string; resourceType: string; uniquenessScope: any; maxLength: number; allowedPattern: string; normalization: any; prefix: string }> };
     expect(catalogue.authority).toBe('ugondu-deployer');
+    expect(catalogue.profiles.filter((item) => item.provider === 'aws' && item.resourceType === 'AWS::IAM::Role')).toHaveLength(1);
+    expect(catalogue.profiles.find((item) => item.profileId === 'aws-iam-role')).toMatchObject({
+      nameAuthority: 'DEPLOYER_ASSIGNED',
+      immutableAfterCreate: true,
+    });
     const common = {
       organizationNamespace: baseTarget.organizationNamespace,
       productSlug: 'ugondu',
