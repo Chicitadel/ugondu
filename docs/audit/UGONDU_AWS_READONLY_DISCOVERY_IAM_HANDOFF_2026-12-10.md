@@ -5,7 +5,7 @@
 **Target account:** `971671216490`  
 **Target caller:** `arn:aws:iam::971671216490:user/UgonduPhysicalTest`  
 **Target region:** `eu-west-3`  
-**Disposition:** POLICY ARTIFACT PREPARED — AWS ATTACHMENT AND LIVE READBACK PENDING
+**Disposition:** CUSTOMER-MANAGED POLICY ATTACHED — FOUR READ-ONLY PROBES REPORTED PASS
 
 ## Purpose
 
@@ -26,20 +26,15 @@ The companion policy is:
 
 This policy intentionally does **not** grant `Get*`, `Put*`, `Create*`, `Delete*`, `Attach*`, `PassRole`, `kms:Sign`, or any deployment mutation permissions.
 
-## Authorized administrator action
+## Attachment record
 
-The AWS account administrator (or delegated IAM administrator already authorized to attach a policy to this user) must review and attach the policy. The UgonduPhysicalTest identity cannot grant itself these permissions.
+The customer-managed policy `UgonduPhysicalTestDiscoveryReadOnly` was created with the exact unmodified JSON and attached directly to `UgonduPhysicalTest` through the authenticated AWS IAM Console:
 
-From an authorized administrator session:
+`arn:aws:iam::971671216490:policy/UgonduPhysicalTestDiscoveryReadOnly`
 
-```bash
-aws iam put-user-policy \
-  --user-name UgonduPhysicalTest \
-  --policy-name UgonduPhysicalTestDiscoveryReadOnly \
-  --policy-document file://policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json
-```
+The attempted inline user-policy route was rejected by the 2,048-character per-user inline policy quota because the user already had inline policies. The managed-policy attachment preserved those existing policies and avoided broadening the permission set. Do not retry the inline `put-user-policy` command.
 
-This is an IAM user inline policy attachment. If organizational policy prohibits inline user policies, the administrator should attach an equivalent managed policy to the dedicated qualification group instead, retaining the exact action/resource/condition boundaries.
+If this policy must be recreated in another account, an authorized administrator should create a customer-managed policy from the exact JSON, review its four actions and conditions, then attach that managed policy to the dedicated qualification identity/group. Never replace it with AdministratorAccess or PowerUserAccess.
 
 ## Verification — run as UgonduPhysicalTest
 
@@ -65,7 +60,7 @@ If any command remains denied, inspect explicit denies, permissions boundaries, 
 - Do not use AdministratorAccess or PowerUserAccess as a workaround.
 - Do not treat policy attachment alone as qualification; capture exact caller, policy version, command output, timestamp, and CloudTrail event IDs.
 - This policy resolves only these four discovery actions. It does not provide RootBootstrap permissions, DynamoDB registry creation, KMS key provisioning/signing, Route 53 mutation, IAM role creation, or Akpati deployment authority.
-- COR remains blocked until an authorized administrator attaches the policy and live readback succeeds, followed by the separate physical qualification plan.
+- The four discovery actions are now recorded as passing in the live read-back below. COR remains blocked until the separate physical bootstrap and deployment qualification plan succeeds.
 
 ---
 
@@ -77,5 +72,5 @@ If any command remains denied, inspect explicit denies, permissions boundaries, 
   - `aws kms list-keys --region eu-west-3 --limit 1` -> **PASS** (`{ "Keys": [{ "KeyId": "a330e0bc-e4f0-4910-8ffa-c6baa26c9e06", ... }] }`)
   - `aws route53 list-hosted-zones --max-items 1` -> **PASS** (`{ "HostedZones": [] }`)
   - `aws iam list-attached-user-policies --user-name UgonduPhysicalTest` -> **PASS** (lists 5 attached managed policies including `arn:aws:iam::971671216490:policy/UgonduPhysicalTestDiscoveryReadOnly`)
-- **Status:** `UG-AWS-DISCOVERY-IAM-001` **VERIFIED**; physical `ROOT_BOOTSTRAP` provisioning, DynamoDB/KMS qualification, and Akpati PR `#13` deployment/rollback remain pending their scoped execution grants.
+- **Status:** `UG-AWS-DISCOVERY-IAM-001` **VERIFIED** based on the recorded CLI read-back. The CloudTrail event IDs and an independently captured policy-version document were not included in the supplied evidence and remain supplementary audit evidence to collect. Physical `ROOT_BOOTSTRAP` provisioning, DynamoDB/KMS qualification, and Akpati PR `#13` deployment/rollback remain pending their separate scoped execution grants.
 
