@@ -30,7 +30,8 @@
     "root_bootstrap_caller_activation_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
     "root_bootstrap_caller_provisioner_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
     "root_bootstrap_role_trust_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
-    "root_bootstrap_iam_handoff": "docs/audit/UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md"
+    "root_bootstrap_iam_handoff": "docs/audit/UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md",
+    "dynamodb_root_bootstrap_lease": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts"
   },
   "required_package_contents": [
     {
@@ -278,6 +279,18 @@
       "path": "docs/audit/UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md",
       "required": true,
       "purpose": "Admin pre-provisioning sequence, pinned policy digest, role ownership tags, permission boundaries and remaining physical adapter gate."
+    },
+    {
+      "id": "dynamodb-root-bootstrap-lease-adapter",
+      "path": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+      "required": true,
+      "purpose": "Conditional single-writer bootstrap lease on the encrypted root registry table, with expiry, opaque transaction token and consistent owner read-back."
+    },
+    {
+      "id": "dynamodb-root-bootstrap-lease-regression",
+      "path": "server/capabilities/src/tests/dynamodb-root-bootstrap-lease.spec.ts",
+      "required": true,
+      "purpose": "Concurrency, expiry recovery, target isolation, owner-token release and invalid input regression coverage."
     }
   ],
   "bundle_invariants": {
@@ -372,7 +385,8 @@
     "The root IAM templates are handoff artifacts only; they have not been rendered, attached or physically tested in the AWS account.",
     "The RootBootstrapEngine requires a pre-provisioned role and pinned managed policy. It must not be granted iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy or iam:PassRole.",
     "The root bootstrap lease is currently an orchestration transport contract; no concrete AWS CLI/SDK lease adapter or live concurrent-bootstrap test is present.",
-    "The role policy, caller activation policy and caller provisioner policy are templates only and have not been rendered, attached or physically qualified."
+    "The role policy, caller activation policy and caller provisioner policy are templates only and have not been rendered, attached or physically qualified.",
+    "The lease adapter is AWS CLI-backed source with in-memory port tests; no live DynamoDB concurrent lease test has been executed."
   ],
   "schema_uri": "https://json-schema.org/draft/2020-12/schema"
 }
