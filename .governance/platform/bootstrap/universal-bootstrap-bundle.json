@@ -18,7 +18,10 @@
     "dynamic_ecs_ecr_remediation": "docs/audit/UGONDU_DYNAMIC_ECS_ECR_BOOTSTRAP_REMEDIATION_2026-11-30.md",
     "permission_closure_specification": "docs/audit/UGONDU_PERMISSION_CLOSURE_AND_FIRST_USE_BOOTSTRAP_2026-12-10.md",
     "aws_host_operations_catalog": ".governance/platform/bootstrap/aws-host-operations-capability-catalog.json",
-    "akpati_staging_profile": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json"
+    "akpati_staging_profile": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json",
+    "permission_closure_engine": "server/capabilities/src/continuity/PermissionClosureEngine.ts",
+    "resource_naming_authority": "server/capabilities/src/continuity/ResourceNamingAuthority.ts",
+    "bootstrap_usage_guide": "docs/bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md"
   },
   "required_package_contents": [
     {
@@ -164,6 +167,36 @@
       "path": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json",
       "required": true,
       "purpose": "Target-bound sample deployment profile covering Akpati staging host, SSM command access, DNS record changes, prerequisites and unresolved target bindings."
+    },
+    {
+      "id": "permission-closure-engine",
+      "path": "server/capabilities/src/continuity/PermissionClosureEngine.ts",
+      "required": true,
+      "purpose": "Machine-verifiable permission closure, effective authority evaluation and first-use handoff generation."
+    },
+    {
+      "id": "resource-naming-authority",
+      "path": "server/capabilities/src/continuity/ResourceNamingAuthority.ts",
+      "required": true,
+      "purpose": "Ugondu-owned deterministic provider-safe resource names with durable atomic collision reservation contract."
+    },
+    {
+      "id": "resource-naming-regression",
+      "path": "server/capabilities/src/tests/resource-naming-authority.spec.ts",
+      "required": true,
+      "purpose": "Regression coverage for deterministic names, idempotency, collisions and registry outage fail-closed behavior."
+    },
+    {
+      "id": "permission-closure-apply-gate-regression",
+      "path": "tests/qualification/permission-closure-apply-gate.test.mjs",
+      "required": true,
+      "purpose": "Pre-APPLY gate regression for missing, incomplete and digest-mismatched closure proofs."
+    },
+    {
+      "id": "bootstrap-usage-guide",
+      "path": "docs/bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md",
+      "required": true,
+      "purpose": "Client and operator guide for permission-closed bootstrap, naming reservations and provider qualification boundaries."
     }
   ],
   "bundle_invariants": {
@@ -183,7 +216,13 @@
     "master_and_protected_branches_must_not_be_mutated_directly": true,
     "permission_closure_before_client_handoff": true,
     "policy_documents_must_be_partitioned_by_logical_role": true,
-    "no_runtime_privilege_escalation_or_client_bundle_adjustment": true
+    "no_runtime_privilege_escalation_or_client_bundle_adjustment": true,
+    "ugondu_is_authoritative_resource_naming_controller": true,
+    "atomic_name_reservation_and_collision_check_before_apply": true,
+    "naming_registry_outage_must_fail_closed": true,
+    "effective_iam_readback_required_for_closed_status": true,
+    "provider_physical_qualification_requires_candidate_bound_receipt": true,
+    "apply_gate_requires_closure_naming_and_iam_proof": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -191,17 +230,24 @@
     "resolve-provider-capability",
     "discover-target-and-principal",
     "resolve-all-resource-identifiers-and-prerequisites",
-    "derive-complete-lifecycle-operation-graph",
-    "prove-operation-to-role-and-permission-closure",
-    "build-scope-bound-policy-plan-per-role",
-    "render-provider-native-artifacts",
-    "validate-policy-semantics-and-boundaries",
-    "emit-complete-reviewable-per-role-diff",
+    "derive-intent-operation-graph",
+    "derive-canonical-resource-naming-identities",
+    "reserve-all-managed-resource-names-through-ugondu-atomic-registry",
+    "bind-reserved-names-and-ownership-to-final-plan-digest",
+    "derive-final-complete-lifecycle-operation-graph",
+    "prove-operation-to-permission-and-lifecycle-stage-closure",
+    "prove-logical-role-isolation-and-resource-scope",
+    "render-provider-native-policy-packs-per-role",
+    "validate-policy-semantics-conditions-and-provider-quotas",
+    "evaluate-trust-boundary-SCP-session-and-resource-policy-layers",
+    "emit-complete-reviewable-policy-and-first-use-bootstrap-handoff",
     "obtain-required-approval",
-    "perform-first-use-bootstrap-or-complete-operator-handoff",
-    "read-back-effective-permissions-and-trust",
+    "install-all-first-use-permissions-or-operator-handoff",
+    "read-back-effective-permissions-trust-and-naming-reservations",
+    "verify-closure-proof-and-plan-digest-before-APPLY",
     "execute-approved-plan-only",
-    "read-back-and-verify",
+    "read-back-health-and-resource-ownership",
+    "rehearse-or-verify-rollback",
     "revoke-temporary-bootstrap-grants",
     "write-candidate-bound-evidence",
     "checkpoint-or-handoff"
@@ -221,7 +267,10 @@
     "permission-closure-matrix",
     "per-role-policy-pack-set",
     "first-use-bootstrap-receipt-or-complete-operator-handoff",
-    "effective-permission-readback"
+    "effective-permission-readback",
+    "resource-naming-allocation-map",
+    "atomic-naming-reservation-receipt",
+    "provider-qualification-receipt-or-explicit-unqualified-status"
   ],
   "non_claims": [
     "This specification bundle does not contain live credentials.",
