@@ -294,3 +294,26 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - Live empty-account AWS root-bootstrap execution, DynamoDB table + KMS key physical qualification, complete IAM inspection layers (SCP, session, resource, KMS key policies, AssumeRole canary), Akpati PR `#13` (`238d26c4`) staging deployment/rollback, and non-AWS provider physical qualifications remain **BLOCKED** pending AWS IAM authorization.
 
 **Disposition: PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+
+## 14. AWS Read-Only Discovery Denial Remediation Handoff (2026-12-10)
+
+### Implemented in repository
+- Added `policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json` with only the four observed read-only actions:
+  - `dynamodb:ListTables`, restricted by `aws:RequestedRegion=eu-west-3` because the list action does not support table-level resource scoping.
+  - `kms:ListKeys`, restricted by `aws:RequestedRegion=eu-west-3`; no key-use or key-administration permissions are included.
+  - `route53:ListHostedZones`, with `Resource: "*"` because the hosted-zone listing API is account-wide and does not support resource-level scoping.
+  - `iam:ListAttachedUserPolicies`, restricted to `arn:aws:iam::971671216490:user/UgonduPhysicalTest`.
+- Added `docs/audit/UGONDU_AWS_READONLY_DISCOVERY_IAM_HANDOFF_2026-12-10.md` with authorized-administrator attachment instructions, identity verification, read-only probes and explicit-deny troubleshooting.
+- Registered both artifacts as required bootstrap-bundle contents.
+- Added a regression test asserting the exact four-action allowlist, regional conditions, exact IAM user ARN, absence of mutation/privilege actions and manifest registration.
+
+### Verification boundary
+- GitHub source artifacts and JSON syntax are verified.
+- AWS policy attachment has **not** been executed: the current UgonduPhysicalTest identity is denied and cannot grant itself IAM permissions. An AWS administrator/delegated IAM administrator must attach the policy.
+- Live readback of all four commands remains pending. If an SCP, permissions boundary, session policy or explicit deny applies, the identity-policy grant alone will not override it.
+- This read-only discovery policy does not grant RootBootstrap provisioning permissions or Akpati deployment permissions.
+
+**Finding UG-AWS-DISCOVERY-IAM-001: IMPLEMENTED IN SOURCE / AWS ATTACHMENT BLOCKED.**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
