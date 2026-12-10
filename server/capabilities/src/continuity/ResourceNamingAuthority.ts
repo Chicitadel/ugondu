@@ -147,10 +147,18 @@ export class ResourceNamingAuthority {
         });
         if (result.status === 'UNAVAILABLE') throw new Error(`NAMING_REGISTRY_UNAVAILABLE:${result.reason}`);
         if (result.status === 'COLLISION') continue;
-        if (result.canonicalKey !== canonicalKey || result.name !== name || !result.reservationId || !result.registryVersion) {
+        const selectedRule = ruleFor(identity);
+        if (
+          result.canonicalKey !== canonicalKey ||
+          !result.reservationId ||
+          !result.registryVersion ||
+          (result.status === 'RESERVED' && result.name !== name) ||
+          result.name.length > selectedRule.max ||
+          !selectedRule.pattern.test(result.name)
+        ) {
           throw new Error('NAMING_REGISTRY_RESPONSE_INVALID');
         }
-        allocated = { canonicalKey, name, reservationId: result.reservationId, registryVersion: result.registryVersion, status: result.status, attempt };
+        allocated = { canonicalKey, name: result.name, reservationId: result.reservationId, registryVersion: result.registryVersion, status: result.status, attempt };
         break;
       }
       if (!allocated) throw new Error(`RESOURCE_NAME_COLLISION_EXHAUSTED:${canonicalKey}`);
