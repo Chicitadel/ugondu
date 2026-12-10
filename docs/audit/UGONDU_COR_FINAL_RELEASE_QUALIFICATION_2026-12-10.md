@@ -1054,3 +1054,14 @@ This prevents a malformed or duplicate catalogue from being accepted by root boo
 - No resource-policy mutation or broader IAM permission was introduced.
 
 **Finding status: IMPLEMENTED — EXACT-HEAD BUILD/TEST VERIFICATION PENDING.**
+
+
+---
+
+## 42. DynamoDB Protection-Update Convergence — Bounded Read-Back
+
+The real transport previously returned immediately after `UpdateTable` and `UpdateContinuousBackups`. DynamoDB protection changes are asynchronous; an immediate read could still report SSE `UPDATING` or PITR `ENABLING`, causing a false bootstrap failure or incomplete protection evidence.
+
+Updated `enableRegistryEncryptionAndPitr` to poll the exact registry read-back until the table is `ACTIVE`, customer-managed KMS encryption is enabled with the exact requested key ARN, PITR is `ENABLED`, deletion protection is enabled, and resource-policy verification remains valid. The wait is bounded and fails closed on disappearance, key mismatch, policy uncertainty or timeout.
+
+Added regression coverage for transient SSE/PITR states followed by successful exact read-back. Physical AWS timing and behavior remain unqualified.
