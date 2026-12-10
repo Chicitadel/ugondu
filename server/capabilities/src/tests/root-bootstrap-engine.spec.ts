@@ -42,6 +42,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     ...baseTarget,
     bootstrapAuthorityPolicyArn: `arn:aws:iam::971671216490:policy/${baseNames.bootstrapAuthorityPolicyName}`,
     bootstrapAuthorityPolicySha256: 'a'.repeat(64),
+    rootKmsKeyPolicySha256: 'b'.repeat(64),
   };
 
   function createInMemoryRootTransport(initial?: {
@@ -59,6 +60,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     inlinePoliciesPresent?: boolean;
     unexpectedPoliciesPresent?: boolean;
     keyPolicyFails?: boolean;
+    keyPolicyDigestMismatch?: boolean;
     deletionProtectionFails?: boolean;
     leaseUnavailable?: boolean;
     leaseReleaseFails?: boolean;
@@ -75,6 +77,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       keyOrigin: 'AWS_KMS',
       multiRegion: false,
       keyPolicyVerified: true,
+      keyPolicySha256: ownership.keyPolicySha256,
       ownerIdentityDigest: ownership.identityDigest,
       managedBy: 'UgonduRootBootstrapEngine',
       product: 'ugondu',
@@ -123,6 +126,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           keyOrigin: owner.keyOrigin,
           multiRegion: owner.multiRegion,
           keyPolicyVerified: !initial?.keyPolicyFails,
+          keyPolicySha256: initial?.keyPolicyDigestMismatch ? 'c'.repeat(64) : owner.keyPolicySha256,
           ownerIdentityDigest: owner.ownerIdentityDigest,
           managedBy: owner.managedBy,
           product: owner.product,
@@ -447,6 +451,14 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
     expect(res.errorCode).toBe('ROOT_BOOTSTRAP_LEASE_RELEASE_FAILED');
     expect(res.temporaryPrivilegesRevoked).toBe(true);
+  });
+
+  it('26. refuses a KMS key whose key policy digest differs from the pinned target policy', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      keyPolicyDigestMismatch: true,
+    }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE');
   });
 
 });
