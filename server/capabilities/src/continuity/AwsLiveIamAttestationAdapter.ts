@@ -29,6 +29,28 @@ type LiveAuthorityReceipt = NonNullable<EffectiveIamEvaluationInput['authorityRe
 
 const execFileAsync = promisify(execFile);
 
+export interface AuthorityReceiptSigner {
+  sign(payload: string): Promise<{ signature: string; keyId: string }>;
+}
+
+/** Uses a dedicated asymmetric AWS KMS SIGN_VERIFY key; private key material never enters Ugondu. */
+export class AwsCliKmsAuthorityReceiptSigner implements AuthorityReceiptSigner {
+  constructor(private readonly keyId = process.env.UGONDU_AUTHORITY_ATTESTATION_KEY_ID, private readonly region = process.env.AWS_REGION ?? process.env.AWS_DEFAULT_REGION) {
+    if (!keyId || !region) throw new Error('AWS_KMS_AUTHORITY_SIGNER_CONFIGURATION_MISSING');
+  }
+
+  public async sign(payload: string): Promise<{ signature: string; keyId: string }> {
+    const { stdout } = await execFileAsync('aws', [
+      'kms', 'sign', '--key-id', this.keyId!, '--region', this.region!,
+      '--message', Buffer.from(payload, 'utf8').toString('base64'),
+      '--message-type', 'RAW', '--signing-algorithm', 'RSASSA_PSS_SHA_256', '--output', 'json',
+    ], { encoding: 'utf8', maxBuffer: 1024 * 1024 });
+    const response = JSON.parse(stdout || '{}') as { KeyId?: string; Signature?: string };
+    if (response.KeyId !== this.keyId || !response.Signature) throw new Error('AWS_KMS_AUTHORITY_SIGNATURE_INVALID');
+    return { signature: response.Signature, keyId: response.KeyId };
+  }
+}
+
 export interface LiveIamRoleSnapshot {
   callerPrincipalArn: string;
   roleArn: string;
@@ -162,20 +184,19 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
 }
 
 export class AwsLiveIamAttestationAdapter {
-  constructor(private readonly transport: IamStsInspectionTransport) {}
+  constructor(
+    private readonly transport: IamStsInspectionTransport,
+    private readonly signer: AuthorityReceiptSigner = new AwsCliKmsAuthorityReceiptSigner(),
+  ) {}
 
-  private static signAuthorityReceipt(input: {
+  private async signAuthorityReceipt(input: {
     planDigest: string;
     roleArn: string;
     decision: 'ALLOWED' | 'DENIED';
     policySnapshotDigest: string;
     inspectionCoverageDigest: string;
     ttlSeconds?: number;
-  }): LiveAuthorityReceipt {
-    const secret = process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET;
-    if (!secret) {
-      throw new Error('MISSING_UGONDU_AUTHORITY_ATTESTATION_SECRET');
-    }
+  }): Promise<LiveAuthorityReceipt> {
     const verifiedAt = new Date().toISOString();
     const expiresAt = new Date(Date.now() + (input.ttlSeconds ?? 900) * 1000).toISOString();
     const payload = JSON.stringify({
@@ -188,7 +209,7 @@ export class AwsLiveIamAttestationAdapter {
       verifiedAt,
       expiresAt,
     });
-    const signature = crypto.createHmac('sha256', secret).update(payload, 'utf8').digest('hex');
+    const signed = await this.signer.sign(payload);
     return {
       provider: 'aws',
       planDigest: input.planDigest,
@@ -198,7 +219,9 @@ export class AwsLiveIamAttestationAdapter {
       inspectionCoverageDigest: input.inspectionCoverageDigest,
       verifiedAt,
       expiresAt,
-      signature,
+      signatureAlgorithm: 'RSASSA_PSS_SHA_256',
+      signingKeyId: signed.keyId,
+      signature: signed.signature,
     };
   }
 
@@ -271,7 +294,7 @@ export class AwsLiveIamAttestationAdapter {
     const decision: 'ALLOWED' | 'DENIED' =
       !hasSimulatedDenies && preEval.deniedActions.length === 0 ? 'ALLOWED' : 'DENIED';
 
-    const receipt = AwsLiveIamAttestationAdapter.signAuthorityReceipt({
+    const receipt = await this.signAuthorityReceipt({
       planDigest: input.planDigest,
       roleArn: snapshot.roleArn,
       decision,
