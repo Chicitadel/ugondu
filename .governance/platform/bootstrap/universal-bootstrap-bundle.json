@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "bundle_id": "ugondu.universal-bootstrap.bundle",
   "task_id": "UG-UPLM-BOOTSTRAP-UNIVERSAL-001",
-  "status": "source-remediated-contracts-physical-bootstrap-qualification-pending",
+  "status": "permission-closure-and-role-isolation-implementation-in-progress",
   "description": "Dependency-closed universal bootstrap package with deployer-owned resource naming, explicit per-resource naming authority, owner-bound atomic reservations, non-circular root bootstrap, pre-APPLY permission closure and role-isolated policy packs. Structural completeness does not prove a concrete provider transport, effective permissions or physical qualification.",
   "entrypoints": {
     "registry": ".governance/platform/bootstrap/universal-bootstrap-capabilities.json",
