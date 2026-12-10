@@ -53,6 +53,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   const activation = read("policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json");
   const provisioner = read("policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json");
   const trust = read("policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json");
+  const kmsKeyPolicy = read("policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json");
   const actions = policy => policy.Statement.flatMap(statement => Array.isArray(statement.Action) ? statement.Action : [statement.Action]);
   const forbidden = ["iam:CreateRole", "iam:UpdateAssumeRolePolicy", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:PassRole", "iam:CreatePolicy", "iam:CreatePolicyVersion"];
   for (const action of [...actions(rolePolicy), ...actions(activation), ...actions(provisioner), ...actions(trust)]) {
@@ -78,12 +79,20 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.ok(actions(provisioner).includes("kms:GetKeyPolicy"));
   assert.equal(sign.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
   assert.ok(trust.Statement[0].Principal.AWS.endsWith(":user/UgonduPhysicalTest"));
+  const kmsInspect = kmsKeyPolicy.Statement.find(s => s.Sid === "AllowOnlyTargetBootstrapRoleToInspectSigningKey");
+  const kmsSign = kmsKeyPolicy.Statement.find(s => s.Sid === "AllowOnlyTargetBootstrapRoleToSignWithApprovedAlgorithm");
+  assert.ok(kmsInspect.Principal.AWS.endsWith(":role/${ROOT_BOOTSTRAP_ROLE_NAME}"));
+  assert.ok(!actions({Statement:[kmsInspect]}).includes("kms:Sign"));
+  assert.equal(kmsSign.Action, "kms:Sign");
+  assert.equal(kmsSign.Condition.StringEquals["kms:SigningAlgorithm"], "RSASSA_PSS_SHA_256");
+  assert.ok(kmsKeyPolicy.Statement[0].Principal.AWS.endsWith(":root"));
   const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
   for (const file of [
     "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
     "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
     "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
     "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
+    "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
   ]) assert.ok(bundle.required_package_contents.some(item => item.path === file && item.required), `bundle missing ${file}`);
   assert.equal(bundle.bundle_invariants.root_bootstrap_must_not_create_roles_or_write_inline_policies, true);
   assert.equal(bundle.bundle_invariants.root_bootstrap_requires_single_writer_registry_lease, true);
