@@ -34,7 +34,7 @@ npm run test:bootstrap-fail-closed
 
 ### Canonical naming authority for bootstrap resources
 
-All Ugondu-created physical names, including the first-use root resources, are derived by `ResourceNamingStrategy` from `.governance/platform/bootstrap/resource-naming-profile-catalog.json`. The catalogue authority is `ugondu-deployer`; the root bootstrap profiles are `aws-dynamodb-table-root`, `aws-kms-alias-root`, `aws-iam-role-root` and `aws-iam-managed-policy-root`.
+All Ugondu-created physical names, including the first-use root resources, are derived by `ResourceNamingStrategy` from `.governance/platform/bootstrap/resource-naming-profile-catalog.json`. The catalogue authority is `ugondu-deployer`; the root bootstrap profiles are `aws-dynamodb-table-root`, `aws-kms-alias-root`, existing `aws-iam-role` and `aws-iam-managed-policy-root`.
 
 The naming registry table cannot reserve its own name before it exists. This is the only bootstrap exception: Ugondu derives the table, KMS alias and pre-provisioned IAM role/policy names deterministically from the same catalogue, verifies exact owner metadata before adoption, and fails closed on a foreign-name collision. After the table is active, all ordinary deployment resources require durable atomic reservation before permission closure and `APPLY`. No second hard-coded root naming algorithm is permitted.
 
