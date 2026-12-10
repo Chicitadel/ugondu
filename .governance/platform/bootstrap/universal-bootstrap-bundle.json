@@ -25,7 +25,12 @@
     "durable_resource_name_registry_adapter": "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
     "root_bootstrap_engine": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
     "root_bootstrap_transport_contract": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
-    "aws_live_iam_attestation_adapter": "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts"
+    "aws_live_iam_attestation_adapter": "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
+    "root_bootstrap_execution_role_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
+    "root_bootstrap_caller_activation_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
+    "root_bootstrap_caller_provisioner_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
+    "root_bootstrap_role_trust_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
+    "root_bootstrap_iam_handoff": "docs/audit/UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md"
   },
   "required_package_contents": [
     {
@@ -243,6 +248,36 @@
       "path": "server/capabilities/src/tests/universal-bootstrap-runtime.spec.ts",
       "required": true,
       "purpose": "Every planned resource type must have a deployer naming profile or an explicit provider-generated/caller-approved exemption; unknown types fail closed."
+    },
+    {
+      "id": "root-bootstrap-execution-role-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
+      "required": true,
+      "purpose": "Hash-pinned customer-managed policy for the pre-provisioned root role; narrowly scoped KMS/DynamoDB root resources and no IAM mutation."
+    },
+    {
+      "id": "root-bootstrap-caller-activation-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
+      "required": true,
+      "purpose": "Caller may assume/inspect the exact pre-provisioned role and attach/detach only the exact pinned managed policy; no role or policy creation."
+    },
+    {
+      "id": "root-bootstrap-caller-provisioner-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
+      "required": true,
+      "purpose": "Scoped caller KMS/DynamoDB root provisioning permissions with tag, region and approved signing-algorithm conditions."
+    },
+    {
+      "id": "root-bootstrap-role-trust-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
+      "required": true,
+      "purpose": "Administrator-created role trust limited to UgonduPhysicalTest and tagged transaction sessions."
+    },
+    {
+      "id": "root-bootstrap-iam-handoff",
+      "path": "docs/audit/UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md",
+      "required": true,
+      "purpose": "Admin pre-provisioning sequence, pinned policy digest, role ownership tags, permission boundaries and remaining physical adapter gate."
     }
   ],
   "bundle_invariants": {
@@ -271,7 +306,11 @@
     "root_resource_adoption_requires_owner_identity_readback": true,
     "root_bootstrap_temporary_privileges_must_be_revoked_on_all_failure_paths": true,
     "abstract_transport_contract_does_not_equal_physical_provider_implementation": true,
-    "root_bootstrap_evidence_signature_must_verify_against_returned_public_key": true
+    "root_bootstrap_evidence_signature_must_verify_against_returned_public_key": true,
+    "root_bootstrap_must_not_create_roles_or_write_inline_policies": true,
+    "root_bootstrap_role_must_be_preprovisioned_and_trust_verified": true,
+    "root_bootstrap_policy_must_be_customer_managed_hash_pinned_and_target_scoped": true,
+    "caller_can_attach_only_the_exact_approved_root_policy": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -325,7 +364,9 @@
     "The RootBootstrapEngine currently exposes an abstract transport contract; no concrete AWS RootBootstrapTransport adapter is included or physically executed.",
     "Root bootstrap mocks and unit tests do not prove AWS KMS/DynamoDB/IAM provisioning, resource ownership readback, policy effectiveness, or temporary-grant cleanup in a real account.",
     "The resource-name registry's in-memory regression transport does not prove DynamoDB table schema, KMS encryption, PITR, cross-account/global collision handling, or concurrent physical reservations.",
-    "Provider-generated physical IDs and caller-approved DNS identifiers are explicit exemptions, not deployer-assigned names; all other planned resource types require a profile."
+    "Provider-generated physical IDs and caller-approved DNS identifiers are explicit exemptions, not deployer-assigned names; all other planned resource types require a profile.",
+    "The root IAM templates are handoff artifacts only; they have not been rendered, attached or physically tested in the AWS account.",
+    "The RootBootstrapEngine requires a pre-provisioned role and pinned managed policy. It must not be granted iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy or iam:PassRole."
   ],
   "schema_uri": "https://json-schema.org/draft/2020-12/schema"
 }
