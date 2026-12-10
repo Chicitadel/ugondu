@@ -147,7 +147,10 @@
             "cross-account concurrency is not guaranteed by an account-local registry"
           ],
           "naming_profile_catalog": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
-          "naming_coverage": "explicit profile or documented provider-generated/caller-approved exemption required for every planned resource type"
+          "naming_coverage": "explicit profile or documented provider-generated/caller-approved exemption required for every planned resource type",
+          "bootstrap_lease_adapter": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+          "bootstrap_lease_regression": "server/capabilities/src/tests/dynamodb-root-bootstrap-lease.spec.ts",
+          "bootstrap_lease_status": "AWS CLI adapter implemented; in-memory port tests only; physical concurrent lease qualification pending"
         },
         "root_bootstrap": {
           "capability_id": "cap.bootstrap.root_empty_target",
