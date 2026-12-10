@@ -319,9 +319,11 @@ export class UniversalBootstrapRuntime {
     const roleId: LogicalBootstrapRoleId = input.roleId ?? 'execution_role';
     if (roleId === 'runner_base' || roleId === 'observer_verifier') throw new Error('PROHIBITED_MUTATION_ROLE_BINDING');
 
+    const roleOperations = input.graph.operations.filter((operation) => operation.targetRoleId === roleId);
+    if (roleOperations.length === 0) throw new Error(`NO_OPERATIONS_FOR_ROLE:${roleId}`);
     const statements: Array<Record<string, unknown>> = [];
-    for (let i = 0; i < input.graph.operations.length; i++) {
-      const op = input.graph.operations[i], sidBase = op.operationId.replace(/[^a-zA-Z0-9]/g, '');
+    for (let i = 0; i < roleOperations.length; i++) {
+      const op = roleOperations[i], sidBase = op.operationId.replace(/[^a-zA-Z0-9]/g, '');
       const stmt: Record<string, unknown> = {
         Sid: `Allow${sidBase}${i + 1}`.slice(0, 64), Effect: 'Allow',
         Action: Array.from(new Set([...op.providerActions, ...op.verificationActions, ...op.rollbackActions])),
