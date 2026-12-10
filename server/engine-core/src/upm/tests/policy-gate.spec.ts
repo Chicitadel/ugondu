@@ -42,7 +42,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             intentHash: 'hash-intent-001',
             twinHash: 'hash-twin-001',
             irHash: UpmExecutionGate['hashOf'](baseContext.ir),
-            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 }
+            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 },
+            resourceNameBindings: { 'db-1': 'ug-db-physical-001' }
         };
         auth.cryptographicSeal = UpmExecutionGate['hashOf']({
             intentHash: auth.intentHash,
@@ -50,10 +51,18 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             irHash: auth.irHash,
             policyVersion: auth.policyVersion,
             decisionStatus: auth.decision.status,
-            envelopeHash: auth.envelopeHash
+            envelopeHash: auth.envelopeHash,
+            authorizationId: auth.authorizationId,
+            expiresAt: auth.expiresAt.toISOString(),
+            permissionClosureProof: auth.permissionClosureProof ?? null,
+            resourceNameBindings: auth.resourceNameBindings ?? {}
         });
 
         expect(() => UpmExecutionGate.verifyAuthorization(auth, baseContext.ir)).not.toThrow();
+        const tamperedProof = { ...auth, permissionClosureProof: { ...auth.permissionClosureProof!, planDigest: 'b'.repeat(64) } };
+        expect(() => UpmExecutionGate.verifyAuthorization(tamperedProof, baseContext.ir)).toThrow(/seal_mismatch/i);
+        const tamperedName = { ...auth, resourceNameBindings: { 'db-1': 'attacker-controlled-name' } };
+        expect(() => UpmExecutionGate.verifyAuthorization(tamperedName, baseContext.ir)).toThrow(/seal_mismatch/i);
     });
 
     test(__t('msg_adversarial_modified_ir_after_approval_b'), async () => {
@@ -67,7 +76,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             intentHash: 'hash-intent-001',
             twinHash: 'hash-twin-001',
             irHash: UpmExecutionGate['hashOf'](baseContext.ir),
-            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 }
+            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 },
+            resourceNameBindings: { 'db-1': 'ug-db-physical-001' }
         };
         auth.cryptographicSeal = UpmExecutionGate['hashOf']({
             intentHash: auth.intentHash,
@@ -75,7 +85,11 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             irHash: auth.irHash,
             policyVersion: auth.policyVersion,
             decisionStatus: auth.decision.status,
-            envelopeHash: auth.envelopeHash
+            envelopeHash: auth.envelopeHash,
+            authorizationId: auth.authorizationId,
+            expiresAt: auth.expiresAt.toISOString(),
+            permissionClosureProof: auth.permissionClosureProof ?? null,
+            resourceNameBindings: auth.resourceNameBindings ?? {}
         });
 
         const maliciousIr = generateStubIr();
@@ -94,7 +108,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             intentHash: 'hash-intent-001',
             twinHash: 'hash-twin-001',
             irHash: UpmExecutionGate['hashOf'](baseContext.ir),
-            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 }
+            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 },
+            resourceNameBindings: { 'db-1': 'ug-db-physical-001' }
         };
         auth.cryptographicSeal = UpmExecutionGate['hashOf']({
             intentHash: auth.intentHash,
@@ -102,7 +117,11 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             irHash: auth.irHash,
             policyVersion: auth.policyVersion,
             decisionStatus: auth.decision.status,
-            envelopeHash: auth.envelopeHash
+            envelopeHash: auth.envelopeHash,
+            authorizationId: auth.authorizationId,
+            expiresAt: auth.expiresAt.toISOString(),
+            permissionClosureProof: auth.permissionClosureProof ?? null,
+            resourceNameBindings: auth.resourceNameBindings ?? {}
         });
 
         expect(() => UpmExecutionGate.verifyAuthorization(auth, baseContext.ir)).toThrow(/execution_authorization_expired/i);
@@ -119,7 +138,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             intentHash: 'hash-intent-001',
             twinHash: 'hash-twin-001',
             irHash: UpmExecutionGate['hashOf'](baseContext.ir),
-            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 }
+            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 },
+            resourceNameBindings: { 'db-1': 'ug-db-physical-001' }
         };
         auth.cryptographicSeal = UpmExecutionGate['hashOf']({
             intentHash: auth.intentHash,
@@ -127,7 +147,11 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             irHash: auth.irHash,
             policyVersion: auth.policyVersion,
             decisionStatus: auth.decision.status,
-            envelopeHash: auth.envelopeHash
+            envelopeHash: auth.envelopeHash,
+            authorizationId: auth.authorizationId,
+            expiresAt: auth.expiresAt.toISOString(),
+            permissionClosureProof: auth.permissionClosureProof ?? null,
+            resourceNameBindings: auth.resourceNameBindings ?? {}
         });
 
         expect(() => UpmExecutionGate.verifyAuthorization(auth, baseContext.ir)).toThrow(/execution_authorization_denied/i);
@@ -144,7 +168,8 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             intentHash: 'hash-intent-001',
             twinHash: 'hash-twin-001',
             irHash: UpmExecutionGate['hashOf'](baseContext.ir),
-            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 }
+            permissionClosureProof: { closureId: 'closure-test', status: 'CLOSED', planDigest: 'a'.repeat(64), roleIsolationVerified: true, operationCoveragePercent: 100 },
+            resourceNameBindings: { 'db-1': 'ug-db-physical-001' }
         };
         auth.cryptographicSeal = UpmExecutionGate['hashOf']({
             intentHash: auth.intentHash,
@@ -152,7 +177,11 @@ describe('6G - UPM Execution Gate Adversarial & Bypass Tests', () => {
             irHash: auth.irHash,
             policyVersion: auth.policyVersion,
             decisionStatus: auth.decision.status,
-            envelopeHash: auth.envelopeHash
+            envelopeHash: auth.envelopeHash,
+            authorizationId: auth.authorizationId,
+            expiresAt: auth.expiresAt.toISOString(),
+            permissionClosureProof: auth.permissionClosureProof ?? null,
+            resourceNameBindings: auth.resourceNameBindings ?? {}
         });
 
         // Tamper
