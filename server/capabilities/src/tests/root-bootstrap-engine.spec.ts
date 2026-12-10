@@ -583,6 +583,57 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(calls.some((args) => args[1] === 'list-tags-of-resource' && args.includes('--resource-arn'))).toBe(true);
   });
 
+  it('waits for a concurrently created DynamoDB root registry to become ACTIVE before returning it', async () => {
+    let tableStatusReads = 0;
+    const runner: AwsCliJsonRunner = async (args) => {
+      if (args[1] === 'create-table') throw new Error('ResourceInUseException: Table already exists');
+      if (args[1] === 'describe-table') {
+        tableStatusReads += 1;
+        return {
+          Table: {
+            TableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/ugondu-root-registry',
+            TableStatus: tableStatusReads === 1 ? 'CREATING' : 'ACTIVE',
+            KeySchema: [
+              { AttributeName: 'scopeKey', KeyType: 'HASH' },
+              { AttributeName: 'candidate', KeyType: 'RANGE' },
+            ],
+            SSEDescription: {
+              Status: 'ENABLED', SSEType: 'KMS',
+              KMSMasterKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/root-key',
+            },
+            DeletionProtectionEnabled: true,
+          },
+        };
+      }
+      if (args[1] === 'describe-continuous-backups') return {
+        ContinuousBackupsDescription: {
+          PointInTimeRecoveryDescription: { PointInTimeRecoveryStatus: 'ENABLED' },
+        },
+      };
+      if (args[1] === 'list-tags-of-resource') return {
+        Tags: [
+          { Key: 'UgonduIdentityDigest', Value: 'a'.repeat(64) },
+          { Key: 'ManagedBy', Value: 'UgonduRootBootstrapEngine' },
+          { Key: 'Product', Value: 'ugondu' },
+        ],
+      };
+      if (args[1] === 'get-resource-policy') throw new Error('PolicyNotFoundException');
+      throw new Error(`UNEXPECTED_AWS_COMMAND:${args.join(' ')}`);
+    };
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', runner, 1, 1000);
+    const state = await transport.createRegistryTable({
+      tableName: 'ugondu-root-registry',
+      kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/root-key',
+      ownerIdentityDigest: 'a'.repeat(64),
+      managedBy: 'UgonduRootBootstrapEngine',
+      deletionProtectionEnabled: true,
+      product: 'ugondu',
+    });
+    expect(state.status).toBe('ACTIVE');
+    expect(state.ownerIdentityDigest).toBe('a'.repeat(64));
+    expect(tableStatusReads).toBeGreaterThanOrEqual(2);
+  });
+
   it('fails closed when DynamoDB ownership-tag read-back is denied', async () => {
     const runner: AwsCliJsonRunner = async (args) => {
       if (args[1] === 'describe-table') return {
