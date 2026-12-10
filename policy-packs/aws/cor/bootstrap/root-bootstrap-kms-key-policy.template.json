@@ -11,7 +11,7 @@
       "Resource": "*"
     },
     {
-      "Sid": "AllowOnlyTargetBootstrapRoleToInspectAndSign",
+      "Sid": "AllowOnlyTargetBootstrapRoleToInspectSigningKey",
       "Effect": "Allow",
       "Principal": {
         "AWS": "arn:aws:iam::${ACCOUNT_ID}:role/${ROOT_BOOTSTRAP_ROLE_NAME}"
@@ -20,9 +20,22 @@
         "kms:DescribeKey",
         "kms:GetKeyPolicy",
         "kms:GetPublicKey",
-        "kms:ListResourceTags",
-        "kms:Sign"
+        "kms:ListResourceTags"
       ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:PrincipalTag/UgonduCOR": "true"
+        }
+      }
+    },
+    {
+      "Sid": "AllowOnlyTargetBootstrapRoleToSignWithApprovedAlgorithm",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::${ACCOUNT_ID}:role/${ROOT_BOOTSTRAP_ROLE_NAME}"
+      },
+      "Action": "kms:Sign",
       "Resource": "*",
       "Condition": {
         "StringEquals": {
