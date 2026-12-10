@@ -10,6 +10,14 @@ const profile = {
   normalization: 'LOWER_DNS_LABEL' as const,
   prefix: 'ar',
 };
+const approvedNamingAuthorization = {
+  authorizeCandidate: async (candidate: { collisionAttempt: number }) => ({
+    authorized: true,
+    planDigest: candidate.collisionAttempt === 0 ? 'a'.repeat(64) : 'b'.repeat(64),
+    authorityReceiptDigest: 'c'.repeat(64),
+  }),
+};
+
 const request: ResourceNamingRequest = {
   organizationNamespace: 'airroofers',
   productSlug: 'ugondu',
@@ -98,7 +106,7 @@ describe('ResourceNamingStrategy', () => {
       verifyOwnership: async () => ({ owned: seen.length > 1, resourceId: 'provider-resource-2' }),
       isNameConflict: (err: unknown) => err instanceof Error && err.message.includes('AlreadyExistsException'),
     };
-    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, 3);
+    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization, 3);
     expect(seen).toHaveLength(2);
     expect(seen[0]).not.toBe(seen[1]);
     expect(aborted).toEqual([seen[0]]);
@@ -116,7 +124,7 @@ describe('ResourceNamingStrategy', () => {
       verifyOwnership: async (_candidate: unknown, digest: string) => ({ owned: digest === ResourceNamingStrategy.createCandidate(request).identityDigest, resourceId: 'same-owner-resource' }),
       isNameConflict: (err: unknown) => err instanceof Error && err.message.includes('AlreadyExistsException'),
     };
-    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider);
+    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization);
     expect(receipt.providerStatus).toBe('ALREADY_EXISTS_SAME_OWNER');
     expect(receipt.resourceId).toBe('same-owner-resource');
   });
@@ -141,7 +149,7 @@ describe('ResourceNamingStrategy', () => {
       verifyOwnership: async () => ({ owned: seen.length > 1, resourceId: 'new-resource' }),
       isNameConflict: () => false,
     };
-    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, 3);
+    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization, 3);
     expect(seen).toHaveLength(2);
     expect(aborted).toEqual([seen[0]]);
     expect(receipt.collisionAttempt).toBe(1);
@@ -158,7 +166,7 @@ describe('ResourceNamingStrategy', () => {
       verifyOwnership: async () => ({ owned: false }),
       isNameConflict: () => false,
     };
-    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider))
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization))
       .rejects.toThrow('AccessDeniedException');
     expect(aborted).toBe(true);
   });
@@ -173,7 +181,7 @@ describe('ResourceNamingStrategy', () => {
       verifyOwnership: async () => ({ owned: false }),
       isNameConflict: (err: unknown) => err instanceof Error && err.message.includes('AlreadyExistsException'),
     };
-    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider))
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization))
       .rejects.toThrow('RESOURCE_NAME_ABORT_FAILED');
   });
 
@@ -186,7 +194,7 @@ describe('ResourceNamingStrategy', () => {
       verifyOwnership: async () => ({ owned: false }),
       isNameConflict: (err: unknown) => err instanceof Error && err.message.includes('AlreadyExistsException'),
     };
-    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider))
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization))
       .rejects.toThrow('RESOURCE_NAME_ABORT_NOT_SUPPORTED');
   });
 
@@ -203,7 +211,7 @@ describe('ResourceNamingStrategy', () => {
       }),
       isNameConflict: () => false,
     };
-    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider);
+    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization);
     expect(receipt.providerStatus).toBe('ALREADY_EXISTS_SAME_OWNER');
     expect(receipt.resourceId).toBe('committed-before-timeout');
   });
@@ -219,7 +227,7 @@ describe('ResourceNamingStrategy', () => {
       verifyOwnership: async () => ({ owned: false, detail: 'target tags not visible' }),
       isNameConflict: () => false,
     };
-    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider))
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization))
       .rejects.toThrow('RESOURCE_NAME_CREATED_OWNERSHIP_MISMATCH');
     expect(aborted).toBe(true);
   });
