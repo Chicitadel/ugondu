@@ -267,7 +267,7 @@ export class PermissionClosureEngine {
       }
     }
 
-    const readBackVerified = evalInput.readBackVerified === true;
+    const readBackVerified = evalInput.readBackVerified === true && evalInput.policyLayerInventoryComplete === true;
     const status: EffectiveIamEvaluationResult['status'] =
       deniedActions.length > 0 ? 'AUTHORITY_GAP' : readBackVerified ? 'EFFECTIVE' : 'UNVERIFIED';
 
