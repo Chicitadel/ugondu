@@ -3,7 +3,7 @@
   "schema_version": "1.0.0",
   "registry_id": "ugondu.universal-bootstrap-capabilities",
   "task_id": "UG-UPLM-BOOTSTRAP-UNIVERSAL-001",
-  "status": "implementation-specification-not-runtime-certification",
+  "status": "source-controls-implemented-provider-transport-and-physical-qualification-incomplete",
   "governance": {
     "framework": "UAIGOS",
     "product_authority": "Air Roofers",
@@ -46,7 +46,12 @@
       "atomic_reservation": true,
       "provider_specific_profiles": true,
       "existing_resource_rename": "prohibited-without-migration-approval",
-      "reservation_receipt": "must bind candidate, scope, owner, identity digest, attempt and reservation ID"
+      "reservation_receipt": "must bind candidate, scope, owner, identity digest, attempt and reservation ID",
+      "owner_identity": "SHA-256 of the complete canonical identity tuple; no partial owner-key aliasing",
+      "uniqueness_scope": "provider + resource type + declared provider scope; project, account, parent, cluster and namespace scopes include their full required parent/account identity",
+      "profile_coverage": "every planned resource type must have exactly one provider/resource profile or an explicit provider-generated/caller-approved exemption",
+      "unknown_resource_behavior": "AUTHORITY_GAP before APPLY",
+      "reservation_tombstone": "ABORTED reservations are permanent and never silently recycled"
     }
   },
   "lifecycle": [
@@ -115,7 +120,7 @@
         },
         "resource_name_registry": {
           "capability_id": "cap.bootstrap.resource_name_registry",
-          "status": "SOURCE_ADAPTER_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING",
+          "status": "SOURCE_ADAPTER_AND_IN_MEMORY_TESTS_IMPLEMENTED_PHYSICAL_DYNAMODB_QUALIFICATION_PENDING",
           "operation_catalog": "dynamodb.atomic_resource_name_registry",
           "runtime_role": "state_artifact_role",
           "bootstrap_role": "bootstrap_authority",
@@ -135,17 +140,32 @@
             "no delete-and-reuse",
             "no workload role registry mutation",
             "temporary create-table grants revoked after verified bootstrap"
-          ]
+          ],
+          "limitations": [
+            "DynamoDB adapter has not been exercised against a real table",
+            "global provider name conflicts still require provider-authoritative conflict handling and plan recompilation",
+            "cross-account concurrency is not guaranteed by an account-local registry"
+          ],
+          "naming_profile_catalog": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+          "naming_coverage": "explicit profile or documented provider-generated/caller-approved exemption required for every planned resource type"
         },
         "root_bootstrap": {
           "capability_id": "cap.bootstrap.root_empty_target",
-          "status": "SOURCE_ENGINE_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING",
+          "status": "ABSTRACT_TRANSPORT_ONLY_NOT_PHYSICALLY_EXECUTABLE",
           "lifecycle": [
             "EMPTY_TARGET",
             "BUNDLE_AND_TARGET_PREFLIGHT",
             "ROOT_AUTHORITY_VERIFICATION",
             "ROOT_BOOTSTRAP",
             "NORMAL_DEPLOYER_NAME_RESERVATION"
+          ],
+          "transport_status": "RootBootstrapTransport interface is present; no concrete AWS implementation is in the repository. Mock tests do not establish physical provisioning.",
+          "required_next": [
+            "implement concrete AWS RootBootstrapTransport",
+            "verify KMS key ownership tags and public-key readback",
+            "verify DynamoDB table owner tags/schema/KMS/PITR",
+            "verify bootstrap IAM role trust/ownership and temporary-grant cleanup",
+            "execute in controlled empty AWS target"
           ]
         }
       },
