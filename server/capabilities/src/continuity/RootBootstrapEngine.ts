@@ -48,6 +48,7 @@ export interface RootRegistryTableState {
   kmsKeyArn?: string;
   pitrEnabled: boolean;
   deletionProtectionEnabled: boolean;
+  resourcePolicyVerified: boolean;
   ownerIdentityDigest?: string;
   managedBy?: string;
   product?: string;
@@ -209,6 +210,7 @@ export interface RootBootstrapResult {
     | 'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT'
     | 'ROOT_BOOTSTRAP_CONCURRENT_EXECUTION'
     | 'ROOT_BOOTSTRAP_LEASE_RELEASE_FAILED'
+    | 'ROOT_BOOTSTRAP_RESOURCE_POLICY_UNVERIFIED'
     | 'ROOT_BOOTSTRAP_PREFLIGHT_FAILED';
   rootResourceNames: RootResourceNames;
   registryTable?: RootRegistryTableState;
@@ -247,6 +249,7 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'dynamodb:DescribeTable',
   'dynamodb:CreateTable',
   'dynamodb:ListTagsOfResource',
+  'dynamodb:GetResourcePolicy',
   'dynamodb:DescribeContinuousBackups',
   'dynamodb:UpdateContinuousBackups',
   'dynamodb:UpdateTable',
@@ -266,6 +269,7 @@ export const REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS: readonly string[] = Object.fr
   'dynamodb:DescribeTable',
   'dynamodb:CreateTable',
   'dynamodb:ListTagsOfResource',
+  'dynamodb:GetResourcePolicy',
   'dynamodb:DescribeContinuousBackups',
   'dynamodb:UpdateContinuousBackups',
   'dynamodb:UpdateTable',
@@ -494,6 +498,13 @@ export class RootBootstrapEngine {
         kmsKeyArn: signingKey.keyArn,
         deletionProtectionEnabled: true,
       });
+    }
+    if (!registryTable.resourcePolicyVerified) {
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_RESOURCE_POLICY_UNVERIFIED',
+        rootResourceNames, registryTable, signingKey, temporaryPrivilegesRevoked: true, steps,
+        recoveryGuidance: 'Read the DynamoDB resource policy consistently and remove or explicitly approve any cross-account/public access before retrying.',
+      };
     }
     if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.deletionProtectionEnabled ||
         !registryTable.tableArn || registryTable.kmsKeyArn !== signingKey.keyArn) {
