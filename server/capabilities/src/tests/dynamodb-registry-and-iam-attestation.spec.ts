@@ -141,7 +141,7 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
     expect(afterAbort.candidate).not.toBe(first.candidate);
   });
 
-  it('attests a fully covered test IAM snapshot with HMAC receipt and closes PermissionClosureEngine', async () => {
+  it('attests a fully covered test IAM snapshot with KMS-style RSA receipt and closes PermissionClosureEngine', async () => {
     const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
       accountId: '971671216490',
       region: 'eu-west-3',
