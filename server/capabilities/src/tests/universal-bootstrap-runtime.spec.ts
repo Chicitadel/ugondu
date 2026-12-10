@@ -233,7 +233,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     });
     expect(generatedPhysicalId.status).toBe('READY');
     expect(generatedPhysicalId.resourceNameIntents).toHaveLength(1);
-    expect(generatedPhysicalId.resourceNameIntents[0].profileId).toBe('aws-cloudformation-stack');
+    expect(generatedPhysicalId.resourceNameIntents?.[0]?.profileId).toBe('aws-cloudformation-stack');
 
     const unknownProviderType = UniversalBootstrapRuntime.derivePlanOperationGraph({
       provider: 'azure',
