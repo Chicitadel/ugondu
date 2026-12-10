@@ -293,7 +293,7 @@ export interface SsmRunCommandOperationInput {
   commandDigestSha256?: string;
   rollbackDocumentArn?: string;
   rollbackCommandDigestSha256?: string;
-  requiresCommandDigestApproval?: boolean;
+  requiresCommandDigestApproval: true;
   runtimeSecretNames?: string[];
 }
 
