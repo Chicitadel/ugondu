@@ -303,6 +303,7 @@ export class RootBootstrapEngine {
     region: string;
     environment: string;
     organizationNamespace: string;
+    callerPrincipalArn: string;
     transactionId: string;
     customRootDir?: string;
   }): {
