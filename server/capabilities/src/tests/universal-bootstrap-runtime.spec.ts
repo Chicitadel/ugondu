@@ -34,8 +34,10 @@ import {
   POLICY_PACK_LIFECYCLE_STAGES,
 } from '../continuity';
 
-const authoritySecret = 'unit-test-only-authority-attestation-secret';
-process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET = authoritySecret;
+const authorityKeys = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+const authorityKeyId = 'test-kms-authority-key';
+process.env.UGONDU_AUTHORITY_ATTESTATION_PUBLIC_KEY_PEM = authorityKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+process.env.UGONDU_AUTHORITY_ATTESTATION_KEY_ID = authorityKeyId;
 function makeAuthorityReceipt(planDigest: string, roleArn: string) {
   const verifiedAt = new Date().toISOString();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
@@ -45,8 +47,8 @@ function makeAuthorityReceipt(planDigest: string, roleArn: string) {
     inspectionCoverageDigest: crypto.createHash('sha256').update('complete-test-coverage').digest('hex'),
     verifiedAt, expiresAt,
   };
-  const signature = crypto.createHmac('sha256', authoritySecret).update(JSON.stringify(fields), 'utf8').digest('hex');
-  return { ...fields, signature };
+  const signature = crypto.sign('sha256', Buffer.from(JSON.stringify(fields), 'utf8'), { key: authorityKeys.privateKey, padding: crypto.constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 }).toString('base64');
+  return { ...fields, signatureAlgorithm: 'RSASSA_PSS_SHA_256' as const, signingKeyId: authorityKeyId, signature };
 }
 
 
