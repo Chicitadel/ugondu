@@ -365,6 +365,33 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(entCfn.deliveryMode).toBe('AUTONOMOUS_OR_DELEGATED');
   });
 
+  it('keeps generated policy packs isolated to operations assigned to the selected logical role', () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490', region: 'eu-west-3', environment: 'staging', projectSlug: 'akpati',
+      transactionId: 'tx-role-isolation-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      cloudFormationTemplateContent: JSON.stringify({ Resources: {
+        Host: { Type: 'AWS::EC2::Instance', Properties: {} },
+        Dns: { Type: 'AWS::Route53::RecordSet', Properties: { HostedZoneId: 'Z0123456789ABCDEF' } },
+      }}),
+      dnsOperations: [{ hostedZoneId: 'Z0123456789ABCDEF', recordName: 'staging.example.test', recordType: 'A', action: 'UPSERT' }],
+    });
+    expect(graph.status).toBe('READY');
+    const dnsPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph, roleId: 'dns_certificate_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
+    });
+    const dnsActions = dnsPack.policy_documents.flatMap((doc) => doc.document.Statement)
+      .flatMap((statement) => Array.isArray(statement.Action) ? statement.Action : [statement.Action]);
+    expect(dnsActions).toContain('route53:ChangeResourceRecordSets');
+    expect(dnsActions).not.toContain('ec2:RunInstances');
+    expect(() => UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph, roleId: 'workload_runtime_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/AkpatiRuntimeRole',
+    })).toThrow('NO_OPERATIONS_FOR_ROLE:workload_runtime_role');
+  });
+
   it('derives app-name-independent ECR/ECS permissions and isolates wildcard inventory reads', () => {
     const template = JSON.stringify({
       Resources: {
