@@ -18,6 +18,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { ResourceNamingStrategy } from '../continuity/ResourceNamingStrategy';
+import { AwsCliRootBootstrapTransport, type AwsCliJsonRunner } from '../continuity/AwsCliRootBootstrapTransport';
 import {
   RootBootstrapEngine,
   UniversalBootstrapRuntime,
@@ -536,6 +537,72 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     });
     expect(changed.bootstrapAuthorityTrustPolicySha256).not.toBe(policyDigests.bootstrapAuthorityTrustPolicySha256);
     expect(changed.bootstrapAuthorityPolicySha256).toBe(policyDigests.bootstrapAuthorityPolicySha256);
+  });
+
+  it('reads back DynamoDB ownership tags from the real AWS transport before root bootstrap adopts its registry', async () => {
+    const calls: string[][] = [];
+    const runner: AwsCliJsonRunner = async (args) => {
+      calls.push(args);
+      if (args[1] === 'describe-table') return {
+        Table: {
+          TableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/ugondu-root-registry',
+          TableStatus: 'ACTIVE',
+          KeySchema: [
+            { AttributeName: 'scopeKey', KeyType: 'HASH' },
+            { AttributeName: 'candidate', KeyType: 'RANGE' },
+          ],
+          SSEDescription: {
+            Status: 'ENABLED',
+            SSEType: 'KMS',
+            KMSMasterKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/root-key',
+          },
+          DeletionProtectionEnabled: true,
+        },
+      };
+      if (args[1] === 'describe-continuous-backups') return {
+        ContinuousBackupsDescription: {
+          PointInTimeRecoveryDescription: { PointInTimeRecoveryStatus: 'ENABLED' },
+        },
+      };
+      if (args[1] === 'list-tags-of-resource') return {
+        Tags: [
+          { Key: 'UgonduIdentityDigest', Value: 'a'.repeat(64) },
+          { Key: 'ManagedBy', Value: 'UgonduRootBootstrapEngine' },
+          { Key: 'Product', Value: 'ugondu' },
+        ],
+      };
+      if (args[1] === 'get-resource-policy') throw new Error('PolicyNotFoundException');
+      throw new Error(`UNEXPECTED_AWS_COMMAND:${args.join(' ')}`);
+    };
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', runner);
+    const state = await transport.describeRegistryTable('ugondu-root-registry');
+    expect(state.exists).toBe(true);
+    expect(state.ownerIdentityDigest).toBe('a'.repeat(64));
+    expect(state.managedBy).toBe('UgonduRootBootstrapEngine');
+    expect(state.product).toBe('ugondu');
+    expect(calls.some((args) => args[1] === 'list-tags-of-resource' && args.includes('--resource-arn'))).toBe(true);
+  });
+
+  it('fails closed when DynamoDB ownership-tag read-back is denied', async () => {
+    const runner: AwsCliJsonRunner = async (args) => {
+      if (args[1] === 'describe-table') return {
+        Table: {
+          TableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/ugondu-root-registry',
+          TableStatus: 'ACTIVE',
+          KeySchema: [
+            { AttributeName: 'scopeKey', KeyType: 'HASH' },
+            { AttributeName: 'candidate', KeyType: 'RANGE' },
+          ],
+        },
+      };
+      if (args[1] === 'describe-continuous-backups') return {};
+      if (args[1] === 'get-resource-policy') throw new Error('PolicyNotFoundException');
+      if (args[1] === 'list-tags-of-resource') throw new Error('AccessDeniedException: dynamodb:ListTagsOfResource');
+      throw new Error(`UNEXPECTED_AWS_COMMAND:${args.join(' ')}`);
+    };
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', runner);
+    await expect(transport.describeRegistryTable('ugondu-root-registry'))
+      .rejects.toThrow('AccessDeniedException');
   });
 
 });
