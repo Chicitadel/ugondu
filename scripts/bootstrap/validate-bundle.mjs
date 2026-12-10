@@ -44,6 +44,8 @@ if (bundle) {
   if (bundle.bundle_invariants?.ugondu_is_authoritative_resource_naming_controller !== true) errors.push("UGONDU_NAMING_AUTHORITY_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.atomic_name_reservation_and_collision_check_before_apply !== true) errors.push("ATOMIC_NAME_RESERVATION_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.effective_iam_readback_required_for_closed_status !== true) errors.push("EFFECTIVE_IAM_READBACK_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.secret_values_must_never_be_distributed_or_logged !== true) errors.push("SECRET_ISOLATION_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.secret_access_must_be_scoped_to_exact_arns_and_workload_role !== true) errors.push("SECRET_ARN_SCOPE_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.fail_closed !== true) errors.push("BUNDLE_FAIL_CLOSED_INVARIANT_MISSING");
   for (const item of bundle.required_package_contents ?? []) {
     if (item.required && !fs.existsSync(path.join(root, item.path))) errors.push(`MANIFEST_ARTIFACT_MISSING: ${item.path}`);
