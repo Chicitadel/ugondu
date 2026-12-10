@@ -1000,3 +1000,20 @@ This correction is committed on the branch after the failed candidate. The earli
 The root bootstrap name resolver now validates the entire resource classification for each root resource type, not just the selected profile ID. It fails closed unless there is exactly one matching provider/resource profile, no competing exemption, and the profile explicitly declares `DEPLOYER_ASSIGNED` authority plus `immutableAfterCreate: true`. The regression test asserts the IAM role resource class has exactly one canonical profile with those authority attributes.
 
 This prevents a malformed or duplicate catalogue from being accepted by root bootstrap even if the standalone bundle validator was not run immediately beforehand. Exact-head build/test execution remains pending.
+
+
+---
+
+## 39. P0 KMS Caller-Permission Mismatch — Redundant Policy Mutation Removed
+
+### Finding: UG-COR-BOOTSTRAP-KMS-POLICY-AUTH-001
+- Severity: **P0 / RELEASE BLOCKER**.
+- Confirmed mismatch: `AwsCliRootBootstrapTransport.provisionSigningKey` called `kms:PutKeyPolicy` after `kms:CreateKey`, but `kms:PutKeyPolicy` was deliberately absent from both `REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS` and the approved caller-provisioner policy.
+- The complete approved key policy is already supplied in the `kms create-key --policy` request, and the transport performs a subsequent `GetKeyPolicy` read-back with canonical SHA-256 verification. The extra mutation was unnecessary and would fail under the intended least-privilege caller policy after creating a key.
+
+### Remediation
+- Removed the redundant `kms put-key-policy` call. Key creation still submits the pinned policy in the create request, and the returned key policy is read back and digest-verified before acceptance.
+- No `kms:PutKeyPolicy` permission was added.
+- Added a transport regression test asserting that `CreateKey` receives the policy, read-back verifies its digest, and no `PutKeyPolicy` command is issued.
+
+**Finding status: IMPLEMENTED — EXACT-HEAD BUILD/TEST VERIFICATION PENDING.**
