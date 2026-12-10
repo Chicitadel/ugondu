@@ -188,3 +188,19 @@ The branch currently has 86 commits ahead of `main`, 0 behind. The latest candid
 - A dedicated KMS asymmetric signing key, pinned public key, key policy and least-privilege signing role must be provisioned and physically verified.
 - The DynamoDB table, encryption, PITR, schema and concurrency/recovery behavior still require live provisioning and physical qualification. The adapter's unit test uses an in-memory conditional transport and is not proof of a deployed DynamoDB table.
 - AWS Route53/IAM access denials and Akpati deployment/rollback blockers remain unresolved.
+
+
+## 10. CI failure analysis and corrective follow-up (2026-12-10)
+
+### GitHub evidence for candidate ancestor `700b19eda3ed456af4bf658d40042d41f7413b20`
+
+- Ugondu CI run #177 failed during the monorepo build. Attribution governance passed (0 prohibited phrases across 4,778 tracked files), T03 tokenization audit passed (0 raw string violations, 0 parameter mismatches), and repository anti-stub validation passed (4,778 tracked files, 0 violations).
+- Build errors exposed an integration-edit defect: the resource-name binding loop had been inserted into `preview()` rather than `executePlan()`, removing the latter method; additional TypeScript narrowing errors existed in the KMS signer and IAM policy matcher. Tests after the build were skipped.
+- Corrective commits restored `preview()`, restored `executePlan()` with the signed binding loop in the correct method, narrowed KMS `KeyId` after response validation, and narrowed optional IAM action/resource fields.
+- Deployment Manifest Qualification run #540 completed successfully: ECS task-definition rendering/fail-closed validation and CloudFormation template lint passed.
+- COR Certification run #1671 and CI/CD run #1789 were still in progress at last inspection. The AWS Physical Qualification Gate job was skipped.
+- The corrections were pushed after run #177; there is no completed exact-head CI evidence for corrected commit `2806a2c4` at this time. Do not report the failed build as resolved until fresh CI passes.
+
+### Repository synchronization
+
+The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d8571aef8896b5f441`, with a clean working tree. GitHub now shows the working branch 32 commits ahead of that reported local commit and 0 behind. The local checkout has not been updated by this execution environment; local synchronization is therefore no longer current. Reconcile the latest remote branch using a reviewed fast-forward after inspecting local status.
