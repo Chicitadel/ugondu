@@ -166,7 +166,9 @@
             "verify DynamoDB table owner tags/schema/KMS/PITR",
             "verify bootstrap IAM role trust/ownership and temporary-grant cleanup",
             "execute in controlled empty AWS target"
-          ]
+          ],
+          "signed_evidence": "RSASSA_PSS_SHA_256 signature must verify against the KMS-returned public key before the bootstrap receipt is accepted",
+          "failure_cleanup": "temporary bootstrap grant removal and absence read-back are mandatory after success and all failure paths"
         }
       },
       "regional_rules": {
