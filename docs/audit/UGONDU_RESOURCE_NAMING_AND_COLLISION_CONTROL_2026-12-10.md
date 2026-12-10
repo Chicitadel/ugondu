@@ -36,6 +36,8 @@ Do not apply one universal regex or length limit to every provider resource. A v
 
 ### Bootstrap dependency and first-use rule
 
+The AWS capability catalogue now includes a DynamoDB atomic name-registry contract: exact table-scoped `GetItem`/`PutItem`/`UpdateItem`/`DescribeTable`, optional `TransactWriteItems`, and bootstrap-only `CreateTable`/tagging/backup operations. The trusted adapter must enforce conditional writes and the fixed key schema; IAM permissions alone cannot prove that arbitrary `ConditionExpression` values are safe. The table must be provisioned, encrypted, backed up and read back during first-use bootstrap, with temporary table-creation grants revoked afterward. This contract is catalogued but the live DynamoDB adapter/table is not yet implemented or qualified.
+
 The naming registry is itself a dependency and must be pre-provisioned in the first-use bootstrap, not created halfway through a deployment. For AWS, a durable registry may use a conditional-write key/value store and a separately scoped read/write policy. The registry bootstrap must be idempotent and must include encryption, backup/retention, concurrency tests and recovery. If no durable registry is available, a single-writer local plan is allowed only for explicitly declared single-runner mode; concurrent execution must fail closed.
 
 ### Required evidence
