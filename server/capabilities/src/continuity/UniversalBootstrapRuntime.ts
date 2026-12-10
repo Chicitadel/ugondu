@@ -342,28 +342,36 @@ export class UniversalBootstrapRuntime {
       const hasUnresolved =
         !ssmOp.instanceId ||
         !ssmOp.documentArn ||
+        !ssmOp.rollbackDocumentArn ||
         /\{\{.*\}\}/.test(ssmOp.instanceId) ||
         /\{\{.*\}\}/.test(ssmOp.documentArn) ||
+        /\{\{.*\}\}/.test(ssmOp.rollbackDocumentArn) ||
         ssmOp.instanceId.includes('*') ||
         ssmOp.documentArn.includes('*') ||
-        (ssmOp.requiresCommandDigestApproval !== false && !ssmOp.commandDigestSha256);
+        ssmOp.rollbackDocumentArn.includes('*') ||
+        (ssmOp.requiresCommandDigestApproval !== false && (!ssmOp.commandDigestSha256 || !ssmOp.rollbackCommandDigestSha256));
       if (hasUnresolved) {
-        unmappedResourceTypes.push(`UNRESOLVED_SSM_SCOPE:${ssmOp.instanceId || 'missing'}`);
+        unmappedResourceTypes.push(`UNRESOLVED_SSM_SCOPE_OR_ROLLBACK:${ssmOp.instanceId || 'missing'}`);
         continue;
       }
       capabilitySet.add('cap.host.ssm_run_command');
       familySet.add('host.ssm_run_command');
       const ssmSlug = (ssmOp.operationId ?? ssmOp.instanceId).replace(/[^a-zA-Z0-9-]/g, '-');
+      const instanceArn = `arn:${partition}:ec2:${input.region}:${input.accountId}:instance/${ssmOp.instanceId}`;
       operations.push(
         {
           operationId: `op-ssm-send-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
           resourceFamily: 'host.ssm_run_command', logicalResourceId: ssmOp.instanceId, resourceType: 'AWS::SSM::SendCommand',
           targetRoleId: 'execution_role', providerActions: ['ssm:SendCommand'],
+          verificationActions: [], rollbackActions: [],
+          resourceArns: [instanceArn, ssmOp.documentArn],
+        },
+        {
+          operationId: `op-ssm-rollback-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
+          resourceFamily: 'host.ssm_run_command', logicalResourceId: `${ssmOp.instanceId}:rollback`, resourceType: 'AWS::SSM::RollbackCommand',
+          targetRoleId: 'execution_role', providerActions: [],
           verificationActions: [], rollbackActions: ['ssm:SendCommand'],
-          resourceArns: [
-            `arn:${partition}:ec2:${input.region}:${input.accountId}:instance/${ssmOp.instanceId}`,
-            ssmOp.documentArn,
-          ],
+          resourceArns: [instanceArn, ssmOp.rollbackDocumentArn],
         },
         {
           operationId: `op-ssm-read-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
