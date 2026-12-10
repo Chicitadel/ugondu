@@ -372,6 +372,10 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         ContinuousBackupsDescription?: { PointInTimeRecoveryDescription?: { PointInTimeRecoveryStatus?: string } };
       };
       const pitrEnabled = backups.ContinuousBackupsDescription?.PointInTimeRecoveryDescription?.PointInTimeRecoveryStatus === 'ENABLED';
+      const tagsRes = (await this.runner([
+        'dynamodb', 'list-tags-of-resource', '--region', this.region, '--resource-arn', t.TableArn,
+      ])) as { Tags?: Array<{ Key: string; Value: string }> };
+      const tagMap = new Map((tagsRes.Tags ?? []).map((tag) => [tag.Key, tag.Value]));
       let resourcePolicyVerified = false;
       try {
         await this.runner(['dynamodb', 'get-resource-policy', '--region', this.region, '--resource-arn', t.TableArn]);
@@ -392,6 +396,9 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         pitrEnabled,
         deletionProtectionEnabled: t.DeletionProtectionEnabled === true,
         resourcePolicyVerified,
+        ownerIdentityDigest: tagMap.get('UgonduIdentityDigest'),
+        managedBy: tagMap.get('ManagedBy'),
+        product: tagMap.get('Product'),
       };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
