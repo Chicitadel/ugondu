@@ -33,7 +33,10 @@
         "ssm:GetCommandInvocation"
       ],
       "command_payload": "{{CONTENT_ADDRESSED_DEPLOYMENT_PLAN}}",
-      "requires_command_digest_approval": true
+      "requires_command_digest_approval": true,
+      "rollback_command_payload": "{{CONTENT_ADDRESSED_ROLLBACK_PLAN}}",
+      "rollback_command_digest_sha256": "{{APPROVED_ROLLBACK_COMMAND_SHA256}}",
+      "requires_rollback_command_digest_approval": true
     },
     {
       "id": "akpati.route53.replace",
@@ -50,7 +53,9 @@
         "{{EXACT_APPROVED_ROUTE53_CHANGE_ACTIONS_FROM_DEPLOYMENT_PLAN}}"
       ],
       "requires_pre_change_snapshot": true,
-      "requires_post_change_readback": true
+      "requires_post_change_readback": true,
+      "pre_change_record_set_snapshot_digest": "{{ROUTE53_PRE_CHANGE_SNAPSHOT_SHA256}}",
+      "rollback_requires_restore_of_exact_pre_change_record_set": true
     }
   ],
   "runtime_prerequisites": [
@@ -75,7 +80,9 @@
     "external_blockers": [
       "AccessDenied on route53:ListHostedZones for UgonduPhysicalTest",
       "AccessDenied on iam:ListAttachedUserPolicies for UgonduPhysicalTest"
-    ]
+    ],
+    "deployment_qualification": "NOT_PERFORMED",
+    "qualification_note": "SSM managed-node readiness only; no deployment permission readback, deployment, DNS mutation or rollback qualification performed."
   },
   "policy_partitioning": {
     "execution_role": [
