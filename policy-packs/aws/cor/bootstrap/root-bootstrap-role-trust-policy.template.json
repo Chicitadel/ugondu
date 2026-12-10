@@ -5,15 +5,27 @@
       "Sid": "TrustOnlyUgonduPhysicalBootstrapCallerWithTaggedSession",
       "Effect": "Allow",
       "Principal": {
-        "AWS": "arn:aws:iam::${ACCOUNT_ID}:user/UgonduPhysicalTest"
+        "AWS": "${CALLER_PRINCIPAL_ARN}"
       },
-      "Action": ["sts:AssumeRole", "sts:TagSession"],
+      "Action": [
+        "sts:AssumeRole",
+        "sts:TagSession"
+      ],
       "Condition": {
-        "Null": {"aws:RequestTag/UgonduTransactionId": "false"},
-        "StringNotEquals": {"aws:RequestTag/UgonduTransactionId": ""},
-        "StringEquals": {"aws:RequestTag/UgonduCOR": "true"},
+        "Null": {
+          "aws:RequestTag/UgonduTransactionId": "false"
+        },
+        "StringNotEquals": {
+          "aws:RequestTag/UgonduTransactionId": ""
+        },
+        "StringEquals": {
+          "aws:RequestTag/UgonduCOR": "true"
+        },
         "ForAllValues:StringEquals": {
-          "aws:TagKeys": ["UgonduTransactionId", "UgonduCOR"]
+          "aws:TagKeys": [
+            "UgonduTransactionId",
+            "UgonduCOR"
+          ]
         }
       }
     }
