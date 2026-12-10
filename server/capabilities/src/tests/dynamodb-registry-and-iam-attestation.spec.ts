@@ -302,7 +302,10 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
           Role: {
             Arn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
             AssumeRolePolicyDocument: {
-              Statement: [{ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' }, Action: 'sts:AssumeRole' }],
+              Statement: [
+                { Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' }, Action: 'sts:AssumeRole' },
+                ...(opts.conditionalTrustDeny ? [{ Effect: 'Deny', Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' }, Action: 'sts:AssumeRole', Condition: { StringEquals: { 'aws:SourceIp': '192.0.2.1' } } }] : []),
+              ],
             },
           },
         } as T;
@@ -382,6 +385,8 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
       ouDeny?: boolean;
       ouNotActionDeny?: boolean;
       ouConditionDeny?: boolean;
+      emptyOuPolicies?: boolean;
+      conditionalTrustDeny?: boolean;
       acctNarrow?: boolean;
       incompleteHierarchy?: boolean;
       ddbDeny?: boolean;
@@ -436,6 +441,7 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
         }
         if (cmd === 'organizations list-policies-for-target') {
           const tgt = args[args.indexOf('--target-id') + 1];
+          if (tgt === 'ou-abcd-12345678' && opts.emptyOuPolicies) return { Policies: [] } as T;
           return { Policies: [{ Id: tgt === 'ou-abcd-12345678' ? 'p-ou' : 'p-acct' }] } as T;
         }
         if (cmd === 'organizations describe-policy') {
@@ -476,6 +482,8 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
     expect((await runScenario({ ouDeny: true })).status).toBe('AUTHORITY_GAP');
     expect((await runScenario({ ouNotActionDeny: true })).status).toBe('AUTHORITY_GAP');
     expect((await runScenario({ ouConditionDeny: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ emptyOuPolicies: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ conditionalTrustDeny: true })).status).toBe('AUTHORITY_GAP');
     expect((await runScenario({ acctNarrow: true })).status).toBe('AUTHORITY_GAP');
     expect((await runScenario({ incompleteHierarchy: true })).errorDetail).toContain('organizationSCPs');
     expect((await runScenario({ ddbDeny: true })).status).toBe('AUTHORITY_GAP');
