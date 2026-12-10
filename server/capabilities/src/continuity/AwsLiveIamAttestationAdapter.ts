@@ -36,6 +36,11 @@ export interface LiveIamRoleSnapshot {
   identityPolicies: EffectiveIamPolicyDocument[];
   permissionsBoundary?: EffectiveIamPolicyDocument;
   simulatedDenies?: Array<{ action: string; resource: string; decision: string }>;
+  inspectionCoverage: {
+    trustPolicy: boolean; identityPolicies: boolean; permissionsBoundary: boolean;
+    organizationSCPs: boolean; sessionPolicies: boolean; resourcePolicies: boolean;
+    kmsKeyPolicies: boolean; assumeRoleCanary: boolean; simulationComplete: boolean;
+  };
 }
 
 export interface IamStsInspectionTransport {
@@ -111,6 +116,7 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
     }
 
     const simulatedDenies: Array<{ action: string; resource: string; decision: string }> = [];
+    let simulationComplete = false;
     if (requiredActions.length > 0 && resourceArns.length > 0) {
       const sim = await this.runAwsJson<{
         EvaluationResults: Array<{ EvalActionName: string; EvalResourceName: string; EvalDecision: string }>;
@@ -120,7 +126,9 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
         '--action-names', ...requiredActions,
         '--resource-arns', ...resourceArns,
       ]);
-      for (const res of sim.EvaluationResults ?? []) {
+      const results = sim.EvaluationResults ?? [];
+      simulationComplete = results.length === requiredActions.length * resourceArns.length;
+      for (const res of results) {
         if (res.EvalDecision !== 'allowed') {
           simulatedDenies.push({
             action: res.EvalActionName,
@@ -138,6 +146,17 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
       identityPolicies,
       permissionsBoundary,
       simulatedDenies,
+      inspectionCoverage: {
+        trustPolicy: Boolean(rawTrust),
+        identityPolicies: true,
+        permissionsBoundary: true,
+        organizationSCPs: false,
+        sessionPolicies: false,
+        resourcePolicies: false,
+        kmsKeyPolicies: false,
+        assumeRoleCanary: false,
+        simulationComplete,
+      },
     };
   }
 }
@@ -145,7 +164,7 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
 export class AwsLiveIamAttestationAdapter {
   constructor(private readonly transport: IamStsInspectionTransport) {}
 
-  public static signAuthorityReceipt(input: {
+  private static signAuthorityReceipt(input: {
     planDigest: string;
     roleArn: string;
     decision: 'ALLOWED' | 'DENIED';
@@ -205,6 +224,18 @@ export class AwsLiveIamAttestationAdapter {
       return { status: 'AUTHORITY_GAP', errorDetail: msg };
     }
 
+    if (snapshot.roleArn !== input.roleArn) {
+      return { status: 'AUTHORITY_GAP', errorDetail: 'IAM_ROLE_ARN_READBACK_MISMATCH' };
+    }
+    const requiredCoverage: Array<keyof LiveIamRoleSnapshot['inspectionCoverage']> = [
+      'trustPolicy', 'identityPolicies', 'permissionsBoundary', 'organizationSCPs',
+      'sessionPolicies', 'resourcePolicies', 'kmsKeyPolicies', 'assumeRoleCanary', 'simulationComplete',
+    ];
+    const missingCoverage = requiredCoverage.filter((key) => snapshot.inspectionCoverage?.[key] !== true);
+    if (missingCoverage.length > 0) {
+      return { status: 'AUTHORITY_GAP', errorDetail: `IAM_INSPECTION_COVERAGE_INCOMPLETE:${missingCoverage.join(',')}` };
+    }
+
     const policySnapshotDigest = crypto
       .createHash('sha256')
       .update(
@@ -213,6 +244,7 @@ export class AwsLiveIamAttestationAdapter {
           identityPolicies: snapshot.identityPolicies,
           permissionsBoundary: snapshot.permissionsBoundary ?? null,
           simulatedDenies: snapshot.simulatedDenies ?? [],
+          inspectionCoverage: snapshot.inspectionCoverage,
         }),
         'utf8',
       )
