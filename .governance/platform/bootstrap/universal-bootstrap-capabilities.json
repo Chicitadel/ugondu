@@ -80,6 +80,14 @@
       "unsupported_condition_operator_behavior": "UNVERIFIED_FAIL_CLOSED",
       "trust_principal_evaluation": "mandatory",
       "missing_layer_evidence": "UNVERIFIED_FAIL_CLOSED"
+    },
+    "secret_handling": {
+      "values_in_bundle": false,
+      "values_in_plan": false,
+      "values_in_logs": false,
+      "role": "workload_runtime_role",
+      "require_exact_secret_arns": true,
+      "customer_kms_decrypt_requires_exact_key_and_encryption_context": true
     }
   },
   "lifecycle": [
@@ -145,7 +153,8 @@
             "AWS-RunShellScript only when the operation plan explicitly accepts host-level shell execution",
             "Ugondu-owned fixed-purpose SSM documents preferred"
           ]
-        }
+        },
+        "secrets_manager": "AWS Secrets Manager DescribeSecret/GetSecretValue scoped to exact secret ARNs, assigned to workload_runtime_role. For customer-managed KMS keys, KMS Decrypt is scoped to the exact key ARN and constrained by kms:ViaService=secretsmanager.<region>.amazonaws.com and exact kms:EncryptionContext:SecretARN. Secret values never enter bootstrap bundles, command payloads or evidence."
       },
       "regional_rules": {
         "cloudfront_acm_certificate_region": "us-east-1",
