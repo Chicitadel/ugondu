@@ -416,7 +416,11 @@ export class UniversalBootstrapRuntime {
         const profile = matches[0];
         if (!profile) {
           const exemption = exemptions[0];
-          if (exemption && exemption.reason.trim().length > 0) continue;
+          if (
+            exemption &&
+            ['PROVIDER_GENERATED', 'CALLER_APPROVED_DOMAIN'].includes(exemption.authority) &&
+            typeof exemption.reason === 'string' && exemption.reason.trim().length > 0
+          ) continue;
           unmappedResourceTypes.push(`RESOURCE_NAMING_PROFILE_MISSING:${provider}:${operation.resourceType}`);
           continue;
         }
@@ -428,7 +432,7 @@ export class UniversalBootstrapRuntime {
           accountOrTenantId: input.accountId,
           partitionOrCloud: partition,
           regionOrLocation: input.region,
-          parentScope: operation.resourceFamily,
+          parentScope: operation.resourceArns[1] ?? operation.resourceFamily,
           resourceType: operation.resourceType,
           logicalResourceId: operation.logicalResourceId,
           deploymentKey: input.transactionId,
