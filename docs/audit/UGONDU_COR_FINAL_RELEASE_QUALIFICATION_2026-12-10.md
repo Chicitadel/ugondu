@@ -210,11 +210,11 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 
 ## 11. Latest exact-head synchronization and CI disposition (2026-12-10)
 
-- Current branch head: `7bd7a1e71247ac1e6667ac08c9a03c51bde8b890`.
-- Branch comparison: 97 commits ahead of `main`, 0 behind.
-- Relative to the user's reported local HEAD `3d8e43eea2d91025564173d8571aef8896b5f441`, remote branch is 35 commits ahead and 0 behind. The local checkout was clean and synchronized at the reported SHA, but this execution continued on GitHub after that point; the local checkout is no longer current.
+- Current branch head: `d91fcfc2e42ac93d49cc1ae18ba32cb4096ec299`.
+- Branch comparison: 98 commits ahead of `main`, 0 behind.
+- Relative to the user's reported local HEAD `3d8e43eea2d91025564173d8571aef8896b5f441`, remote branch is 36 commits ahead and 0 behind. The local checkout was clean and synchronized at the reported SHA, but this execution continued on GitHub after that point; the local checkout is no longer current.
 - PR #85 remains open and Draft. PR #83 remains closed and unmerged.
-- Latest exact-head GitHub Actions query returned no runs/status checks. The previous CI failure belongs to the merge ref at `700b19ed`, not the current corrected head. Re-run the full suite from the updated local branch or a new exact-head Actions run before claiming success.
+- Fresh exact-head Actions runs have now been queued for candidate `d91fcfc2`: COR Certification #1676, Deployment Manifest Qualification #545 and CI/CD #1794. At last inspection, Deployment Manifest Qualification was starting and the other runs were queued/pending; no combined commit status checks were returned. The earlier failed CI/COR runs remain tied to ancestor merge ref `90a8f8a` at `700b19ed`, not this corrected head.
 - Workflow dependency warning: `canonicalize@5.1.0` declares Node `>=22`, while the observed CI runner used Node 20.20.2. The same install reported 32 dependency vulnerabilities (24 moderate, 7 high, 1 critical). Resolve the Node engine mismatch and triage the audit findings before release.
 
 ### Final current blockers
