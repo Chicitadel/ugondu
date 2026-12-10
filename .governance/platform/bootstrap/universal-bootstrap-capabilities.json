@@ -161,14 +161,22 @@
           ],
           "transport_status": "RootBootstrapTransport interface is present; no concrete AWS implementation is in the repository. Mock tests do not establish physical provisioning.",
           "required_next": [
-            "implement concrete AWS RootBootstrapTransport",
-            "verify KMS key ownership tags and public-key readback",
-            "verify DynamoDB table owner tags/schema/KMS/PITR",
-            "verify bootstrap IAM role trust/ownership and temporary-grant cleanup",
-            "execute in controlled empty AWS target"
+            "administrator pre-provisions deterministic role with exact trust and owner tags",
+            "administrator creates and hash-pins the managed execution policy",
+            "attach caller activation and scoped provisioner policies",
+            "implement concrete AWS RootBootstrapTransport with policy-version and ownership readback",
+            "execute and verify empty-target bootstrap in controlled AWS account",
+            "verify exact policy detach and read-back on all failure paths"
           ],
           "signed_evidence": "RSASSA_PSS_SHA_256 signature must verify against the KMS-returned public key before the bootstrap receipt is accepted",
-          "failure_cleanup": "temporary bootstrap grant removal and absence read-back are mandatory after success and all failure paths"
+          "failure_cleanup": "temporary bootstrap grant removal and absence read-back are mandatory after success and all failure paths",
+          "iam_boundary": "Pre-provisioned role only; exact hash-pinned customer-managed policy attachment/detachment; no iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy, iam:UpdateAssumeRolePolicy or iam:PassRole.",
+          "policy_templates": [
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json"
+          ]
         }
       },
       "regional_rules": {
