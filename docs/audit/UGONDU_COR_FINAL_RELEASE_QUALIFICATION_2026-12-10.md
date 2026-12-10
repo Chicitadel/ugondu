@@ -928,3 +928,10 @@ Corrected before release:
 - Catalogue count is now **17 profiles** and **19 exemptions**. Exact-head static duplicate-classification recheck is pending the correction commit; no CI result is claimed for the previous duplicate-containing candidate.
 
 Finding `UG-COR-NAMING-ROOT-001` remains **IMPLEMENTED — EXACT-HEAD VERIFICATION PENDING** until the corrected candidate passes executable validation and tests.
+
+
+### Pre-execution source review correction — account identifier regex
+
+A final source-level review of the remediation patch found that the account-ID regular expression had been over-escaped in the generated TypeScript source. That would have rejected valid 12-digit AWS account IDs before bootstrap. Corrected the expression to match exactly 12 decimal digits and added an explicit positive regression assertion for the valid baseline target alongside the existing malformed-account rejection test.
+
+This correction is included in the next candidate. It has not yet been executed by TypeScript/Jest or GitHub Actions; exact-head verification remains mandatory.
