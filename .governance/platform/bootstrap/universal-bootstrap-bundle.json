@@ -32,7 +32,8 @@
     "root_bootstrap_role_trust_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
     "root_bootstrap_iam_handoff": "docs/audit/UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md",
     "dynamodb_root_bootstrap_lease": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
-    "root_bootstrap_kms_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json"
+    "root_bootstrap_kms_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
+    "aws_cli_root_bootstrap_transport": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts"
   },
   "required_package_contents": [
     {
