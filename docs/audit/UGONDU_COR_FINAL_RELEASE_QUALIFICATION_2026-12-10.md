@@ -753,3 +753,29 @@ These are operator-reported local results, not independently executed in this en
   - `npm run verify:t04`: **PASS** (`5/5` microservice conformance gates)
 
 **Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Exact-head GitHub Actions for the resulting commit, live AWS root bootstrap, KMS signing/trust-root distribution, DynamoDB registry physical verification, Akpati PR `#13` (`238d26c4`) staging deployment/rollback, multi-host replay authority, and multi-provider physical qualification remain outstanding.
+
+
+---
+
+## 33. Exact-Head CI Failure — Locale Translation Closure (2026-12-10)
+
+### Candidate and independently observed workflow evidence
+- Candidate at the failed exact-head run: `75fd5fc5596ae2cc9591dfeb856cc5489ebe548f`.
+- Ugondu CI run `48628291298`: **SUCCESS**.
+- Deployment Manifest Qualification run `48628291295`: **SUCCESS**.
+- COR Certification run `48628291314`: **FAILURE**. The first failing gate was `Validate locales`; it rejected the unchanged English value for `messages.error.replay_ledger_unreadable` in `server/shared/locales/ar.json`. Evidence upload then also failed because the failed early gate did not create `.cor_evidence/`; that upload failure is downstream, not the root defect.
+- CI/CD Pipeline run `48628291301`: **FAILURE**. `Release Integrity & Governance Gates` failed in `tests/governance-verifiers.test.mjs`; the B12 positive locale validation regression reproduced the same unchanged-English locale defect. All listed workspace build jobs, including `shared` and `billing-gateway`, completed successfully. Docker validation, integration tests and release publication were skipped after the required gate failed.
+- AWS Physical Qualification Gate was **SKIPPED**, not passed.
+
+### Root cause and remediation
+- The five replay-ledger error keys had been added to all locale dictionaries, but the English source values had been copied unchanged into the 11 non-English dictionaries. The local shared-locale test and T03 checks did not enforce the repository's stronger unchanged-English translation rule.
+- Translated all five replay-ledger messages in each of the 11 non-English dictionaries (`ar`, `de`, `es`, `fr`, `hi`, `it`, `ja`, `ko`, `pt`, `ru`, `zh`). No validator exception or weakened localization rule was introduced.
+- Remote translation commits: Arabic–Portuguese updates were committed as part of the locale remediation sequence; Russian commit `bfb2b0f6b5e2e27dbf03331d42766ab421fff2e5`; Chinese commit `58030a09f3bf04b099fe7a75ca922f96e605bff3`.
+- A subsequent remote source inspection of all 11 dictionaries confirmed that all five replay-ledger keys have non-empty translated values and no longer contain the English source strings. This is static content verification only; the locale validator and COR regression suite must rerun on the new exact head.
+
+### Verification status and disposition
+- The previous exact-head COR and CI/CD failures are confirmed and must not be reported as passes.
+- Fresh exact-head GitHub Actions for the translation-fix head are required. The Windows local checkout and local working-tree cleanliness cannot be independently inspected from this execution environment.
+- Existing blockers remain: AWS physical root bootstrap and account-bound read-back; production signing trust-root and final authority signing; Akpati staging/DNS/rollback and live AeroBill/Mandatag federation; distributed replay authority for multi-host deployments; non-AWS provider/host physical qualification; and independent security review.
+
+**Disposition: PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Keep PR #85 Draft. Do not merge, publish, or activate production root bootstrap based on the earlier successful CI wrapper jobs.
