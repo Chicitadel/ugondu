@@ -560,6 +560,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           identityPolicies: dnsPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
           readBackVerified: true,
+          policyLayerInventoryComplete: true,
         },
       },
       namingProof: (await ResourceNamingAuthority.reservePlanNames({
