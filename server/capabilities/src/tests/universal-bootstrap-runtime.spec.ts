@@ -530,7 +530,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
           targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
           trustPolicy: {
-            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }],
+            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' } }],
           },
           identityPolicies: dnsPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
@@ -545,7 +545,8 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
         registryVersions: ['naming-registry-v1'],
         collisionChecksPassed: true,
         namingAuthority: 'UGONDU',
-      },      requireEffectiveIamReadback: true,
+      },
+      requireEffectiveIamReadback: true,
       runtimePrerequisites: ['Verify SSM node online', 'Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY'],
       secretNamesRequired: ['AKPATI_MANDATAG_API_KEY', 'AEROBILL_API_KEY'],
     });
