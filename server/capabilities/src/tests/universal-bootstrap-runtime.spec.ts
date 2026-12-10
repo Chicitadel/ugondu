@@ -50,7 +50,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(gov.capabilities.governance.legal_policy_authority).toBe(
       'https://policies.airroofers.eu'
     );
-    expect(UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES).toHaveLength(11);
+    expect(UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES).toHaveLength(12);
     expect(POLICY_PACK_LIFECYCLE_STAGES).toHaveLength(9);
 
     const roles = registry.listUniversalCatalogRoles(repoRoot);
