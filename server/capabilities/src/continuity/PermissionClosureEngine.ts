@@ -157,6 +157,7 @@ export class PermissionClosureEngine {
     closureId: string;
     status: 'CLOSED' | 'AUTHORITY_GAP';
     planDigest: string;
+    executionIrHash: string;
     roleIsolationVerified: boolean;
     operationCoveragePercent: number;
     lifecycleStageCoveragePercent: number;
