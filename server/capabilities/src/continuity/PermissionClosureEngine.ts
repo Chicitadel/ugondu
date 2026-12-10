@@ -375,9 +375,16 @@ export class PermissionClosureEngine {
     const opCoverageOk = input.graph.status === 'READY' && input.graph.operations.length > 0 && unmappedOperations.length === 0;
     const lifecycleOk =
       input.graph.operations.length > 0 &&
-      input.graph.operations.every(
-        (op) => (op.verificationActions.length > 0 || op.providerActions.length > 0) && (op.rollbackActions.length > 0 || op.providerActions.length === 0),
-      );
+      input.graph.operations.every((op) => {
+        const requiredStages = [
+          'DISCOVER', 'RESOLVE_TARGET', 'PLAN', 'VALIDATE', 'AUTHORIZE', 'APPROVE',
+          ...(op.providerActions.length > 0 ? ['APPLY'] : []),
+          ...(op.verificationActions.length > 0 ? ['VERIFY'] : []),
+          ...(op.rollbackActions.length > 0 ? ['ROLLBACK'] : []),
+          'CERTIFY', 'FREEZE', 'HANDOFF',
+        ];
+        return requiredStages.every((stage) => op.lifecycleStages?.includes(stage as any));
+      });
     if (provider !== 'aws' && roleIds.length > 0) roleIsolationErrors.push(`PROVIDER_POLICY_RENDERER_NOT_IMPLEMENTED:${provider}`);
     const roleIsolationOk =
       prohibitedRoleMutations.length === 0 &&
