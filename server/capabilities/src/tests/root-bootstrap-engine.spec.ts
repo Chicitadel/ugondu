@@ -38,11 +38,11 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     customRootDir: repoRoot,
   };
   const baseNames = RootBootstrapEngine.deriveRootResourceNames(baseTarget);
+  const policyDigests = RootBootstrapEngine.deriveRootBootstrapPolicyDigests(baseTarget);
   const baseInput = {
     ...baseTarget,
     bootstrapAuthorityPolicyArn: `arn:aws:iam::971671216490:policy/${baseNames.bootstrapAuthorityPolicyName}`,
-    bootstrapAuthorityPolicySha256: 'a'.repeat(64),
-    rootKmsKeyPolicySha256: 'b'.repeat(64),
+    ...policyDigests,
   };
 
   function createInMemoryRootTransport(initial?: {
