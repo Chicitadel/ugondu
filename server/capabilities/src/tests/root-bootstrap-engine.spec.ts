@@ -33,7 +33,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     region: 'eu-west-3',
     environment: 'staging',
     organizationNamespace: 'airroofers',
-    callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduRootBootstrapCaller',
+    callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
     transactionId: 'tx-root-bootstrap-001',
     customRootDir: repoRoot,
   };
