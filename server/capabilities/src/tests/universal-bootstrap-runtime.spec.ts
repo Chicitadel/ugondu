@@ -23,6 +23,7 @@
  ******************************************************************************/
 
 import * as fs from 'fs';
+import * as crypto from 'crypto';
 import * as path from 'path';
 import {
   CanonicalPolicyRegistry,
@@ -31,6 +32,21 @@ import {
   UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES,
   POLICY_PACK_LIFECYCLE_STAGES,
 } from '../continuity';
+
+const authoritySecret = 'unit-test-only-authority-attestation-secret';
+process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET = authoritySecret;
+function makeAuthorityReceipt(planDigest: string, roleArn: string) {
+  const verifiedAt = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+  const fields = {
+    provider: 'aws', planDigest, roleArn, decision: 'ALLOWED' as const,
+    policySnapshotDigest: crypto.createHash('sha256').update(`snapshot:${roleArn}`).digest('hex'),
+    verifiedAt, expiresAt,
+  };
+  const signature = crypto.createHmac('sha256', authoritySecret).update(JSON.stringify(fields), 'utf8').digest('hex');
+  return { ...fields, signature };
+}
+
 
 describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
   const repoRoot = UniversalBootstrapRuntime.resolveRepositoryRoot();
@@ -524,7 +540,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           },
           identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
-          readBackVerified: true,
+          authorityReceipt: makeAuthorityReceipt(graph.planDigest, 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole'),
         },
         dns_certificate_role: {
           callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
@@ -534,7 +550,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           },
           identityPolicies: dnsPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
-          readBackVerified: true,
+          authorityReceipt: makeAuthorityReceipt(graph.planDigest, 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole'),
         },
       },
       requireEffectiveIamReadback: true,
@@ -607,7 +623,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
           identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           serviceControlPolicies: [{ Statement: [{ Effect: 'Deny', Action: 'ssm:SendCommand', Resource: '*' }] }],
-          readBackVerified: true,
+          authorityReceipt: makeAuthorityReceipt(readyGraph.planDigest, 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole'),
         },
       },
       requireEffectiveIamReadback: true,
@@ -644,7 +660,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
       roleArns: { execution_role: 'sp://executor' },
       runtimePrerequisites: ['Verify Azure SP'],
     });
-    expect(azureClosure.status).toBe('CLOSED');
+    expect(azureClosure.status).toBe('AUTHORITY_GAP');
     expect(azureClosure.qualificationStatus).toBe('UNQUALIFIED');
   });
 });
