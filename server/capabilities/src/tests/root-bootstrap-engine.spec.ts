@@ -48,6 +48,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     failSigning?: boolean;
     failAuthorityAfterGrant?: boolean;
     roleTrustFails?: boolean;
+    tamperSignature?: boolean;
     onRevoke?: () => void;
   }): RootBootstrapTransport {
     const ownership = RootBootstrapEngine.deriveRootResourceNames(baseInput);
@@ -101,7 +102,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           padding: crypto.constants.RSA_PKCS1_PSS_PADDING,
           saltLength: 32,
         }).toString('base64');
-        return { signatureBase64: sig, algorithm: 'RSASSA_PSS_SHA_256' };
+        return { signatureBase64: initial?.tamperSignature ? Buffer.from('tampered-signature').toString('base64') : sig, algorithm: 'RSASSA_PSS_SHA_256' };
       },
       async describeRegistryTable(tableName) {
         return { ...tableState, tableName };
@@ -327,6 +328,18 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
   it('16. rejects malformed root target identity before attempting provisioning', () => {
     expect(() => RootBootstrapEngine.deriveRootResourceNames({ ...baseInput, accountId: 'not-an-account' }))
       .toThrow('ROOT_BOOTSTRAP_TARGET_IDENTITY_INVALID');
+  });
+
+  it('17. rejects evidence signatures that do not verify against the returned public key and still revokes temporary grants', async () => {
+    let revokeAttempted = false;
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      tamperSignature: true,
+      onRevoke: () => { revokeAttempted = true; },
+    }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED');
+    expect(res.temporaryPrivilegesRevoked).toBe(true);
+    expect(revokeAttempted).toBe(true);
   });
 
 });
