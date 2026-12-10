@@ -12,7 +12,7 @@
         "dynamodb:UpdateItem",
         "dynamodb:GetResourcePolicy"
       ],
-      "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/ugondu-root-name-registry-*",
+      "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/${ROOT_REGISTRY_TABLE_NAME}",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
