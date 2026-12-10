@@ -32,7 +32,7 @@ npm run test:bootstrap-fail-closed
 ```
 *(Note: `npm run bootstrap:validate:strict` intentionally exits with code `2` unless physical qualification receipts are present.)*
 
-### Step 2: Resolve Target Parameters & Derive the Complete Operation Graph
+### Step 2: Reserve Ugondu-Controlled Resource Names\nEvery deployment must reserve names through `ResourceNamingAuthority` before graph compilation. The production implementation must use a durable atomic registry unique on provider scope + canonical resource identity and provider scope + allocated name. If the registry is unavailable or a collision cannot be resolved, stop before APPLY; never fall back to application-supplied names, random suffixes or provider auto-naming. The reservation proof must bind to the exact plan digest.\n\n### Step 3: Resolve Target Parameters & Derive the Complete Operation Graph
 Never use wildcards or `{{...}}` placeholders at runtime. Resolve account ID, region, instance ID, SSM document ARN, command SHA-256 digest, and Route53 hosted-zone/record scopes first, then compile the operation graph:
 ```ts
 import { UniversalBootstrapRuntime, PermissionClosureEngine } from '@ugondu/capabilities';
@@ -62,23 +62,39 @@ const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
 ```
 If any operation is unmapped or any scope contains `{{...}}` or `*`, `graph.status` returns `'AUTHORITY_GAP'` (`exitCode: 1`) with zero mutations.
 
-### Step 3: Prove Permission Closure & Generate Role-Partitioned Policy Packs
+### Step 4: Prove Permission Closure & Generate Role-Partitioned Policy Packs
 Run `PermissionClosureEngine.provePermissionClosure(...)` to:
 1. Verify 100% operation-to-permission and lifecycle-stage coverage.
 2. Generate strictly isolated policy packs per logical role (`execution_role`, `dns_certificate_role`, `iac_service_role`, `state_artifact_role`) — never mixing roles and never granting mutations to `runner_base` or `observer_verifier`.
 3. Evaluate effective IAM authority across **identity policies**, **trust policy**, **permissions boundary**, **SCPs**, and **session policies**.
 4. Produce either a **Delegated First-Use Bootstrap** transaction or a **Complete Operator Handoff** package (`noIncrementalAdjustment: true`).
 
-### Step 4: First-Use Bootstrap or Complete Operator Handoff
+### Step 5: First-Use Bootstrap or Complete Operator Handoff
 - **Option A — Delegated Bootstrap (`professional` / `enterprise`)**: `bootstrap_authority` attaches the generated per-role policy packs, verifies effective read-back (`aws iam list-attached-role-policies` + `get-policy-version`), and revokes temporary bootstrap grants before workload `APPLY`.
 - **Option B — Complete Operator Handoff (`community` or restricted environments)**: The operator applies all policy packs, trust prerequisites, and runtime prerequisites from `report.firstUseBootstrap` in a single pass. Client execution remains blocked until read-back verification succeeds.
 
-### Step 5: Mandatory Pre-`APPLY` Gate
+### Step 6: Mandatory Pre-`APPLY` Gate
 Every Ugondu deployment adapter must pass `UpmExecutionGate.assertPermissionClosureBeforeApply(proof, planDigest)` before entering `APPLY`. Any missing, unclosed, or digest-mismatched closure proof fails closed.
 
-### Step 6: Provider Qualification Matrix
+### Step 7: Provider Qualification Matrix
 | Provider | Capability Closure | Physical Qualification Status |
 |---|---|---|
-| `aws` | Full (`CloudFormation`, `Terraform`, `ECS/ECR`, `SSM`, `Route53`, `ACM`, `CloudFront`) | `PHYSICAL_VERIFIED` (target-bound; Akpati Route53/IAM read-back pending external AWS permissions) |
+| `aws` | Capability mappings present; effective IAM, naming reservations and target deployment still require closure proof | `UNQUALIFIED` (Akpati physical deployment, DNS, IAM read-back and rollback are blocked) |
 | `gcp` | WIF bootstrap + provider operations | `BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED` |
 | `azure`, `kubernetes`, `vps_private_cloud`, `cpanel_directadmin_shared_hosting`, `generic_hosting` | Capability-operation closure supported | `UNQUALIFIED` (until physical staging receipts are recorded) |
+
+
+## 8. Naming authority and collision policy
+
+Ugondu is the deployment naming authority. Application-provided names are treated as hints/metadata, not final cloud resource names.
+
+The naming identity is the tuple:
+`provider + providerScope(account/project/cluster/host) + organization + tenant + product + application + environment + component + resourceType`.
+
+The naming service normalizes identifiers, derives a deterministic provider-safe candidate with a stable SHA-256 suffix, then atomically reserves it in the central registry. A collision with another canonical identity produces a deterministic alternate candidate; the registry is the final arbiter. Repeated reservation of the same identity is idempotent. Registry unavailability, exhausted collisions, invalid provider syntax or plan-digest mismatch fails closed.
+
+A reservation proof must be bound to the exact operation-graph digest and included in the permission-closure report. The registry must persist reservations across deployments and support ownership verification, lease/retention policy, controlled release after deletion, rename migration and tombstones to prevent accidental reuse. Do not release a name until provider-side deletion and dependent-resource cleanup are verified.
+
+## 9. Qualification truthfulness
+
+Capability coverage, policy generation, an online SSM agent, or a successful dry-run is not physical COR qualification. Provider status remains `UNQUALIFIED` until a reviewed receipt proves deployment, integration, health, rollback, access revocation and evidence for the exact release candidate. No provider is marked physically verified by a static provider-name lookup.
