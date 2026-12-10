@@ -77,6 +77,11 @@ export interface RootBootstrapTransport {
     temporaryGrantName: string;
   }): Promise<{ roleArn: string; temporaryGrantAttached: boolean }>;
 
+  /**
+   * Must be idempotent and safe when the preceding grant operation failed after
+   * AWS accepted the mutation but before the client received its response.
+   * It must inspect, remove if present, and read back absence.
+   */
   revokeTemporaryBootstrapGrant(input: {
     roleName: string;
     temporaryGrantName: string;
@@ -315,53 +320,98 @@ export class RootBootstrapEngine {
       detail: `Verified ACTIVE registry ${registryTable.tableArn} with KMS SSE and PITR enabled`,
     });
 
-    // 6. Configure minimum bootstrap authority
-    const authoritySetup = await transport.ensureMinimumBootstrapAuthority({
-      roleName: rootResourceNames.bootstrapAuthorityRoleName,
-      tableArn: registryTable.tableArn,
-      kmsKeyArn: signingKey.keyArn,
-      temporaryGrantName: rootResourceNames.temporaryGrantName,
-    });
-    steps.push({
-      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
-      step: 'configure-minimum-bootstrap-authority',
-      status: 'PASS',
-      detail: `Configured least-privilege bootstrap authority ${authoritySetup.roleArn}`,
-    });
+    // 6–8. Configure temporary authority, sign evidence, and ALWAYS attempt cleanup.
+    // The cleanup call is idempotent because an IAM mutation may succeed remotely
+    // even when the CLI/client times out before receiving its response.
+    let authoritySetup: { roleArn: string; temporaryGrantAttached: boolean } | undefined;
+    let signedEvidence: RootBootstrapResult['signedEvidence'];
+    let stageError: string | undefined;
+    let stageErrorCode: 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED' | 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED' | undefined;
+    let grantSetupAttempted = false;
 
-    // 7. Record signed bootstrap evidence
-    const timestamp = new Date().toISOString();
-    const evidencePayload = JSON.stringify({
-      accountId: input.accountId,
-      region: input.region,
-      environment: input.environment,
-      transactionId: input.transactionId,
-      registryTableArn: registryTable.tableArn,
-      signingKeyArn: signingKey.keyArn,
-      bootstrapAuthorityRoleArn: authoritySetup.roleArn,
-      timestamp,
-    });
-    const receiptDigest = crypto.createHash('sha256').update(evidencePayload, 'utf8').digest('hex');
-    const signed = await transport.signDigest(signingKey.keyId, receiptDigest);
-    steps.push({
-      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
-      step: 'record-signed-bootstrap-evidence',
-      status: 'PASS',
-      detail: `Signed root bootstrap receipt ${receiptDigest} with ${signingKey.keyId}`,
-    });
+    try {
+      grantSetupAttempted = true;
+      authoritySetup = await transport.ensureMinimumBootstrapAuthority({
+        roleName: rootResourceNames.bootstrapAuthorityRoleName,
+        tableArn: registryTable.tableArn,
+        kmsKeyArn: signingKey.keyArn,
+        temporaryGrantName: rootResourceNames.temporaryGrantName,
+      });
+      if (!authoritySetup.roleArn || !authoritySetup.temporaryGrantAttached) {
+        throw new Error('ROOT_BOOTSTRAP_TEMPORARY_GRANT_NOT_CONFIRMED');
+      }
+      steps.push({
+        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+        step: 'configure-minimum-bootstrap-authority',
+        status: 'PASS',
+        detail: `Configured least-privilege bootstrap authority ${authoritySetup.roleArn}`,
+      });
 
-    // 8. Revoke temporary privileges (fail-closed if revocation cannot be verified)
-    const revocation = await transport.revokeTemporaryBootstrapGrant({
-      roleName: rootResourceNames.bootstrapAuthorityRoleName,
-      temporaryGrantName: rootResourceNames.temporaryGrantName,
-    });
-    if (!revocation.revoked || revocation.readBackStillAttached) {
+      const timestamp = new Date().toISOString();
+      const evidencePayload = JSON.stringify({
+        accountId: input.accountId,
+        region: input.region,
+        environment: input.environment,
+        organizationNamespace: input.organizationNamespace,
+        transactionId: input.transactionId,
+        registryTableArn: registryTable.tableArn,
+        signingKeyArn: signingKey.keyArn,
+        bootstrapAuthorityRoleArn: authoritySetup.roleArn,
+        timestamp,
+      });
+      const receiptDigest = crypto.createHash('sha256').update(evidencePayload, 'utf8').digest('hex');
+      const signed = await transport.signDigest(signingKey.keyId, receiptDigest);
+      signedEvidence = {
+        receiptDigest,
+        signatureBase64: signed.signatureBase64,
+        algorithm: signed.algorithm,
+        signingKeyId: signingKey.keyId,
+        timestamp,
+      };
+      steps.push({
+        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+        step: 'record-signed-bootstrap-evidence',
+        status: 'PASS',
+        detail: `Signed root bootstrap receipt ${receiptDigest} with ${signingKey.keyId}`,
+      });
+    } catch (err: unknown) {
+      stageError = err instanceof Error ? err.message : String(err);
+      stageErrorCode = authoritySetup
+        ? 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED'
+        : 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED';
+      steps.push({
+        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+        step: authoritySetup ? 'record-signed-bootstrap-evidence' : 'configure-minimum-bootstrap-authority',
+        status: 'FAIL',
+        detail: stageError,
+      });
+    }
+
+    let temporaryPrivilegesRevoked = !grantSetupAttempted;
+    let revocationDetail = '';
+    if (grantSetupAttempted) {
+      try {
+        const revocation = await transport.revokeTemporaryBootstrapGrant({
+          roleName: rootResourceNames.bootstrapAuthorityRoleName,
+          temporaryGrantName: rootResourceNames.temporaryGrantName,
+        });
+        temporaryPrivilegesRevoked = revocation.revoked && !revocation.readBackStillAttached;
+        revocationDetail = revocation.detail ?? '';
+      } catch (err: unknown) {
+        temporaryPrivilegesRevoked = false;
+        revocationDetail = err instanceof Error ? err.message : String(err);
+      }
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
         step: 'revoke-temporary-privileges',
-        status: 'FAIL',
-        detail: revocation.detail ?? `Temporary grant ${rootResourceNames.temporaryGrantName} still attached after revocation attempt`,
+        status: temporaryPrivilegesRevoked ? 'PASS' : 'FAIL',
+        detail: temporaryPrivilegesRevoked
+          ? `Revoked temporary grant ${rootResourceNames.temporaryGrantName} and verified absence by read-back`
+          : revocationDetail || `Temporary grant ${rootResourceNames.temporaryGrantName} could not be proven absent`,
       });
+    }
+
+    if (!temporaryPrivilegesRevoked) {
       return {
         status: 'ROOT_BOOTSTRAP_FAILED',
         exitCode: 1,
@@ -369,18 +419,27 @@ export class RootBootstrapEngine {
         rootResourceNames,
         registryTable,
         signingKey,
-        bootstrapAuthorityRoleArn: authoritySetup.roleArn,
+        bootstrapAuthorityRoleArn: authoritySetup?.roleArn,
         temporaryPrivilegesRevoked: false,
         steps,
-        recoveryGuidance: `Manually detach/delete temporary policy ${rootResourceNames.temporaryGrantName} from ${authoritySetup.roleArn} and verify via read-back.`,
+        recoveryGuidance: `Inspect role ${rootResourceNames.bootstrapAuthorityRoleName}, remove temporary policy ${rootResourceNames.temporaryGrantName}, and verify absence with IAM read-back before retrying. ${revocationDetail}`,
       };
     }
-    steps.push({
-      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
-      step: 'revoke-temporary-privileges',
-      status: 'PASS',
-      detail: `Revoked temporary grant ${rootResourceNames.temporaryGrantName} and verified via read-back`,
-    });
+
+    if (stageError) {
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED',
+        exitCode: 1,
+        errorCode: stageErrorCode,
+        rootResourceNames,
+        registryTable,
+        signingKey,
+        bootstrapAuthorityRoleArn: authoritySetup?.roleArn,
+        temporaryPrivilegesRevoked: true,
+        steps,
+        recoveryGuidance: `Temporary bootstrap authority was verified absent. Resolve the failed root-bootstrap step (${stageError}) and resume idempotently.`,
+      };
+    }
 
     return {
       status: 'READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION',
@@ -388,15 +447,9 @@ export class RootBootstrapEngine {
       rootResourceNames,
       registryTable,
       signingKey,
-      bootstrapAuthorityRoleArn: authoritySetup.roleArn,
+      bootstrapAuthorityRoleArn: authoritySetup?.roleArn,
       temporaryPrivilegesRevoked: true,
-      signedEvidence: {
-        receiptDigest,
-        signatureBase64: signed.signatureBase64,
-        algorithm: signed.algorithm,
-        signingKeyId: signingKey.keyId,
-        timestamp,
-      },
+      signedEvidence,
       steps,
     };
   }
