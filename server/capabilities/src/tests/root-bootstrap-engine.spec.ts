@@ -34,6 +34,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     environment: 'staging',
     organizationNamespace: 'airroofers',
     callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduRootBootstrapCaller',
+    bootstrapAuthorityPolicyArn: 'arn:aws:iam::971671216490:policy/UgonduRootBootstrapExecution',
+    bootstrapAuthorityPolicySha256: 'a'.repeat(64),
     transactionId: 'tx-root-bootstrap-001',
     customRootDir: repoRoot,
   };
@@ -48,6 +50,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     failSigning?: boolean;
     failAuthorityAfterGrant?: boolean;
     roleTrustFails?: boolean;
+    policyDigestFails?: boolean;
+    policyAlreadyAttached?: boolean;
     tamperSignature?: boolean;
     onRevoke?: () => void;
   }): RootBootstrapTransport {
@@ -149,14 +153,15 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
         };
         return { ...tableState };
       },
-      async ensureMinimumBootstrapAuthority({ roleName, ownerIdentityDigest }) {
+      async ensureMinimumBootstrapAuthority({ roleArn, ownerIdentityDigest }) {
         tempAttached = true;
-        if (initial?.failAuthorityAfterGrant) throw new Error('iam:PutRolePolicy response lost after remote mutation');
+        if (initial?.failAuthorityAfterGrant) throw new Error('iam:AttachRolePolicy response lost after remote mutation');
         return {
-          roleArn: `arn:aws:iam::971671216490:role/${roleName}`,
+          roleArn,
           temporaryGrantAttached: tempAttached,
           ownerIdentityDigest,
           trustPolicyVerified: !initial?.roleTrustFails,
+          policyDigestVerified: true,
         };
       },
       async revokeTemporaryBootstrapGrant() {
@@ -340,6 +345,20 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(res.errorCode).toBe('ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED');
     expect(res.temporaryPrivilegesRevoked).toBe(true);
     expect(revokeAttempted).toBe(true);
+  });
+
+  it('18. fails closed when the pre-provisioned managed policy digest is not the approved version', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ policyDigestFails: true }));
+    expect(res.status).toBe('AUTHORITY_GAP');
+    expect(res.errorCode).toBe('ROOT_AUTHORITY_INSUFFICIENT');
+    expect(res.steps.some(step => step.step === 'provision-kms-signing-key')).toBe(false);
+  });
+
+  it('19. fails closed when the temporary managed policy is already attached before this transaction', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ policyAlreadyAttached: true }));
+    expect(res.status).toBe('AUTHORITY_GAP');
+    expect(res.errorCode).toBe('ROOT_AUTHORITY_INSUFFICIENT');
+    expect(res.temporaryPrivilegesRevoked).toBe(true);
   });
 
 });
