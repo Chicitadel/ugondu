@@ -84,10 +84,12 @@ export class ProvisioningEngine {
           throw new Error(`RESOURCE_NAME_BINDING_FIELD_UNSUPPORTED:${n.node.id}`);
         }
         const field = nameFields[0];
-        const requestedName = cfg[field];
-        if (typeof requestedName === 'string' && requestedName !== boundName) {
-          throw new Error(`RESOURCE_NAME_BINDING_CONFLICT:${n.node.id}:${requestedName}!=${boundName}`);
+        const existingDeployerName = cfg.deployerPhysicalName;
+        if (typeof existingDeployerName === 'string' && existingDeployerName !== boundName) {
+          throw new Error(`RESOURCE_NAME_BINDING_CONFLICT:${n.node.id}:${existingDeployerName}!=${boundName}`);
         }
+        const requestedName = cfg[field];
+        if (typeof requestedName === 'string' && requestedName !== boundName) cfg.requestedLogicalName = requestedName;
         cfg[field] = boundName;
         cfg.deployerPhysicalName = boundName;
       }
