@@ -166,17 +166,22 @@
             "attach caller activation and scoped provisioner policies",
             "implement concrete AWS RootBootstrapTransport with policy-version and ownership readback",
             "execute and verify empty-target bootstrap in controlled AWS account",
-            "verify exact policy detach and read-back on all failure paths"
+            "verify exact policy detach and read-back on all failure paths",
+            "implement concrete DynamoDB conditional bootstrap lease acquire/release and concurrent transaction tests",
+            "implement KMS RSA_2048 SIGN_VERIFY single-region key policy readback",
+            "verify DynamoDB deletion protection and exact KMS key binding"
           ],
           "signed_evidence": "RSASSA_PSS_SHA_256 signature must verify against the KMS-returned public key before the bootstrap receipt is accepted",
           "failure_cleanup": "temporary bootstrap grant removal and absence read-back are mandatory after success and all failure paths",
-          "iam_boundary": "Pre-provisioned role only; exact hash-pinned customer-managed policy attachment/detachment; no iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy, iam:UpdateAssumeRolePolicy or iam:PassRole.",
+          "iam_boundary": "Pre-provisioned role only; exact hash-pinned customer-managed policy attachment/detachment; role must have no inline or unexpected attached policies; no iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy, iam:UpdateAssumeRolePolicy or iam:PassRole.",
           "policy_templates": [
             "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
             "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
             "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
             "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json"
-          ]
+          ],
+          "registry_protection": "ACTIVE table; exact scopeKey HASH + candidate RANGE; target KMS key binding; PITR; deletion protection; target identity tags",
+          "bootstrap_lease": "single-writer conditional lease item in the root registry table, 30-minute expiry, opaque owner token, consistent readback on release"
         }
       },
       "regional_rules": {
