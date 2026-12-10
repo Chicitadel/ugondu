@@ -29,7 +29,66 @@
     "secret_persistence": "prohibited",
     "default_admin_policy": "prohibited",
     "blanket_cloudformation_star": "prohibited_as_default",
-    "iam_passrole_scope": "explicit_approved_service_roles_only"
+    "iam_passrole_scope": "explicit_approved_service_roles_only",
+    "permission_closure": {
+      "required_before_client_handoff": true,
+      "closure_unit": "provider+capability+operation+lifecycle_stage+logical_role+target_scope",
+      "unknown_operation_behavior": "AUTHORITY_GAP_BEFORE_APPLY",
+      "runtime_permission_discovery": "diagnostic_only_never_auto_escalate",
+      "role_policy_isolation": true,
+      "deployment_profile_binding": "resolve_all_resource_ids_names_regions_documents_and_rollback_actions_before_policy_render",
+      "first_use_bootstrap": "one_time_delegated_bootstrap_or_signed_operator_handoff_then_readback_and_revoke_temporary_grants",
+      "no_client_permission_adjustment_after_handoff": true
+    },
+    "resource_naming_authority": {
+      "authority": "UGONDU",
+      "identity_tuple": [
+        "provider",
+        "providerScope",
+        "organizationId",
+        "tenantId",
+        "productId",
+        "applicationId",
+        "environment",
+        "componentId",
+        "resourceType"
+      ],
+      "allocation": "deterministic-provider-safe-name-with-stable-hash-suffix",
+      "registry": "durable-atomic-reservation-unique-by-provider-scope-and-name-and-canonical-identity",
+      "collision": "deterministic-alternate-candidate-with-bounded-retries",
+      "idempotency": "same-canonical-identity-reuses-existing-reservation",
+      "outage": "fail-closed-before-APPLY",
+      "required_receipt": [
+        "planDigest",
+        "reservationIds",
+        "registryVersions",
+        "collisionChecksPassed"
+      ],
+      "application_supplied_names": "hints-only-never-authoritative"
+    },
+    "effective_authority_closure": {
+      "require_readback_for_closed": true,
+      "required_layers": [
+        "identity-policies",
+        "trust-policy",
+        "permissions-boundary",
+        "SCPs",
+        "session-policies",
+        "resource-policies-when-applicable",
+        "KMS-key-policies-when-applicable"
+      ],
+      "unsupported_condition_operator_behavior": "UNVERIFIED_FAIL_CLOSED",
+      "trust_principal_evaluation": "mandatory",
+      "missing_layer_evidence": "UNVERIFIED_FAIL_CLOSED"
+    },
+    "secret_handling": {
+      "values_in_bundle": false,
+      "values_in_plan": false,
+      "values_in_logs": false,
+      "role": "workload_runtime_role",
+      "require_exact_secret_arns": true,
+      "customer_kms_decrypt_requires_exact_key_and_encryption_context": true
+    }
   },
   "lifecycle": [
     "DISCOVER",
@@ -60,7 +119,7 @@
         "iam_bootstrap": "discover-existing-role-policy-trust-boundary-and-scp; scoped-role-handoff; read-back",
         "cloudformation": "stack-plan-change-set-apply-events-outputs-drift-rollback",
         "terraform": "init-validate-plan-apply-destroy-with-locked-state-and-plan-binding",
-        "route53": "zone-discovery-ownership-checked-reversible-record-changes",
+        "route53": "Read-only hosted-zone discovery through route53:ListHostedZonesByName using an exact DNSName and exact zone-name match; then GetHostedZone and ListResourceRecordSets on the resolved hosted-zone ARN; ChangeResourceRecordSets constrained to one exact normalized record name, one type and one action; GetChange on the returned change ARN. No account-wide zone listing or arbitrary DNS mutation.",
         "acm": "request-dns-validation-issuance-attachment-renewal-readiness",
         "cloudfront": "distribution-alias-oac-certificate-deploy-status-invalidation-rollback",
         "dynamic_ecs_ecr_bootstrap": "plan-bound-project-slug-environment-scoped-ecr-ecs-mapping; isolated-read-only-inventory; scoped-ecs-tasks-passrole",
@@ -79,7 +138,23 @@
           "CloudWatch",
           "Backup",
           "Budgets"
-        ]
+        ],
+        "systems_manager": {
+          "run_command": "ssm:SendCommand scoped to exact managed instance and approved SSM document; include instance readiness, command status, invocation readback and timeout handling",
+          "command_invocation": "ssm:GetCommandInvocation readback; Resource wildcard only where AWS authorization model requires it; constrain execution by exact command id and instance id in runtime",
+          "managed_node_prerequisites": [
+            "SSM Agent online",
+            "instance profile or Default Host Management Configuration",
+            "ssm:SendCommand caller authority",
+            "approved command document",
+            "network connectivity to Systems Manager endpoints"
+          ],
+          "supported_documents": [
+            "AWS-RunShellScript only when the operation plan explicitly accepts host-level shell execution",
+            "Ugondu-owned fixed-purpose SSM documents preferred"
+          ]
+        },
+        "secrets_manager": "AWS Secrets Manager DescribeSecret/GetSecretValue scoped to exact secret ARNs, assigned to workload_runtime_role. For customer-managed KMS keys, KMS Decrypt is scoped to the exact key ARN and constrained by kms:ViaService=secretsmanager.<region>.amazonaws.com and exact kms:EncryptionContext:SecretARN. Secret values never enter bootstrap bundles, command payloads or evidence."
       },
       "regional_rules": {
         "cloudfront_acm_certificate_region": "us-east-1",
@@ -92,7 +167,16 @@
         "cloudformation_wildcard_action_default": false,
         "passrole_arbitrary_role": false,
         "runner_role_gets_workload_provisioning_by_default": false,
-        "isolate_read_only_inventory_wildcards": true
+        "isolate_read_only_inventory_wildcards": true,
+        "permission_closure_before_apply": true,
+        "policy_statements_partitioned_by_logical_role": true,
+        "ssm_send_command_instance_and_document_both_required": true,
+        "ssm_get_command_invocation_resource_wildcard_reason": "AWS authorization does not expose a command-invocation resource ARN; runtime must bind exact CommandId and InstanceId",
+        "route53_record_condition_keys": [
+          "route53:ChangeResourceRecordSetsActions",
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames",
+          "route53:ChangeResourceRecordSetsRecordTypes"
+        ]
       }
     },
     "azure": {
@@ -230,6 +314,12 @@
     "unresolved_items_and_release_disposition": true
   },
   "implementation_phases": [
+    {
+      "id": "P0A",
+      "priority": "P0",
+      "title": "Permission closure, role-isolated packs and first-use bootstrap parity",
+      "status": "implementation-in-progress"
+    },
     {
       "id": "P0",
       "priority": "P0",

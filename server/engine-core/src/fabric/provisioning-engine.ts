@@ -81,7 +81,17 @@ export class ProvisioningEngine {
     if (!auth) {
       throw new Error(__t('messages.error.missing_execution_authorization'));
     }
-    UpmExecutionGate.verifyAuthorization(auth!, ir);
+    if (auth.requirePermissionClosure !== true || !auth.expectedPlanDigest) {
+      throw new Error('PERMISSION_CLOSURE_REQUIRED_BEFORE_APPLY');
+    }
+    UpmExecutionGate.verifyAuthorization(auth, ir, {
+      intentHash: auth.intentHash,
+      twinHash: auth.twinHash,
+      envelopeHash: auth.envelopeHash,
+      policyVersion: auth.policyVersion,
+      requirePermissionClosure: true,
+      expectedPlanDigest: auth.expectedPlanDigest,
+    });
     const checked = preflight(ir, this.registry, this.policy);
     if (checked.rejections.length > 0) await this.reject(checked.rejections);
     const waves = provisioningWaves(ir);

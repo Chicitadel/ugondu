@@ -29,6 +29,50 @@ test("role catalogue keeps runner, execution, bootstrap and verifier responsibil
   assert.ok(roles.get("execution_role").constraints.includes("policy permissions are derived from the approved plan"));
 });
 
+test("permission-closed bundle includes reusable host capabilities and Akpati target profile", () => {
+  const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
+  const catalog = read(".governance/platform/bootstrap/aws-host-operations-capability-catalog.json");
+  const profile = read(".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json");
+  assert.equal(bundle.bundle_invariants.permission_closure_before_client_handoff, true);
+  assert.equal(bundle.bundle_invariants.policy_documents_must_be_partitioned_by_logical_role, true);
+  assert.ok(catalog.capabilities["systems_manager.run_command"]);
+  assert.ok(catalog.capabilities["route53.record_change"]);
+  assert.equal(profile.target.region, "eu-west-3");
+  assert.equal(profile.target.ec2_instance_id, "i-09d077ebb3f9dfa83");
+  assert.equal(profile.target.existing_service_revision, "3a5e9611");
+  assert.equal(profile.target.candidate_revision, "238d26c4");
+  assert.equal(profile.target.secret_values_in_bundle, false);
+  const ssmDeployment = profile.operations.find((operation) => operation.id === "akpati.ssm.deploy");
+  const zoneDiscovery = profile.operations.find((operation) => operation.id === "akpati.route53.discover");
+  assert.ok(ssmDeployment.rollback_document_arn.includes("PINNED_APPROVED_SSM_ROLLBACK_DOCUMENT_ARN"));
+  assert.ok(ssmDeployment.rollback_command_digest_sha256.includes("APPROVED_ROLLBACK_COMMAND_SHA256"));
+  assert.equal(zoneDiscovery.action, "route53:ListHostedZonesByName");
+  assert.equal(zoneDiscovery.resource, "*");
+  assert.equal(zoneDiscovery.exact_name_match_required, true);
+  assert.deepEqual(profile.secret_store.secret_names, ["AKPATI_MANDATAG_API_KEY", "AEROBILL_API_KEY"]);
+  assert.equal(profile.secret_store.secret_values_in_bundle, false);
+  assert.equal(profile.secret_store.secret_values_in_logs, false);
+  assert.ok(profile.policy_templates.workload_runtime_role.Statement.some((statement) => statement.Action.includes("secretsmanager:GetSecretValue") && statement.Resource === "{{EXACT_AKPATI_MANDATAG_SECRET_ARN}}"));
+  assert.ok(profile.policy_templates.workload_runtime_role.Statement.some((statement) => statement.Action === "kms:Decrypt" && statement.Condition.StringEquals["kms:ViaService"] === "secretsmanager.eu-west-3.amazonaws.com"));
+  assert.ok(!profile.policy_templates.workload_runtime_role.Statement.some((statement) => statement.Action === "secretsmanager:ListSecrets"));
+  assert.ok(profile.policy_templates.execution_role.Statement.some((statement) => statement.Sid === "AkpatiStagingSendApprovedRollbackCommandToExactHostAndDocument"));
+  assert.ok(profile.policy_templates.execution_role.Statement.some((statement) => statement.Sid === "AkpatiStagingReadPinnedDeploymentAndRollbackDocuments" && statement.Action.includes("ssm:GetDocument")));
+  assert.deepEqual(
+    profile.policy_templates.execution_role.Statement.find((statement) => statement.Sid === "AkpatiStagingReadExactCommandInvocation").Action,
+    ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"]
+  );
+  assert.ok(profile.policy_templates.dns_certificate_role.Statement.some((statement) => statement.Sid === "AkpatiStagingDiscoverHostedZoneByExactDomainName" && statement.Resource === "*" && statement.Action === "route53:ListHostedZonesByName"));
+  assert.equal(profile.first_use_bootstrap.no_incremental_adjustment, true);
+  const policyStatements = [
+    ...profile.policy_templates.execution_role.Statement,
+    ...profile.policy_templates.dns_certificate_role.Statement,
+  ];
+  const wildcardStatements = policyStatements.filter((statement) => statement.Resource === "*");
+  assert.deepEqual(wildcardStatements.map((statement) => statement.Sid), ["AkpatiStagingReadExactManagedNodeInformation", "AkpatiStagingReadExactCommandInvocation", "AkpatiStagingDiscoverHostedZoneByExactDomainName"]);
+  assert.ok(profile.policy_templates.execution_role.Statement.find((statement) => statement.Action === "ssm:SendCommand").Resource.includes("arn:aws:ec2:eu-west-3:971671216490:instance/i-09d077ebb3f9dfa83"));
+  assert.ok(profile.policy_templates.dns_certificate_role.Statement.find((statement) => statement.Action === "route53:ChangeResourceRecordSets").Condition["ForAllValues:StringEquals"]["route53:ChangeResourceRecordSetsNormalizedRecordNames"]);
+});
+
 test("policy contract fails closed on unknown mappings and forbids standing administrator defaults", () => {
   const policy = read(".governance/platform/bootstrap/policy-pack-contract.json");
   assert.equal(policy.coverage_model.missing_mapping_behavior, "AUTHORITY_GAP");

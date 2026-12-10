@@ -24,11 +24,25 @@ export interface UpmDecision {
     authorizationId?: string;
 }
 
+export interface PermissionClosureProofSummary {
+    closureId: string;
+    status: 'CLOSED' | 'AUTHORITY_GAP';
+    planDigest: string;
+    executionIrHash: string;
+    roleIsolationVerified: boolean;
+    operationCoveragePercent: number;
+    lifecycleStageCoveragePercent?: number;
+    namingReservationVerified?: boolean;
+    effectiveIamReadbackVerified?: boolean;
+}
+
 export interface AuthorizationExpectations {
     intentHash: string;
     twinHash: string;
     envelopeHash: string;
     policyVersion: string;
+    requirePermissionClosure?: boolean;
+    expectedPlanDigest?: string;
 }
 
 export interface CapabilityEnvelope {
@@ -47,6 +61,9 @@ export interface ExecutionAuthorization {
     envelopeHash: string;
     cryptographicSeal: string;
     expiresAt: Date;
+    permissionClosureProof?: PermissionClosureProofSummary;
+    requirePermissionClosure?: boolean;
+    expectedPlanDigest?: string;
 }
 
 export interface GatingContext {
@@ -56,9 +73,14 @@ export interface GatingContext {
     policyVersion: string;
     envelope: CapabilityEnvelope;
     activePolicies: string[];
+    permissionClosureProof?: PermissionClosureProofSummary;
+    requirePermissionClosure?: boolean;
+    expectedPlanDigest?: string;
 }
 
 export class UpmExecutionGate {
+    public static digestExecutionIr(ir: ArchitectureIR): string { return this.hashOf(ir); }
+
     private static hashOf(obj: any): string {
         if (!process.env.UGONDU_UPM_SECRET) {
             throw new Error(__t('msg_security_violation_ugondu_upm_secret_is'));
@@ -74,7 +96,7 @@ export class UpmExecutionGate {
         const irHash = this.hashOf(context.ir);
         const envelopeHash = this.hashOf(context.envelope);
 
-        const decision = await this.executePolicyRules(context);
+        const decision = await this.executePolicyRules(context, irHash);
 
         const authPayload = {
             intentHash: context.intentHash,
@@ -82,7 +104,10 @@ export class UpmExecutionGate {
             irHash,
             policyVersion: context.policyVersion,
             decisionStatus: decision.status,
-            envelopeHash
+            envelopeHash,
+            requirePermissionClosure: context.requirePermissionClosure === true,
+            expectedPlanDigest: context.expectedPlanDigest ?? null,
+            permissionClosureProof: context.permissionClosureProof ?? null,
         };
 
         const cryptographicSeal = this.hashOf(authPayload);
@@ -96,11 +121,36 @@ export class UpmExecutionGate {
             decision,
             envelopeHash,
             cryptographicSeal,
-            expiresAt: new Date(Date.now() + 15 * 60 * 1000)
+            expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+            ...(context.permissionClosureProof ? { permissionClosureProof: context.permissionClosureProof } : {}),
+            ...(context.requirePermissionClosure ? { requirePermissionClosure: true, expectedPlanDigest: context.expectedPlanDigest } : {}),
         };
     }
 
-    private static async executePolicyRules(context: GatingContext): Promise<UpmDecision> {
+    private static async executePolicyRules(context: GatingContext, irHash: string): Promise<UpmDecision> {
+        if (context.requirePermissionClosure === true) {
+            const proof = context.permissionClosureProof;
+            if (!context.expectedPlanDigest || !proof || proof.planDigest !== context.expectedPlanDigest || proof.executionIrHash !== irHash ||
+                proof.status !== 'CLOSED' || !proof.roleIsolationVerified ||
+                proof.operationCoveragePercent < 100 || proof.lifecycleStageCoveragePercent !== 100 ||
+                proof.namingReservationVerified !== true || proof.effectiveIamReadbackVerified !== true) {
+                return {
+                    status: 'DENY',
+                    evidence: {
+                        policyId: 'UPM-PERMISSION-CLOSURE-001',
+                        requirement: 'A plan-digest-bound closure proof, complete lifecycle coverage, Ugondu name reservation, effective IAM readback and role isolation are mandatory before APPLY.',
+                        targetCapability: 'permission_closure',
+                        observedState: proof ? 'status=' + proof.status + ', planDigest=' + proof.planDigest : 'missing closure proof',
+                        affectedIrNodes: context.ir.nodes.map(n => n.id),
+                        riskLevel: 'CRITICAL',
+                        remediation: 'Run PermissionClosureEngine.provePermissionClosure and resolve all AUTHORITY_GAP findings before APPLY.'
+                    },
+                    timestamp: new Date(),
+                    policyVersion: context.policyVersion
+                };
+            }
+        }
+
         const requiredActions = new Set<string>();
         for (const node of context.ir.nodes) {
             const action = (node as any).operation || node.provider;
@@ -134,12 +184,47 @@ export class UpmExecutionGate {
         };
     }
 
+    public static assertPermissionClosureBeforeApply(
+        proof: PermissionClosureProofSummary | undefined,
+        expectedPlanDigest?: string
+    ): void {
+        if (!proof) {
+            throw new Error('PERMISSION_CLOSURE_REQUIRED_BEFORE_APPLY');
+        }
+        if (proof.status !== 'CLOSED') {
+            throw new Error(`PERMISSION_CLOSURE_NOT_CLOSED:${proof.status}`);
+        }
+        if (!proof.roleIsolationVerified || proof.operationCoveragePercent < 100 || proof.lifecycleStageCoveragePercent !== 100) {
+            throw new Error('PERMISSION_CLOSURE_INCOMPLETE');
+        }
+        if (proof.namingReservationVerified !== true) throw new Error('UGONDU_RESOURCE_NAMING_RESERVATION_REQUIRED');
+        if (proof.effectiveIamReadbackVerified !== true) throw new Error('EFFECTIVE_IAM_READBACK_REQUIRED');
+        if (!expectedPlanDigest || !/^[a-f0-9]{64}$/i.test(expectedPlanDigest)) {
+            throw new Error('PERMISSION_CLOSURE_EXPECTED_PLAN_DIGEST_REQUIRED');
+        }
+        if (proof.planDigest !== expectedPlanDigest) {
+            throw new Error('PERMISSION_CLOSURE_PLAN_DIGEST_MISMATCH');
+        }
+    }
+
     public static verifyAuthorization(auth: ExecutionAuthorization, executionIr: ArchitectureIR, expected?: AuthorizationExpectations): void {
         if (expected) {
             if (auth.intentHash !== expected.intentHash) throw new Error('INTENT_HASH_MISMATCH');
             if (auth.twinHash !== expected.twinHash) throw new Error('TWIN_HASH_MISMATCH');
             if (auth.envelopeHash !== expected.envelopeHash) throw new Error('ENVELOPE_HASH_MISMATCH');
             if (auth.policyVersion !== expected.policyVersion) throw new Error('POLICY_VERSION_MISMATCH');
+        }
+        const requireClosure = expected?.requirePermissionClosure === true || auth.requirePermissionClosure === true;
+        if (requireClosure) {
+            if (expected?.requirePermissionClosure === true && auth.requirePermissionClosure !== true) {
+                throw new Error('PERMISSION_CLOSURE_REQUIRED_IN_AUTHORIZATION');
+            }
+            const expectedDigest = expected?.expectedPlanDigest ?? auth.expectedPlanDigest;
+            if (auth.expectedPlanDigest && expectedDigest !== auth.expectedPlanDigest) {
+                throw new Error('PERMISSION_CLOSURE_PLAN_DIGEST_MISMATCH');
+            }
+            this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expectedDigest);
+            if (auth.permissionClosureProof?.executionIrHash !== auth.irHash) throw new Error('PERMISSION_CLOSURE_IR_HASH_MISMATCH');
         }
         Logger.info(__t('messages.upm.verifying_authorization', { id: auth.authorizationId }));
 
@@ -162,7 +247,10 @@ export class UpmExecutionGate {
             irHash: auth.irHash,
             policyVersion: auth.policyVersion,
             decisionStatus: auth.decision.status,
-            envelopeHash: auth.envelopeHash
+            envelopeHash: auth.envelopeHash,
+            requirePermissionClosure: auth.requirePermissionClosure === true,
+            expectedPlanDigest: auth.expectedPlanDigest ?? null,
+            permissionClosureProof: auth.permissionClosureProof ?? null,
         };
         const expectedSeal = this.hashOf(authPayload);
 

@@ -1,0 +1,339 @@
+{
+  "schema_version": "1.0.0",
+  "profile_id": "ugondu.aws.akpati-staging-deployment",
+  "status": "target-bound-profile-template-not-deployment-authority",
+  "purpose": "Qualification sample for deploying Akpati PR #13 to existing AWS eu-west-3 staging host and replacing older forensic gateway.",
+  "target": {
+    "provider": "aws",
+    "partition": "aws",
+    "region": "eu-west-3",
+    "environment": "staging",
+    "account_id": "971671216490",
+    "ec2_instance_id": "i-09d077ebb3f9dfa83",
+    "ec2_instance_name": "akpati-staging-host",
+    "public_ip": "35.180.160.213",
+    "existing_service_revision": "3a5e9611",
+    "candidate_pull_request": 13,
+    "candidate_revision": "238d26c4",
+    "required_runtime_secret_names": [
+      "AKPATI_MANDATAG_API_KEY",
+      "AEROBILL_API_KEY"
+    ],
+    "secret_values_in_bundle": false
+  },
+  "operations": [
+    {
+      "id": "akpati.route53.discover",
+      "capability": "route53.hosted_zone_discovery",
+      "role_id": "dns_certificate_role",
+      "dns_name": "{{EXACT_AKPATI_HOSTED_ZONE_DOMAIN}}",
+      "expected_hosted_zone_id": "{{DISCOVERED_HOSTED_ZONE_ID}}",
+      "action": "route53:ListHostedZonesByName",
+      "resource": "*",
+      "exact_name_match_required": true,
+      "read_only": true
+    },
+    {
+      "id": "akpati.ssm.deploy",
+      "capability": "systems_manager.run_command",
+      "role_id": "execution_role",
+      "target_instance_arn": "arn:aws:ec2:eu-west-3:971671216490:instance/i-09d077ebb3f9dfa83",
+      "document_arn": "{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}",
+      "rollback_document_arn": "{{PINNED_APPROVED_SSM_ROLLBACK_DOCUMENT_ARN}}",
+      "rollback_command_digest_sha256": "{{APPROVED_ROLLBACK_COMMAND_SHA256}}",
+      "actions": [
+        "ssm:SendCommand",
+        "ssm:GetCommandInvocation"
+      ],
+      "command_payload": "{{CONTENT_ADDRESSED_DEPLOYMENT_PLAN}}",
+      "requires_command_digest_approval": true,
+      "command_digest_sha256": "{{APPROVED_DEPLOYMENT_COMMAND_SHA256}}"
+    },
+    {
+      "id": "akpati.route53.replace",
+      "capability": "route53.record_change",
+      "role_id": "dns_certificate_role",
+      "hosted_zone_id": "{{RESOLVE_AND_VERIFY_HOSTED_ZONE_ID}}",
+      "record_names": [
+        "{{EXACT_AKPATI_STAGING_RECORD_NAMES_FROM_DEPLOYMENT_CONFIG}}"
+      ],
+      "record_types": [
+        "{{EXACT_AKPATI_STAGING_RECORD_TYPES_FROM_DEPLOYMENT_CONFIG}}"
+      ],
+      "allowed_change_actions": [
+        "{{EXACT_APPROVED_ROUTE53_CHANGE_ACTIONS_FROM_DEPLOYMENT_PLAN}}"
+      ],
+      "requires_pre_change_snapshot": true,
+      "requires_post_change_readback": true
+    },
+    {
+      "id": "akpati.secret.mandatag",
+      "capability": "secretsmanager.secret_read",
+      "role_id": "workload_runtime_role",
+      "secret_name": "AKPATI_MANDATAG_API_KEY",
+      "secret_arn": "{{EXACT_AKPATI_MANDATAG_SECRET_ARN}}",
+      "kms_key_arn": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}"
+    },
+    {
+      "id": "akpati.secret.aerobill",
+      "capability": "secretsmanager.secret_read",
+      "role_id": "workload_runtime_role",
+      "secret_name": "AEROBILL_API_KEY",
+      "secret_arn": "{{EXACT_AEROBILL_SECRET_ARN}}",
+      "kms_key_arn": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}"
+    }
+  ],
+  "runtime_prerequisites": [
+    "Resolve and verify AWS account ID using STS; do not infer account from EC2 instance ID.",
+    "Verify target instance is the named Akpati staging host and is SSM ManagedInstance Online.",
+    "Verify SSM Agent, instance profile or Default Host Management Configuration, and Systems Manager network connectivity.",
+    "Resolve both deployment and rollback SSM document ARNs, pin versions/content digests, and independently approve each command digest; prefer fixed-purpose Ugondu SSM documents.",
+    "Resolve Route53 hosted-zone ID and exact record names/types from approved Akpati deployment configuration; do not grant wildcard DNS record names.",
+    "Read current DNS records and service health before changing either.",
+    "Resolve PR #13 source repository and verify candidate commit 238d26c4 is intended immutable source.",
+    "Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY from approved secret store at execution time; never serialize values into policy, profile, logs or evidence.",
+    "Verify rollback artifact/revision and preserve current service 3a5e9611 until candidate health checks pass.",
+    "Discover the hosted zone using ListHostedZonesByName with the exact requested domain; runtime must select only the exact domain match and then pin its hosted-zone ID for all subsequent zone-scoped operations.",
+    "Execute the read-only hosted-zone discovery preflight with the exact Akpati DNS zone name, verify an exact zone-name match, record the returned hosted-zone ID, then compile the final record-change plan using that resolved ID.",
+    "Resolve exact Secrets Manager ARNs for AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY before policy generation; attach read permissions only to workload_runtime_role and use KMS ViaService plus exact SecretARN encryption-context conditions when a customer-managed key is used.",
+    "Retrieve secret values only at workload runtime; never embed them in bootstrap JSON, SSM command text, deployment logs, shell history or qualification evidence."
+  ],
+  "runtime_prerequisites_observed": {
+    "observed_at": "2026-12-10T08:36:30Z",
+    "sts_caller_arn": "arn:aws:iam::971671216490:user/UgonduPhysicalTest",
+    "ec2_instance_state": "running",
+    "ec2_iam_instance_profile": "arn:aws:iam::971671216490:instance-profile/airroofers-staging-ec2-profile",
+    "ssm_ping_status": "Online",
+    "ssm_agent_version": "3.3.5390.0",
+    "ssm_platform": "Amazon Linux 2023",
+    "external_blockers": [
+      "AccessDenied on route53:ListHostedZones for UgonduPhysicalTest",
+      "AccessDenied on iam:ListAttachedUserPolicies for UgonduPhysicalTest"
+    ]
+  },
+  "policy_partitioning": {
+    "execution_role": [
+      "ssm:SendCommand",
+      "ssm:GetCommandInvocation"
+    ],
+    "dns_certificate_role": [
+      "route53:ListHostedZonesByName",
+      "route53:GetHostedZone",
+      "route53:ListResourceRecordSets",
+      "route53:ChangeResourceRecordSets",
+      "route53:GetChange"
+    ],
+    "runner_base": [
+      "read-only target discovery and sts:AssumeRole only"
+    ],
+    "observer_verifier": [
+      "read-only command, instance, DNS and service-health verification"
+    ],
+    "workload_runtime_role": [
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:GetSecretValue",
+      "kms:DescribeKey",
+      "kms:Decrypt"
+    ]
+  },
+  "first_use_bootstrap": {
+    "required": true,
+    "preferred": "delegated bootstrap authority installs complete per-role policies, verifies effective policy/trust/boundary/SCP readback, then removes temporary bootstrap grants",
+    "fallback": "single complete operator handoff generated before client execution; client is not started until operator applies all listed grants and Ugondu verifies readback",
+    "no_incremental_adjustment": true
+  },
+  "release_gates": {
+    "account_and_zone_resolved": false,
+    "ssm_node_online_and_prerequisites_verified": false,
+    "complete_command_document_and_digest_approved": false,
+    "route53_record_scope_resolved": false,
+    "secrets_resolvable_without_exposure": false,
+    "all_role_policies_installed_and_read_back": false,
+    "rollback_ready": false,
+    "candidate_health_verified": false
+  },
+  "non_claims": [
+    "This profile is not a live AWS policy and does not grant access.",
+    "No AWS resources, DNS records, policies, secrets or services have been changed by committing this profile.",
+    "The profile is incomplete until account ID, hosted zone, record names, SSM document and command digest are resolved."
+  ],
+  "policy_templates": {
+    "execution_role": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "AkpatiStagingSendCommandToExactHostAndDocument",
+          "Effect": "Allow",
+          "Action": "ssm:SendCommand",
+          "Resource": [
+            "arn:aws:ec2:eu-west-3:971671216490:instance/i-09d077ebb3f9dfa83",
+            "{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}"
+          ]
+        },
+        {
+          "Sid": "AkpatiStagingSendApprovedRollbackCommandToExactHostAndDocument",
+          "Effect": "Allow",
+          "Action": "ssm:SendCommand",
+          "Resource": [
+            "arn:aws:ec2:eu-west-3:971671216490:instance/i-09d077ebb3f9dfa83",
+            "{{PINNED_APPROVED_SSM_ROLLBACK_DOCUMENT_ARN}}"
+          ]
+        },
+        {
+          "Sid": "AkpatiStagingReadExactManagedNodeInformation",
+          "Effect": "Allow",
+          "Action": "ssm:DescribeInstanceInformation",
+          "Resource": "*"
+        },
+        {
+          "Sid": "AkpatiStagingReadPinnedDeploymentAndRollbackDocuments",
+          "Effect": "Allow",
+          "Action": [
+            "ssm:DescribeDocument",
+            "ssm:GetDocument"
+          ],
+          "Resource": [
+            "{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}",
+            "{{PINNED_APPROVED_SSM_ROLLBACK_DOCUMENT_ARN}}"
+          ]
+        },
+        {
+          "Sid": "AkpatiStagingReadExactCommandInvocation",
+          "Effect": "Allow",
+          "Action": [
+            "ssm:GetCommandInvocation",
+            "ssm:ListCommandInvocations"
+          ],
+          "Resource": "*"
+        }
+      ],
+      "runtime_binding": {
+        "ssm:GetCommandInvocation": [
+          "CommandId must equal command ID returned by this transaction",
+          "InstanceId must equal i-09d077ebb3f9dfa83",
+          "reject all invocation reads outside current approved transaction"
+        ]
+      }
+    },
+    "dns_certificate_role": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "AkpatiStagingDiscoverHostedZoneByExactDomainName",
+          "Effect": "Allow",
+          "Action": "route53:ListHostedZonesByName",
+          "Resource": "*"
+        },
+        {
+          "Sid": "AkpatiStagingReadApprovedHostedZone",
+          "Effect": "Allow",
+          "Action": [
+            "route53:GetHostedZone",
+            "route53:ListResourceRecordSets"
+          ],
+          "Resource": "arn:aws:route53:::hostedzone/{{VERIFIED_HOSTED_ZONE_ID}}"
+        },
+        {
+          "Sid": "AkpatiStagingChangeOnlyApprovedRecords",
+          "Effect": "Allow",
+          "Action": "route53:ChangeResourceRecordSets",
+          "Resource": "arn:aws:route53:::hostedzone/{{VERIFIED_HOSTED_ZONE_ID}}",
+          "Condition": {
+            "ForAllValues:StringEquals": {
+              "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
+                "{{EXACT_APPROVED_NORMALIZED_RECORD_NAMES}}"
+              ],
+              "route53:ChangeResourceRecordSetsRecordTypes": [
+                "{{EXACT_APPROVED_RECORD_TYPES}}"
+              ],
+              "route53:ChangeResourceRecordSetsActions": [
+                "{{EXACT_APPROVED_CHANGE_ACTIONS}}"
+              ]
+            }
+          }
+        },
+        {
+          "Sid": "AkpatiStagingReadChangeStatus",
+          "Effect": "Allow",
+          "Action": "route53:GetChange",
+          "Resource": "arn:aws:route53:::change/*"
+        }
+      ],
+      "runtime_binding": {
+        "route53:GetChange": [
+          "ChangeId must be one created by this transaction",
+          "poll only recorded change IDs and stop at terminal status"
+        ]
+      }
+    },
+    "workload_runtime_role": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "AkpatiReadMandatagSecretOnly",
+          "Effect": "Allow",
+          "Action": [
+            "secretsmanager:DescribeSecret",
+            "secretsmanager:GetSecretValue"
+          ],
+          "Resource": "{{EXACT_AKPATI_MANDATAG_SECRET_ARN}}"
+        },
+        {
+          "Sid": "AkpatiReadAerobillSecretOnly",
+          "Effect": "Allow",
+          "Action": [
+            "secretsmanager:DescribeSecret",
+            "secretsmanager:GetSecretValue"
+          ],
+          "Resource": "{{EXACT_AEROBILL_SECRET_ARN}}"
+        },
+        {
+          "Sid": "AkpatiDecryptMandatagSecretOnlyViaSecretsManager",
+          "Effect": "Allow",
+          "Action": "kms:Decrypt",
+          "Resource": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}",
+          "Condition": {
+            "StringEquals": {
+              "kms:ViaService": "secretsmanager.eu-west-3.amazonaws.com",
+              "kms:EncryptionContext:SecretARN": "{{EXACT_AKPATI_MANDATAG_SECRET_ARN}}"
+            }
+          }
+        },
+        {
+          "Sid": "AkpatiDecryptAerobillSecretOnlyViaSecretsManager",
+          "Effect": "Allow",
+          "Action": "kms:Decrypt",
+          "Resource": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}",
+          "Condition": {
+            "StringEquals": {
+              "kms:ViaService": "secretsmanager.eu-west-3.amazonaws.com",
+              "kms:EncryptionContext:SecretARN": "{{EXACT_AEROBILL_SECRET_ARN}}"
+            }
+          }
+        },
+        {
+          "Sid": "AkpatiDescribeCustomerManagedSecretKey",
+          "Effect": "Allow",
+          "Action": "kms:DescribeKey",
+          "Resource": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}"
+        }
+      ]
+    }
+  },
+  "policy_templates_note": "These are parameterized templates, not attachable policies until every placeholder is resolved and validated. Never replace unresolved values with wildcards. The only Resource='*' is the SSM GetCommandInvocation readback action because AWS defines no resource type for it. Deployment and rollback commands use separate pinned SSM document ARNs and separately approved SHA-256 digests. Read-only discovery exceptions also include route53:ListHostedZonesByName, which has no resource-level authorization; runtime must query the exact domain name and select only the exact zone match. SSM preflight also reads the exact managed-node record with DescribeInstanceInformation (Resource='*', runtime InstanceId filter) and retrieves only the two pinned deployment/rollback documents with DescribeDocument/GetDocument. Secret values are never distributed in this bundle. Secret reads are scoped to exact Secrets Manager ARNs on workload_runtime_role; customer-managed KMS decrypt is constrained by ViaService and exact SecretARN encryption context.",
+  "secret_store": {
+    "provider": "aws-secrets-manager",
+    "region": "eu-west-3",
+    "secret_names": [
+      "AKPATI_MANDATAG_API_KEY",
+      "AEROBILL_API_KEY"
+    ],
+    "secret_arns": [
+      "{{EXACT_AKPATI_MANDATAG_SECRET_ARN}}",
+      "{{EXACT_AEROBILL_SECRET_ARN}}"
+    ],
+    "customer_managed_kms_key_arn": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}",
+    "secret_values_in_bundle": false,
+    "secret_values_in_logs": false
+  }
+}

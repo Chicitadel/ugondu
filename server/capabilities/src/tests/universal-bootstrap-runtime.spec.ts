@@ -26,6 +26,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
   CanonicalPolicyRegistry,
+  PermissionClosureEngine,
+  ResourceNamingAuthority,
   UniversalBootstrapRuntime,
   UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES,
   POLICY_PACK_LIFECYCLE_STAGES,
@@ -48,7 +50,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(gov.capabilities.governance.legal_policy_authority).toBe(
       'https://policies.airroofers.eu'
     );
-    expect(UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES).toHaveLength(11);
+    expect(UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES).toHaveLength(12);
     expect(POLICY_PACK_LIFECYCLE_STAGES).toHaveLength(9);
 
     const roles = registry.listUniversalCatalogRoles(repoRoot);
@@ -365,6 +367,50 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(entCfn.deliveryMode).toBe('AUTONOMOUS_OR_DELEGATED');
   });
 
+  it('rejects Route53 condition sets broader than one exact record, type and action', () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490', region: 'eu-west-3', environment: 'staging',
+      projectSlug: 'akpati', transactionId: 'tx-dns-overbroad-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      dnsOperations: [{
+        hostedZoneId: 'Z0123456789ABCDEF', recordName: 'staging.example.test',
+        recordType: 'A', action: 'UPSERT',
+        normalizedRecordNames: ['staging.example.test', 'api.example.test'],
+        recordTypes: ['A', 'AAAA'], allowedChangeActions: ['UPSERT', 'DELETE'],
+      }],
+    });
+    expect(graph.status).toBe('AUTHORITY_GAP');
+    expect(graph.authorityGap?.unmappedResourceTypes.join('|') ?? '').toContain('UNRESOLVED_ROUTE53_SCOPE_OR_OVERBROAD_CONDITION');
+  });
+
+  it('keeps generated policy packs isolated to operations assigned to the selected logical role', () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490', region: 'eu-west-3', environment: 'staging', projectSlug: 'akpati',
+      transactionId: 'tx-role-isolation-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      cloudFormationTemplateContent: JSON.stringify({ Resources: {
+        Host: { Type: 'AWS::EC2::Instance', Properties: {} },
+        Dns: { Type: 'AWS::Route53::RecordSet', Properties: { HostedZoneId: 'Z0123456789ABCDEF' } },
+      }}),
+      dnsOperations: [{ hostedZoneId: 'Z0123456789ABCDEF', recordName: 'staging.example.test', recordType: 'A', action: 'UPSERT' }],
+    });
+    expect(graph.status).toBe('READY');
+    const dnsPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph, roleId: 'dns_certificate_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
+    });
+    const dnsActions = dnsPack.policy_documents.flatMap((doc) => doc.document.Statement)
+      .flatMap((statement) => Array.isArray(statement.Action) ? statement.Action : [statement.Action]);
+    expect(dnsActions).toContain('route53:ChangeResourceRecordSets');
+    expect(dnsActions).not.toContain('ec2:RunInstances');
+    expect(() => UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph, roleId: 'workload_runtime_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/AkpatiRuntimeRole',
+    })).toThrow('NO_OPERATIONS_FOR_ROLE:workload_runtime_role');
+  });
+
   it('derives app-name-independent ECR/ECS permissions and isolates wildcard inventory reads', () => {
     const template = JSON.stringify({
       Resources: {
@@ -401,8 +447,8 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
 
     const pack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
       graph,
-      roleId: 'execution_role',
-      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      roleId: 'iac_service_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduIacServiceRole',
     });
     const statements = pack.policy_documents.flatMap((doc) => doc.document.Statement);
     const ecrInventory = statements.find((statement) =>
@@ -417,6 +463,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(ecsInventory).toBeDefined();
     expect(ecrInventory?.Action).toEqual(['ecr:DescribeRepositories']);
     expect(ecsInventory?.Action).toEqual(['ecs:ListClusters']);
+    expect(pack.target_scope.operation_ids).not.toContain('op-cfn-stack-customer-portal-production');
     expect(UniversalBootstrapRuntime.validatePolicyPackAgainstContract(pack).valid).toBe(true);
   });
 
@@ -442,5 +489,243 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     );
     expect(graph.operations.some((op) => op.verificationActions.includes('ecs:ListClusters'))).toBe(true);
     expect(graph.operations.some((op) => op.verificationActions.includes('ecr:DescribeRepositories'))).toBe(true);
+  });
+
+  it('compiles scoped SSM + Route53 operations and proves full permission closure with effective IAM evaluation', async () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-akpati-closure-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      ssmOperations: [{
+        instanceId: 'i-09d077ebb3f9dfa83',
+        documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
+        commandDigestSha256: 'a'.repeat(64),
+        rollbackDocumentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiRollback',
+        rollbackCommandDigestSha256: 'b'.repeat(64),
+        requiresCommandDigestApproval: true,
+      }],
+      dnsZoneDiscoveryOperations: [{
+        dnsName: 'akpati.example',
+        expectedHostedZoneId: 'Z0123456789ABCDEF',
+      }],
+      secretOperations: [
+        { secretName: 'AKPATI_MANDATAG_API_KEY', secretArn: 'arn:aws:secretsmanager:eu-west-3:971671216490:secret:akpati/mandatag-abc123', kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/123e4567-e89b-12d3-a456-426614174000' },
+        { secretName: 'AEROBILL_API_KEY', secretArn: 'arn:aws:secretsmanager:eu-west-3:971671216490:secret:akpati/aerobill-def456', kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/123e4567-e89b-12d3-a456-426614174000' },
+      ],
+      dnsOperations: [{
+        hostedZoneId: 'Z0123456789ABCDEF',
+        recordName: 'staging.akpati.example',
+        recordType: 'A',
+        action: 'UPSERT',
+      }],
+    });
+    expect(graph.status).toBe('READY');
+
+    const execPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph,
+      roleId: 'execution_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+    });
+    const dnsPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph,
+      roleId: 'dns_certificate_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
+    });
+    const workloadPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph,
+      roleId: 'workload_runtime_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduWorkloadRuntimeRole',
+    });
+
+    const closure = PermissionClosureEngine.provePermissionClosure({
+      graph,
+      executionIrHash: 'f'.repeat(64),
+      roleArns: {
+        runner_base: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+        execution_role: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+        dns_certificate_role: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
+        workload_runtime_role: 'arn:aws:iam::971671216490:role/UgonduWorkloadRuntimeRole',
+      },
+      effectiveIamByRole: {
+        execution_role: {
+          callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+          targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+          trustPolicy: {
+            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' } }],
+          },
+          identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
+          serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
+          readBackVerified: true,
+          policyLayerInventoryComplete: true,
+        },
+        dns_certificate_role: {
+          callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+          targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
+          trustPolicy: {
+            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' } }],
+          },
+          identityPolicies: dnsPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
+          serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
+          readBackVerified: true,
+          policyLayerInventoryComplete: true,
+        },
+        workload_runtime_role: {
+          callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+          targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduWorkloadRuntimeRole',
+          trustPolicy: {
+            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' } }],
+          },
+          identityPolicies: workloadPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
+          serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
+          readBackVerified: true,
+          policyLayerInventoryComplete: true,
+        },
+      },
+      namingProof: (await ResourceNamingAuthority.reservePlanNames({
+        planDigest: graph.planDigest,
+        identities: [{
+          organizationId: 'Air Roofers', tenantId: 'tenant-akpati', productId: 'Akpati',
+          applicationId: 'gateway', environment: 'staging', componentId: 'deployment',
+          resourceType: 'AWS::ECS::Service', provider: 'aws', providerScope: '971671216490/eu-west-3',
+        }],
+        store: {
+          reserveAtomically: async (request) => ({
+            status: 'RESERVED', reservationId: 'reservation-' + request.canonicalKey.slice(0, 12),
+            canonicalKey: request.canonicalKey, name: request.candidateName, registryVersion: 'test-registry-v1',
+          }),
+        },
+      })).proof,
+      requireEffectiveIamReadback: true,
+      runtimePrerequisites: ['Verify SSM node online', 'Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY'],
+      secretNamesRequired: ['AKPATI_MANDATAG_API_KEY', 'AEROBILL_API_KEY'],
+    });
+
+    expect(closure.status).toBe('CLOSED');
+    expect(closure.exitCode).toBe(0);
+    expect(closure.operationCoveragePercent).toBe(100);
+    expect(closure.roleIsolationVerified).toBe(true);
+    expect(closure.effectiveIam.status).toBe('EFFECTIVE');
+    expect(closure.wildcardExceptions.map((w) => w.action)).toEqual(['route53:ListHostedZonesByName', 'route53:GetChange', 'ssm:DescribeInstanceInformation', 'ssm:GetCommandInvocation', 'ssm:ListCommandInvocations']);
+    expect(closure.firstUseBootstrap.noIncrementalAdjustment).toBe(true);
+    expect(closure.rolePolicyPacks).toHaveLength(3);
+  });
+
+  it('fails closed with AUTHORITY_GAP when SCP denies or capability is unknown or placeholders remain', async () => {
+    expect(() => UniversalBootstrapRuntime.resolveUniversalCapabilityAccess(
+      'cap.nonexistent.capability',
+      'enterprise',
+      repoRoot
+    )).toThrow('UNKNOWN_BOOTSTRAP_CAPABILITY');
+
+    const badGraph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-akpati-bad-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      ssmOperations: [{
+        instanceId: 'i-09d077ebb3f9dfa83',
+        documentArn: '{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}',
+        requiresCommandDigestApproval: true,
+      }],
+    });
+    expect(badGraph.status).toBe('AUTHORITY_GAP');
+    expect(badGraph.exitCode).toBe(1);
+
+    const readyGraph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-akpati-scp-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      ssmOperations: [{
+        instanceId: 'i-09d077ebb3f9dfa83',
+        documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
+        commandDigestSha256: 'b'.repeat(64),
+        rollbackDocumentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiRollback',
+        rollbackCommandDigestSha256: 'c'.repeat(64),
+        requiresCommandDigestApproval: true,
+      }],
+    });
+    const execPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph: readyGraph,
+      roleId: 'execution_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+    });
+    const scpBlocked = PermissionClosureEngine.provePermissionClosure({
+      graph: readyGraph,
+      executionIrHash: 'e'.repeat(64),
+      roleArns: {
+        runner_base: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+        execution_role: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      },
+      effectiveIamByRole: {
+        execution_role: {
+          callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+          targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+          identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
+          serviceControlPolicies: [{ Statement: [{ Effect: 'Deny', Action: 'ssm:SendCommand', Resource: '*' }] }],
+          readBackVerified: true,
+        },
+      },
+      namingProof: (await ResourceNamingAuthority.reservePlanNames({
+        planDigest: readyGraph.planDigest,
+        identities: [{
+          organizationId: 'Air Roofers', tenantId: 'tenant-akpati', productId: 'Akpati',
+          applicationId: 'gateway', environment: 'staging', componentId: 'ssm-deployment',
+          resourceType: 'AWS::SSM::Document', provider: 'aws', providerScope: '971671216490/eu-west-3',
+        }],
+        store: {
+          reserveAtomically: async (request) => ({
+            status: 'RESERVED', reservationId: 'reservation-' + request.canonicalKey.slice(0, 12),
+            canonicalKey: request.canonicalKey, name: request.candidateName, registryVersion: 'test-registry-v1',
+          }),
+        },
+      })).proof,
+      requireEffectiveIamReadback: true,
+      runtimePrerequisites: ['Verify SSM node online'],
+    });
+    expect(scpBlocked.status).toBe('AUTHORITY_GAP');
+    expect(scpBlocked.effectiveIam.scpSatisfied).toBe(false);
+    expect(scpBlocked.effectiveIam.explicitDeniesFound).toBeGreaterThan(0);
+
+    const azureGraph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      provider: 'azure',
+      accountId: 'sub-123',
+      region: 'westeurope',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-azure-001',
+      callerPrincipalArn: 'sp://runner',
+      executionRoleArn: 'sp://executor',
+      providerOperations: [{
+        operationId: 'op-az-rg',
+        capabilityId: 'cap.iac.azure_rg',
+        resourceFamily: 'iac.resource_group',
+        logicalResourceId: 'rg-akpati',
+        resourceType: 'Microsoft.Resources/resourceGroups',
+        targetRoleId: 'execution_role',
+        providerActions: ['Microsoft.Resources/subscriptions/resourceGroups/write'],
+        verificationActions: ['Microsoft.Resources/subscriptions/resourceGroups/read'],
+        rollbackActions: ['Microsoft.Resources/subscriptions/resourceGroups/delete'],
+        resourceArns: ['/subscriptions/sub-123/resourceGroups/rg-akpati'],
+      }],
+    });
+    const azureClosure = PermissionClosureEngine.provePermissionClosure({
+      graph: azureGraph,
+      executionIrHash: 'd'.repeat(64),
+      roleArns: { execution_role: 'sp://executor' },
+      runtimePrerequisites: ['Verify Azure SP'],
+    });
+    expect(azureClosure.status).toBe('AUTHORITY_GAP');
+    expect(azureClosure.qualificationStatus).toBe('UNQUALIFIED');
   });
 });

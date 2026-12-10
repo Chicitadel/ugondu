@@ -16,7 +16,7 @@
 
 export type UniversalBootstrapLifecycleStage =
   | 'DISCOVER' | 'RESOLVE_TARGET' | 'PLAN' | 'VALIDATE' | 'AUTHORIZE'
-  | 'APPROVE' | 'APPLY' | 'VERIFY' | 'CERTIFY' | 'FREEZE' | 'HANDOFF';
+  | 'APPROVE' | 'APPLY' | 'VERIFY' | 'ROLLBACK' | 'CERTIFY' | 'FREEZE' | 'HANDOFF';
 
 export type PolicyPackLifecycleStage =
   | 'derive' | 'constrain' | 'render' | 'validate' | 'review'
@@ -159,11 +159,14 @@ export interface PlannedCloudOperation {
   resourceFamily: string;
   logicalResourceId: string;
   resourceType: string;
+  executionPayloadDigestSha256?: string;
   targetRoleId: LogicalBootstrapRoleId;
   providerActions: string[];
   verificationActions: string[];
   rollbackActions: string[];
   resourceArns: string[];
+  lifecycleStages?: UniversalBootstrapLifecycleStage[];
+  requestContext?: Record<string, string | string[]>;
   conditions?: Record<string, Record<string, string | string[]>>;
   passRoleTargetArn?: string;
   passRoleService?: string;
@@ -261,10 +264,150 @@ export interface PolicyPackContractValidationResult {
 
 export const UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES: readonly UniversalBootstrapLifecycleStage[] = Object.freeze([
   'DISCOVER', 'RESOLVE_TARGET', 'PLAN', 'VALIDATE', 'AUTHORIZE',
-  'APPROVE', 'APPLY', 'VERIFY', 'CERTIFY', 'FREEZE', 'HANDOFF',
+  'APPROVE', 'APPLY', 'VERIFY', 'ROLLBACK', 'CERTIFY', 'FREEZE', 'HANDOFF',
 ]);
 
 export const POLICY_PACK_LIFECYCLE_STAGES: readonly PolicyPackLifecycleStage[] = Object.freeze([
   'derive', 'constrain', 'render', 'validate', 'review',
   'install', 'read_back', 'execute', 'verify_and_revoke',
 ]);
+
+export type SupportedClosureProvider =
+  | 'aws'
+  | 'gcp'
+  | 'azure'
+  | 'kubernetes'
+  | 'vps_private_cloud'
+  | 'cpanel_directadmin_shared_hosting'
+  | 'generic_hosting';
+
+export type ProviderQualificationStatus =
+  | 'PHYSICAL_VERIFIED'
+  | 'BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED'
+  | 'UNQUALIFIED';
+
+export interface SecretReadOperationInput {
+  operationId?: string;
+  secretName: string;
+  secretArn: string;
+  kmsKeyArn?: string;
+}
+
+export interface SsmRunCommandOperationInput {
+  operationId?: string;
+  instanceId: string;
+  documentArn: string;
+  commandDigestSha256?: string;
+  rollbackDocumentArn?: string;
+  rollbackCommandDigestSha256?: string;
+  requiresCommandDigestApproval: true;
+  runtimeSecretNames?: string[];
+}
+
+export interface DnsHostedZoneDiscoveryInput {
+  operationId?: string;
+  dnsName: string;
+  expectedHostedZoneId?: string;
+}
+
+export interface Route53DnsOperationInput {
+  hostedZoneId: string;
+  recordName: string;
+  recordType: 'A' | 'AAAA' | 'CNAME' | 'TXT';
+  action: 'UPSERT' | 'CREATE' | 'DELETE';
+  normalizedRecordNames?: string[];
+  recordTypes?: string[];
+  allowedChangeActions?: string[];
+}
+
+export interface EffectiveIamStatement {
+  Effect: 'Allow' | 'Deny';
+  Action: string | string[];
+  Resource?: string | string[];
+  Principal?: string | string[] | Record<string, string | string[]>;
+  Condition?: Record<string, Record<string, string | string[]>>;
+}
+
+export interface EffectiveIamPolicyDocument {
+  Version?: string;
+  Statement: EffectiveIamStatement[];
+}
+
+export interface EffectiveIamEvaluationInput {
+  callerPrincipalArn: string;
+  targetRoleArn: string;
+  identityPolicies?: EffectiveIamPolicyDocument[];
+  trustPolicy?: EffectiveIamPolicyDocument;
+  trustPolicyContext?: Record<string, string | string[]>;
+  permissionsBoundary?: EffectiveIamPolicyDocument;
+  serviceControlPolicies?: EffectiveIamPolicyDocument[];
+  sessionPolicies?: EffectiveIamPolicyDocument[];
+  readBackVerified?: boolean;
+  policyLayerInventoryComplete?: boolean;
+}
+
+export interface EffectiveIamEvaluationResult {
+  status: 'EFFECTIVE' | 'AUTHORITY_GAP' | 'UNVERIFIED';
+  readBackVerified: boolean;
+  allowedActions: string[];
+  deniedActions: Array<{ action: string; resource: string; layer: string; reason: string }>;
+  trustPolicyValid: boolean;
+  boundarySatisfied: boolean;
+  scpSatisfied: boolean;
+  sessionPolicySatisfied: boolean;
+  explicitDeniesFound: number;
+}
+
+export interface PermissionClosureCheck {
+  gate:
+    | 'EXECUTION_IR_BINDING'
+    | 'OPERATION_TO_PERMISSION_COVERAGE'
+    | 'LIFECYCLE_STAGE_COVERAGE'
+    | 'LOGICAL_ROLE_ISOLATION'
+    | 'RESOURCE_SCOPE_RESOLUTION'
+    | 'RESOURCE_NAMING_AUTHORITY'
+    | 'PREREQUISITES_AND_ROLLBACK'
+    | 'EFFECTIVE_IAM_AUTHORITY'
+    | 'FIRST_USE_BOOTSTRAP_OR_HANDOFF';
+  passed: boolean;
+  detail: string;
+}
+
+export interface FirstUseBootstrapHandoffPackage {
+  mode: 'DELEGATED_BOOTSTRAP_TRANSACTION' | 'COMPLETE_OPERATOR_HANDOFF';
+  planDigest: string;
+  provider: SupportedClosureProvider;
+  qualificationStatus: ProviderQualificationStatus;
+  rolePolicyPacks: PlanBoundPolicyPack[];
+  trustPolicyPrerequisites: string[];
+  runtimePrerequisites: string[];
+  secretNamesRequired: string[];
+  temporaryGrantRevocationSteps: string[];
+  readBackVerificationCommands: string[];
+  rollbackPlan: string[];
+  noIncrementalAdjustment: true;
+}
+
+export interface PermissionClosureReport {
+  schemaVersion: '1.0.0';
+  closureId: string;
+  status: 'CLOSED' | 'AUTHORITY_GAP';
+  exitCode: 0 | 1;
+  provider: SupportedClosureProvider;
+  qualificationStatus: ProviderQualificationStatus;
+  planDigest: string;
+  executionIrHash: string;
+  transactionId: string;
+  operationCoveragePercent: number;
+  lifecycleStageCoveragePercent: number;
+  roleIsolationVerified: boolean;
+  unresolvedPlaceholders: string[];
+  unmappedOperations: string[];
+  wildcardExceptions: Array<{ operationId: string; action: string; justification: string }>;
+  checks: PermissionClosureCheck[];
+  effectiveIam: EffectiveIamEvaluationResult;
+  rolePolicyPacks: PlanBoundPolicyPack[];
+  firstUseBootstrap: FirstUseBootstrapHandoffPackage;
+  authorityGap?: AuthorityGapDiagnosis;
+  generatedAt: string;
+}

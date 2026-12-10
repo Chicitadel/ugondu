@@ -38,6 +38,19 @@ describe('ProvisioningEngine Lifecycle Dispatch & Registry Gate', () => {
       policyVersion: '1.0.0',
       envelope: { edition: 'ENTERPRISE', allowedActions, tenantId: 'tenant-eng' },
       activePolicies: [],
+      permissionClosureProof: {
+        closureId: 'test-closure',
+        status: 'CLOSED',
+        planDigest: 'a'.repeat(64),
+        executionIrHash: UpmExecutionGate.digestExecutionIr(ir),
+        roleIsolationVerified: true,
+        operationCoveragePercent: 100,
+        lifecycleStageCoveragePercent: 100,
+        namingReservationVerified: true,
+        effectiveIamReadbackVerified: true,
+      },
+      requirePermissionClosure: true,
+      expectedPlanDigest: 'a'.repeat(64),
     });
 
   it('dispatches multi-wave plans in topological order, resolves references, and skips unchanged nodes on re-run', async () => {
@@ -88,6 +101,16 @@ describe('ProvisioningEngine Lifecycle Dispatch & Registry Gate', () => {
 
     await expect(engine.preview(unknownProviderIr)).rejects.toThrow(/provider_not_registered/);
     await expect(engine.executePlan(unknownProviderIr)).rejects.toThrow();
+
+    const genericAuthorization = await UpmExecutionGate.evaluate({
+      intentHash: 'intent-generic',
+      twinHash: 'twin-generic',
+      ir: unknownProviderIr,
+      policyVersion: '1.0.0',
+      envelope: { edition: 'ENTERPRISE', allowedActions: ['unregistered-cloud'], tenantId: 'tenant-eng' },
+      activePolicies: [],
+    });
+    await expect(engine.executePlan(unknownProviderIr, genericAuthorization)).rejects.toThrow('PERMISSION_CLOSURE_REQUIRED_BEFORE_APPLY');
 
     const auth = await authorize(unknownProviderIr, ['unregistered-cloud']);
     await expect(engine.executePlan(unknownProviderIr, auth)).rejects.toThrow(/provider_not_registered/);
