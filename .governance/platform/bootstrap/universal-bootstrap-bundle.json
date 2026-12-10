@@ -18,7 +18,9 @@
     "dynamic_ecs_ecr_remediation": "docs/audit/UGONDU_DYNAMIC_ECS_ECR_BOOTSTRAP_REMEDIATION_2026-11-30.md",
     "permission_closure_specification": "docs/audit/UGONDU_PERMISSION_CLOSURE_AND_FIRST_USE_BOOTSTRAP_2026-12-10.md",
     "aws_host_operations_catalog": ".governance/platform/bootstrap/aws-host-operations-capability-catalog.json",
-    "akpati_staging_profile": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json"
+    "akpati_staging_profile": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json",
+    "resource_naming_strategy": "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
+    "resource_naming_profile_catalog": ".governance/platform/bootstrap/resource-naming-profile-catalog.json"
   },
   "required_package_contents": [
     {
@@ -164,6 +166,18 @@
       "path": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json",
       "required": true,
       "purpose": "Target-bound sample deployment profile covering Akpati staging host, SSM command access, DNS record changes, prerequisites and unresolved target bindings."
+    },
+    {
+      "id": "resource-naming-strategy",
+      "path": "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
+      "required": true,
+      "purpose": "Deterministic deployer-controlled naming with provider profiles and atomic collision reservations."
+    },
+    {
+      "id": "resource-naming-profile-catalog",
+      "path": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+      "required": true,
+      "purpose": "Versioned resource-specific naming rules and uniqueness scopes."
     }
   ],
   "bundle_invariants": {
@@ -183,7 +197,10 @@
     "master_and_protected_branches_must_not_be_mutated_directly": true,
     "permission_closure_before_client_handoff": true,
     "policy_documents_must_be_partitioned_by_logical_role": true,
-    "no_runtime_privilege_escalation_or_client_bundle_adjustment": true
+    "no_runtime_privilege_escalation_or_client_bundle_adjustment": true,
+    "deployer_owns_resource_naming": true,
+    "atomic_name_reservation_before_apply": true,
+    "never_rename_existing_resources_automatically": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -192,6 +209,9 @@
     "discover-target-and-principal",
     "resolve-all-resource-identifiers-and-prerequisites",
     "derive-complete-lifecycle-operation-graph",
+    "derive-provider-specific-resource-name-intents",
+    "atomically-reserve-all-deployer-controlled-resource-names",
+    "read-back-resource-ownership-and-existing-resource-adoption",
     "prove-operation-to-role-and-permission-closure",
     "build-scope-bound-policy-plan-per-role",
     "render-provider-native-artifacts",
