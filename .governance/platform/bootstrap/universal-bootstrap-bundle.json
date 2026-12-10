@@ -310,7 +310,11 @@
     "root_bootstrap_must_not_create_roles_or_write_inline_policies": true,
     "root_bootstrap_role_must_be_preprovisioned_and_trust_verified": true,
     "root_bootstrap_policy_must_be_customer_managed_hash_pinned_and_target_scoped": true,
-    "caller_can_attach_only_the_exact_approved_root_policy": true
+    "caller_can_attach_only_the_exact_approved_root_policy": true,
+    "root_bootstrap_requires_single_writer_registry_lease": true,
+    "root_bootstrap_lease_release_requires_owner_token_readback": true,
+    "root_registry_requires_deletion_protection": true,
+    "root_signing_key_requires_rsa_sign_verify_key_policy_verification": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -366,7 +370,9 @@
     "The resource-name registry's in-memory regression transport does not prove DynamoDB table schema, KMS encryption, PITR, cross-account/global collision handling, or concurrent physical reservations.",
     "Provider-generated physical IDs and caller-approved DNS identifiers are explicit exemptions, not deployer-assigned names; all other planned resource types require a profile.",
     "The root IAM templates are handoff artifacts only; they have not been rendered, attached or physically tested in the AWS account.",
-    "The RootBootstrapEngine requires a pre-provisioned role and pinned managed policy. It must not be granted iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy or iam:PassRole."
+    "The RootBootstrapEngine requires a pre-provisioned role and pinned managed policy. It must not be granted iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy or iam:PassRole.",
+    "The root bootstrap lease is currently an orchestration transport contract; no concrete AWS CLI/SDK lease adapter or live concurrent-bootstrap test is present.",
+    "The role policy, caller activation policy and caller provisioner policy are templates only and have not been rendered, attached or physically qualified."
   ],
   "schema_uri": "https://json-schema.org/draft/2020-12/schema"
 }
