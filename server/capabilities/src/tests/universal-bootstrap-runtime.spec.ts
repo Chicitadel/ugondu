@@ -512,6 +512,10 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
         dnsName: 'akpati.example',
         expectedHostedZoneId: 'Z0123456789ABCDEF',
       }],
+      secretOperations: [
+        { secretName: 'AKPATI_MANDATAG_API_KEY', secretArn: 'arn:aws:secretsmanager:eu-west-3:971671216490:secret:akpati/mandatag-abc123', kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/123e4567-e89b-12d3-a456-426614174000' },
+        { secretName: 'AEROBILL_API_KEY', secretArn: 'arn:aws:secretsmanager:eu-west-3:971671216490:secret:akpati/aerobill-def456', kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/123e4567-e89b-12d3-a456-426614174000' },
+      ],
       dnsOperations: [{
         hostedZoneId: 'Z0123456789ABCDEF',
         recordName: 'staging.akpati.example',
@@ -531,6 +535,11 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
       roleId: 'dns_certificate_role',
       targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
     });
+    const workloadPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph,
+      roleId: 'workload_runtime_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduWorkloadRuntimeRole',
+    });
 
     const closure = PermissionClosureEngine.provePermissionClosure({
       graph,
@@ -538,6 +547,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
         runner_base: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
         execution_role: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
         dns_certificate_role: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
+        workload_runtime_role: 'arn:aws:iam::971671216490:role/UgonduWorkloadRuntimeRole',
       },
       effectiveIamByRole: {
         execution_role: {
@@ -558,6 +568,17 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
             Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' } }],
           },
           identityPolicies: dnsPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
+          serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
+          readBackVerified: true,
+          policyLayerInventoryComplete: true,
+        },
+        workload_runtime_role: {
+          callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+          targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduWorkloadRuntimeRole',
+          trustPolicy: {
+            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' } }],
+          },
+          identityPolicies: workloadPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
           readBackVerified: true,
           policyLayerInventoryComplete: true,
@@ -589,7 +610,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(closure.effectiveIam.status).toBe('EFFECTIVE');
     expect(closure.wildcardExceptions.map((w) => w.action)).toEqual(['ssm:DescribeInstanceInformation', 'ssm:GetCommandInvocation', 'ssm:ListCommandInvocations', 'route53:ListHostedZonesByName']);
     expect(closure.firstUseBootstrap.noIncrementalAdjustment).toBe(true);
-    expect(closure.rolePolicyPacks).toHaveLength(2);
+    expect(closure.rolePolicyPacks).toHaveLength(3);
   });
 
   it('fails closed with AUTHORITY_GAP when SCP denies or capability is unknown or placeholders remain', async () => {
