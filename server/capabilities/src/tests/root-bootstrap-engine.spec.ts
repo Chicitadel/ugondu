@@ -15,6 +15,9 @@
  ******************************************************************************/
 
 import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
+import { ResourceNamingStrategy } from '../continuity/ResourceNamingStrategy';
 import {
   RootBootstrapEngine,
   UniversalBootstrapRuntime,
@@ -383,6 +386,40 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const otherAccount = RootBootstrapEngine.deriveRootResourceNames({ ...longInput, accountId: '000000000001' });
     expect(first.registryTableName).not.toBe(otherAccount.registryTableName);
     expect(first.kmsAliasName).not.toBe(otherAccount.kmsAliasName);
+  });
+
+  it('derives every root bootstrap physical name from the canonical Ugondu deployer catalogue', () => {
+    const catalogue = JSON.parse(fs.readFileSync(
+      path.join(repoRoot, '.governance/platform/bootstrap/resource-naming-profile-catalog.json'),
+      'utf8',
+    )) as { authority: string; profiles: Array<{ profileId: string; provider: string; resourceType: string; uniquenessScope: any; maxLength: number; allowedPattern: string; normalization: any; prefix: string }> };
+    expect(catalogue.authority).toBe('ugondu-deployer');
+    const common = {
+      organizationNamespace: baseTarget.organizationNamespace,
+      productSlug: 'ugondu',
+      environment: baseTarget.environment,
+      provider: 'aws',
+      accountOrTenantId: baseTarget.accountId,
+      partitionOrCloud: 'aws',
+      regionOrLocation: baseTarget.region,
+      parentScope: `root:${baseTarget.accountId}:${baseTarget.region}`,
+    };
+    const candidate = (profileId: string, resourceType: string, logicalResourceId: string, deploymentKey = 'ugondu-root-bootstrap-v1') => {
+      const profile = catalogue.profiles.find((item) => item.profileId === profileId);
+      if (!profile) throw new Error(`MISSING_TEST_NAMING_PROFILE:${profileId}`);
+      return ResourceNamingStrategy.createCandidate({
+        ...common, resourceType, logicalResourceId, deploymentKey, profile,
+      }).candidate;
+    };
+    const names = RootBootstrapEngine.deriveRootResourceNames(baseTarget);
+    expect(names.registryTableName).toBe(candidate('aws-dynamodb-table-root', 'AWS::DynamoDB::Table', 'root-name-registry'));
+    expect(names.kmsAliasName).toBe(`alias/${candidate('aws-kms-alias-root', 'AWS::KMS::Alias', 'root-signing-key-alias')}`);
+    expect(names.bootstrapAuthorityRoleName).toBe(candidate('aws-iam-role-root', 'AWS::IAM::Role', 'bootstrap-authority-role'));
+    expect(names.bootstrapAuthorityPolicyName).toBe(candidate('aws-iam-managed-policy-root', 'AWS::IAM::ManagedPolicy', 'bootstrap-authority-policy'));
+    expect(names.temporaryGrantName).toBe(candidate(
+      'aws-iam-role-root', 'AWS::IAM::Role', 'temporary-bootstrap-grant',
+      `ugondu-root-bootstrap-v1:${baseTarget.transactionId}`,
+    ));
   });
 
   it('16. rejects malformed root target identity before attempting provisioning', () => {
