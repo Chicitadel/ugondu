@@ -115,3 +115,12 @@ The first implementation of the closure engine could mark Azure operations CLOSE
 The first-use gate now requires a complete role pack set, assigned trust targets, prerequisites, rollback and read-back commands. Missing closure proofs are denied by the UPM gate.
 
 **Qualification limitation:** the durable name-registry adapter and live provider attestation adapter must still be physically implemented, deployed and exercised. The naming engine exposes an atomic registry port contract; it does not pretend an in-memory or check-then-write implementation is production-safe.
+
+
+### Attestation and authorization hardening
+
+- Authority receipts use KMS `RSASSA_PSS_SHA_256`, not a process-shared HMAC secret. Set `UGONDU_AUTHORITY_ATTESTATION_KEY_ID`, `UGONDU_AUTHORITY_ATTESTATION_PUBLIC_KEY_PEM`, and the AWS region only after the asymmetric SIGN_VERIFY key and key policy have been provisioned and reviewed.
+- The current AWS CLI inspector intentionally cannot attest: Organizations SCPs, session policy, resource policy, KMS key policy and AssumeRole canary coverage are not yet collected and are marked incomplete. The adapter returns `AUTHORITY_GAP` rather than issue a misleading receipt.
+- UPM authorization seals bind the permission-closure proof, resource-name bindings, authorization ID and expiry. Tests reject tampering with each.
+- The provider fabric applies the signed reserved name to the concrete provider config field before provisioning. Requested names are retained as logical evidence; unsupported config shapes fail closed.
+- Aborted DynamoDB reservations are tombstoned, never deleted/recycled.
