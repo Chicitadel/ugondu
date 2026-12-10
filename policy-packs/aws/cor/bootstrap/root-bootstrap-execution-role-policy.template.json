@@ -16,7 +16,9 @@
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
-          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
         }
       }
     },
@@ -33,7 +35,9 @@
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
-          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
         }
       }
     },
@@ -46,7 +50,9 @@
         "StringEquals": {
           "kms:SigningAlgorithm": "RSASSA_PSS_SHA_256",
           "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
-          "aws:RequestedRegion": "${AWS_REGION}"
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
         }
       }
     }
