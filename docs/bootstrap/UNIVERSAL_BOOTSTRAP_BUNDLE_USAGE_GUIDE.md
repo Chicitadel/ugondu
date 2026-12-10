@@ -106,3 +106,7 @@ Capability coverage, policy generation, an online SSM agent, or a successful dry
 
 
 Route 53 operations are decomposed to one exact normalized record name, one record type and one change action per operation. Multi-record or multi-action condition sets are rejected rather than widened. Resource naming rules are explicit per provider/resource type; an unlisted type stops at preflight with `RESOURCE_NAME_RULE_UNSUPPORTED` until a reviewed rule is added.
+
+
+### AWS DNS discovery preflight
+For a DNS zone whose ID is not yet known, compile and run the read-only `route53.hosted_zone_discovery` preflight using `route53:ListHostedZonesByName` with the exact requested DNS name. Select only an exact zone-name match, record its hosted-zone ID, and then compile the final record mutation against the pinned hosted-zone ARN. Do not grant `route53:ListHostedZones` merely to discover a single zone. SSM execution status readback must call both `GetCommandInvocation` and `ListCommandInvocations`, filtering every read by the exact transaction CommandId and managed InstanceId.
