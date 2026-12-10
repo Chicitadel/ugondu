@@ -2,34 +2,11 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "CreateOnlyTargetBoundRootNameRegistry",
-      "Effect": "Allow",
-      "Action": "dynamodb:CreateTable",
-      "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/ugondu-root-name-registry-*",
-      "Condition": {
-        "StringEquals": {
-          "aws:RequestedRegion": "${AWS_REGION}",
-          "aws:RequestTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
-          "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
-        },
-        "ForAllValues:StringEquals": {
-          "aws:TagKeys": [
-            "UgonduManagedBy",
-            "UgonduIdentityDigest",
-            "UgonduProduct"
-          ]
-        }
-      }
-    },
-    {
       "Sid": "ManageOnlyTargetBoundRootNameRegistry",
       "Effect": "Allow",
       "Action": [
         "dynamodb:DescribeTable",
         "dynamodb:ListTagsOfResource",
-        "dynamodb:UpdateTable",
-        "dynamodb:DescribeContinuousBackups",
-        "dynamodb:UpdateContinuousBackups",
         "dynamodb:GetItem",
         "dynamodb:PutItem",
         "dynamodb:UpdateItem",
@@ -38,56 +15,8 @@
       "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/ugondu-root-name-registry-*",
       "Condition": {
         "StringEquals": {
-          "aws:RequestedRegion": "${AWS_REGION}"
-        }
-      }
-    },
-    {
-      "Sid": "CreateOnlyTaggedTargetRootSigningKey",
-      "Effect": "Allow",
-      "Action": "kms:CreateKey",
-      "Resource": "*",
-      "Condition": {
-        "StringEquals": {
-          "aws:RequestedRegion": "${AWS_REGION}",
-          "aws:RequestTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
-          "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
-          "kms:KeySpec": "RSA_2048",
-          "kms:KeyUsage": "SIGN_VERIFY",
-          "kms:KeyOrigin": "AWS_KMS"
-        },
-        "ForAllValues:StringEquals": {
-          "aws:TagKeys": [
-            "UgonduManagedBy",
-            "UgonduIdentityDigest",
-            "UgonduProduct"
-          ]
-        },
-        "Bool": {
-          "kms:MultiRegion": "false"
-        }
-      }
-    },
-    {
-      "Sid": "AuthorizeRootAliasOnlyOnTargetTaggedKey",
-      "Effect": "Allow",
-      "Action": "kms:CreateAlias",
-      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
-      "Condition": {
-        "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
           "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
-        }
-      }
-    },
-    {
-      "Sid": "CreateOnlyTargetRootAliasName",
-      "Effect": "Allow",
-      "Action": "kms:CreateAlias",
-      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:alias/ugondu-root-authority-*",
-      "Condition": {
-        "StringEquals": {
-          "aws:RequestedRegion": "${AWS_REGION}"
         }
       }
     },
@@ -103,7 +32,8 @@
       "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
       "Condition": {
         "StringEquals": {
-          "aws:RequestedRegion": "${AWS_REGION}"
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
         }
       }
     },
