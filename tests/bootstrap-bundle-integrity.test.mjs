@@ -45,6 +45,35 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
   assert.ok(bundle.non_claims.some(item => item.includes("no concrete AWS RootBootstrapTransport adapter")));
 });
 
+
+test("root bootstrap IAM policy templates prevent caller self-elevation", () => {
+  const rolePolicy = read("policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json");
+  const activation = read("policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json");
+  const provisioner = read("policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json");
+  const trust = read("policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json");
+  const actions = policy => policy.Statement.flatMap(statement => Array.isArray(statement.Action) ? statement.Action : [statement.Action]);
+  const forbidden = ["iam:CreateRole", "iam:UpdateAssumeRolePolicy", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:PassRole", "iam:CreatePolicy", "iam:CreatePolicyVersion"];
+  for (const action of [...actions(rolePolicy), ...actions(activation), ...actions(provisioner), ...actions(trust)]) {
+    assert.ok(!forbidden.includes(action), `forbidden self-elevation action: ${action}`);
+  }
+  assert.ok(actions(activation).includes("iam:AttachRolePolicy"));
+  assert.ok(actions(activation).includes("iam:DetachRolePolicy"));
+  const attach = activation.Statement.find(s => s.Sid === "AttachOrDetachOnlyPinnedRootBootstrapPolicy");
+  assert.equal(attach.Condition.ArnEquals["iam:PolicyARN"], "arn:aws:iam::${ACCOUNT_ID}:policy/${ROOT_BOOTSTRAP_POLICY_NAME}");
+  const sign = provisioner.Statement.find(s => s.Action === "kms:Sign");
+  assert.equal(sign.Condition.StringEquals["kms:SigningAlgorithm"], "RSASSA_PSS_SHA_256");
+  assert.equal(sign.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
+  assert.ok(trust.Statement[0].Principal.AWS.endsWith(":user/UgonduPhysicalTest"));
+  const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
+  for (const file of [
+    "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
+    "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
+    "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
+    "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
+  ]) assert.ok(bundle.required_package_contents.some(item => item.path === file && item.required), `bundle missing ${file}`);
+  assert.equal(bundle.bundle_invariants.root_bootstrap_must_not_create_roles_or_write_inline_policies, true);
+});
+
 test("role catalogue keeps runner, execution, bootstrap and verifier responsibilities distinct", () => {
   const catalog = read(".governance/platform/bootstrap/role-catalog.json");
   const roles = new Map(catalog.roles.map(role => [role.role_id, role]));
