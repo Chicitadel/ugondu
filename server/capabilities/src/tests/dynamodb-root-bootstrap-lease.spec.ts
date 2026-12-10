@@ -127,14 +127,23 @@ describe('DynamoDbRootBootstrapLeaseAdapter', () => {
 
   it('fails closed on table, identity, transaction and TTL mismatches', async () => {
     const adapter = new DynamoDbRootBootstrapLeaseAdapter('registry', new InMemoryLeasePort());
-    await assert.rejects(adapter.acquireRootBootstrapLease({
-      tableName: 'other', ownerIdentityDigest: digestA, transactionId: 'tx', leaseTtlSeconds: 1800,
-    })).rejects.toThrow('DYNAMODB_BOOTSTRAP_LEASE_INPUT_INVALID');
-    await expect(adapter.acquireRootBootstrapLease({
-      tableName: 'registry', ownerIdentityDigest: 'bad', transactionId: 'tx', leaseTtlSeconds: 1800,
-    })).rejects.toThrow('DYNAMODB_BOOTSTRAP_LEASE_INPUT_INVALID');
-    await expect(adapter.acquireRootBootstrapLease({
-      tableName: 'registry', ownerIdentityDigest: digestA, transactionId: 'tx', leaseTtlSeconds: 10,
-    })).rejects.toThrow('DYNAMODB_BOOTSTRAP_LEASE_TTL_INVALID');
+    await assert.rejects(
+      adapter.acquireRootBootstrapLease({
+        tableName: 'other', ownerIdentityDigest: digestA, transactionId: 'tx', leaseTtlSeconds: 1800,
+      }),
+      /DYNAMODB_BOOTSTRAP_LEASE_INPUT_INVALID/,
+    );
+    await assert.rejects(
+      adapter.acquireRootBootstrapLease({
+        tableName: 'registry', ownerIdentityDigest: 'bad', transactionId: 'tx', leaseTtlSeconds: 1800,
+      }),
+      /DYNAMODB_BOOTSTRAP_LEASE_INPUT_INVALID/,
+    );
+    await assert.rejects(
+      adapter.acquireRootBootstrapLease({
+        tableName: 'registry', ownerIdentityDigest: digestA, transactionId: 'tx', leaseTtlSeconds: 10,
+      }),
+      /DYNAMODB_BOOTSTRAP_LEASE_TTL_INVALID/,
+    );
   });
 });
