@@ -63,3 +63,14 @@ The role/policy document hash, owner tags, trust principal, empty inline-policy 
 ## Remaining implementation/qualification gate
 
 The repository still lacks a concrete AWS `RootBootstrapTransport` implementation. It must implement policy-version hash readback, role tag/trust/inline-policy/attached-policy verification, policy attach/detach readback, DynamoDB conditional lease acquire/release with consistent read-back, KMS RSA_2048 SIGN_VERIFY single-region key policy and ownership/public-key verification, DynamoDB schema/KMS/PITR/deletion-protection verification, and failure-path cleanup. These templates and mock tests do not prove physical AWS execution. Keep PR #85 Draft and do not run a real deployment until that adapter and exact-head CI are qualified.
+
+
+## Least-privilege and policy-digest closure update (2026-12-10)
+
+- Split caller provisioning from assumed-role signing privileges. The caller policies contain only the actions needed to inspect/activate the pre-provisioned role and create/verify the initial KMS key and DynamoDB registry. The assumed role no longer receives `dynamodb:CreateTable`, `dynamodb:UpdateTable`, `dynamodb:UpdateContinuousBackups`, `kms:CreateKey` or `kms:CreateAlias`.
+- The assumed role is limited to target-tagged DynamoDB registry inspection/lease item operations and target-tagged KMS key inspection/signing. KMS signing is restricted to `RSASSA_PSS_SHA_256`.
+- Root registry table ARNs and KMS alias ARNs are now rendered to exact deterministic names, not prefix wildcards. Table and key permissions require the expected identity digest, `UgonduRootBootstrapEngine` manager tag and `ugondu` product tag. Create requests require the corresponding request tags.
+- The role trust template now renders the exact `callerPrincipalArn`; it is not hardcoded to one IAM username.
+- `RootBootstrapEngine.deriveRootBootstrapPolicyDigests` renders all five policy templates (caller activation, caller provisioner, role trust, role execution, KMS key policy) for the target identity, canonicalizes JSON by recursively sorting object keys while preserving arrays, and computes SHA-256. The supplied expected digests must match these derived values before any AWS mutation.
+- The runtime performs structural bundle validation and target-specific template hash pinning. It does **not** yet verify a detached cryptographic signature over the entire bundle; this is explicitly recorded as a remaining integrity enhancement.
+- Bundle regression tests compare caller/role action arrays against their policy templates, assert no self-elevation actions, assert exact table/alias ARNs, verify target tag conditions and enforce the detached-signature non-claim.
