@@ -286,6 +286,13 @@ export type ProviderQualificationStatus =
   | 'BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED'
   | 'UNQUALIFIED';
 
+export interface SecretReadOperationInput {
+  operationId?: string;
+  secretName: string;
+  secretArn: string;
+  kmsKeyArn?: string;
+}
+
 export interface SsmRunCommandOperationInput {
   operationId?: string;
   instanceId: string;
