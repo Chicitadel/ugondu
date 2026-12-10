@@ -69,39 +69,68 @@ function scopeFor(input: ResourceNamingRequest): string {
   const scope = input.profile.uniquenessScope;
   const fields = [input.provider, input.profile.resourceType];
   if (scope === 'GLOBAL') fields.push(input.partitionOrCloud);
-  if (scope === 'ACCOUNT' || scope === 'ACCOUNT_REGION' || scope === 'SUBSCRIPTION' || scope === 'PROJECT') fields.push(input.accountOrTenantId);
+  if (scope === 'ACCOUNT' || scope === 'ACCOUNT_REGION' || scope === 'SUBSCRIPTION' || scope === 'PROJECT' || scope === 'PARENT' || scope === 'CLUSTER' || scope === 'NAMESPACE') {
+    fields.push(input.accountOrTenantId);
+  }
   if (scope === 'ACCOUNT_REGION') fields.push(input.regionOrLocation);
-  if (scope === 'PARENT' || scope === 'NAMESPACE') fields.push(input.parentScope);
-  if (scope === 'CLUSTER') fields.push(input.parentScope, input.regionOrLocation);
-  return fields.join(':').toLowerCase();
+  if (scope === 'PROJECT' || scope === 'NAMESPACE') fields.push(input.organizationNamespace, input.productSlug);
+  if (scope === 'PARENT' || scope === 'NAMESPACE' || scope === 'CLUSTER') fields.push(input.parentScope);
+  if (scope === 'CLUSTER') fields.push(input.regionOrLocation);
+  // Length-prefix each normalized component so delimiter characters cannot alias scopes.
+  return fields.map((value) => {
+    const normalized = value.trim().toLowerCase();
+    return `${normalized.length}:${normalized}`;
+  }).join('|');
 }
 
 export class ResourceNamingStrategy {
   public static createCandidate(input: ResourceNamingRequest, collisionAttempt = 0): ResourceNameCandidate {
     const { profile } = input;
-    if (!profile || profile.maxLength < 14 || !profile.allowedPattern || profile.provider !== input.provider || profile.resourceType !== input.resourceType || collisionAttempt < 0 || !Number.isInteger(collisionAttempt)) {
-      throw new Error('RESOURCE_NAMING_PROFILE_INVALID');
-    }
-    const identity = [
+    const identityParts = [
       input.organizationNamespace, input.productSlug, input.environment, input.provider,
       input.accountOrTenantId, input.partitionOrCloud, input.regionOrLocation, input.parentScope,
       input.resourceType, input.logicalResourceId, input.deploymentKey,
-    ].join('|');
-    const identityDigest = hash(identity, 20);
+    ];
+    if (
+      !profile || !profile.profileId || !profile.prefix || !Number.isInteger(profile.maxLength) ||
+      profile.maxLength < 18 || profile.maxLength > 1024 || !profile.allowedPattern ||
+      profile.provider !== input.provider || profile.resourceType !== input.resourceType ||
+      !['LOWER_KEBAB', 'LOWER_DNS_LABEL', 'PRESERVE_CASE'].includes(profile.normalization) ||
+      identityParts.some((value) => typeof value !== 'string' || value.trim().length === 0) ||
+      collisionAttempt < 0 || !Number.isInteger(collisionAttempt) || collisionAttempt > 32
+    ) {
+      throw new Error('RESOURCE_NAMING_PROFILE_INVALID');
+    }
+    let allowedPattern: RegExp;
+    try {
+      allowedPattern = new RegExp(profile.allowedPattern);
+    } catch {
+      throw new Error('RESOURCE_NAMING_PROFILE_PATTERN_INVALID');
+    }
+    const identity = JSON.stringify(identityParts);
+    const identityDigest = hash(identity, 64);
     const parts = [profile.prefix, input.organizationNamespace, input.productSlug, input.environment,
-      input.regionOrLocation, input.resourceType, input.logicalResourceId].map(slug).filter(Boolean);
-    const suffix = collisionAttempt === 0 ? identityDigest.slice(0, 12) : hash(`${identity}|${collisionAttempt}`, 12);
-    const readable = [...parts].join('-');
-    const normalized = profile.normalization === 'PRESERVE_CASE' ? readable : readable.toLowerCase();
-    const stem = normalized.slice(0, Math.max(1, profile.maxLength - suffix.length - 1)).replace(/-+$/g, '');
+      input.provider, input.regionOrLocation, input.resourceType, input.logicalResourceId]
+      .map((value) => {
+        const decomposed = value.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '');
+        return profile.normalization === 'PRESERVE_CASE'
+          ? decomposed.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x'
+          : slug(decomposed);
+      }).filter(Boolean);
+    const suffix = collisionAttempt === 0 ? identityDigest.slice(0, 16) : hash(`${identity}|${collisionAttempt}`, 16);
+    const readable = parts.join('-');
+    const stem = readable.slice(0, Math.max(1, profile.maxLength - suffix.length - 1)).replace(/-+$/g, '');
     const candidate = `${stem}-${suffix}`;
-    if (candidate.length < 1 || !new RegExp(profile.allowedPattern).test(candidate)) {
+    const match = allowedPattern.exec(candidate);
+    if (candidate.length > profile.maxLength || !match || match[0] !== candidate) {
       throw new Error(`RESOURCE_NAME_INVALID_FOR_PROFILE:${profile.profileId}`);
     }
     return {
       candidate,
       scopeKey: scopeFor(input),
-      ownerKey: `${input.organizationNamespace}:${input.productSlug}:${input.environment}:${input.deploymentKey}:${input.resourceType}:${input.logicalResourceId}`,
+      // Owner identity covers every dimension, including provider/account/region/parent scope.
+      // No deployment may inherit another account's or provider's reservation by partial-key aliasing.
+      ownerKey: `owner:${identityDigest}`,
       identityDigest,
       collisionAttempt,
     };
