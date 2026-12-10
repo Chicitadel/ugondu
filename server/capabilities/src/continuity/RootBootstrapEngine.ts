@@ -330,11 +330,11 @@ export class RootBootstrapEngine {
         throw new Error(`ROOT_BOOTSTRAP_POLICY_ENTRYPOINT_INVALID:${entrypoint}`);
       }
       const template = fs.readFileSync(path.join(loaded.rootDir, relativePath), 'utf8');
-      const rendered = template.replace(/\\$\\{([A-Z0-9_]+)\\}/g, (_match, name: string) => {
+      const rendered = template.replace(/\$\{([A-Z0-9_]+)\}/g, (_match, name: string) => {
         if (!(name in variables)) throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNSUPPORTED:${name}`);
         return variables[name];
       });
-      if (/\\$\\{[A-Z0-9_]+\\}/.test(rendered)) throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNRESOLVED:${entrypoint}`);
+      if (/\$\{[A-Z0-9_]+\}/.test(rendered)) throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNRESOLVED:${entrypoint}`);
       const canonical = JSON.stringify(canonicalize(JSON.parse(rendered)));
       return crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
     };
