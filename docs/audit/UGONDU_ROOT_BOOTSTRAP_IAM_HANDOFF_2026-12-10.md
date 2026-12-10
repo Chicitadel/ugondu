@@ -32,7 +32,7 @@ The root engine derives the deterministic role name and policy name from the tar
 - Trust policy matching the supplied role-trust template and requiring `UgonduCOR=true` plus a non-empty `UgonduTransactionId` session tag.
 - Role tags: `UgonduManagedBy=UgonduRootBootstrapEngine`, `UgonduIdentityDigest=<computed digest>`, `UgonduProduct=ugondu`.
 - Root KMS key must be `RSA_2048`, `SIGN_VERIFY`, `AWS_KMS` origin, single-region, and have a read-back-verified key policy whose canonical SHA-256 matches `rootKmsKeyPolicySha256`.
-- Root DynamoDB table must be ACTIVE, use the expected `scopeKey` HASH + `candidate` RANGE schema, use the exact root KMS key, have PITR enabled and deletion protection enabled.
+- Root DynamoDB table must be ACTIVE, use the expected `scopeKey` HASH + `candidate` RANGE schema, use the exact root KMS key, have PITR enabled and deletion protection enabled, and have no public or unapproved cross-account resource policy (verified with `dynamodb:GetResourcePolicy`).
 - Root bootstrap must acquire a single-writer conditional lease item in that table before attaching the temporary role policy. The lease uses a 30-minute expiry, opaque transaction token and strongly consistent owner read-back; release is conditional on both transaction ID and token.
 - No inline policies and no unexpected attached managed policies; no root execution policy pre-attached before the bootstrap transaction.
 - Maximum session duration set to 900 seconds.
