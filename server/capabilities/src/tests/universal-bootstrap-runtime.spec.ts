@@ -232,7 +232,8 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
       ].join('\\n'),
     });
     expect(generatedPhysicalId.status).toBe('READY');
-    expect(generatedPhysicalId.resourceNameIntents).toHaveLength(0);
+    expect(generatedPhysicalId.resourceNameIntents).toHaveLength(1);
+    expect(generatedPhysicalId.resourceNameIntents[0].profileId).toBe('aws-cloudformation-stack');
 
     const unknownProviderType = UniversalBootstrapRuntime.derivePlanOperationGraph({
       provider: 'azure',
@@ -342,6 +343,8 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
 
     expect(tfGraph.status).toBe('READY');
     expect(tfGraph.capabilityIds).toContain('cap.iac.terraform_workspace');
+    expect(tfGraph.operations.find((op) => op.logicalResourceId === 'aws_s3_bucket.artifacts')?.resourceType)
+      .toBe('AWS::S3::Bucket');
     const pack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
       graph: tfGraph,
       roleId: 'state_artifact_role',
