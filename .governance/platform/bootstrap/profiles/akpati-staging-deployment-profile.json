@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0.0",
+  "profile_id": "ugondu.aws.akpati-staging-deployment",
+  "status": "target-bound-profile-template-not-deployment-authority",
+  "purpose": "Qualification sample for deploying Akpati PR #13 to existing AWS eu-west-3 staging host and replacing older forensic gateway.",
+  "target": {
+    "provider": "aws",
+    "partition": "aws",
+    "region": "eu-west-3",
+    "environment": "staging",
+    "account_id": "{{RESOLVE_FROM_STS_GET_CALLER_IDENTITY}}",
+    "ec2_instance_id": "i-09d077ebb3f9dfa83",
+    "ec2_instance_name": "akpati-staging-host",
+    "public_ip": "35.180.160.213",
+    "existing_service_revision": "3a5e9611",
+    "candidate_pull_request": 13,
+    "candidate_revision": "238d26c4",
+    "required_runtime_secret_names": [
+      "AKPATI_MANDATAG_API_KEY",
+      "AEROBILL_API_KEY"
+    ],
+    "secret_values_in_bundle": false
+  },
+  "operations": [
+    {
+      "id": "akpati.ssm.deploy",
+      "capability": "systems_manager.run_command",
+      "role_id": "execution_role",
+      "target_instance_arn": "arn:aws:ec2:eu-west-3:{{AWS_ACCOUNT_ID}}:instance/i-09d077ebb3f9dfa83",
+      "document_arn": "{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}",
+      "actions": [
+        "ssm:SendCommand",
+        "ssm:GetCommandInvocation"
+      ],
+      "command_payload": "{{CONTENT_ADDRESSED_DEPLOYMENT_PLAN}}",
+      "requires_command_digest_approval": true
+    },
+    {
+      "id": "akpati.route53.replace",
+      "capability": "route53.record_change",
+      "role_id": "dns_certificate_role",
+      "hosted_zone_id": "{{RESOLVE_AND_VERIFY_HOSTED_ZONE_ID}}",
+      "record_names": [
+        "{{EXACT_AKPATI_STAGING_RECORD_NAMES_FROM_DEPLOYMENT_CONFIG}}"
+      ],
+      "record_types": [
+        "A",
+        "AAAA",
+        "CNAME",
+        "TXT"
+      ],
+      "allowed_change_actions": [
+        "CREATE",
+        "UPSERT",
+        "DELETE"
+      ],
+      "requires_pre_change_snapshot": true,
+      "requires_post_change_readback": true
+    }
+  ],
+  "runtime_prerequisites": [
+    "Resolve and verify AWS account ID using STS; do not infer account from EC2 instance ID.",
+    "Verify target instance is the named Akpati staging host and is SSM ManagedInstance Online.",
+    "Verify SSM Agent, instance profile or Default Host Management Configuration, and Systems Manager network connectivity.",
+    "Resolve exact SSM document ARN and pin its version/content digest; prefer fixed-purpose Ugondu deployment document.",
+    "Resolve Route53 hosted-zone ID and exact record names/types from approved Akpati deployment configuration; do not grant wildcard DNS record names.",
+    "Read current DNS records and service health before changing either.",
+    "Resolve PR #13 source repository and verify candidate commit 238d26c4 is intended immutable source.",
+    "Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY from approved secret store at execution time; never serialize values into policy, profile, logs or evidence.",
+    "Verify rollback artifact/revision and preserve current service 3a5e9611 until candidate health checks pass."
+  ],
+  "policy_partitioning": {
+    "execution_role": [
+      "ssm:SendCommand",
+      "ssm:GetCommandInvocation"
+    ],
+    "dns_certificate_role": [
+      "route53:GetHostedZone",
+      "route53:ListResourceRecordSets",
+      "route53:ChangeResourceRecordSets",
+      "route53:GetChange"
+    ],
+    "runner_base": [
+      "read-only target discovery and sts:AssumeRole only"
+    ],
+    "observer_verifier": [
+      "read-only command, instance, DNS and service-health verification"
+    ]
+  },
+  "first_use_bootstrap": {
+    "required": true,
+    "preferred": "delegated bootstrap authority installs complete per-role policies, verifies effective policy/trust/boundary/SCP readback, then removes temporary bootstrap grants",
+    "fallback": "single complete operator handoff generated before client execution; client is not started until operator applies all listed grants and Ugondu verifies readback",
+    "no_incremental_adjustment": true
+  },
+  "release_gates": {
+    "account_and_zone_resolved": false,
+    "ssm_node_online_and_prerequisites_verified": false,
+    "complete_command_document_and_digest_approved": false,
+    "route53_record_scope_resolved": false,
+    "secrets_resolvable_without_exposure": false,
+    "all_role_policies_installed_and_read_back": false,
+    "rollback_ready": false,
+    "candidate_health_verified": false
+  },
+  "non_claims": [
+    "This profile is not a live AWS policy and does not grant access.",
+    "No AWS resources, DNS records, policies, secrets or services have been changed by committing this profile.",
+    "The profile is incomplete until account ID, hosted zone, record names, SSM document and command digest are resolved."
+  ]
+}
