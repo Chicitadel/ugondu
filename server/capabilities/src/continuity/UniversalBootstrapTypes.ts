@@ -290,6 +290,8 @@ export interface SsmRunCommandOperationInput {
   instanceId: string;
   documentArn: string;
   commandDigestSha256?: string;
+  rollbackDocumentArn?: string;
+  rollbackCommandDigestSha256?: string;
   requiresCommandDigestApproval?: boolean;
   runtimeSecretNames?: string[];
 }
