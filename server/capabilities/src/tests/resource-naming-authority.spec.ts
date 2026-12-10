@@ -74,6 +74,25 @@ describe('ResourceNamingAuthority', () => {
     expect(cpanel.allocations[0].name).toMatch(/^[a-z][a-z0-9]{0,15}$/);
   });
 
+  it('rejects resource types without an explicit provider naming rule', async () => {
+    const store = new InMemoryNamingRegistry();
+    await expect(ResourceNamingAuthority.reservePlanNames({
+      planDigest: '5'.repeat(64),
+      identities: [{ ...identity, resourceType: 'AWS::Unknown::Resource' }],
+      store,
+    })).rejects.toThrow('RESOURCE_NAME_RULE_UNSUPPORTED:aws:AWS::Unknown::Resource');
+  });
+
+  it('uses the Azure Container Registry alphanumeric-only 50-character rule', async () => {
+    const store = new InMemoryNamingRegistry();
+    const registry = await ResourceNamingAuthority.reservePlanNames({
+      planDigest: '6'.repeat(64),
+      identities: [{ ...identity, provider: 'azure', providerScope: 'sub-123/westeurope', resourceType: 'Microsoft.ContainerRegistry/registries' }],
+      store,
+    });
+    expect(registry.allocations[0].name).toMatch(/^[a-z0-9]{3,50}$/);
+  });
+
   it('requires global reservation scope for globally unique resource names', async () => {
     const store = new InMemoryNamingRegistry();
     await expect(ResourceNamingAuthority.reservePlanNames({
