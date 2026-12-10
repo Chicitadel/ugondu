@@ -70,8 +70,32 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.ok(actions(rolePolicy).includes("kms:GetKeyPolicy"));
   const attach = activation.Statement.find(s => s.Sid === "AttachOrDetachOnlyPinnedRootBootstrapPolicy");
   assert.equal(attach.Condition.ArnEquals["iam:PolicyARN"], "arn:aws:iam::${ACCOUNT_ID}:policy/${ROOT_BOOTSTRAP_POLICY_NAME}");
-  const sign = provisioner.Statement.find(s => s.Action === "kms:Sign");
+  const sign = rolePolicy.Statement.find(s => s.Action === "kms:Sign");
   assert.equal(sign.Condition.StringEquals["kms:SigningAlgorithm"], "RSASSA_PSS_SHA_256");
+  assert.ok(!actions(provisioner).includes("kms:Sign"));
+  for (const action of ["dynamodb:CreateTable", "dynamodb:UpdateTable", "dynamodb:UpdateContinuousBackups", "kms:CreateKey", "kms:CreateAlias"]) {
+    assert.ok(!actions(rolePolicy).includes(action), `signing role must not provision root infrastructure: ${action}`);
+  }
+  for (const statement of rolePolicy.Statement.filter(s => s.Resource.includes(":table/"))) {
+    assert.equal(statement.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
+  }
+  for (const statement of rolePolicy.Statement.filter(s => Array.isArray(s.Resource) ? s.Resource.some(r => r.includes(":key/")) : s.Resource.includes(":key/"))) {
+    assert.equal(statement.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
+  }
+  const engine = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/RootBootstrapEngine.ts"), "utf8");
+  const extractActions = name => {
+    const match = engine.match(new RegExp(`export const ${name}:[\\s\\S]*?Object\\.freeze\\(\\[(.*?)\\]\\)`));
+    assert.ok(match, `missing ${name}`);
+    return [...match[1].matchAll(/'([^']+)'/g)].map(item => item[1]);
+  };
+  const callerActions = extractActions("REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS");
+  const roleActions = extractActions("REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS");
+  const callerTemplateActions = new Set([...actions(activation), ...actions(provisioner)]);
+  const roleTemplateActions = new Set(actions(rolePolicy));
+  assert.deepEqual([...callerActions].filter(a => !callerTemplateActions.has(a)), []);
+  assert.deepEqual([...callerTemplateActions].filter(a => !callerActions.includes(a)), []);
+  assert.deepEqual([...roleActions].filter(a => !roleTemplateActions.has(a)), []);
+  assert.deepEqual([...roleTemplateActions].filter(a => !roleActions.includes(a)), []);
   const createKey = provisioner.Statement.find(s => s.Sid === "CreateOnlyTaggedTargetRootSigningKey");
   assert.equal(createKey.Condition.StringEquals["kms:KeySpec"], "RSA_2048");
   assert.equal(createKey.Condition.StringEquals["kms:KeyUsage"], "SIGN_VERIFY");
