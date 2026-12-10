@@ -59,25 +59,51 @@ function matchesIamPattern(pattern: string, value: string): boolean {
   return wildcardPatternToRegex(pattern).test(value);
 }
 
+function conditionMatches(
+  condition: Record<string, Record<string, string | string[]>> | undefined,
+  context: Record<string, string | string[]> = {},
+): boolean {
+  if (!condition) return true;
+  for (const [operator, entries] of Object.entries(condition)) {
+    if (!['StringEquals', 'ArnEquals', 'ForAllValues:StringEquals', 'StringLike'].includes(operator)) return false;
+    for (const [key, expectedRaw] of Object.entries(entries)) {
+      const actualRaw = context[key];
+      if (actualRaw === undefined) return false;
+      const actual = Array.isArray(actualRaw) ? actualRaw : [actualRaw];
+      const expected = Array.isArray(expectedRaw) ? expectedRaw : [expectedRaw];
+      if (operator === 'ForAllValues:StringEquals') {
+        if (!actual.every((value) => expected.includes(value))) return false;
+      } else if (operator === 'StringLike') {
+        if (!actual.some((value) => expected.some((pattern) => matchesIamPattern(pattern, value)))) return false;
+      } else if (!actual.some((value) => expected.includes(value))) return false;
+    }
+  }
+  return true;
+}
+
 function statementMatches(
-  stmt: { Action: string | string[]; Resource: string | string[] },
+  stmt: { Action: string | string[]; Resource?: string | string[]; Condition?: Record<string, Record<string, string | string[]>> },
   action: string,
   resource: string,
+  context: Record<string, string | string[]> = {},
 ): boolean {
   const actions = Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action];
-  const resources = Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource];
-  return actions.some((a) => matchesIamPattern(a, action)) && resources.some((r) => matchesIamPattern(r, resource));
+  const resources = Array.isArray(stmt.Resource) ? stmt.Resource : stmt.Resource ? [stmt.Resource] : [];
+  return actions.some((a) => matchesIamPattern(a, action))
+    && resources.some((r) => matchesIamPattern(r, resource))
+    && conditionMatches(stmt.Condition, context);
 }
 
 function evaluatePolicyLayer(
   docs: EffectiveIamPolicyDocument[],
   action: string,
   resource: string,
+  context: Record<string, string | string[]> = {},
 ): { allowed: boolean; explicitlyDenied: boolean } {
   let allowed = false;
   for (const doc of docs) {
     for (const stmt of doc.Statement ?? []) {
-      if (!statementMatches(stmt, action, resource)) continue;
+      if (!statementMatches(stmt, action, resource, context)) continue;
       if (stmt.Effect === 'Deny') return { allowed: false, explicitlyDenied: true };
       if (stmt.Effect === 'Allow') allowed = true;
     }
@@ -85,8 +111,38 @@ function evaluatePolicyLayer(
   return { allowed, explicitlyDenied: false };
 }
 
+function principalMatches(principal: EffectiveIamPolicyDocument['Statement'][number]['Principal'], callerArn: string): boolean {
+  if (principal === '*') return true;
+  if (!principal) return false;
+  const values = typeof principal === 'string'
+    ? [principal]
+    : Array.isArray(principal)
+      ? principal
+      : Object.values(principal).flatMap((value) => Array.isArray(value) ? value : [value]);
+  return values.some((value) => matchesIamPattern(value, callerArn));
+}
+
+function evaluateTrustPolicy(
+  policy: EffectiveIamPolicyDocument | undefined,
+  callerArn: string,
+  context: Record<string, string | string[]> = {},
+): { allowed: boolean; explicitlyDenied: boolean } {
+  if (!policy) return { allowed: false, explicitlyDenied: false };
+  let allowed = false;
+  for (const statement of policy.Statement ?? []) {
+    const actions = Array.isArray(statement.Action) ? statement.Action : [statement.Action];
+    if (!actions.some((action) => matchesIamPattern(action, 'sts:AssumeRole'))) continue;
+    if (!principalMatches(statement.Principal, callerArn)) continue;
+    if (!conditionMatches(statement.Condition, context)) continue;
+    if (statement.Effect === 'Deny') return { allowed: false, explicitlyDenied: true };
+    if (statement.Effect === 'Allow') allowed = true;
+  }
+  return { allowed, explicitlyDenied: false };
+}
+
 export function resolveProviderQualificationStatus(provider: SupportedClosureProvider): ProviderQualificationStatus {
-  if (provider === 'aws') return 'PHYSICAL_VERIFIED';
+  // Capability compilation or a successful probe is not physical COR qualification.
+  // PHYSICAL_VERIFIED requires a separately reviewed, candidate-bound qualification receipt.
   if (provider === 'gcp') return 'BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED';
   return 'UNQUALIFIED';
 }
@@ -100,19 +156,16 @@ export class PermissionClosureEngine {
     const allowedActions = new Set<string>();
     let explicitDeniesFound = 0;
 
-    let trustPolicyValid = true;
-    if (evalInput.trustPolicy) {
-      const trustCheck = evaluatePolicyLayer([evalInput.trustPolicy], 'sts:AssumeRole', evalInput.callerPrincipalArn);
-      if (trustCheck.explicitlyDenied || !trustCheck.allowed) {
-        trustPolicyValid = false;
-        if (trustCheck.explicitlyDenied) explicitDeniesFound++;
-        deniedActions.push({
-          action: 'sts:AssumeRole',
-          resource: evalInput.targetRoleArn,
-          layer: 'trustPolicy',
-          reason: trustCheck.explicitlyDenied ? 'Explicitly denied by role trust policy' : 'Caller principal not trusted to assume role',
-        });
-      }
+    const trustCheck = evaluateTrustPolicy(evalInput.trustPolicy, evalInput.callerPrincipalArn, evalInput.trustPolicyContext);
+    const trustPolicyValid = trustCheck.allowed && !trustCheck.explicitlyDenied;
+    if (!trustPolicyValid) {
+      if (trustCheck.explicitlyDenied) explicitDeniesFound++;
+      deniedActions.push({
+        action: 'sts:AssumeRole',
+        resource: evalInput.targetRoleArn,
+        layer: 'trustPolicy',
+        reason: trustCheck.explicitlyDenied ? 'Explicitly denied by role trust policy' : 'Missing or non-matching Principal in role trust policy',
+      });
     }
 
     let boundarySatisfied = true;
@@ -124,7 +177,7 @@ export class PermissionClosureEngine {
       const actions = Array.from(new Set([...op.providerActions, ...op.verificationActions, ...op.rollbackActions]));
       for (const action of actions) {
         for (const resource of op.resourceArns) {
-          const idRes = evaluatePolicyLayer(identityDocs, action, resource);
+          const idRes = evaluatePolicyLayer(identityDocs, action, resource, op.requestContext);
           if (idRes.explicitlyDenied || !idRes.allowed) {
             if (idRes.explicitlyDenied) explicitDeniesFound++;
             deniedActions.push({
@@ -137,7 +190,7 @@ export class PermissionClosureEngine {
           }
 
           if (evalInput.permissionsBoundary) {
-            const bRes = evaluatePolicyLayer([evalInput.permissionsBoundary], action, resource);
+            const bRes = evaluatePolicyLayer([evalInput.permissionsBoundary], action, resource, op.requestContext);
             if (bRes.explicitlyDenied || !bRes.allowed) {
               boundarySatisfied = false;
               if (bRes.explicitlyDenied) explicitDeniesFound++;
@@ -152,7 +205,11 @@ export class PermissionClosureEngine {
           }
 
           if (evalInput.serviceControlPolicies && evalInput.serviceControlPolicies.length > 0) {
-            const scpRes = evaluatePolicyLayer(evalInput.serviceControlPolicies, action, resource);
+            const scpResults = evalInput.serviceControlPolicies.map((scp) => evaluatePolicyLayer([scp], action, resource, op.requestContext));
+            const scpRes = {
+              explicitlyDenied: scpResults.some((result) => result.explicitlyDenied),
+              allowed: scpResults.every((result) => result.allowed),
+            };
             if (scpRes.explicitlyDenied || !scpRes.allowed) {
               scpSatisfied = false;
               if (scpRes.explicitlyDenied) explicitDeniesFound++;
@@ -167,7 +224,7 @@ export class PermissionClosureEngine {
           }
 
           if (evalInput.sessionPolicies && evalInput.sessionPolicies.length > 0) {
-            const sessRes = evaluatePolicyLayer(evalInput.sessionPolicies, action, resource);
+            const sessRes = evaluatePolicyLayer(evalInput.sessionPolicies, action, resource, op.requestContext);
             if (sessRes.explicitlyDenied || !sessRes.allowed) {
               sessionPolicySatisfied = false;
               if (sessRes.explicitlyDenied) explicitDeniesFound++;
@@ -320,15 +377,20 @@ export class PermissionClosureEngine {
       input.graph.operations.every(
         (op) => (op.verificationActions.length > 0 || op.providerActions.length > 0) && (op.rollbackActions.length > 0 || op.providerActions.length === 0),
       );
+    if (provider !== 'aws' && roleIds.length > 0) roleIsolationErrors.push(`PROVIDER_POLICY_RENDERER_NOT_IMPLEMENTED:${provider}`);
     const roleIsolationOk =
       prohibitedRoleMutations.length === 0 &&
       roleIsolationErrors.length === 0 &&
-      (provider !== 'aws' || rolePolicyPacks.length === roleIds.length);
+      rolePolicyPacks.length === roleIds.length;
     const scopeResolutionOk = unresolvedPlaceholders.length === 0 && disallowedWildcards.length === 0;
     const prereqsAndRollbackOk = (input.runtimePrerequisites?.length ?? 0) > 0;
-    const effectiveIamOk = input.requireEffectiveIamReadback
-      ? aggregatedEffectiveIam.status === 'EFFECTIVE' && aggregatedEffectiveIam.readBackVerified
-      : aggregatedEffectiveIam.status !== 'AUTHORITY_GAP';
+    // A closure proof is not CLOSED until every mutating role has a verified
+    // effective-authority readback. Missing evaluation data is not a pass.
+    const effectiveIamOk =
+      roleIds.length > 0 &&
+      effectiveResults.length === roleIds.length &&
+      aggregatedEffectiveIam.status === 'EFFECTIVE' &&
+      aggregatedEffectiveIam.readBackVerified;
 
     const firstUseBootstrap: FirstUseBootstrapHandoffPackage = {
       mode: input.bootstrapMode ?? (aggregatedEffectiveIam.status === 'EFFECTIVE' ? 'DELEGATED_BOOTSTRAP_TRANSACTION' : 'COMPLETE_OPERATOR_HANDOFF'),
