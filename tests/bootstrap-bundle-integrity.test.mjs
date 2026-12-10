@@ -45,6 +45,7 @@ test("permission-closed bundle includes reusable host capabilities and Akpati ta
   assert.equal(profile.first_use_bootstrap.no_incremental_adjustment, true);
   assert.equal(bundle.bundle_invariants.deployer_owns_resource_naming, true);
   assert.equal(bundle.bundle_invariants.atomic_name_reservation_before_apply, true);
+  assert.equal(bundle.bundle_invariants.never_rename_existing_resources_automatically, true);
   assert.ok(bundle.required_package_contents.some((item) => item.path === 'server/capabilities/src/continuity/ResourceNamingStrategy.ts'));
   assert.ok(bundle.required_package_contents.some((item) => item.path === '.governance/platform/bootstrap/resource-naming-profile-catalog.json'));
   const policyStatements = [
