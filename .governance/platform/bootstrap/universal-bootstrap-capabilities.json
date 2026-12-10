@@ -39,6 +39,47 @@
       "deployment_profile_binding": "resolve_all_resource_ids_names_regions_documents_and_rollback_actions_before_policy_render",
       "first_use_bootstrap": "one_time_delegated_bootstrap_or_signed_operator_handoff_then_readback_and_revoke_temporary_grants",
       "no_client_permission_adjustment_after_handoff": true
+    },
+    "resource_naming_authority": {
+      "authority": "UGONDU",
+      "identity_tuple": [
+        "provider",
+        "providerScope",
+        "organizationId",
+        "tenantId",
+        "productId",
+        "applicationId",
+        "environment",
+        "componentId",
+        "resourceType"
+      ],
+      "allocation": "deterministic-provider-safe-name-with-stable-hash-suffix",
+      "registry": "durable-atomic-reservation-unique-by-provider-scope-and-name-and-canonical-identity",
+      "collision": "deterministic-alternate-candidate-with-bounded-retries",
+      "idempotency": "same-canonical-identity-reuses-existing-reservation",
+      "outage": "fail-closed-before-APPLY",
+      "required_receipt": [
+        "planDigest",
+        "reservationIds",
+        "registryVersions",
+        "collisionChecksPassed"
+      ],
+      "application_supplied_names": "hints-only-never-authoritative"
+    },
+    "effective_authority_closure": {
+      "require_readback_for_closed": true,
+      "required_layers": [
+        "identity-policies",
+        "trust-policy",
+        "permissions-boundary",
+        "SCPs",
+        "session-policies",
+        "resource-policies-when-applicable",
+        "KMS-key-policies-when-applicable"
+      ],
+      "unsupported_condition_operator_behavior": "UNVERIFIED_FAIL_CLOSED",
+      "trust_principal_evaluation": "mandatory",
+      "missing_layer_evidence": "UNVERIFIED_FAIL_CLOSED"
     }
   },
   "lifecycle": [
