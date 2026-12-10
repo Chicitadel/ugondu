@@ -349,7 +349,7 @@ export class UniversalBootstrapRuntime {
         ssmOp.instanceId.includes('*') ||
         ssmOp.documentArn.includes('*') ||
         ssmOp.rollbackDocumentArn.includes('*') ||
-        (ssmOp.requiresCommandDigestApproval !== false && (!ssmOp.commandDigestSha256 || !ssmOp.rollbackCommandDigestSha256));
+        (ssmOp.requiresCommandDigestApproval !== false && (!/^[a-f0-9]{64}$/i.test(ssmOp.commandDigestSha256 ?? '') || !/^[a-f0-9]{64}$/i.test(ssmOp.rollbackCommandDigestSha256 ?? '')));
       if (hasUnresolved) {
         unmappedResourceTypes.push(`UNRESOLVED_SSM_SCOPE_OR_ROLLBACK:${ssmOp.instanceId || 'missing'}`);
         continue;
@@ -362,6 +362,7 @@ export class UniversalBootstrapRuntime {
         {
           operationId: `op-ssm-send-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
           resourceFamily: 'host.ssm_run_command', logicalResourceId: ssmOp.instanceId, resourceType: 'AWS::SSM::SendCommand',
+          executionPayloadDigestSha256: ssmOp.commandDigestSha256,
           targetRoleId: 'execution_role', providerActions: ['ssm:SendCommand'],
           verificationActions: [], rollbackActions: [],
           resourceArns: [instanceArn, ssmOp.documentArn],
@@ -369,6 +370,7 @@ export class UniversalBootstrapRuntime {
         {
           operationId: `op-ssm-rollback-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
           resourceFamily: 'host.ssm_run_command', logicalResourceId: `${ssmOp.instanceId}:rollback`, resourceType: 'AWS::SSM::RollbackCommand',
+          executionPayloadDigestSha256: ssmOp.rollbackCommandDigestSha256,
           targetRoleId: 'execution_role', providerActions: [],
           verificationActions: [], rollbackActions: ['ssm:SendCommand'],
           resourceArns: [instanceArn, ssmOp.rollbackDocumentArn],
