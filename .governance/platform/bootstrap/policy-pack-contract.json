@@ -30,6 +30,16 @@
   ],
   "generation_pipeline": [
     {
+      "step": "close_operation_graph_before_handoff",
+      "requirements": [
+        "enumerate discovery, prerequisite, create/update, wait/poll, read-back, rollback, cleanup and evidence operations before policy rendering",
+        "resolve all resource identifiers, ARNs, region/account/partition, SSM documents, hosted zones, DNS record names/types and delegated service roles before handoff",
+        "partition the complete operation graph by logical role and generate one policy pack per role; never union role permissions into a single role pack",
+        "prove every operation has exactly one authorized role and every required lifecycle stage is covered",
+        "install the complete approved permission set during first-use bootstrap when delegated bootstrap authority exists; otherwise produce one complete operator handoff bundle before client starts"
+      ]
+    },
+    {
       "step": "derive",
       "requirements": [
         "derive permissions from normalized operation graph, not product name or user prose alone",
@@ -122,7 +132,11 @@
     "unknown_action_behavior": "fail-closed",
     "unknown_resource_type_behavior": "fail-closed",
     "unsupported_provider_behavior": "UNQUALIFIED",
-    "coverage_claim_requires_receipt": true
+    "coverage_claim_requires_receipt": true,
+    "permission_closure_required_before_apply": true,
+    "role_isolation_required": true,
+    "runtime_permission_discovery_is_not_authorization": true,
+    "client_side_permission_adjustment_after_handoff": "prohibited"
   },
   "policy_safety_invariants": {
     "administrator_access_default": false,
@@ -189,6 +203,6 @@
     "rollback-plan.json",
     "execution-ledger.json-without-secrets"
   ],
-  "important_limitation": "A generic policy pack cannot be guaranteed to be sufficient for every future deployment without knowing provider, target, resource graph and lifecycle. Sufficiency must be proven per approved plan by complete operation mapping; otherwise return AUTHORITY_GAP. Broad standing privilege is not an acceptable substitute.",
+  "important_limitation": "Universal coverage is achieved by a versioned capability catalogue plus target-bound deployment profiles and operation-graph closure, not by a single static all-services IAM policy. A profile is complete only after all resource identifiers and lifecycle operations are resolved; otherwise stop before apply.",
   "schema_uri": "https://json-schema.org/draft/2020-12/schema"
 }
