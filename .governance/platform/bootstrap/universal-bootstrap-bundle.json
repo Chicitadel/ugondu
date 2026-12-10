@@ -178,6 +178,12 @@
       "path": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
       "required": true,
       "purpose": "Versioned resource-specific naming rules and uniqueness scopes."
+    },
+    {
+      "id": "root-bootstrap-engine",
+      "path": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+      "required": true,
+      "purpose": "Non-circular ROOT_BOOTSTRAP lifecycle for empty targets prior to deployer-controlled name reservation."
     }
   ],
   "bundle_invariants": {
@@ -200,13 +206,17 @@
     "no_runtime_privilege_escalation_or_client_bundle_adjustment": true,
     "deployer_owns_resource_naming": true,
     "atomic_name_reservation_before_apply": true,
-    "never_rename_existing_resources_automatically": true
+    "never_rename_existing_resources_automatically": true,
+    "root_bootstrap_resolves_empty_target_before_name_reservation": true
   },
   "execution_order": [
     "verify-bundle-integrity",
     "load-and-schema-validate-registry",
     "resolve-provider-capability",
     "discover-target-and-principal",
+    "verify-root-bootstrap-authority",
+    "root-bootstrap-create-or-verify-naming-registry-and-signing-infrastructure",
+    "root-bootstrap-verify-encryption-pitr-and-revoke-temporary-privileges",
     "resolve-all-resource-identifiers-and-prerequisites",
     "derive-complete-lifecycle-operation-graph",
     "derive-provider-specific-resource-name-intents",

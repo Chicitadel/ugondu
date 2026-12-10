@@ -1,0 +1,236 @@
+/******************************************************************************
+ * Project        : Ugondu — Universal Delivery Operating System
+ * Module         : Capabilities / Root Bootstrap Lifecycle Tests
+ * File           : root-bootstrap-engine.spec.ts
+ * Version        : 1.0.0
+ * Author         : Ignatus Chika UJOMOR / Ujomor Systems Engineering & Governance Authority
+ * Organization   : Air Roofers SASU (RCS Paris 943 432 534)
+ * Created Date   : 2026-12-10
+ * Last Modified  : 2026-12-10
+ * Classification : ENTERPRISE
+ *
+ * Governance     : Corporate Policy Governed (https://policies.airroofers.eu)
+ * Standards      : ISO 27001:2022 / SOC 2 Type II / OWASP ASVS 4.0.3 / NIST SP 800-53 Rev. 5
+ * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+ ******************************************************************************/
+
+import * as crypto from 'crypto';
+import {
+  RootBootstrapEngine,
+  UniversalBootstrapRuntime,
+  type RootBootstrapTransport,
+  type RootRegistryTableState,
+  type RootSigningKeyState,
+} from '../continuity';
+
+describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER_NAME_RESERVATION)', () => {
+  const repoRoot = UniversalBootstrapRuntime.resolveRepositoryRoot();
+  const keyPair = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicKeyPem = keyPair.publicKey.export({ type: 'spki', format: 'pem' }).toString();
+
+  const baseInput = {
+    accountId: '971671216490',
+    region: 'eu-west-3',
+    environment: 'staging',
+    organizationNamespace: 'airroofers',
+    callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduRootBootstrapCaller',
+    transactionId: 'tx-root-bootstrap-001',
+    customRootDir: repoRoot,
+  };
+
+  function createInMemoryRootTransport(initial?: {
+    authorized?: boolean;
+    missingActions?: string[];
+    key?: Partial<RootSigningKeyState>;
+    table?: Partial<RootRegistryTableState>;
+    concurrentCreate?: boolean;
+    revocationFails?: boolean;
+  }): RootBootstrapTransport {
+    let keyState: RootSigningKeyState = {
+      exists: false,
+      aliasName: 'alias/ugondu-root-authority-airroofers-staging-eu-west-3',
+      enabled: false,
+      ...initial?.key,
+    };
+    let tableState: RootRegistryTableState = {
+      exists: false,
+      tableName: 'ugondu-root-name-registry-airroofers-staging-971671216490-eu-west-3',
+      keySchemaValid: false,
+      kmsEncrypted: false,
+      pitrEnabled: false,
+      ...initial?.table,
+    };
+    let tempAttached = false;
+
+    return {
+      async verifyRootAuthority() {
+        if (initial?.authorized === false) {
+          return { authorized: false, missingActions: initial.missingActions ?? ['dynamodb:CreateTable', 'kms:CreateKey'] };
+        }
+        return { authorized: true, missingActions: [] };
+      },
+      async describeSigningKey(aliasName) {
+        return { ...keyState, aliasName };
+      },
+      async provisionSigningKey(aliasName) {
+        keyState = {
+          exists: true,
+          aliasName,
+          keyId: 'key-root-001',
+          keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-root-001',
+          enabled: true,
+          publicKeyPem,
+        };
+        return { ...keyState };
+      },
+      async signDigest(_keyId, digestHex) {
+        const sig = crypto.sign('sha256', Buffer.from(digestHex, 'utf8'), {
+          key: keyPair.privateKey,
+          padding: crypto.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: 32,
+        }).toString('base64');
+        return { signatureBase64: sig, algorithm: 'RSASSA_PSS_SHA_256' };
+      },
+      async describeRegistryTable(tableName) {
+        return { ...tableState, tableName };
+      },
+      async createRegistryTable({ tableName, kmsKeyArn }) {
+        if (initial?.concurrentCreate) {
+          // Simulate concurrent initializer winning creation; read-back returns the active table
+          tableState = {
+            exists: true,
+            tableName,
+            tableArn: `arn:aws:dynamodb:eu-west-3:971671216490:table/${tableName}`,
+            status: 'ACTIVE',
+            keySchemaValid: true,
+            kmsEncrypted: true,
+            kmsKeyArn,
+            pitrEnabled: true,
+          };
+          return { ...tableState };
+        }
+        tableState = {
+          exists: true,
+          tableName,
+          tableArn: `arn:aws:dynamodb:eu-west-3:971671216490:table/${tableName}`,
+          status: 'ACTIVE',
+          keySchemaValid: true,
+          kmsEncrypted: true,
+          kmsKeyArn,
+          pitrEnabled: false,
+        };
+        return { ...tableState };
+      },
+      async enableRegistryEncryptionAndPitr({ tableName, kmsKeyArn }) {
+        tableState = {
+          ...tableState,
+          tableName,
+          tableArn: tableState.tableArn ?? `arn:aws:dynamodb:eu-west-3:971671216490:table/${tableName}`,
+          kmsEncrypted: true,
+          kmsKeyArn,
+          pitrEnabled: true,
+        };
+        return { ...tableState };
+      },
+      async ensureMinimumBootstrapAuthority({ roleName }) {
+        tempAttached = true;
+        return {
+          roleArn: `arn:aws:iam::971671216490:role/${roleName}`,
+          temporaryGrantAttached: tempAttached,
+        };
+      },
+      async revokeTemporaryBootstrapGrant() {
+        if (initial?.revocationFails) {
+          return { revoked: false, readBackStillAttached: true, detail: 'iam:DeleteRolePolicy denied' };
+        }
+        tempAttached = false;
+        return { revoked: true, readBackStillAttached: false };
+      },
+    };
+  }
+
+  it('1. bootstraps a completely empty cloud account and revokes temporary privileges', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport());
+    expect(res.status).toBe('READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION');
+    expect(res.exitCode).toBe(0);
+    expect(res.registryTable?.kmsEncrypted).toBe(true);
+    expect(res.registryTable?.pitrEnabled).toBe(true);
+    expect(res.signingKey?.enabled).toBe(true);
+    expect(res.temporaryPrivilegesRevoked).toBe(true);
+    expect(res.signedEvidence?.algorithm).toBe('RSASSA_PSS_SHA_256');
+  });
+
+  it('2. idempotently verifies an existing qualified registry and signing key', async () => {
+    const transport = createInMemoryRootTransport({
+      key: { exists: true, enabled: true, keyId: 'key-existing', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-existing', publicKeyPem },
+      table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/existing', keySchemaValid: true, kmsEncrypted: true, pitrEnabled: true },
+    });
+    const res = await RootBootstrapEngine.execute(baseInput, transport);
+    expect(res.status).toBe('READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION');
+    expect(res.signingKey?.keyId).toBe('key-existing');
+  });
+
+  it('3. reconciles a partially provisioned registry missing encryption and PITR', async () => {
+    const transport = createInMemoryRootTransport({
+      key: { exists: true, enabled: true, keyId: 'key-part', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-part', publicKeyPem },
+      table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/partial', keySchemaValid: true, kmsEncrypted: false, pitrEnabled: false },
+    });
+    const res = await RootBootstrapEngine.execute(baseInput, transport);
+    expect(res.status).toBe('READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION');
+    expect(res.registryTable?.kmsEncrypted).toBe(true);
+    expect(res.registryTable?.pitrEnabled).toBe(true);
+  });
+
+  it('4. resumes cleanly after interrupted bootstrap (key created, table missing)', async () => {
+    const transport = createInMemoryRootTransport({
+      key: { exists: true, enabled: true, keyId: 'key-interrupted', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-interrupted', publicKeyPem },
+      table: { exists: false },
+    });
+    const res = await RootBootstrapEngine.execute(baseInput, transport);
+    expect(res.status).toBe('READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION');
+    expect(res.registryTable?.exists).toBe(true);
+  });
+
+  it('5. handles concurrent first-time initialization safely', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ concurrentCreate: true }));
+    expect(res.status).toBe('READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION');
+    expect(res.registryTable?.status).toBe('ACTIVE');
+  });
+
+  it('6. fails closed with AUTHORITY_GAP on insufficient root authority', async () => {
+    const res = await RootBootstrapEngine.execute(
+      baseInput,
+      createInMemoryRootTransport({ authorized: false, missingActions: ['kms:CreateKey', 'dynamodb:CreateTable'] }),
+    );
+    expect(res.status).toBe('AUTHORITY_GAP');
+    expect(res.exitCode).toBe(1);
+    expect(res.errorCode).toBe('ROOT_AUTHORITY_INSUFFICIENT');
+  });
+
+  it('7. fails closed with recovery guidance on corrupt naming registry', async () => {
+    const transport = createInMemoryRootTransport({
+      key: { exists: true, enabled: true, keyId: 'key-ok', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-ok', publicKeyPem },
+      table: { exists: true, status: 'CORRUPT', keySchemaValid: false },
+    });
+    const res = await RootBootstrapEngine.execute(baseInput, transport);
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_CORRUPT_REGISTRY');
+    expect(res.recoveryGuidance).toContain('PITR');
+  });
+
+  it('8. fails closed when signing key is unavailable or disabled', async () => {
+    const transport = createInMemoryRootTransport({
+      key: { exists: true, enabled: false, keyId: 'key-disabled', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-disabled' },
+    });
+    const res = await RootBootstrapEngine.execute(baseInput, transport);
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE');
+  });
+
+  it('9. fails closed when temporary root privilege revocation fails', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ revocationFails: true }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_REVOCATION_FAILED');
+    expect(res.temporaryPrivilegesRevoked).toBe(false);
+  });
+});

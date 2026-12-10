@@ -265,3 +265,32 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - Physical AWS qualification (DynamoDB table, KMS signing key, Route53/IAM readback, Akpati PR `#13` `238d26c4` deployment, and rollback rehearsal) remains **BLOCKED** pending external AWS IAM authorization.
 
 **Disposition: PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 13. Root-Bootstrap Lifecycle & Bundle Reconciliation (2026-12-10)
+
+### Implemented Controls
+1. **Non-Circular `ROOT_BOOTSTRAP` Lifecycle ([`RootBootstrapEngine.ts`](../../server/capabilities/src/continuity/RootBootstrapEngine.ts))**:
+   - Resolves the empty-target circular dependency by running `EMPTY_TARGET` -> `BUNDLE_AND_TARGET_PREFLIGHT` -> `ROOT_AUTHORITY_VERIFICATION` -> `ROOT_BOOTSTRAP` (KMS signing infrastructure, deterministic DynamoDB naming registry table, KMS encryption + PITR verification, minimum `bootstrap_authority`, signed `RSASSA_PSS_SHA_256` evidence, and verified temporary privilege revocation) before `NORMAL_DEPLOYER_NAME_RESERVATION`.
+2. **Root-Bootstrap Regression Suite ([`root-bootstrap-engine.spec.ts`](../../server/capabilities/src/tests/root-bootstrap-engine.spec.ts))**:
+   - Covers all 9 required scenarios: empty cloud account, existing registry, partially provisioned registry (reconciles encryption + PITR), interrupted bootstrap resume, concurrent first-time initialization, insufficient root authority (`AUTHORITY_GAP`), corrupt registry with PITR recovery guidance, unavailable signing key, and temporary privilege revocation failure.
+3. **Manifest, Capability & Guide Reconciliation**:
+   - Updated [`universal-bootstrap-bundle.json`](../../.governance/platform/bootstrap/universal-bootstrap-bundle.json) `execution_order` and `bundle_invariants` to enforce `ROOT_BOOTSTRAP` before `NORMAL_DEPLOYER_NAME_RESERVATION`.
+   - Updated [`universal-bootstrap-capabilities.json`](../../.governance/platform/bootstrap/universal-bootstrap-capabilities.json) to distinguish source-implemented adapters (`SOURCE_ADAPTER_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING`) from physically qualified capabilities.
+   - Reconciled [`UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md`](../bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md) to document `RootBootstrapEngine` and reflect that `DynamoDbResourceNameRegistry` is implemented in source.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` (all 9 workspaces): **PASS**
+- `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm test` (all 9 workspaces including `root-bootstrap-engine.spec.ts`): **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS**
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS**
+- `npm run bootstrap:validate`: **PASS**
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+### Remaining External & Physical Blockers
+- Live AWS `UgonduPhysicalTest` IAM `AccessDenied` on `dynamodb:ListTables`, `kms:ListKeys`, `route53:ListHostedZones`, and `iam:ListAttachedUserPolicies`.
+- Live empty-account AWS root-bootstrap execution, DynamoDB table + KMS key physical qualification, complete IAM inspection layers (SCP, session, resource, KMS key policies, AssumeRole canary), Akpati PR `#13` (`238d26c4`) staging deployment/rollback, and non-AWS provider physical qualifications remain **BLOCKED** pending AWS IAM authorization.
+
+**Disposition: PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**

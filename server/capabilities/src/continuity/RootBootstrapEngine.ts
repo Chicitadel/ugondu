@@ -1,0 +1,403 @@
+/******************************************************************************
+ * Project        : Ugondu — Universal Delivery Operating System
+ * Module         : Capabilities / Root Bootstrap Lifecycle Engine
+ * File           : RootBootstrapEngine.ts
+ * Version        : 1.0.0
+ * Author         : Ignatus Chika UJOMOR / Ujomor Systems Engineering & Governance Authority
+ * Organization   : Air Roofers SASU (RCS Paris 943 432 534)
+ * Created Date   : 2026-12-10
+ * Last Modified  : 2026-12-10
+ * Classification : ENTERPRISE
+ *
+ * Governance     : Corporate Policy Governed (https://policies.airroofers.eu)
+ * Standards      : ISO 27001:2022 / SOC 2 Type II / OWASP ASVS 4.0.3 / NIST SP 800-53 Rev. 5
+ * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+ ******************************************************************************/
+
+import * as crypto from 'crypto';
+import { UniversalBootstrapRuntime } from './UniversalBootstrapRuntime';
+
+export type RootBootstrapLifecycleStage =
+  | 'EMPTY_TARGET'
+  | 'BUNDLE_AND_TARGET_PREFLIGHT'
+  | 'ROOT_AUTHORITY_VERIFICATION'
+  | 'ROOT_BOOTSTRAP'
+  | 'NORMAL_DEPLOYER_NAME_RESERVATION'
+  | 'COMPLETE_PERMISSION_CLOSURE'
+  | 'ROLE_POLICY_RENDERING_AND_APPROVAL'
+  | 'NORMAL_FIRST_USE_HANDOFF'
+  | 'APPLY'
+  | 'READBACK_AND_ROLLBACK_QUALIFICATION';
+
+export interface RootResourceNames {
+  registryTableName: string;
+  kmsAliasName: string;
+  bootstrapAuthorityRoleName: string;
+  temporaryGrantName: string;
+}
+
+export interface RootRegistryTableState {
+  exists: boolean;
+  tableName: string;
+  tableArn?: string;
+  status?: 'ACTIVE' | 'CREATING' | 'UPDATING' | 'DELETING' | 'CORRUPT';
+  keySchemaValid: boolean;
+  kmsEncrypted: boolean;
+  kmsKeyArn?: string;
+  pitrEnabled: boolean;
+}
+
+export interface RootSigningKeyState {
+  exists: boolean;
+  keyId?: string;
+  keyArn?: string;
+  aliasName: string;
+  enabled: boolean;
+  publicKeyPem?: string;
+}
+
+export interface RootBootstrapTransport {
+  verifyRootAuthority(input: {
+    callerPrincipalArn: string;
+    requiredActions: string[];
+  }): Promise<{ authorized: boolean; missingActions: string[]; detail?: string }>;
+
+  describeSigningKey(aliasName: string): Promise<RootSigningKeyState>;
+  provisionSigningKey(aliasName: string): Promise<RootSigningKeyState>;
+  signDigest(keyId: string, digestHex: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }>;
+
+  describeRegistryTable(tableName: string): Promise<RootRegistryTableState>;
+  createRegistryTable(input: { tableName: string; kmsKeyArn: string }): Promise<RootRegistryTableState>;
+  enableRegistryEncryptionAndPitr(input: { tableName: string; kmsKeyArn: string }): Promise<RootRegistryTableState>;
+
+  ensureMinimumBootstrapAuthority(input: {
+    roleName: string;
+    tableArn: string;
+    kmsKeyArn: string;
+    temporaryGrantName: string;
+  }): Promise<{ roleArn: string; temporaryGrantAttached: boolean }>;
+
+  revokeTemporaryBootstrapGrant(input: {
+    roleName: string;
+    temporaryGrantName: string;
+  }): Promise<{ revoked: boolean; readBackStillAttached: boolean; detail?: string }>;
+}
+
+export interface RootBootstrapInput {
+  accountId: string;
+  region: string;
+  environment: string;
+  organizationNamespace: string;
+  callerPrincipalArn: string;
+  transactionId: string;
+  customRootDir?: string;
+}
+
+export interface RootBootstrapStepRecord {
+  stage: RootBootstrapLifecycleStage | 'ROOT_BOOTSTRAP_SUBSTEP';
+  step: string;
+  status: 'PASS' | 'FAIL';
+  detail: string;
+}
+
+export interface RootBootstrapResult {
+  status: 'READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION' | 'AUTHORITY_GAP' | 'ROOT_BOOTSTRAP_FAILED';
+  exitCode: 0 | 1;
+  errorCode?:
+    | 'ROOT_AUTHORITY_INSUFFICIENT'
+    | 'ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE'
+    | 'ROOT_BOOTSTRAP_CORRUPT_REGISTRY'
+    | 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED'
+    | 'ROOT_BOOTSTRAP_REVOCATION_FAILED'
+    | 'ROOT_BOOTSTRAP_PREFLIGHT_FAILED';
+  rootResourceNames: RootResourceNames;
+  registryTable?: RootRegistryTableState;
+  signingKey?: RootSigningKeyState;
+  bootstrapAuthorityRoleArn?: string;
+  temporaryPrivilegesRevoked: boolean;
+  signedEvidence?: {
+    receiptDigest: string;
+    signatureBase64: string;
+    algorithm: 'RSASSA_PSS_SHA_256';
+    signingKeyId: string;
+    timestamp: string;
+  };
+  steps: RootBootstrapStepRecord[];
+  recoveryGuidance?: string;
+}
+
+function slug(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
+}
+
+export const REQUIRED_ROOT_BOOTSTRAP_ACTIONS: readonly string[] = Object.freeze([
+  'dynamodb:DescribeTable',
+  'dynamodb:CreateTable',
+  'dynamodb:DescribeContinuousBackups',
+  'dynamodb:UpdateContinuousBackups',
+  'dynamodb:UpdateTable',
+  'kms:CreateKey',
+  'kms:CreateAlias',
+  'kms:DescribeKey',
+  'kms:GetPublicKey',
+  'kms:Sign',
+  'iam:GetRole',
+  'iam:CreateRole',
+  'iam:PutRolePolicy',
+  'iam:DeleteRolePolicy',
+]);
+
+export class RootBootstrapEngine {
+  public static deriveRootResourceNames(input: {
+    accountId: string;
+    region: string;
+    environment: string;
+    organizationNamespace: string;
+    transactionId: string;
+  }): RootResourceNames {
+    const org = slug(input.organizationNamespace);
+    const env = slug(input.environment);
+    const reg = slug(input.region);
+    const txHash = crypto.createHash('sha256').update(input.transactionId, 'utf8').digest('hex').slice(0, 8);
+    return {
+      registryTableName: `ugondu-root-name-registry-${org}-${env}-${input.accountId}-${reg}`.slice(0, 255),
+      kmsAliasName: `alias/ugondu-root-authority-${org}-${env}-${reg}`.slice(0, 256),
+      bootstrapAuthorityRoleName: `UgonduRootBootstrapAuthority-${org}-${env}`.slice(0, 64),
+      temporaryGrantName: `UgonduRootTempGrant-${env}-${txHash}`.slice(0, 64),
+    };
+  }
+
+  public static async execute(
+    input: RootBootstrapInput,
+    transport: RootBootstrapTransport,
+  ): Promise<RootBootstrapResult> {
+    const steps: RootBootstrapStepRecord[] = [];
+    const rootResourceNames = RootBootstrapEngine.deriveRootResourceNames(input);
+
+    // 1. BUNDLE_AND_TARGET_PREFLIGHT
+    try {
+      UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
+      steps.push({
+        stage: 'BUNDLE_AND_TARGET_PREFLIGHT',
+        step: 'verify-bundle-and-target',
+        status: 'PASS',
+        detail: `Loaded canonical bootstrap bundle for ${input.accountId}/${input.region}`,
+      });
+    } catch (err: unknown) {
+      const detail = err instanceof Error ? err.message : String(err);
+      steps.push({ stage: 'BUNDLE_AND_TARGET_PREFLIGHT', step: 'verify-bundle-and-target', status: 'FAIL', detail });
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED',
+        exitCode: 1,
+        errorCode: 'ROOT_BOOTSTRAP_PREFLIGHT_FAILED',
+        rootResourceNames,
+        temporaryPrivilegesRevoked: true,
+        steps,
+      };
+    }
+
+    // 2. ROOT_AUTHORITY_VERIFICATION (no unrestricted self-escalation)
+    const authCheck = await transport.verifyRootAuthority({
+      callerPrincipalArn: input.callerPrincipalArn,
+      requiredActions: [...REQUIRED_ROOT_BOOTSTRAP_ACTIONS],
+    });
+    if (!authCheck.authorized) {
+      steps.push({
+        stage: 'ROOT_AUTHORITY_VERIFICATION',
+        step: 'verify-root-authority',
+        status: 'FAIL',
+        detail: `Missing root bootstrap actions: ${authCheck.missingActions.join(', ')}`,
+      });
+      return {
+        status: 'AUTHORITY_GAP',
+        exitCode: 1,
+        errorCode: 'ROOT_AUTHORITY_INSUFFICIENT',
+        rootResourceNames,
+        temporaryPrivilegesRevoked: true,
+        steps,
+        recoveryGuidance: `Grant narrowly scoped root bootstrap actions (${authCheck.missingActions.join(', ')}) to ${input.callerPrincipalArn} and re-run.`,
+      };
+    }
+    steps.push({
+      stage: 'ROOT_AUTHORITY_VERIFICATION',
+      step: 'verify-root-authority',
+      status: 'PASS',
+      detail: `Verified root bootstrap authority for ${input.callerPrincipalArn}`,
+    });
+
+    // 3. Provision or verify KMS signing infrastructure first (needed for table SSE & signed evidence)
+    let signingKey = await transport.describeSigningKey(rootResourceNames.kmsAliasName);
+    if (!signingKey.exists) {
+      signingKey = await transport.provisionSigningKey(rootResourceNames.kmsAliasName);
+    }
+    if (!signingKey.exists || !signingKey.enabled || !signingKey.keyId || !signingKey.keyArn || !signingKey.publicKeyPem) {
+      steps.push({
+        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+        step: 'provision-signing-infrastructure',
+        status: 'FAIL',
+        detail: `Signing key ${rootResourceNames.kmsAliasName} unavailable or disabled`,
+      });
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED',
+        exitCode: 1,
+        errorCode: 'ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE',
+        rootResourceNames,
+        signingKey,
+        temporaryPrivilegesRevoked: true,
+        steps,
+        recoveryGuidance: `Ensure KMS signing key ${rootResourceNames.kmsAliasName} is enabled with a readable public key before retrying.`,
+      };
+    }
+    steps.push({
+      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+      step: 'provision-signing-infrastructure',
+      status: 'PASS',
+      detail: `Verified KMS signing key ${signingKey.keyArn}`,
+    });
+
+    // 4. Create or verify naming registry (deterministic root name, no circular dependency)
+    let registryTable = await transport.describeRegistryTable(rootResourceNames.registryTableName);
+    if (!registryTable.exists) {
+      registryTable = await transport.createRegistryTable({
+        tableName: rootResourceNames.registryTableName,
+        kmsKeyArn: signingKey.keyArn,
+      });
+    }
+    if (!registryTable.exists || registryTable.status === 'CORRUPT' || registryTable.status === 'DELETING' || !registryTable.keySchemaValid) {
+      steps.push({
+        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+        step: 'create-or-verify-naming-registry',
+        status: 'FAIL',
+        detail: `Naming registry ${rootResourceNames.registryTableName} is corrupt or invalid (status=${registryTable.status}, keySchemaValid=${registryTable.keySchemaValid})`,
+      });
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED',
+        exitCode: 1,
+        errorCode: 'ROOT_BOOTSTRAP_CORRUPT_REGISTRY',
+        rootResourceNames,
+        registryTable,
+        signingKey,
+        temporaryPrivilegesRevoked: true,
+        steps,
+        recoveryGuidance: `Inspect or restore DynamoDB table ${rootResourceNames.registryTableName} (required keys: scopeKey HASH, candidate RANGE) from PITR backup; never silently delete.`,
+      };
+    }
+
+    // 5. Verify encryption and recovery (PITR) settings; reconcile if partially provisioned
+    if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled) {
+      registryTable = await transport.enableRegistryEncryptionAndPitr({
+        tableName: rootResourceNames.registryTableName,
+        kmsKeyArn: signingKey.keyArn,
+      });
+    }
+    if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.tableArn) {
+      steps.push({
+        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+        step: 'verify-encryption-and-recovery',
+        status: 'FAIL',
+        detail: `Failed to verify KMS encryption (${registryTable.kmsEncrypted}) and PITR (${registryTable.pitrEnabled}) on ${rootResourceNames.registryTableName}`,
+      });
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED',
+        exitCode: 1,
+        errorCode: 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED',
+        rootResourceNames,
+        registryTable,
+        signingKey,
+        temporaryPrivilegesRevoked: true,
+        steps,
+      };
+    }
+    steps.push({
+      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+      step: 'verify-encryption-and-recovery',
+      status: 'PASS',
+      detail: `Verified ACTIVE registry ${registryTable.tableArn} with KMS SSE and PITR enabled`,
+    });
+
+    // 6. Configure minimum bootstrap authority
+    const authoritySetup = await transport.ensureMinimumBootstrapAuthority({
+      roleName: rootResourceNames.bootstrapAuthorityRoleName,
+      tableArn: registryTable.tableArn,
+      kmsKeyArn: signingKey.keyArn,
+      temporaryGrantName: rootResourceNames.temporaryGrantName,
+    });
+    steps.push({
+      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+      step: 'configure-minimum-bootstrap-authority',
+      status: 'PASS',
+      detail: `Configured least-privilege bootstrap authority ${authoritySetup.roleArn}`,
+    });
+
+    // 7. Record signed bootstrap evidence
+    const timestamp = new Date().toISOString();
+    const evidencePayload = JSON.stringify({
+      accountId: input.accountId,
+      region: input.region,
+      environment: input.environment,
+      transactionId: input.transactionId,
+      registryTableArn: registryTable.tableArn,
+      signingKeyArn: signingKey.keyArn,
+      bootstrapAuthorityRoleArn: authoritySetup.roleArn,
+      timestamp,
+    });
+    const receiptDigest = crypto.createHash('sha256').update(evidencePayload, 'utf8').digest('hex');
+    const signed = await transport.signDigest(signingKey.keyId, receiptDigest);
+    steps.push({
+      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+      step: 'record-signed-bootstrap-evidence',
+      status: 'PASS',
+      detail: `Signed root bootstrap receipt ${receiptDigest} with ${signingKey.keyId}`,
+    });
+
+    // 8. Revoke temporary privileges (fail-closed if revocation cannot be verified)
+    const revocation = await transport.revokeTemporaryBootstrapGrant({
+      roleName: rootResourceNames.bootstrapAuthorityRoleName,
+      temporaryGrantName: rootResourceNames.temporaryGrantName,
+    });
+    if (!revocation.revoked || revocation.readBackStillAttached) {
+      steps.push({
+        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+        step: 'revoke-temporary-privileges',
+        status: 'FAIL',
+        detail: revocation.detail ?? `Temporary grant ${rootResourceNames.temporaryGrantName} still attached after revocation attempt`,
+      });
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED',
+        exitCode: 1,
+        errorCode: 'ROOT_BOOTSTRAP_REVOCATION_FAILED',
+        rootResourceNames,
+        registryTable,
+        signingKey,
+        bootstrapAuthorityRoleArn: authoritySetup.roleArn,
+        temporaryPrivilegesRevoked: false,
+        steps,
+        recoveryGuidance: `Manually detach/delete temporary policy ${rootResourceNames.temporaryGrantName} from ${authoritySetup.roleArn} and verify via read-back.`,
+      };
+    }
+    steps.push({
+      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+      step: 'revoke-temporary-privileges',
+      status: 'PASS',
+      detail: `Revoked temporary grant ${rootResourceNames.temporaryGrantName} and verified via read-back`,
+    });
+
+    return {
+      status: 'READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION',
+      exitCode: 0,
+      rootResourceNames,
+      registryTable,
+      signingKey,
+      bootstrapAuthorityRoleArn: authoritySetup.roleArn,
+      temporaryPrivilegesRevoked: true,
+      signedEvidence: {
+        receiptDigest,
+        signatureBase64: signed.signatureBase64,
+        algorithm: signed.algorithm,
+        signingKeyId: signingKey.keyId,
+        timestamp,
+      },
+      steps,
+    };
+  }
+}

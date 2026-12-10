@@ -59,6 +59,7 @@ export * from './UniversalBootstrapRuntime';
 export * from './PermissionClosureEngine';
 export * from './DynamoDbResourceNameRegistry';
 export * from './AwsLiveIamAttestationAdapter';
+export * from './RootBootstrapEngine';
 
 // Deployer-controlled deterministic naming and atomic collision reservations
 export * from './ResourceNamingStrategy';

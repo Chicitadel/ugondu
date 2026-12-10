@@ -115,7 +115,7 @@
         },
         "resource_name_registry": {
           "capability_id": "cap.bootstrap.resource_name_registry",
-          "status": "CONTRACT_DEFINED_ADAPTER_NOT_PHYSICALLY_QUALIFIED",
+          "status": "SOURCE_ADAPTER_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING",
           "operation_catalog": "dynamodb.atomic_resource_name_registry",
           "runtime_role": "state_artifact_role",
           "bootstrap_role": "bootstrap_authority",
@@ -135,6 +135,17 @@
             "no delete-and-reuse",
             "no workload role registry mutation",
             "temporary create-table grants revoked after verified bootstrap"
+          ]
+        },
+        "root_bootstrap": {
+          "capability_id": "cap.bootstrap.root_empty_target",
+          "status": "SOURCE_ENGINE_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING",
+          "lifecycle": [
+            "EMPTY_TARGET",
+            "BUNDLE_AND_TARGET_PREFLIGHT",
+            "ROOT_AUTHORITY_VERIFICATION",
+            "ROOT_BOOTSTRAP",
+            "NORMAL_DEPLOYER_NAME_RESERVATION"
           ]
         }
       },

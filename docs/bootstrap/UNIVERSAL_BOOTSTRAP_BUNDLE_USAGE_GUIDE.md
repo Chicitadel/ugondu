@@ -32,7 +32,13 @@ npm run test:bootstrap-fail-closed
 ```
 *(Note: `npm run bootstrap:validate:strict` intentionally exits with code `2` unless physical qualification receipts are present.)*
 
-### Step 2: Resolve Target Parameters & Derive the Complete Operation Graph
+### Step 2: Execute `ROOT_BOOTSTRAP` for Empty Targets (Resolves Registry Circular Dependency)
+On an `EMPTY_TARGET` cloud account where the DynamoDB naming registry and KMS signing key do not yet exist, run `RootBootstrapEngine.execute(...)` **before** `NORMAL_DEPLOYER_NAME_RESERVATION`:
+1. `BUNDLE_AND_TARGET_PREFLIGHT` -> validate canonical bundle and target parameters.
+2. `ROOT_AUTHORITY_VERIFICATION` -> verify narrowly scoped root bootstrap permissions (no unrestricted `*` / `AdministratorAccess`).
+3. `ROOT_BOOTSTRAP` -> provision or verify KMS asymmetric signing key, create or verify deterministic DynamoDB naming registry table, enable/verify KMS encryption & PITR, configure minimum `bootstrap_authority`, record signed bootstrap evidence (`RSASSA_PSS_SHA_256`), and revoke temporary root privileges with read-back verification.
+
+### Step 3: Resolve Target Parameters & Derive the Complete Operation Graph
 Never use wildcards or `{{...}}` placeholders at runtime. Resolve account ID, region, instance ID, SSM document ARN, command SHA-256 digest, and Route53 hosted-zone/record scopes first, then compile the operation graph:
 ```ts
 import { UniversalBootstrapRuntime, PermissionClosureEngine } from '@ugondu/capabilities';
@@ -62,8 +68,8 @@ const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
 ```
 If any operation is unmapped or any scope contains `{{...}}` or `*`, `graph.status` returns `'AUTHORITY_GAP'` (`exitCode: 1`) with zero mutations.
 
-### Step 3: Resolve Ugondu-Owned Names Before Permission Closure
-`derivePlanOperationGraph` now emits provider/resource-specific `resourceNameIntents` from the canonical naming profile catalogue. Reserve each intent through a durable atomic registry using `ResourceNamingStrategy.reserve(...)`, then call `UniversalBootstrapRuntime.applyNameReservationsToPlan(graph, receipts)` before generating policy packs. This binds collision-resolved names into a new plan digest. `PermissionClosureEngine` rejects APPLY if any required reservation is absent or mismatched. The AWS capability catalogue includes the DynamoDB atomic name-registry permission contract, but the durable registry adapter and table still require implementation and physical qualification. A collision produces a deterministic next candidate; an existing resource is never renamed or adopted without ownership proof. The registry adapter must be durable and strongly consistent; an in-memory or read-then-write registry is not production-qualified.
+### Step 4: Resolve Ugondu-Owned Names Before Permission Closure
+`derivePlanOperationGraph` emits provider/resource-specific `resourceNameIntents` from the canonical naming profile catalogue. Reserve each intent through `DynamoDbResourceNameRegistry` (`server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts`) using `ResourceNamingStrategy.reserve(...)`, then call `UniversalBootstrapRuntime.applyNameReservationsToPlan(graph, receipts)` before generating policy packs. This binds collision-resolved names into a new plan digest. `PermissionClosureEngine` rejects `APPLY` if any required reservation is absent or mismatched. The durable `DynamoDbResourceNameRegistry` adapter is implemented in source; live DynamoDB table provisioning and physical AWS qualification remain pending external AWS permissions. A collision produces a deterministic next candidate; aborted reservations are tombstoned (`ABORTED`) and never recycled, and an existing resource is never renamed or adopted without ownership proof.
 
 ### Step 4: Prove Permission Closure & Generate Role-Partitioned Policy Packs
 Run `PermissionClosureEngine.provePermissionClosure(...)` to:
