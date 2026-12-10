@@ -33,7 +33,7 @@ describe('ResourceNamingStrategy', () => {
     expect(first.candidate).toMatch(new RegExp(profile.allowedPattern));
     expect(first.candidate.length).toBeLessThanOrEqual(profile.maxLength);
     expect(first.scopeKey).toBe('3:aws|15:aws::s3::bucket|3:aws');
-    expect(first.candidate.endsWith(first.identityDigest.slice(0, 12))).toBe(true);
+    expect(first.candidate.endsWith(first.identityDigest.slice(0, 16))).toBe(true);
   });
 
   it('changes the deterministic candidate when a namespace collision is reported', async () => {
