@@ -50,6 +50,7 @@ export interface RootRegistryTableState {
   deletionProtectionEnabled: boolean;
   ownerIdentityDigest?: string;
   managedBy?: string;
+  product?: string;
 }
 
 export interface RootSigningKeyState {
@@ -66,6 +67,7 @@ export interface RootSigningKeyState {
   keyPolicyVerified?: boolean;
   ownerIdentityDigest?: string;
   managedBy?: string;
+  product?: string;
 }
 
 export interface RootBootstrapTransport {
@@ -96,6 +98,7 @@ export interface RootBootstrapTransport {
     keyUsage: 'SIGN_VERIFY';
     keyOrigin: 'AWS_KMS';
     multiRegion: false;
+    product: 'ugondu';
   }): Promise<RootSigningKeyState>;
   signDigest(keyId: string, digestHex: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }>;
 
@@ -106,6 +109,7 @@ export interface RootBootstrapTransport {
     ownerIdentityDigest: string;
     managedBy: string;
     deletionProtectionEnabled: true;
+    product: 'ugondu';
   }): Promise<RootRegistryTableState>;
   enableRegistryEncryptionAndPitr(input: { tableName: string; kmsKeyArn: string; deletionProtectionEnabled: true }): Promise<RootRegistryTableState>;
 
@@ -370,10 +374,11 @@ export class RootBootstrapEngine {
         keyUsage: 'SIGN_VERIFY',
         keyOrigin: 'AWS_KMS',
         multiRegion: false,
+        product: 'ugondu',
       });
     }
     if (signingKey.exists && (signingKey.ownerIdentityDigest !== rootResourceNames.identityDigest ||
-        signingKey.managedBy !== 'UgonduRootBootstrapEngine')) {
+        signingKey.managedBy !== 'UgonduRootBootstrapEngine' || signingKey.product !== 'ugondu')) {
       return {
         status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT',
         rootResourceNames, signingKey, temporaryPrivilegesRevoked: true, steps,
@@ -416,10 +421,11 @@ export class RootBootstrapEngine {
         ownerIdentityDigest: rootResourceNames.identityDigest,
         managedBy: 'UgonduRootBootstrapEngine',
         deletionProtectionEnabled: true,
+        product: 'ugondu',
       });
     }
     if (registryTable.exists && (registryTable.ownerIdentityDigest !== rootResourceNames.identityDigest ||
-        registryTable.managedBy !== 'UgonduRootBootstrapEngine')) {
+        registryTable.managedBy !== 'UgonduRootBootstrapEngine' || registryTable.product !== 'ugondu')) {
       return {
         status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT',
         rootResourceNames, registryTable, signingKey, temporaryPrivilegesRevoked: true, steps,
