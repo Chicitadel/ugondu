@@ -30,6 +30,7 @@ export type RootBootstrapLifecycleStage =
   | 'READBACK_AND_ROLLBACK_QUALIFICATION';
 
 export interface RootResourceNames {
+  identityDigest: string;
   registryTableName: string;
   kmsAliasName: string;
   bootstrapAuthorityRoleName: string;
@@ -45,6 +46,8 @@ export interface RootRegistryTableState {
   kmsEncrypted: boolean;
   kmsKeyArn?: string;
   pitrEnabled: boolean;
+  ownerIdentityDigest?: string;
+  managedBy?: string;
 }
 
 export interface RootSigningKeyState {
@@ -54,6 +57,8 @@ export interface RootSigningKeyState {
   aliasName: string;
   enabled: boolean;
   publicKeyPem?: string;
+  ownerIdentityDigest?: string;
+  managedBy?: string;
 }
 
 export interface RootBootstrapTransport {
@@ -63,11 +68,11 @@ export interface RootBootstrapTransport {
   }): Promise<{ authorized: boolean; missingActions: string[]; detail?: string }>;
 
   describeSigningKey(aliasName: string): Promise<RootSigningKeyState>;
-  provisionSigningKey(aliasName: string): Promise<RootSigningKeyState>;
+  provisionSigningKey(aliasName: string, ownership: { ownerIdentityDigest: string; managedBy: string }): Promise<RootSigningKeyState>;
   signDigest(keyId: string, digestHex: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }>;
 
   describeRegistryTable(tableName: string): Promise<RootRegistryTableState>;
-  createRegistryTable(input: { tableName: string; kmsKeyArn: string }): Promise<RootRegistryTableState>;
+  createRegistryTable(input: { tableName: string; kmsKeyArn: string; ownerIdentityDigest: string; managedBy: string }): Promise<RootRegistryTableState>;
   enableRegistryEncryptionAndPitr(input: { tableName: string; kmsKeyArn: string }): Promise<RootRegistryTableState>;
 
   ensureMinimumBootstrapAuthority(input: {
@@ -75,7 +80,9 @@ export interface RootBootstrapTransport {
     tableArn: string;
     kmsKeyArn: string;
     temporaryGrantName: string;
-  }): Promise<{ roleArn: string; temporaryGrantAttached: boolean }>;
+    ownerIdentityDigest: string;
+    managedBy: string;
+  }): Promise<{ roleArn: string; temporaryGrantAttached: boolean; ownerIdentityDigest: string; trustPolicyVerified: boolean }>;
 
   /**
    * Must be idempotent and safe when the preceding grant operation failed after
@@ -160,15 +167,28 @@ export class RootBootstrapEngine {
     organizationNamespace: string;
     transactionId: string;
   }): RootResourceNames {
+    if (!/^\\d{12}$/.test(input.accountId) || !input.region?.trim() || !input.environment?.trim() ||
+        !input.organizationNamespace?.trim() || !input.transactionId?.trim()) {
+      throw new Error('ROOT_BOOTSTRAP_TARGET_IDENTITY_INVALID');
+    }
     const org = slug(input.organizationNamespace);
     const env = slug(input.environment);
     const reg = slug(input.region);
-    const txHash = crypto.createHash('sha256').update(input.transactionId, 'utf8').digest('hex').slice(0, 8);
+    const identity = JSON.stringify([input.accountId, input.region, env, org]);
+    const identityDigest = crypto.createHash('sha256').update(identity, 'utf8').digest('hex');
+    const suffix = identityDigest.slice(0, 12);
+    const bounded = (prefix: string, maxLength: number): string => {
+      const stem = prefix.slice(0, maxLength - suffix.length - 1).replace(/-+$/g, '');
+      return `${stem}-${suffix}`;
+    };
+    const transactionHash = crypto.createHash('sha256')
+      .update(JSON.stringify([identity, input.transactionId]), 'utf8').digest('hex').slice(0, 12);
     return {
-      registryTableName: `ugondu-root-name-registry-${org}-${env}-${input.accountId}-${reg}`.slice(0, 255),
-      kmsAliasName: `alias/ugondu-root-authority-${org}-${env}-${reg}`.slice(0, 256),
-      bootstrapAuthorityRoleName: `UgonduRootBootstrapAuthority-${org}-${env}`.slice(0, 64),
-      temporaryGrantName: `UgonduRootTempGrant-${env}-${txHash}`.slice(0, 64),
+      identityDigest,
+      registryTableName: bounded(`ugondu-root-name-registry-${org}-${env}-${input.accountId}-${reg}`, 255),
+      kmsAliasName: `alias/${bounded(`ugondu-root-authority-${org}-${env}-${reg}`, 250)}`,
+      bootstrapAuthorityRoleName: bounded(`ugondu-root-bootstrap-authority-${org}-${env}-${reg}`, 64),
+      temporaryGrantName: `UgonduRootTempGrant-${transactionHash}`.slice(0, 64),
     };
   }
 
@@ -233,7 +253,18 @@ export class RootBootstrapEngine {
     // 3. Provision or verify KMS signing infrastructure first (needed for table SSE & signed evidence)
     let signingKey = await transport.describeSigningKey(rootResourceNames.kmsAliasName);
     if (!signingKey.exists) {
-      signingKey = await transport.provisionSigningKey(rootResourceNames.kmsAliasName);
+      signingKey = await transport.provisionSigningKey(rootResourceNames.kmsAliasName, {
+        ownerIdentityDigest: rootResourceNames.identityDigest,
+        managedBy: 'UgonduRootBootstrapEngine',
+      });
+    }
+    if (signingKey.exists && (signingKey.ownerIdentityDigest !== rootResourceNames.identityDigest ||
+        signingKey.managedBy !== 'UgonduRootBootstrapEngine')) {
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT',
+        rootResourceNames, signingKey, temporaryPrivilegesRevoked: true, steps,
+        recoveryGuidance: `KMS alias ${rootResourceNames.kmsAliasName} resolves to a key without the expected Ugondu ownership digest; do not adopt or overwrite it.`,
+      };
     }
     if (!signingKey.exists || !signingKey.enabled || !signingKey.keyId || !signingKey.keyArn || !signingKey.publicKeyPem) {
       steps.push({
@@ -266,7 +297,17 @@ export class RootBootstrapEngine {
       registryTable = await transport.createRegistryTable({
         tableName: rootResourceNames.registryTableName,
         kmsKeyArn: signingKey.keyArn,
+        ownerIdentityDigest: rootResourceNames.identityDigest,
+        managedBy: 'UgonduRootBootstrapEngine',
       });
+    }
+    if (registryTable.exists && (registryTable.ownerIdentityDigest !== rootResourceNames.identityDigest ||
+        registryTable.managedBy !== 'UgonduRootBootstrapEngine')) {
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT',
+        rootResourceNames, registryTable, signingKey, temporaryPrivilegesRevoked: true, steps,
+        recoveryGuidance: `DynamoDB table ${rootResourceNames.registryTableName} lacks the expected Ugondu ownership digest; do not adopt, modify or delete it.`,
+      };
     }
     if (!registryTable.exists || registryTable.status === 'CORRUPT' || registryTable.status === 'DELETING' || !registryTable.keySchemaValid) {
       steps.push({
@@ -336,9 +377,12 @@ export class RootBootstrapEngine {
         tableArn: registryTable.tableArn,
         kmsKeyArn: signingKey.keyArn,
         temporaryGrantName: rootResourceNames.temporaryGrantName,
+        ownerIdentityDigest: rootResourceNames.identityDigest,
+        managedBy: 'UgonduRootBootstrapEngine',
       });
-      if (!authoritySetup.roleArn || !authoritySetup.temporaryGrantAttached) {
-        throw new Error('ROOT_BOOTSTRAP_TEMPORARY_GRANT_NOT_CONFIRMED');
+      if (authoritySetup.ownerIdentityDigest !== rootResourceNames.identityDigest ||
+          !authoritySetup.trustPolicyVerified || !authoritySetup.roleArn || !authoritySetup.temporaryGrantAttached) {
+        throw new Error('ROOT_BOOTSTRAP_AUTHORITY_OWNERSHIP_OR_TRUST_NOT_VERIFIED');
       }
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
