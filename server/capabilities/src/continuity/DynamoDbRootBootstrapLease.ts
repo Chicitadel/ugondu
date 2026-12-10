@@ -146,7 +146,7 @@ export class DynamoDbRootBootstrapLeaseAdapter {
     tableName: string;
     ownerIdentityDigest: string;
     transactionId: string;
-    leaseTtlSeconds: 1800;
+    leaseTtlSeconds: number;
   }): Promise<{ acquired: boolean; leaseToken?: string; expiresAt?: string; detail?: string }> {
     this.assertInput(input.tableName, input.ownerIdentityDigest, input.transactionId);
     if (input.leaseTtlSeconds < 60 || input.leaseTtlSeconds > 3600) throw new Error('DYNAMODB_BOOTSTRAP_LEASE_TTL_INVALID');
