@@ -38,6 +38,7 @@ const DOCUMENTED_WILDCARD_EXCEPTIONS: Record<string, string> = {
   'ecr:DescribeRepositories': 'AWS ECR repository inventory discovery is account/region-scoped and read-only.',
   'ecs:ListClusters': 'AWS ECS cluster inventory discovery is account/region-scoped and read-only.',
   'route53:GetChange': 'Route 53 exposes change status by change ID and does not support a hosted-zone resource ARN for this action.',
+  'route53:ListHostedZonesByName': 'Route 53 hosted-zone discovery has no resource-level authorization; adapter sends exact DNSName and accepts only exact zone-name matches before pinning the hosted-zone ARN.',
   'acm:ListCertificates': 'AWS Certificate Manager certificate inventory is read-only and does not support resource-level authorization for this action.',
 };
 
