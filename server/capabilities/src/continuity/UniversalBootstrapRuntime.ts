@@ -386,7 +386,7 @@ export class UniversalBootstrapRuntime {
           operationId: `op-ssm-read-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
           resourceFamily: 'host.ssm_run_command', logicalResourceId: `${ssmOp.instanceId}:invocation`, resourceType: 'AWS::SSM::CommandInvocation',
           targetRoleId: 'execution_role', providerActions: [],
-          verificationActions: ['ssm:GetCommandInvocation'], rollbackActions: [],
+          verificationActions: ['ssm:GetCommandInvocation', 'ssm:ListCommandInvocations'], rollbackActions: [],
           resourceArns: ['*'],
         },
       );
