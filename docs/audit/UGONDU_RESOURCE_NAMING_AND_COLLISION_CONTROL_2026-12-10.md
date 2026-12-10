@@ -1,7 +1,7 @@
 # Ugondu Resource Naming and Collision Control
 
 **Finding:** UG-NAME-001  
-**Status:** IMPLEMENTED CONTRACT / DURABLE REGISTRY ADAPTER REQUIRED  
+**Status:** SOURCE IMPLEMENTED / PROVIDER ADAPTER AND PHYSICAL QUALIFICATION PENDING  
 **Date:** 2026-12-10
 
 ## Decision: Ugondu owns the naming strategy
@@ -36,9 +36,9 @@ Do not apply one universal regex or length limit to every provider resource. A v
 
 ### Bootstrap dependency and first-use rule
 
-The AWS capability catalogue now includes a DynamoDB atomic name-registry contract: exact table-scoped `GetItem`/`PutItem`/`UpdateItem`/`DescribeTable`, optional `TransactWriteItems`, and bootstrap-only `CreateTable`/tagging/backup operations. The trusted adapter must enforce conditional writes and the fixed key schema; IAM permissions alone cannot prove that arbitrary `ConditionExpression` values are safe. The table must be provisioned, encrypted, backed up and read back during first-use bootstrap, with temporary table-creation grants revoked afterward. This contract is catalogued but the live DynamoDB adapter/table is not yet implemented or qualified.
+The AWS capability catalogue includes a DynamoDB atomic name-registry contract, and `DynamoDbResourceNameRegistry` plus `AwsCliDynamoDbTransport` are now implemented in source. The adapter uses conditional `PutItem`, strongly consistent read-back, owner-bound idempotent re-entry, collision signaling and permanent `ABORTED` tombstones. Its regression tests use an in-memory transport; **the live DynamoDB adapter/table is not yet physically qualified**. The first-use table must be provisioned with the exact `scopeKey` HASH + `candidate` RANGE schema, KMS encryption, PITR, ownership tags, recovery and concurrency verification before it can be treated as operational.
 
-The naming registry is itself a dependency and must be pre-provisioned in the first-use bootstrap, not created halfway through a deployment. For AWS, a durable registry may use a conditional-write key/value store and a separately scoped read/write policy. The registry bootstrap must be idempotent and must include encryption, backup/retention, concurrency tests and recovery. If no durable registry is available, a single-writer local plan is allowed only for explicitly declared single-runner mode; concurrent execution must fail closed.
+The registry is itself a bootstrap dependency and must be created/verified before ordinary reservations. The current `RootBootstrapEngine` is an orchestration engine with an abstract `RootBootstrapTransport` interface; the repository still lacks a concrete AWS transport that executes the KMS, DynamoDB and IAM operations. Therefore the engine's unit tests are not evidence that first-use AWS bootstrap can run. No physical deployment is authorized from the source implementation alone.
 
 ### Required evidence
 
@@ -62,3 +62,22 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 - Provisioning now writes the signed deployer name into the actual provider-consumed `name` or `instanceName` field. The original requested name is retained as `requestedLogicalName` for evidence. Unsupported resource config shapes fail closed.
 - UPM authorization seals now cover the permission-closure proof, resource-name bindings, authorization ID and expiry. Tampering with a proof or physical name invalidates the seal.
 - Provider create-call regression tests assert that the reserved names, not caller-requested names, reach the provider adapter.
+
+
+## Additional implementation hardening (2026-12-10)
+
+- Reservation ownership now hashes the complete canonical identity tuple (organization, product, environment, provider, account/tenant, partition, region, parent, resource type, logical ID and deployment key). The owner key no longer omits provider/account/region/parent dimensions.
+- Uniqueness scopes now include account identity for parent/cluster/namespace scopes and project identity for project/namespace scopes. Scope components are length-prefixed to prevent delimiter aliasing.
+- Resource name profiles require valid identity fields, a bounded length, a compilable full-match pattern and a supported normalization mode. The physical-name suffix is 64-bit; the full identity digest remains SHA-256.
+- The runtime now requires every planned resource type to have exactly one naming profile or an explicit, reasoned exemption. Provider-generated physical IDs and caller-approved DNS FQDNs are distinguished; unknown resource types fail with `AUTHORITY_GAP`.
+- The AWS compiler's resource types are checked against the naming catalogue in `tests/bootstrap-bundle-integrity.test.mjs`.
+- Root KMS key, DynamoDB registry and bootstrap IAM role adoption now require the root identity digest/managed-by metadata and trust-policy verification. Root names include a stable target identity suffix and are length-bounded.
+- Temporary root grants are now revoked even if authority setup or evidence signing fails after a possibly successful remote IAM mutation. Cleanup is idempotent and must read back absence.
+
+## Remaining naming/first-use qualification gaps
+
+1. No concrete AWS `RootBootstrapTransport` exists yet; implement and test the actual CLI/SDK calls before attempting the empty-account bootstrap.
+2. The DynamoDB adapter has not been run against the real table; qualify key schema, KMS encryption, PITR, TTL/retention policy, concurrency, retries, throttling and recovery.
+3. An account-local DynamoDB registry cannot guarantee global uniqueness across separate AWS accounts/organizations. Provider create conflicts must be caught, recorded, and cause a new deterministic reservation plus plan/policy digest recompilation before retry. This end-to-end retry path remains to be physically qualified.
+4. Provider deployment adapters and IaC renderers must be verified for every explicit-name profile. Provider-generated resources and DNS records must preserve their respective ownership rules.
+5. The root transport must verify ownership tags on existing aliases/tables/roles and must not adopt a same-name resource without exact owner identity and trust-policy read-back.
