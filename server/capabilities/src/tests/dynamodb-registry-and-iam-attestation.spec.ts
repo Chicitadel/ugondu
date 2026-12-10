@@ -421,6 +421,8 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
             return { Parents: [{ Id: `ou-${nextIdx}`, Type: 'ORGANIZATIONAL_UNIT' }] } as T;
           }
           if (child === '971671216490') return { Parents: [{ Id: 'ou-1234', Type: 'ORGANIZATIONAL_UNIT' }] } as T;
+          if (child === 'ou-1234') return { Parents: [{ Id: 'r-root1', Type: 'ROOT' }] } as T;
+          if (child === 'r-root1') return { Parents: [] } as T;
           return { Parents: [] } as T;
         }
         if (cmd === 'organizations list-policies-for-target') {
