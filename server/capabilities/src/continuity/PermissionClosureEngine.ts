@@ -67,7 +67,36 @@ function statementMatches(
 ): boolean {
   const actions = Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action];
   const resources = Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource];
-  return actions.some((a) => matchesIamPattern(a, action)) && resources.some((r) => matchesIamPattern(r, resource));
+  if (!stmt.Action || !stmt.Resource || resources.some((r) => typeof r !== 'string')) return false;
+  return actions.some((a) => typeof a === 'string' && matchesIamPattern(a, action)) && resources.some((r) => matchesIamPattern(r, resource));
+}
+
+function evaluateTrustPolicy(
+  doc: EffectiveIamPolicyDocument,
+  callerPrincipalArn: string,
+): { allowed: boolean; explicitlyDenied: boolean } {
+  let allowed = false;
+  const statements = doc.Statement ?? [];
+  for (const raw of statements) {
+    const stmt = raw as unknown as {
+      Effect?: string; Action?: string | string[]; Principal?: string | { AWS?: string | string[] };
+      Condition?: Record<string, unknown>; NotPrincipal?: unknown;
+    };
+    const actions = Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action];
+    if (!actions.some((action) => typeof action === 'string' && (action === 'sts:AssumeRole' || action === '*'))) continue;
+    if (stmt.NotPrincipal !== undefined || stmt.Condition !== undefined) continue;
+    const awsPrincipal = typeof stmt.Principal === 'string'
+      ? stmt.Principal
+      : stmt.Principal?.AWS;
+    const principals = Array.isArray(awsPrincipal) ? awsPrincipal : [awsPrincipal];
+    // Deliberately support only exact AWS principal ARNs here. Wildcards, account-root
+    // delegation, service principals and conditions require a provider-native evaluator.
+    const matches = principals.some((principal) => principal === callerPrincipalArn);
+    if (!matches) continue;
+    if (stmt.Effect === 'Deny') return { allowed: false, explicitlyDenied: true };
+    if (stmt.Effect === 'Allow') allowed = true;
+  }
+  return { allowed, explicitlyDenied: false };
 }
 
 function evaluatePolicyLayer(
@@ -122,7 +151,7 @@ export class PermissionClosureEngine {
 
     let trustPolicyValid = true;
     if (evalInput.trustPolicy) {
-      const trustCheck = evaluatePolicyLayer([evalInput.trustPolicy], 'sts:AssumeRole', evalInput.callerPrincipalArn);
+      const trustCheck = evaluateTrustPolicy(evalInput.trustPolicy, evalInput.callerPrincipalArn);
       if (trustCheck.explicitlyDenied || !trustCheck.allowed) {
         trustPolicyValid = false;
         if (trustCheck.explicitlyDenied) explicitDeniesFound++;
