@@ -826,3 +826,57 @@ Keep PR #85 Draft. Do not merge as a production-ready release, publish binaries,
 7. Independent security review and final evidence review are complete.
 
 No source or test gate was weakened to obtain the successful exact-head result.
+
+
+---
+
+## 35. Exact-Head GitHub Workflow Completion — Documentation Candidate `ae490a37` (2026-12-10)
+
+### Candidate and PR state
+- Exact candidate: `ae490a376b3c322fca2f65e7850b59b78090e569`.
+- Repository: `Chicitadel/ugondu`; branch: `feat/universal-bootstrap-preflight-closure-2026-12-10`.
+- PR #85 remains open, Draft and unmerged.
+- Operator reports local `HEAD == origin` at this SHA and a clean working tree. This local state is operator-reported; GitHub checks below were independently queried by exact SHA.
+
+### Exact-head GitHub Actions
+All four workflows completed successfully for `ae490a37`:
+- Ugondu CI run `48631646714`: **SUCCESS**.
+- Deployment Manifest Qualification run `48631646732`: **SUCCESS**.
+- COR Certification run `48631646739`: **SUCCESS**.
+- CI/CD Pipeline run `48631646876`: **SUCCESS**.
+
+The COR Certification job passed build, locale validation, I18N audit, architecture/import scans, type checking, workspace tests, model lifecycle qualification, COR remediation regression suite, externally pinned AWS policy-pack and release-evidence checks, release integrity, stream registry validation, fresh COR qualification and the COR Final Release Gate job.
+
+CI/CD passed Release Integrity & Governance Gates, all listed microservice/workspace builds, Go thin-client builds/tests for the configured targets, and Integration Tests. The CI/CD integration job completed successfully, but its required live AeroBill/Mandatag federation step was skipped.
+
+### Explicitly skipped gates — not passes
+- COR candidate-bound evidence freshness: **SKIPPED**.
+- COR signing trust-root verification: **SKIPPED**.
+- Final COR authority signature: **SKIPPED**.
+- AWS Physical Qualification Gate: **SKIPPED**.
+- Required live AeroBill/Mandatag federation: **SKIPPED**.
+- Docker image validation: **SKIPPED**.
+- Build & Publish Release: **SKIPPED**.
+
+Therefore, the green workflow conclusions establish exact-head code/CI qualification only. They do not establish signed COR certification, physical AWS qualification, live commercial-federation qualification, Docker image qualification or a published release.
+
+### Local evidence reported by operator
+On exact head `ae490a37`, operator reports:
+- `npm run bootstrap:validate`: **PASS** (11 baseline files, 43 manifest artifacts, bundle/role schema, manifest uniqueness/path and resource-naming catalogue checks).
+- `npm run verify:attribution`: **PASS** (0 prohibited phrases across 4,794 tracked files).
+
+On code-identical ancestor `50699f34`, operator reports build, typecheck, bootstrap fail-closed tests (14/14), permission-closure apply gate (1/1), full workspace tests, T03 (718 files, 0 violations) and T04 (5/5 gates) all passed. These broader local commands were not independently rerun on `ae490a37`.
+
+### Disposition and remaining release blockers
+**EXACT-HEAD WORKFLOW QUALIFICATION: PASS. COMMERCIAL OPERATIONAL READINESS: BLOCKED. NOT SIGNED COR CERTIFIED.**
+
+Keep PR #85 Draft. Do not merge as production-ready, publish a release, enable production `ROOT_BOOTSTRAP` or authorize customer deployment until:
+1. Candidate-bound evidence freshness, production signing trust-root verification and final COR authority signing are completed.
+2. Live AWS root bootstrap and account-bound IAM/SCP/session/resource-policy, KMS, DynamoDB, lease/concurrency, ownership read-back and temporary-privilege-revocation checks are physically qualified.
+3. Akpati PR #13 staging parity, scoped SSM access, Route53 change, live credentials, DNS propagation and rollback rehearsal are completed.
+4. Live AeroBill/Mandatag billing and entitlement federation is qualified.
+5. A shared transactional replay authority is implemented and qualified before multi-host replay deployment; the current file-lock adapter is local-filesystem scoped.
+6. Provider-specific physical qualification is completed for each advertised GCP, Azure, Kubernetes, VPS/private-cloud and cPanel/DirectAdmin hosting profile.
+7. Docker image validation, independent security review and final evidence review are complete.
+
+No security control or validation gate was weakened to obtain these workflow results.
