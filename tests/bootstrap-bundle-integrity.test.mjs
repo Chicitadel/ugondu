@@ -130,6 +130,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   ]) assert.ok(bundle.required_package_contents.some(item => item.path === file && item.required), `bundle missing ${file}`);
   assert.equal(bundle.bundle_invariants.root_bootstrap_must_not_create_roles_or_write_inline_policies, true);
   assert.equal(bundle.bundle_invariants.root_bootstrap_requires_single_writer_registry_lease, true);
+  assert.equal(bundle.bundle_invariants.assumed_root_bootstrap_role_is_kms_signer_only, true);
   assert.equal(bundle.bundle_invariants.root_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
   assert.equal(bundle.bundle_invariants.root_caller_and_role_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
   assert.ok(bundle.non_claims.some(item => item.includes("detached cryptographic signature over the entire bundle is not currently verified")));
