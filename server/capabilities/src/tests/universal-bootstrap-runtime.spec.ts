@@ -662,6 +662,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     });
     const scpBlocked = PermissionClosureEngine.provePermissionClosure({
       graph: readyGraph,
+      executionIrHash: 'e'.repeat(64),
       roleArns: {
         runner_base: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
         execution_role: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
@@ -720,6 +721,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     });
     const azureClosure = PermissionClosureEngine.provePermissionClosure({
       graph: azureGraph,
+      executionIrHash: 'd'.repeat(64),
       roleArns: { execution_role: 'sp://executor' },
       runtimePrerequisites: ['Verify Azure SP'],
     });
