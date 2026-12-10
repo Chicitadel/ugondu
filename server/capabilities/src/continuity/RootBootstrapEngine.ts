@@ -34,6 +34,7 @@ export interface RootResourceNames {
   registryTableName: string;
   kmsAliasName: string;
   bootstrapAuthorityRoleName: string;
+  bootstrapAuthorityPolicyName: string;
   temporaryGrantName: string;
 }
 
@@ -251,6 +252,7 @@ export class RootBootstrapEngine {
       registryTableName: bounded(`ugondu-root-name-registry-${org}-${env}-${input.accountId}-${reg}`, 255),
       kmsAliasName: `alias/${bounded(`ugondu-root-authority-${org}-${env}-${reg}`, 250)}`,
       bootstrapAuthorityRoleName: bounded(`ugondu-root-bootstrap-authority-${org}-${env}-${reg}`, 64),
+      bootstrapAuthorityPolicyName: bounded(`UgonduRootBootstrapExecution-${org}-${env}-${reg}`, 128),
       temporaryGrantName: `UgonduRootTempGrant-${transactionHash}`.slice(0, 64),
     };
   }
@@ -287,7 +289,8 @@ export class RootBootstrapEngine {
     // 2. ROOT_AUTHORITY_VERIFICATION. IAM role/policy mutation is limited to
     // attaching one pre-approved, hash-pinned managed policy to an admin-created role.
     const expectedRoleArn = `arn:aws:iam::${input.accountId}:role/${rootResourceNames.bootstrapAuthorityRoleName}`;
-    const policyArnValid = input.bootstrapAuthorityPolicyArn.startsWith(`arn:aws:iam::${input.accountId}:policy/`);
+    const expectedPolicyArn = `arn:aws:iam::${input.accountId}:policy/${rootResourceNames.bootstrapAuthorityPolicyName}`;
+    const policyArnValid = input.bootstrapAuthorityPolicyArn === expectedPolicyArn;
     const policyDigestValid = /^[a-f0-9]{64}$/.test(input.bootstrapAuthorityPolicySha256);
     if (!policyArnValid || !policyDigestValid) {
       return {
