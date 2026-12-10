@@ -558,3 +558,15 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - Adversarial fixture now models account -> OU -> Root explicitly.
 
 **Validation:** changes are committed for exact-head CI validation. No test outcome is claimed until workflows complete. Live AWS organization/SCP semantics remain unqualified.
+
+
+---
+
+## 25. AWS Organizations Root API Contract and Trust-Policy Fail-Closed Handling (2026-12-10)
+
+- Corrected hierarchy traversal to inspect SCPs attached to the typed ROOT target but never call `ListParents` with a Root ID; AWS documents that ListParents accepts account or OU child IDs and explicitly says not to specify a root.
+- A Root is considered reached only after an account/OU response returns a parent with `Type: ROOT`; the Root target is then inspected and traversal terminates.
+- Unsupported trust-policy `Condition` and `NotPrincipal` constructs now fail closed rather than being skipped, preventing a conditional Deny from being bypassed by another Allow.
+- Regression fixtures use a valid account -> OU -> Root path, reject any ListParents call on the Root, and cover empty SCP attachment levels and conditional trust Deny.
+
+**Validation:** exact-head workflows for the resulting candidate are pending. No new test pass or physical AWS qualification is claimed.
