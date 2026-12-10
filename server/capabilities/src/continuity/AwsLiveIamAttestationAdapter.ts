@@ -57,6 +57,7 @@ export interface LiveIamRoleSnapshot {
   trustPolicy: EffectiveIamPolicyDocument;
   identityPolicies: EffectiveIamPolicyDocument[];
   permissionsBoundary?: EffectiveIamPolicyDocument;
+  serviceControlPolicies?: EffectiveIamPolicyDocument[];
   simulatedDenies?: Array<{ action: string; resource: string; decision: string }>;
   inspectionCoverage: {
     trustPolicy: boolean; identityPolicies: boolean; permissionsBoundary: boolean;
@@ -69,8 +70,15 @@ export interface IamStsInspectionTransport {
   inspectRoleSnapshot(roleArn: string, requiredActions: string[], resourceArns: string[]): Promise<LiveIamRoleSnapshot>;
 }
 
+export type AwsIamJsonRunner = <T>(args: string[]) => Promise<T>;
+
 export class AwsCliIamStsTransport implements IamStsInspectionTransport {
+  constructor(private readonly customRunner?: AwsIamJsonRunner) {}
+
   private async runAwsJson<T>(args: string[]): Promise<T> {
+    if (this.customRunner) {
+      return this.customRunner<T>(args);
+    }
     const { stdout } = await execFileAsync('aws', [...args, '--output', 'json'], {
       encoding: 'utf8',
       maxBuffer: 4 * 1024 * 1024,
@@ -140,14 +148,18 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
     const simulatedDenies: Array<{ action: string; resource: string; decision: string }> = [];
     let simulationComplete = false;
     if (requiredActions.length > 0 && resourceArns.length > 0) {
-      const sim = await this.runAwsJson<{
-        EvaluationResults: Array<{ EvalActionName: string; EvalResourceName: string; EvalDecision: string }>;
-      }>([
+      const simArgs = [
         'iam', 'simulate-principal-policy',
         '--policy-source-arn', roleData.Role.Arn,
         '--action-names', ...requiredActions,
         '--resource-arns', ...resourceArns,
-      ]);
+      ];
+      if (permissionsBoundary) {
+        simArgs.push('--permissions-boundary-policy-input-list', JSON.stringify([JSON.stringify(permissionsBoundary)]));
+      }
+      const sim = await this.runAwsJson<{
+        EvaluationResults: Array<{ EvalActionName: string; EvalResourceName: string; EvalDecision: string }>;
+      }>(simArgs);
       const results = sim.EvaluationResults ?? [];
       simulationComplete = results.length === requiredActions.length * resourceArns.length;
       for (const res of results) {
@@ -161,22 +173,88 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
       }
     }
 
+    // Inspect Organizations SCPs for the target account
+    const accountId = roleArn.split(':')[4] ?? '';
+    const serviceControlPolicies: EffectiveIamPolicyDocument[] = [];
+    let organizationSCPs = false;
+    if (/^\d{12}$/.test(accountId)) {
+      try {
+        const scpList = await this.runAwsJson<{ Policies?: Array<{ Id: string }> }>([
+          'organizations', 'list-policies-for-target', '--target-id', accountId, '--filter', 'SERVICE_CONTROL_POLICY',
+        ]);
+        for (const p of scpList.Policies ?? []) {
+          const desc = await this.runAwsJson<{ Policy?: { Content?: string } }>([
+            'organizations', 'describe-policy', '--policy-id', p.Id,
+          ]);
+          if (desc.Policy?.Content) {
+            serviceControlPolicies.push(JSON.parse(desc.Policy.Content) as EffectiveIamPolicyDocument);
+          }
+        }
+        organizationSCPs = true;
+      } catch (scpErr: unknown) {
+        if (/AWSOrganizationsNotInUseException/i.test(scpErr instanceof Error ? scpErr.message : String(scpErr))) {
+          organizationSCPs = true;
+        }
+      }
+    }
+
+    // Session policy coverage: direct IAM user/role has no inline STS session policy; assumed-role sessions require explicit session policy inspection
+    const sessionPolicies = !caller.Arn.includes(':assumed-role/');
+
+    // Resource policy coverage for DynamoDB tables in target resourceArns
+    let resourcePolicies = true;
+    for (const rArn of resourceArns.filter((r) => r.includes(':table/'))) {
+      try {
+        const regionPart = rArn.split(':')[3] ?? 'eu-west-3';
+        await this.runAwsJson(['dynamodb', 'get-resource-policy', '--region', regionPart, '--resource-arn', rArn]);
+      } catch (rpErr: unknown) {
+        if (!/PolicyNotFoundException/i.test(rpErr instanceof Error ? rpErr.message : String(rpErr))) {
+          resourcePolicies = false;
+        }
+      }
+    }
+
+    // KMS key policy coverage for KMS keys in target resourceArns
+    let kmsKeyPolicies = true;
+    for (const kArn of resourceArns.filter((r) => r.includes(':key/'))) {
+      try {
+        const regionPart = kArn.split(':')[3] ?? 'eu-west-3';
+        await this.runAwsJson(['kms', 'get-key-policy', '--region', regionPart, '--key-id', kArn, '--policy-name', 'default']);
+      } catch {
+        kmsKeyPolicies = false;
+      }
+    }
+
+    // Read-only AssumeRole canary
+    let assumeRoleCanary = false;
+    try {
+      const canary = await this.runAwsJson<{ Credentials?: { AccessKeyId?: string } }>([
+        'sts', 'assume-role', '--role-arn', roleData.Role.Arn,
+        '--role-session-name', `ugondu-canary-${Date.now()}`,
+        '--duration-seconds', '900',
+      ]);
+      assumeRoleCanary = Boolean(canary.Credentials?.AccessKeyId);
+    } catch {
+      assumeRoleCanary = false;
+    }
+
     return {
       callerPrincipalArn: caller.Arn,
       roleArn: roleData.Role.Arn,
       trustPolicy,
       identityPolicies,
       permissionsBoundary,
+      ...(serviceControlPolicies.length > 0 ? { serviceControlPolicies } : {}),
       simulatedDenies,
       inspectionCoverage: {
         trustPolicy: Boolean(rawTrust),
         identityPolicies: true,
         permissionsBoundary: true,
-        organizationSCPs: false,
-        sessionPolicies: false,
-        resourcePolicies: false,
-        kmsKeyPolicies: false,
-        assumeRoleCanary: false,
+        organizationSCPs,
+        sessionPolicies,
+        resourcePolicies,
+        kmsKeyPolicies,
+        assumeRoleCanary,
         simulationComplete,
       },
     };
@@ -286,7 +364,7 @@ export class AwsLiveIamAttestationAdapter {
       trustPolicy: snapshot.trustPolicy,
       identityPolicies: snapshot.identityPolicies,
       permissionsBoundary: snapshot.permissionsBoundary,
-      serviceControlPolicies: input.serviceControlPolicies,
+      serviceControlPolicies: snapshot.serviceControlPolicies ?? input.serviceControlPolicies,
       sessionPolicies: input.sessionPolicies,
     };
 

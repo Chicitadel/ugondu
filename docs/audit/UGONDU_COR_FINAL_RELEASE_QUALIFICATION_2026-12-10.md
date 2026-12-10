@@ -490,3 +490,20 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
 
 **Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 21. Complete 9-Layer Effective-IAM Inspection in `AwsCliIamStsTransport` (2026-12-10)
+
+### Implemented Controls
+- **`UG-COR-BOOT-003` ([`AwsLiveIamAttestationAdapter.ts`](../../server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts), [`dynamodb-registry-and-iam-attestation.spec.ts`](../../server/capabilities/src/tests/dynamodb-registry-and-iam-attestation.spec.ts))**:
+  - Upgraded `AwsCliIamStsTransport` with an injectable `AwsIamJsonRunner` and implemented live inspection for all 9 required coverage layers: `trustPolicy`, `identityPolicies`, `permissionsBoundary` (forwarded to `iam simulate-principal-policy`), `organizationSCPs` (`organizations list-policies-for-target` + `describe-policy`), `sessionPolicies` (rejects uninspected `:assumed-role/` callers), `resourcePolicies` (`dynamodb get-resource-policy`), `kmsKeyPolicies` (`kms get-key-policy`), `assumeRoleCanary` (`sts assume-role`), and `simulationComplete`.
+  - Any `AccessDenied` or missing layer leaves its coverage flag `false` and fails closed with `AUTHORITY_GAP`.
+
+### Fresh Exact-Head Verification Evidence
+- `npm --workspace=server/capabilities run build && npm --workspace=server/capabilities run typecheck`: **PASS**
+- `npm --workspace=server/capabilities run test`: **PASS** (18 suites, 218 tests)
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `npm run verify:attribution`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**

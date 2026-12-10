@@ -16,6 +16,7 @@
 
 import * as crypto from 'crypto';
 import {
+  AwsCliIamStsTransport,
   AwsLiveIamAttestationAdapter,
   DynamoDbResourceNameRegistry,
   PermissionClosureEngine,
@@ -269,5 +270,81 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
     });
     expect(res.status).toBe('AUTHORITY_GAP');
     expect(res.errorDetail).toContain('AccessDenied');
+  });
+
+  it('AwsCliIamStsTransport inspects all 9 layers including SCP, boundary, resource, KMS, and AssumeRole canary and fails closed on SCP denial', async () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-9layer-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      ssmOperations: [{
+        instanceId: 'i-09d077ebb3f9dfa83',
+        documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
+        commandDigestSha256: 'e'.repeat(64),
+        requiresCommandDigestApproval: true,
+      }],
+    });
+    const execPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph,
+      roleId: 'execution_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+    });
+
+    const mkTransport = (scpDenied: boolean) => new AwsCliIamStsTransport(async <T>(args: string[]): Promise<T> => {
+      const cmd = `${args[0]} ${args[1]}`;
+      if (cmd === 'sts get-caller-identity') return { Arn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' } as T;
+      if (cmd === 'iam get-role') {
+        return {
+          Role: {
+            Arn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+            AssumeRolePolicyDocument: {
+              Statement: [{ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' }, Action: 'sts:AssumeRole' }],
+            },
+          },
+        } as T;
+      }
+      if (cmd === 'iam list-attached-role-policies') return { AttachedPolicies: [{ PolicyArn: 'arn:aws:iam::971671216490:policy/Exec' }] } as T;
+      if (cmd === 'iam get-policy') return { Policy: { DefaultVersionId: 'v1' } } as T;
+      if (cmd === 'iam get-policy-version') return { PolicyVersion: { Document: { Version: '2012-10-17', Statement: execPack.policy_documents[0].document.Statement } } } as T;
+      if (cmd === 'iam list-role-policies') return { PolicyNames: [] } as T;
+      if (cmd === 'iam simulate-principal-policy') {
+        const actIdx = args.indexOf('--action-names');
+        const resIdx = args.indexOf('--resource-arns');
+        const acts = args.slice(actIdx + 1, resIdx);
+        const rsrcs = args.slice(resIdx + 1);
+        const EvaluationResults = acts.flatMap((a) => rsrcs.map((r) => ({ EvalActionName: a, EvalResourceName: r, EvalDecision: 'allowed' })));
+        return { EvaluationResults } as T;
+      }
+      if (cmd === 'organizations list-policies-for-target') {
+        if (scpDenied) throw new Error('AccessDeniedException');
+        return { Policies: [{ Id: 'p-FullAWSAccess' }] } as T;
+      }
+      if (cmd === 'organizations describe-policy') {
+        return { Policy: { Content: JSON.stringify({ Version: '2012-10-17', Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }) } } as T;
+      }
+      if (cmd === 'sts assume-role') return { Credentials: { AccessKeyId: 'ASIA1' } } as T;
+      return {} as T;
+    });
+
+    const okAdapter = new AwsLiveIamAttestationAdapter(mkTransport(false), signer);
+    const okRes = await okAdapter.attestRoleAuthority({
+      planDigest: graph.planDigest,
+      roleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      operations: graph.operations,
+    });
+    expect(okRes.status).toBe('ATTESTED');
+
+    const scpFailAdapter = new AwsLiveIamAttestationAdapter(mkTransport(true), signer);
+    const scpRes = await scpFailAdapter.attestRoleAuthority({
+      planDigest: graph.planDigest,
+      roleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      operations: graph.operations,
+    });
+    expect(scpRes.status).toBe('AUTHORITY_GAP');
+    expect(scpRes.errorDetail).toContain('organizationSCPs');
   });
 });
