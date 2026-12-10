@@ -32,7 +32,8 @@
         "dynamodb:UpdateContinuousBackups",
         "dynamodb:GetItem",
         "dynamodb:PutItem",
-        "dynamodb:UpdateItem"
+        "dynamodb:UpdateItem",
+        "dynamodb:GetResourcePolicy"
       ],
       "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/ugondu-root-name-registry-*",
       "Condition": {
