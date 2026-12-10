@@ -58,9 +58,20 @@ export interface ResourceNameProviderPort {
   isNameConflict(error: unknown): boolean;
 }
 
+export interface ResourceNameAuthorizationPort {
+  /** Rebuilds the candidate-bound plan/policy digest and obtains fresh authority approval. */
+  authorizeCandidate(candidate: ResourceNameCandidate): Promise<{
+    authorized: boolean;
+    planDigest: string;
+    authorityReceiptDigest: string;
+  }>;
+}
+
 export interface ResourceNameCreationReceipt extends ResourceNameReservationReceipt {
   providerStatus: 'CREATED' | 'ALREADY_EXISTS_SAME_OWNER';
   resourceId?: string;
+  planDigest: string;
+  authorityReceiptDigest: string;
 }
 
 export interface ResourceNameReservationReceipt extends ResourceNameCandidate {
@@ -180,6 +191,7 @@ export class ResourceNamingStrategy {
     input: ResourceNamingRequest,
     registry: ResourceNameRegistryPort,
     provider: ResourceNameProviderPort,
+    authorization: ResourceNameAuthorizationPort,
     maxCollisionAttempts = 8,
   ): Promise<ResourceNameCreationReceipt> {
     if (!Number.isInteger(maxCollisionAttempts) || maxCollisionAttempts < 1 || maxCollisionAttempts > 32) {
@@ -195,11 +207,25 @@ export class ResourceNamingStrategy {
       const reservation = await registry.reserveName(candidate);
       if (reservation.status === 'COLLISION') continue;
       if (!reservation.reservationId) throw new Error('RESOURCE_NAME_RESERVATION_ID_MISSING');
+      let approval: { authorized: boolean; planDigest: string; authorityReceiptDigest: string };
+      try {
+        approval = await authorization.authorizeCandidate(candidate);
+      } catch (err: unknown) {
+        await abort(candidate);
+        throw new Error(`RESOURCE_NAME_REAUTHORIZATION_FAILED:${err instanceof Error ? err.message : String(err)}`);
+      }
+      if (!approval.authorized || !/^[a-f0-9]{64}$/.test(approval.planDigest) ||
+          !/^[a-f0-9]{64}$/.test(approval.authorityReceiptDigest)) {
+        await abort(candidate);
+        throw new Error('RESOURCE_NAME_REAUTHORIZATION_REQUIRED');
+      }
       const receiptDigest = hash(JSON.stringify({
         ...candidate, status: reservation.status, reservationId: reservation.reservationId,
       }), 64);
-      const receipt: ResourceNameReservationReceipt = {
+      const receipt: ResourceNameCreationReceipt = {
         ...candidate, status: reservation.status, reservationId: reservation.reservationId, receiptDigest,
+        planDigest: approval.planDigest, authorityReceiptDigest: approval.authorityReceiptDigest,
+        providerStatus: 'CREATED',
       };
       let created: { status: 'CREATED' | 'ALREADY_EXISTS'; resourceId?: string };
       try {
