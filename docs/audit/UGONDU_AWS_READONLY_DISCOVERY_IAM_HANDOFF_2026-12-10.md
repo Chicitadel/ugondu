@@ -1,0 +1,69 @@
+# Ugondu AWS Read-Only Discovery IAM Handoff
+
+**Finding:** UG-AWS-DISCOVERY-IAM-001  
+**Date:** 2026-12-10  
+**Target account:** `971671216490`  
+**Target caller:** `arn:aws:iam::971671216490:user/UgonduPhysicalTest`  
+**Target region:** `eu-west-3`  
+**Disposition:** POLICY ARTIFACT PREPARED — AWS ATTACHMENT AND LIVE READBACK PENDING
+
+## Purpose
+
+This handoff addresses four observed read-only discovery denials without granting deployment, mutation, privilege-escalation, or wildcard IAM administration rights.
+
+The companion policy is:
+
+`policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json`
+
+## Permission scope
+
+| Denied action | Scope | Reason |
+|---|---|---|
+| `dynamodb:ListTables` | `Resource: "*"`, constrained to `eu-west-3` | AWS does not provide table-level resource scoping for this list operation. |
+| `kms:ListKeys` | `Resource: "*"`, constrained to `eu-west-3` | Lists key metadata in the selected region; does not grant key use or administration. |
+| `route53:ListHostedZones` | `Resource: "*"` | Route 53 hosted-zone listing is account-wide and does not support resource-level authorization. |
+| `iam:ListAttachedUserPolicies` | Exact `UgonduPhysicalTest` user ARN | Restricts attached-policy inspection to the named IAM user. |
+
+This policy intentionally does **not** grant `Get*`, `Put*`, `Create*`, `Delete*`, `Attach*`, `PassRole`, `kms:Sign`, or any deployment mutation permissions.
+
+## Authorized administrator action
+
+The AWS account administrator (or delegated IAM administrator already authorized to attach a policy to this user) must review and attach the policy. The UgonduPhysicalTest identity cannot grant itself these permissions.
+
+From an authorized administrator session:
+
+```bash
+aws iam put-user-policy \
+  --user-name UgonduPhysicalTest \
+  --policy-name UgonduPhysicalTestDiscoveryReadOnly \
+  --policy-document file://policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json
+```
+
+This is an IAM user inline policy attachment. If organizational policy prohibits inline user policies, the administrator should attach an equivalent managed policy to the dedicated qualification group instead, retaining the exact action/resource/condition boundaries.
+
+## Verification — run as UgonduPhysicalTest
+
+```bash
+aws sts get-caller-identity
+aws dynamodb list-tables --region eu-west-3 --max-items 1
+aws kms list-keys --region eu-west-3 --limit 1
+aws route53 list-hosted-zones --max-items 1
+aws iam list-attached-user-policies --user-name UgonduPhysicalTest
+```
+
+Expected results:
+- Caller identity remains account `971671216490` and the exact named user.
+- Each command returns a successful response (an empty result is valid).
+- No mutation is performed.
+- CloudTrail records the four read-only calls.
+
+If any command remains denied, inspect explicit denies, permissions boundaries, session policies, SCPs, and endpoint policies; an identity-policy Allow cannot override an explicit deny.
+
+## Safety and release gate
+
+- Never attach this policy through the denied target identity.
+- Do not use AdministratorAccess or PowerUserAccess as a workaround.
+- Do not treat policy attachment alone as qualification; capture exact caller, policy version, command output, timestamp, and CloudTrail event IDs.
+- This policy resolves only these four discovery actions. It does not provide RootBootstrap permissions, DynamoDB registry creation, KMS key provisioning/signing, Route 53 mutation, IAM role creation, or Akpati deployment authority.
+- COR remains blocked until an authorized administrator attaches the policy and live readback succeeds, followed by the separate physical qualification plan.
+
