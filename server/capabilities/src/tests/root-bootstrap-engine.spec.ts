@@ -62,6 +62,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     keyPolicyFails?: boolean;
     keyPolicyDigestMismatch?: boolean;
     deletionProtectionFails?: boolean;
+    resourcePolicyFails?: boolean;
     leaseUnavailable?: boolean;
     leaseReleaseFails?: boolean;
     tamperSignature?: boolean;
@@ -77,7 +78,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       keyOrigin: 'AWS_KMS',
       multiRegion: false,
       keyPolicyVerified: true,
-      keyPolicySha256: ownership.keyPolicySha256,
+      keyPolicySha256: baseInput.rootKmsKeyPolicySha256,
       ownerIdentityDigest: ownership.identityDigest,
       managedBy: 'UgonduRootBootstrapEngine',
       product: 'ugondu',
