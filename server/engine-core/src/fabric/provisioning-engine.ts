@@ -168,6 +168,12 @@ export class ProvisioningEngine {
     }
 
     const typed = handler.validate(node.id, config);
+    if (typeof config.requestedLogicalName === 'string') {
+      (typed as Record<string, unknown>).requestedLogicalName = config.requestedLogicalName;
+    }
+    if (typeof config.deployerPhysicalName === 'string') {
+      (typed as Record<string, unknown>).deployerPhysicalName = config.deployerPhysicalName;
+    }
     await this.journal.log({ nodeId: node.id, action: 'provision', status: 'pending', timestamp: now() });
     let outcome: { resourceId: string; resolved: Record<string, string | number | boolean> };
     try {

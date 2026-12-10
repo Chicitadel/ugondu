@@ -226,3 +226,42 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 6. GCP, Azure, Kubernetes, VPS and shared-hosting physical qualification remains outstanding.
 
 **Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 12. Local synchronization, exact-head monorepo verification & AWS probe (2026-12-10)
+
+### Repository & Fixes
+- Synchronized local `feat/universal-bootstrap-preflight-closure-2026-12-10` with `origin` at `559b2a57e7a97a9b8b1f6f91404752f587a1049a`.
+- Fixed `ProvisioningEngine.provisionNode` (`server/engine-core/src/fabric/provisioning-engine.ts`) to preserve `requestedLogicalName` and `deployerPhysicalName` after `handler.validate(node.id, config)`.
+- Updated trust policy test fixtures in `server/capabilities/src/tests/universal-bootstrap-runtime.spec.ts` to use AWS `Principal: { AWS: ... }` format matching `evaluateTrustPolicy`.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` (all 9 workspaces): **PASS**
+- `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm test` (all workspaces): **PASS**
+  - `@ugondu/shared`: 2 suites, 63 tests
+  - `@airroofers/ugondu-engine-core`: 44 suites, 284 tests
+  - `@airroofers/ugondu-billing-gateway`: PASS
+  - `@airroofers/ugondu-plugin-manager`: PASS
+  - `@airroofers/ugondu-event-bus`: PASS
+  - `@airroofers/ugondu-repository-adapter`: 1 suite, 17 tests
+  - `@ugondu/uppie`: 18 suites, 281 tests
+  - `@ugondu/capabilities`: 15 suites, 168 tests
+  - `@ugondu/e2e-tests`: 2 suites, 7 tests
+- `npm run test:bootstrap-fail-closed`: **PASS** (11/11 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS** (`--strict` exits `2` without physical receipts)
+- `npm run verify:attribution`: **PASS**
+- `npm run verify:t03`: **PASS** (0 raw string violations across 718 files / 1,570 token call sites)
+- `npm run verify:t04`: **PASS** (5/5 microservice conformance gates)
+
+### Fresh AWS `eu-west-3` Read-Only Probe (`2026-12-10`)
+- Caller `arn:aws:iam::971671216490:user/UgonduPhysicalTest` returned `AccessDenied` / `AccessDeniedException` on:
+  - `dynamodb:ListTables` (`eu-west-3`)
+  - `kms:ListKeys` (`eu-west-3`)
+  - `route53:ListHostedZones`
+  - `iam:ListAttachedUserPolicies`
+- Physical AWS qualification (DynamoDB table, KMS signing key, Route53/IAM readback, Akpati PR `#13` `238d26c4` deployment, and rollback rehearsal) remains **BLOCKED** pending external AWS IAM authorization.
+
+**Disposition: PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**

@@ -552,7 +552,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
           targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
           trustPolicy: {
-            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }],
+            Statement: [{ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }, Action: 'sts:AssumeRole' }],
           },
           identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
@@ -562,7 +562,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
           callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
           targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
           trustPolicy: {
-            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }],
+            Statement: [{ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }, Action: 'sts:AssumeRole' }],
           },
           identityPolicies: dnsPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
           serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
