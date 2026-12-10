@@ -28,6 +28,8 @@
       "role_id": "execution_role",
       "target_instance_arn": "arn:aws:ec2:eu-west-3:971671216490:instance/i-09d077ebb3f9dfa83",
       "document_arn": "{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}",
+      "rollback_document_arn": "{{PINNED_APPROVED_SSM_ROLLBACK_DOCUMENT_ARN}}",
+      "rollback_command_digest_sha256": "{{APPROVED_ROLLBACK_COMMAND_SHA256}}",
       "actions": [
         "ssm:SendCommand",
         "ssm:GetCommandInvocation"
