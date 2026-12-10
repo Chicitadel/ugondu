@@ -84,7 +84,10 @@ export class UniversalBootstrapRuntime {
       bundle.task_id !== 'UG-UPLM-BOOTSTRAP-UNIVERSAL-001' ||
       bundle.bundle_invariants?.fail_closed !== true ||
       bundle.bundle_invariants?.unknown_or_missing_artifact_is_fatal !== true ||
-      bundle.bundle_invariants?.runtime_permissions_must_not_exceed_approved_plan !== true
+      bundle.bundle_invariants?.runtime_permissions_must_not_exceed_approved_plan !== true ||
+      bundle.bundle_invariants?.deployer_owns_resource_naming !== true ||
+      bundle.bundle_invariants?.atomic_name_reservation_before_apply !== true ||
+      bundle.bundle_invariants?.never_rename_existing_resources_automatically !== true
     ) {
       throw new Error('BUNDLE_INVARIANT_VIOLATION');
     }
