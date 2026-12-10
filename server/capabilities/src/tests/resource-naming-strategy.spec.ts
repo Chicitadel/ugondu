@@ -95,7 +95,7 @@ describe('ResourceNamingStrategy', () => {
         if (seen.length === 1) throw new Error('AlreadyExistsException');
         return { status: 'CREATED' as const, resourceId: 'provider-resource-2' };
       },
-      verifyOwnership: async () => ({ owned: false }),
+      verifyOwnership: async () => ({ owned: seen.length > 1, resourceId: 'provider-resource-2' }),
       isNameConflict: (err: unknown) => err instanceof Error && err.message.includes('AlreadyExistsException'),
     };
     const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, 3);
@@ -138,7 +138,7 @@ describe('ResourceNamingStrategy', () => {
       create: async (candidate: { candidate: string }) => seen.length === 1
         ? { status: 'ALREADY_EXISTS' as const }
         : { status: 'CREATED' as const, resourceId: 'new-resource' },
-      verifyOwnership: async () => ({ owned: false }),
+      verifyOwnership: async () => ({ owned: seen.length > 1, resourceId: 'new-resource' }),
       isNameConflict: () => false,
     };
     const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, 3);
@@ -188,6 +188,40 @@ describe('ResourceNamingStrategy', () => {
     };
     await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider))
       .rejects.toThrow('RESOURCE_NAME_ABORT_NOT_SUPPORTED');
+  });
+
+  it('adopts an exact-owner resource when create timed out after the provider committed it', async () => {
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-timeout' }),
+      abortReservation: async () => ({ released: true }),
+    };
+    const provider = {
+      create: async () => { throw new Error('RequestTimeout: response lost after create'); },
+      verifyOwnership: async (_candidate: unknown, digest: string) => ({
+        owned: digest === ResourceNamingStrategy.createCandidate(request).identityDigest,
+        resourceId: 'committed-before-timeout',
+      }),
+      isNameConflict: () => false,
+    };
+    const receipt = await ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider);
+    expect(receipt.providerStatus).toBe('ALREADY_EXISTS_SAME_OWNER');
+    expect(receipt.resourceId).toBe('committed-before-timeout');
+  });
+
+  it('rejects provider create success without post-mutation ownership readback', async () => {
+    let aborted = false;
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-unverified-create' }),
+      abortReservation: async () => { aborted = true; return { released: true }; },
+    };
+    const provider = {
+      create: async () => ({ status: 'CREATED' as const, resourceId: 'unverified-resource' }),
+      verifyOwnership: async () => ({ owned: false, detail: 'target tags not visible' }),
+      isNameConflict: () => false,
+    };
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider))
+      .rejects.toThrow('RESOURCE_NAME_CREATED_OWNERSHIP_MISMATCH');
+    expect(aborted).toBe(true);
   });
 
 });
