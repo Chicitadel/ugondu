@@ -364,7 +364,7 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
    - Existing root resources must expose matching `ownerIdentityDigest` and `managedBy` metadata; IAM bootstrap role must also pass trust-policy verification. Foreign same-name resources are not adopted.
    - DynamoDB registry must be ACTIVE, have the expected key schema, KMS encryption bound to the exact root signing key ARN, and PITR enabled.
    - Temporary bootstrap grant cleanup is attempted even when role-policy setup may have succeeded remotely but the client failed, or when evidence signing fails. Cleanup must be idempotent and verify absence by read-back.
-   - Regression suite expanded to 16 root-bootstrap scenarios, including foreign-resource rejection, trust failure, signer failure cleanup, uncertain grant-setup cleanup, KMS-key mismatch and bounded root naming.
+   - Regression suite expanded to 17 root-bootstrap scenarios, including foreign-resource rejection, trust failure, signer failure cleanup, uncertain grant-setup cleanup, KMS-key mismatch and bounded root naming.
 
 3. **Bundle and capability inventory expanded**
    - Required package contents now include the durable registry adapter, live IAM attestation adapter, root-bootstrap contract, and naming/root/registry regression suites.
