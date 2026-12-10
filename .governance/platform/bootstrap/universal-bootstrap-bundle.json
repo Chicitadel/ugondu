@@ -340,7 +340,7 @@
     "provider_side_name_conflicts_require_owner_verification_and_tombstones": true,
     "unknown_provider_owner_must_never_be_adopted": true,
     "provider_collision_retries_are_bounded_and_deterministic": true,
-    "root_policy_hashes_must_originate_from_signature_verified_bundle": true
+    "root_policy_hashes_must_be_derived_from_validated_target_rendered_templates": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -401,7 +401,8 @@
     "The role policy, caller activation policy and caller provisioner policy are templates only and have not been rendered, attached or physically qualified.",
     "The lease adapter is AWS CLI-backed source with in-memory port tests; no live DynamoDB concurrent lease test has been executed.",
     "DynamoDB resource-policy absence/allowlist verification is an orchestration contract; no live GetResourcePolicy response has been qualified.",
-    "Generic provider collision recovery is implemented and unit-tested; provider-specific create/error/ownership adapters are not physically qualified."
+    "Generic provider collision recovery is implemented and unit-tested; provider-specific create/error/ownership adapters are not physically qualified.",
+    "The bundle manifest is structurally validated and policy templates are target-rendered and hash-pinned by RootBootstrapEngine; a detached cryptographic signature over the entire bundle is not currently verified by the runtime."
   ],
   "schema_uri": "https://json-schema.org/draft/2020-12/schema",
   "policy_digest_contract": {
@@ -410,7 +411,7 @@
       "rendered root-bootstrap-execution-role-policy",
       "rendered root-bootstrap-kms-key-policy"
     ],
-    "source": "Only the signature-verified rendered bundle may supply bootstrapAuthorityPolicySha256 and rootKmsKeyPolicySha256; never accept arbitrary operator-supplied digests.",
+    "source": "RootBootstrapEngine loads the structurally validated bundle, renders the exact execution-role and KMS key-policy templates for the target account/region/identity, canonicalizes JSON, and derives SHA-256. Caller-provided digests must match those computed values exactly; the code does not claim cryptographic signature verification of the bundle itself.",
     "aws_readback": "Decode IAM GetPolicyVersion and KMS GetKeyPolicy documents, canonicalize using the same algorithm, and compare exact digests before authority activation."
   }
 }
