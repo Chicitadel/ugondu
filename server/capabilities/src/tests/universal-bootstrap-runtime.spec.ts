@@ -381,7 +381,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
       }],
     });
     expect(graph.status).toBe('AUTHORITY_GAP');
-    expect(graph.unmappedResourceTypes.join('|')).toContain('UNRESOLVED_ROUTE53_SCOPE_OR_OVERBROAD_CONDITION');
+    expect(graph.authorityGap?.unmappedResourceTypes.join('|') ?? '').toContain('UNRESOLVED_ROUTE53_SCOPE_OR_OVERBROAD_CONDITION');
   });
 
   it('keeps generated policy packs isolated to operations assigned to the selected logical role', () => {
