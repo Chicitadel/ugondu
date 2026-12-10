@@ -443,3 +443,29 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
 
 **Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 19. Remediation of `UG-COR-BOOT-005..008`, `UG-COR-SEC-002`, and `UG-COR-GOV-001` (2026-12-10)
+
+### Implemented Controls
+1. **`UG-COR-BOOT-005` & `UG-COR-BOOT-006` ([`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts))**:
+   - `verifyRootAuthority` enforces 1-to-1 `EvaluationResults` coverage (empty/incomplete/duplicate simulation results fail closed), evaluates `requiredRoleActions` via `iam simulate-principal-policy`, and verifies `callerActivationPolicySha256` and `callerProvisionerPolicySha256` against caller-attached policies.
+2. **`UG-COR-BOOT-007` ([`RootBootstrapEngine.ts`](../../server/capabilities/src/continuity/RootBootstrapEngine.ts), [`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts))**:
+   - `RootBootstrapEngine` renders `root-bootstrap-kms-key-policy.template.json` via `renderRootKmsKeyPolicyDocument` and passes `keyPolicyDocument` into `provisionSigningKey`, which applies it via `--policy` + `kms put-key-policy` and verifies `kms get-key-policy` SHA-256 read-back.
+3. **`UG-COR-BOOT-008` ([`RootBootstrapEngine.ts`](../../server/capabilities/src/continuity/RootBootstrapEngine.ts), [`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts))**:
+   - Removed mutable `latestSessionKey`; `signDigest` requires explicit transaction-bound `sessionKey` lookup in `sessionEnvs` and fails closed with `ROOT_BOOTSTRAP_SESSION_CREDENTIALS_MISSING` if absent.
+4. **`UG-COR-SEC-002` ([`UniversalBootstrapRuntime.ts`](../../server/capabilities/src/continuity/UniversalBootstrapRuntime.ts))**:
+   - `loadUniversalBootstrapBundle` enforces detached bundle signature verification in production (`NODE_ENV=production`), when `UGONDU_REQUIRE_BUNDLE_SIGNATURE=true`, or when `requireDetachedSignature: true` is passed, throwing `BUNDLE_TRUST_ANCHOR_MISSING` if `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` is absent.
+5. **`UG-COR-GOV-001` ([`universal-bootstrap-bundle.json`](../../.governance/platform/bootstrap/universal-bootstrap-bundle.json))**:
+   - Reconciled `non_claims` to accurately distinguish source-implemented, unit-tested adapters from physically qualified live AWS infrastructure.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` & `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS**
+- `npm test` (all 9 workspaces: `shared` 63, `engine-core` 284, `repository-adapter` 17, `uppie` 281, `capabilities` 18 suites / 217 tests, `e2e-tests` 7): **PASS**
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**

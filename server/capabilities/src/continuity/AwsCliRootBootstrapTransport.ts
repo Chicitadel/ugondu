@@ -56,7 +56,6 @@ function sortKeys(val: unknown): unknown {
 
 export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
   private readonly sessionEnvs = new Map<string, NodeJS.ProcessEnv>();
-  private latestSessionKey: string | undefined;
 
   constructor(
     private readonly region: string,
@@ -140,22 +139,73 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
           '--policy-source-arn', input.callerPrincipalArn,
           '--action-names', ...input.requiredCallerActions,
         ])) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
+        const decisions = new Map<string, string>();
         for (const r of sim.EvaluationResults ?? []) {
-          if (r.EvalDecision !== 'allowed' && r.EvalActionName) {
-            missingActions.push(r.EvalActionName);
+          if (!r.EvalActionName || !r.EvalDecision || decisions.has(r.EvalActionName)) {
+            missingActions.push(r.EvalActionName || 'UNKNOWN_SIMULATION_RESULT');
+          } else {
+            decisions.set(r.EvalActionName, r.EvalDecision);
+          }
+        }
+        for (const reqAction of input.requiredCallerActions) {
+          if (decisions.get(reqAction) !== 'allowed') {
+            missingActions.push(reqAction);
           }
         }
       }
 
+      if (input.requiredRoleActions.length > 0) {
+        const roleSim = (await this.runner([
+          'iam', 'simulate-principal-policy',
+          '--policy-source-arn', input.bootstrapAuthorityRoleArn,
+          '--policy-input-list', JSON.stringify([JSON.stringify(polDoc)]),
+          '--action-names', ...input.requiredRoleActions,
+        ])) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
+        const roleDecisions = new Map<string, string>();
+        for (const r of roleSim.EvaluationResults ?? []) {
+          if (!r.EvalActionName || !r.EvalDecision || roleDecisions.has(r.EvalActionName)) {
+            missingActions.push(`role:${r.EvalActionName || 'UNKNOWN_SIMULATION_RESULT'}`);
+          } else {
+            roleDecisions.set(r.EvalActionName, r.EvalDecision);
+          }
+        }
+        for (const reqRoleAction of input.requiredRoleActions) {
+          if (roleDecisions.get(reqRoleAction) !== 'allowed') {
+            missingActions.push(`role:${reqRoleAction}`);
+          }
+        }
+      }
+
+      // Inspect caller-attached managed policies to verify callerActivationPolicySha256 and callerProvisionerPolicySha256
+      let callerPoliciesVerified = true;
+      const callerParts = input.callerPrincipalArn.split(':');
+      const callerResource = callerParts[callerParts.length - 1] ?? '';
+      const callerAttached = callerResource.startsWith('user/')
+        ? ((await this.runner(['iam', 'list-attached-user-policies', '--user-name', callerResource.slice(5)])) as { AttachedPolicies?: Array<{ PolicyArn: string }> })
+        : callerResource.startsWith('role/')
+          ? ((await this.runner(['iam', 'list-attached-role-policies', '--role-name', callerResource.slice(5)])) as { AttachedPolicies?: Array<{ PolicyArn: string }> })
+          : { AttachedPolicies: [] };
+      const callerPolicyHashes = new Set<string>();
+      for (const cp of callerAttached.AttachedPolicies ?? []) {
+        const cm = (await this.runner(['iam', 'get-policy', '--policy-arn', cp.PolicyArn])) as { Policy?: { DefaultVersionId?: string } };
+        const cv = (await this.runner(['iam', 'get-policy-version', '--policy-arn', cp.PolicyArn, '--version-id', cm.Policy?.DefaultVersionId ?? 'v1'])) as { PolicyVersion?: { Document?: unknown } };
+        const cDoc = typeof cv.PolicyVersion?.Document === 'string' ? JSON.parse(decodeURIComponent(cv.PolicyVersion.Document)) : cv.PolicyVersion?.Document;
+        if (cDoc) callerPolicyHashes.add(sha256Canonical(cDoc));
+      }
+      if (!callerPolicyHashes.has(input.callerActivationPolicySha256) || !callerPolicyHashes.has(input.callerProvisionerPolicySha256)) {
+        callerPoliciesVerified = false;
+      }
+
       return {
-        authorized: missingActions.length === 0,
-        missingActions,
+        authorized: missingActions.length === 0 && callerPoliciesVerified,
+        missingActions: Array.from(new Set(missingActions)),
         roleOwnershipVerified,
         trustPolicyVerified,
         policyDigestVerified,
         policyAlreadyAttached,
         noInlinePoliciesVerified,
         noUnexpectedAttachedPoliciesVerified,
+        ...(callerPoliciesVerified ? {} : { detail: 'Caller activation or provisioner policy digest not verified on caller principal' }),
       };
     } catch (err: unknown) {
       return {
@@ -224,7 +274,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       keyOrigin: 'AWS_KMS';
       multiRegion: false;
       keyPolicySha256: string;
-      keyPolicyDocument?: string;
+      keyPolicyDocument: string;
       product: 'ugondu';
     },
   ): Promise<RootSigningKeyState> {
@@ -238,27 +288,29 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       '--key-spec', ownership.keySpec,
       '--key-usage', ownership.keyUsage,
       '--origin', ownership.keyOrigin,
+      '--policy', ownership.keyPolicyDocument,
       '--tags', tags,
     ];
-    if (ownership.keyPolicyDocument) {
-      createArgs.push('--policy', ownership.keyPolicyDocument);
-    }
     const created = (await this.runner(createArgs)) as { KeyMetadata?: { KeyId?: string } };
     const keyId = created.KeyMetadata?.KeyId;
     if (!keyId) throw new Error('KMS_CREATE_KEY_NO_ID');
-    if (ownership.keyPolicyDocument) {
-      await this.runner(['kms', 'put-key-policy', '--region', this.region, '--key-id', keyId, '--policy-name', 'default', '--policy', ownership.keyPolicyDocument]);
-    }
+    await this.runner(['kms', 'put-key-policy', '--region', this.region, '--key-id', keyId, '--policy-name', 'default', '--policy', ownership.keyPolicyDocument]);
     await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
     const state = await this.describeSigningKey(aliasName);
-    if (ownership.keyPolicySha256 && state.keyPolicySha256 !== ownership.keyPolicySha256) {
+    if (state.keyPolicySha256 !== ownership.keyPolicySha256) {
       return { ...state, keyPolicyVerified: false };
     }
     return state;
   }
 
-  public async signDigest(keyId: string, digestHex: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }> {
-    const sessionEnv = this.latestSessionKey ? this.sessionEnvs.get(this.latestSessionKey) : undefined;
+  public async signDigest(keyId: string, digestHex: string, sessionKey?: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }> {
+    let sessionEnv: NodeJS.ProcessEnv | undefined;
+    if (sessionKey) {
+      sessionEnv = this.sessionEnvs.get(sessionKey);
+      if (!sessionEnv) {
+        throw new Error(`ROOT_BOOTSTRAP_SESSION_CREDENTIALS_MISSING:${sessionKey}`);
+      }
+    }
     const res = (await this.runner([
       'kms', 'sign', '--region', this.region, '--key-id', keyId,
       '--message', Buffer.from(digestHex, 'utf8').toString('base64'),
@@ -417,7 +469,6 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
           AWS_SECRET_ACCESS_KEY: assumed.Credentials.SecretAccessKey,
           AWS_SESSION_TOKEN: assumed.Credentials.SessionToken,
         });
-        this.latestSessionKey = input.temporaryGrantName;
       }
     }
     return {
@@ -437,7 +488,6 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     temporaryGrantName: string;
   }): Promise<{ revoked: boolean; readBackStillAttached: boolean; detail?: string }> {
     this.sessionEnvs.delete(input.temporaryGrantName);
-    if (this.latestSessionKey === input.temporaryGrantName) this.latestSessionKey = undefined;
     const roleName = input.roleArn.split('/').pop() ?? input.roleArn;
     try {
       await this.runner(['iam', 'detach-role-policy', '--role-name', roleName, '--policy-arn', input.policyArn]);

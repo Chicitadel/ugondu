@@ -63,7 +63,10 @@ export class UniversalBootstrapRuntime {
     return candidates[0];
   }
 
-  public static loadUniversalBootstrapBundle(customRootDir?: string): LoadedUniversalBootstrapGovernance {
+  public static loadUniversalBootstrapBundle(
+    customRootDir?: string,
+    options?: { requireDetachedSignature?: boolean },
+  ): LoadedUniversalBootstrapGovernance {
     const rootDir = UniversalBootstrapRuntime.resolveRepositoryRoot(customRootDir);
     const readJsonFile = <T>(relPath: string): T => {
       const fullPath = path.join(rootDir, relPath);
@@ -123,6 +126,14 @@ export class UniversalBootstrapRuntime {
     }
 
     const publicKeyPem = process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM;
+    const signatureRequired =
+      options?.requireDetachedSignature === true ||
+      process.env.NODE_ENV === 'production' ||
+      process.env.UGONDU_REQUIRE_BUNDLE_SIGNATURE === 'true';
+
+    if (signatureRequired && !publicKeyPem?.trim()) {
+      throw new Error('BUNDLE_TRUST_ANCHOR_MISSING');
+    }
     if (publicKeyPem?.trim()) {
       const sigPath = path.join(rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.sig');
       const sigBase64 = process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64?.trim()

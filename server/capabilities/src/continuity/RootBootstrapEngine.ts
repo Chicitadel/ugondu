@@ -106,9 +106,10 @@ export interface RootBootstrapTransport {
     keyOrigin: 'AWS_KMS';
     multiRegion: false;
     keyPolicySha256: string;
+    keyPolicyDocument: string;
     product: 'ugondu';
   }): Promise<RootSigningKeyState>;
-  signDigest(keyId: string, digestHex: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }>;
+  signDigest(keyId: string, digestHex: string, sessionKey?: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }>;
 
   describeRegistryTable(tableName: string): Promise<RootRegistryTableState>;
   createRegistryTable(input: {
@@ -356,6 +357,42 @@ export class RootBootstrapEngine {
     };
   }
 
+  public static renderRootKmsKeyPolicyDocument(input: {
+    accountId: string;
+    region: string;
+    environment: string;
+    organizationNamespace: string;
+    callerPrincipalArn: string;
+    transactionId: string;
+    customRootDir?: string;
+  }): string {
+    const loaded = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
+    const bundlePath = path.join(loaded.rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json');
+    const manifest = JSON.parse(fs.readFileSync(bundlePath, 'utf8')) as { entrypoints: Record<string, string> };
+    const relativePath = manifest.entrypoints.root_bootstrap_kms_key_policy;
+    if (!relativePath || path.isAbsolute(relativePath) || relativePath.split(/[\\/]/).includes('..')) {
+      throw new Error('ROOT_BOOTSTRAP_POLICY_ENTRYPOINT_INVALID:root_bootstrap_kms_key_policy');
+    }
+    const names = this.deriveRootResourceNames(input);
+    const variables: Record<string, string> = {
+      ACCOUNT_ID: input.accountId,
+      AWS_REGION: input.region,
+      ROOT_IDENTITY_DIGEST: names.identityDigest,
+      ROOT_BOOTSTRAP_ROLE_NAME: names.bootstrapAuthorityRoleName,
+      ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
+      ROOT_REGISTRY_TABLE_NAME: names.registryTableName,
+      ROOT_KMS_ALIAS_NAME: names.kmsAliasName.replace(/^alias\//, ''),
+      CALLER_PRINCIPAL_ARN: input.callerPrincipalArn,
+    };
+    const template = fs.readFileSync(path.join(loaded.rootDir, relativePath), 'utf8');
+    const rendered = template.replace(/\$\{([A-Z0-9_]+)\}/g, (_match, name: string) => {
+      if (!(name in variables)) throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNSUPPORTED:${name}`);
+      return variables[name];
+    });
+    if (/\$\{[A-Z0-9_]+\}/.test(rendered)) throw new Error('ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNRESOLVED:root_bootstrap_kms_key_policy');
+    return JSON.stringify(JSON.parse(rendered));
+  }
+
   public static deriveRootResourceNames(input: {
     accountId: string;
     region: string;
@@ -483,6 +520,7 @@ export class RootBootstrapEngine {
     // 3. Provision or verify KMS signing infrastructure first (needed for table SSE & signed evidence)
     let signingKey = await transport.describeSigningKey(rootResourceNames.kmsAliasName);
     if (!signingKey.exists) {
+      const keyPolicyDocument = RootBootstrapEngine.renderRootKmsKeyPolicyDocument(input);
       signingKey = await transport.provisionSigningKey(rootResourceNames.kmsAliasName, {
         ownerIdentityDigest: rootResourceNames.identityDigest,
         managedBy: 'UgonduRootBootstrapEngine',
@@ -491,6 +529,7 @@ export class RootBootstrapEngine {
         keyOrigin: 'AWS_KMS',
         multiRegion: false,
         keyPolicySha256: input.rootKmsKeyPolicySha256,
+        keyPolicyDocument,
         product: 'ugondu',
       });
     }
@@ -712,7 +751,7 @@ export class RootBootstrapEngine {
         timestamp,
       });
       const receiptDigest = crypto.createHash('sha256').update(evidencePayload, 'utf8').digest('hex');
-      const signed = await transport.signDigest(signingKey.keyId, receiptDigest);
+      const signed = await transport.signDigest(signingKey.keyId, receiptDigest, rootResourceNames.temporaryGrantName);
       if (signed.algorithm !== 'RSASSA_PSS_SHA_256' || !signed.signatureBase64) {
         throw new Error('ROOT_BOOTSTRAP_SIGNATURE_ALGORITHM_OR_VALUE_INVALID');
       }
