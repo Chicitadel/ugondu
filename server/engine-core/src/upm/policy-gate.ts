@@ -89,6 +89,8 @@ export class UpmExecutionGate {
         const envelopeHash = this.hashOf(context.envelope);
 
         const decision = await this.executePolicyRules(context);
+        const authorizationId = decision.authorizationId || crypto.randomUUID();
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
         const authPayload = {
             intentHash: context.intentHash,
@@ -96,13 +98,17 @@ export class UpmExecutionGate {
             irHash,
             policyVersion: context.policyVersion,
             decisionStatus: decision.status,
-            envelopeHash
+            envelopeHash,
+            authorizationId,
+            expiresAt: expiresAt.toISOString(),
+            permissionClosureProof: context.permissionClosureProof ?? null,
+            resourceNameBindings: context.resourceNameBindings ?? {}
         };
 
         const cryptographicSeal = this.hashOf(authPayload);
 
         return {
-            authorizationId: decision.authorizationId || crypto.randomUUID(),
+            authorizationId,
             intentHash: context.intentHash,
             twinHash: context.twinHash,
             irHash,
@@ -110,8 +116,9 @@ export class UpmExecutionGate {
             decision,
             envelopeHash,
             cryptographicSeal,
-            expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+            expiresAt,
             ...(context.permissionClosureProof ? { permissionClosureProof: context.permissionClosureProof } : {}),
+            ...(context.resourceNameBindings ? { resourceNameBindings: context.resourceNameBindings } : {}),
         };
     }
 
@@ -217,7 +224,11 @@ export class UpmExecutionGate {
             irHash: auth.irHash,
             policyVersion: auth.policyVersion,
             decisionStatus: auth.decision.status,
-            envelopeHash: auth.envelopeHash
+            envelopeHash: auth.envelopeHash,
+            authorizationId: auth.authorizationId,
+            expiresAt: auth.expiresAt.toISOString(),
+            permissionClosureProof: auth.permissionClosureProof ?? null,
+            resourceNameBindings: auth.resourceNameBindings ?? {}
         };
         const expectedSeal = this.hashOf(authPayload);
 
