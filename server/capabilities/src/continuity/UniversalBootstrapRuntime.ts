@@ -347,7 +347,7 @@ export class UniversalBootstrapRuntime {
       const doc = { Version: '2012-10-17' as const, Statement: batch };
       const compact = JSON.stringify(doc);
       policyDocuments.push({
-        policy_name: `UgonduPlanPack-${input.graph.projectSlug}-${input.graph.environment}-P${idx}`,
+        policy_name: `UgonduPlanPack-${input.graph.projectSlug}-${input.graph.environment}-${roleId}-P${idx}`,
         format: 'aws-iam-json-2012-10-17', document: doc,
         digest: crypto.createHash('sha256').update(compact, 'utf8').digest('hex'), compact_char_length: compact.length,
       });
@@ -361,7 +361,7 @@ export class UniversalBootstrapRuntime {
 
     const nowIso = new Date().toISOString();
     const pack: PlanBoundPolicyPack = {
-      policy_pack_id: input.policyPackId ?? `ugondu.plan-pack.${input.graph.projectSlug}.${input.graph.environment}`,
+      policy_pack_id: input.policyPackId ?? `ugondu.plan-pack.${input.graph.projectSlug}.${input.graph.environment}.${roleId}`,
       version: input.version ?? '1.0.0', provider: input.graph.provider,
       capability_ids: Array.from(new Set(roleOperations.map((operation) => operation.capabilityId))),
       role_id: roleId,
@@ -376,13 +376,13 @@ export class UniversalBootstrapRuntime {
       plan_digest: input.graph.planDigest, generated_at: nowIso, expires_at_or_session_limit: input.sessionLimitSeconds ?? 3600,
       policy_documents: policyDocuments,
       validation_receipts: [
-        { stage: 'derive', status: 'PASS', checked_at: nowIso, detail: `Derived ${input.graph.operations.length} scoped operations` },
+        { stage: 'derive', status: 'PASS', checked_at: nowIso, detail: `Derived ${roleOperations.length} scoped operations for ${roleId}` },
         { stage: 'constrain', status: 'PASS', checked_at: nowIso, detail: 'Enforced account, region, resource ARN, and iam:PassRole conditions' },
         { stage: 'render', status: 'PASS', checked_at: nowIso, detail: `Rendered ${policyDocuments.length} policy document(s)` },
       ],
       approval_requirements: [{ gate_id: 'GATE_PLAN_DIGEST_APPROVAL', required: true, reason: 'IAM mutations require plan digest approval' }],
       rollback_strategy: { mode: 'DETERMINISTIC_REVERSE_DEPENDENCY_COMPENSATION', steps: ['Detach or revert newly created policy versions on failure'] },
-      approval_record: { approved: true, approved_by: 'Enterprise Architecture Council / Ujomor Systems Engineering Authority', approved_at: nowIso, plan_digest: input.graph.planDigest },
+      approval_record: null,
     };
 
     const validation = validatePolicyPackAgainstContract(pack);
