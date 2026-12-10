@@ -213,7 +213,25 @@ export class PermissionClosureEngine {
             }
           }
 
-          if (evalInput.serviceControlPolicies && evalInput.serviceControlPolicies.length > 0) {
+          if (evalInput.serviceControlPolicyLevels && evalInput.serviceControlPolicyLevels.length > 0) {
+            let levelDenied = false;
+            for (const levelDocs of evalInput.serviceControlPolicyLevels) {
+              const scpRes = evaluatePolicyLayer(levelDocs, action, resource);
+              if (scpRes.explicitlyDenied || !scpRes.allowed) {
+                scpSatisfied = false;
+                if (scpRes.explicitlyDenied) explicitDeniesFound++;
+                deniedActions.push({
+                  action,
+                  resource,
+                  layer: 'serviceControlPolicy',
+                  reason: scpRes.explicitlyDenied ? 'Explicitly denied by SCP hierarchy level' : 'Not permitted by SCP hierarchy level',
+                });
+                levelDenied = true;
+                break;
+              }
+            }
+            if (levelDenied) continue;
+          } else if (evalInput.serviceControlPolicies && evalInput.serviceControlPolicies.length > 0) {
             const scpRes = evaluatePolicyLayer(evalInput.serviceControlPolicies, action, resource);
             if (scpRes.explicitlyDenied || !scpRes.allowed) {
               scpSatisfied = false;

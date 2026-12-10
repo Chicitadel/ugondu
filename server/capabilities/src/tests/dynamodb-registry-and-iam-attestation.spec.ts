@@ -373,9 +373,14 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
 
     const runScenario = (opts: {
       ouDeny?: boolean;
+      acctNarrow?: boolean;
+      incompleteHierarchy?: boolean;
       ddbDeny?: boolean;
+      ddbNotActionDeny?: boolean;
       kmsDeny?: boolean;
+      kmsMissingAllow?: boolean;
       duplicateSim?: boolean;
+      extraSim?: boolean;
       extraResourceArn?: string;
     }) => {
       const transport = new AwsCliIamStsTransport(async <T>(args: string[]): Promise<T> => {
@@ -404,10 +409,17 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
           if (opts.duplicateSim && EvaluationResults.length >= 2) {
             EvaluationResults = [EvaluationResults[0], EvaluationResults[0], ...EvaluationResults.slice(2)];
           }
+          if (opts.extraSim) {
+            EvaluationResults = [...EvaluationResults, { EvalActionName: 'ec2:DescribeInstances', EvalResourceName: '*', EvalDecision: 'allowed' }];
+          }
           return { EvaluationResults } as T;
         }
         if (cmd === 'organizations list-parents') {
           const child = args[args.indexOf('--child-id') + 1];
+          if (opts.incompleteHierarchy) {
+            const nextIdx = child === '971671216490' ? 1 : Number(child.replace('ou-', '')) + 1;
+            return { Parents: [{ Id: `ou-${nextIdx}`, Type: 'ORGANIZATIONAL_UNIT' }] } as T;
+          }
           if (child === '971671216490') return { Parents: [{ Id: 'ou-1234', Type: 'ORGANIZATIONAL_UNIT' }] } as T;
           return { Parents: [] } as T;
         }
@@ -417,21 +429,21 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
         }
         if (cmd === 'organizations describe-policy') {
           const pid = args[args.indexOf('--policy-id') + 1];
-          const stmt = pid === 'p-ou' && opts.ouDeny
-            ? [{ Effect: 'Deny', Action: 'dynamodb:PutItem', Resource: '*' }]
-            : [{ Effect: 'Allow', Action: '*', Resource: '*' }];
+          let stmt: Array<Record<string, unknown>> = [{ Effect: 'Allow', Action: '*', Resource: '*' }];
+          if (pid === 'p-ou' && opts.ouDeny) stmt = [{ Effect: 'Deny', Action: 'dynamodb:PutItem', Resource: '*' }];
+          if (pid === 'p-acct' && opts.acctNarrow) stmt = [{ Effect: 'Allow', Action: 's3:GetObject', Resource: '*' }];
           return { Policy: { Content: JSON.stringify({ Version: '2012-10-17', Statement: stmt }) } } as T;
         }
         if (cmd === 'dynamodb get-resource-policy') {
-          const stmt = opts.ddbDeny
-            ? [{ Effect: 'Deny', Action: 'dynamodb:PutItem', Resource: '*' }]
-            : [{ Effect: 'Allow', Principal: '*', Action: 'dynamodb:PutItem', Resource: '*' }];
+          let stmt: Array<Record<string, unknown>> = [{ Effect: 'Allow', Principal: '*', Action: 'dynamodb:PutItem', Resource: '*' }];
+          if (opts.ddbDeny) stmt = [{ Effect: 'Deny', Action: 'dynamodb:PutItem', Resource: '*' }];
+          if (opts.ddbNotActionDeny) stmt = [{ Effect: 'Deny', NotAction: 's3:GetObject', Resource: '*' }];
           return { Policy: JSON.stringify({ Version: '2012-10-17', Statement: stmt }) } as T;
         }
         if (cmd === 'kms get-key-policy') {
-          const stmt = opts.kmsDeny
-            ? [{ Effect: 'Deny', Action: 'kms:DescribeKey', Resource: '*' }]
-            : [{ Effect: 'Allow', Principal: '*', Action: 'kms:*', Resource: '*' }];
+          let stmt: Array<Record<string, unknown>> = [{ Effect: 'Allow', Principal: '*', Action: 'kms:*', Resource: '*' }];
+          if (opts.kmsDeny) stmt = [{ Effect: 'Deny', Action: 'kms:DescribeKey', Resource: '*' }];
+          if (opts.kmsMissingAllow) stmt = [{ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:role/OtherRole' }, Action: 'kms:*', Resource: '*' }];
           return { Policy: JSON.stringify({ Version: '2012-10-17', Statement: stmt }) } as T;
         }
         if (cmd === 'sts assume-role') return { Credentials: { AccessKeyId: 'ASIA1' } } as T;
@@ -449,9 +461,14 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
     };
 
     expect((await runScenario({ ouDeny: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ acctNarrow: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ incompleteHierarchy: true })).errorDetail).toContain('organizationSCPs');
     expect((await runScenario({ ddbDeny: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ ddbNotActionDeny: true })).status).toBe('AUTHORITY_GAP');
     expect((await runScenario({ kmsDeny: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ kmsMissingAllow: true })).status).toBe('AUTHORITY_GAP');
     expect((await runScenario({ duplicateSim: true })).errorDetail).toContain('simulationComplete');
+    expect((await runScenario({ extraSim: true })).errorDetail).toContain('simulationComplete');
     expect((await runScenario({ extraResourceArn: 'arn:aws:s3:::uninspected-bucket' })).errorDetail).toContain('resourcePolicies');
   });
 });

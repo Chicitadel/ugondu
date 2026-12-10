@@ -58,6 +58,7 @@ export interface LiveIamRoleSnapshot {
   identityPolicies: EffectiveIamPolicyDocument[];
   permissionsBoundary?: EffectiveIamPolicyDocument;
   serviceControlPolicies?: EffectiveIamPolicyDocument[];
+  serviceControlPolicyLevels?: EffectiveIamPolicyDocument[][];
   resourcePolicyDocuments?: Array<{ resourceArn: string; document: EffectiveIamPolicyDocument }>;
   kmsKeyPolicyDocuments?: Array<{ keyArn: string; document: EffectiveIamPolicyDocument }>;
   simulatedDenies?: Array<{ action: string; resource: string; decision: string }>;
@@ -187,17 +188,21 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
       const allExpectedPairsCovered = requiredActions.every((act) =>
         resourceArns.every((rArn) => seenPairs.has(`${act}::${rArn}`)),
       );
-      simulationComplete = !hasDuplicateConflict && allExpectedPairsCovered;
+      simulationComplete =
+        !hasDuplicateConflict &&
+        allExpectedPairsCovered &&
+        seenPairs.size === requiredActions.length * resourceArns.length;
     }
 
     // Inspect Organizations SCPs across the complete inherited account -> OU -> Root hierarchy
     const accountId = roleArn.split(':')[4] ?? '';
-    const serviceControlPolicies: EffectiveIamPolicyDocument[] = [];
+    const serviceControlPolicyLevels: EffectiveIamPolicyDocument[][] = [];
     let organizationSCPs = false;
     if (/^\d{12}$/.test(accountId)) {
       try {
         const targetsToInspect: string[] = [accountId];
         const visitedTargets = new Set<string>();
+        let reachedRoot = false;
         while (targetsToInspect.length > 0 && visitedTargets.size < 16) {
           const targetId = targetsToInspect.shift()!;
           if (visitedTargets.has(targetId)) continue;
@@ -206,32 +211,43 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
           const scpList = await this.runAwsJson<{ Policies?: Array<{ Id: string }> }>([
             'organizations', 'list-policies-for-target', '--target-id', targetId, '--filter', 'SERVICE_CONTROL_POLICY',
           ]);
+          const levelDocs: EffectiveIamPolicyDocument[] = [];
           for (const p of scpList.Policies ?? []) {
             const desc = await this.runAwsJson<{ Policy?: { Content?: string } }>([
               'organizations', 'describe-policy', '--policy-id', p.Id,
             ]);
             if (desc.Policy?.Content) {
-              serviceControlPolicies.push(JSON.parse(desc.Policy.Content) as EffectiveIamPolicyDocument);
+              levelDocs.push(JSON.parse(desc.Policy.Content) as EffectiveIamPolicyDocument);
             }
+          }
+          if (levelDocs.length > 0) {
+            serviceControlPolicyLevels.push(levelDocs);
           }
 
           try {
             const parents = await this.runAwsJson<{ Parents?: Array<{ Id: string; Type?: string }> }>([
               'organizations', 'list-parents', '--child-id', targetId,
             ]);
-            for (const parent of parents.Parents ?? []) {
-              if (parent.Id && !visitedTargets.has(parent.Id)) {
-                targetsToInspect.push(parent.Id);
+            const parentList = parents.Parents ?? [];
+            if (parentList.length === 0) {
+              reachedRoot = true;
+            } else {
+              for (const parent of parentList) {
+                if (parent.Id && !visitedTargets.has(parent.Id)) {
+                  targetsToInspect.push(parent.Id);
+                }
               }
             }
           } catch (parentErr: unknown) {
             const pMsg = parentErr instanceof Error ? parentErr.message : String(parentErr);
-            if (!/InvalidInputException|ChildNotFoundException|RootNotFoundException/i.test(pMsg)) {
+            if (/InvalidInputException|ChildNotFoundException|RootNotFoundException/i.test(pMsg)) {
+              reachedRoot = true;
+            } else {
               throw parentErr;
             }
           }
         }
-        organizationSCPs = true;
+        organizationSCPs = reachedRoot && targetsToInspect.length === 0;
       } catch (scpErr: unknown) {
         if (/AWSOrganizationsNotInUseException/i.test(scpErr instanceof Error ? scpErr.message : String(scpErr))) {
           organizationSCPs = true;
@@ -300,7 +316,7 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
       trustPolicy,
       identityPolicies,
       permissionsBoundary,
-      ...(serviceControlPolicies.length > 0 ? { serviceControlPolicies } : {}),
+      ...(serviceControlPolicyLevels.length > 0 ? { serviceControlPolicyLevels } : {}),
       ...(resourcePolicyDocuments.length > 0 ? { resourcePolicyDocuments } : {}),
       ...(kmsKeyPolicyDocuments.length > 0 ? { kmsKeyPolicyDocuments } : {}),
       simulatedDenies,
@@ -407,6 +423,7 @@ export class AwsLiveIamAttestationAdapter {
           identityPolicies: snapshot.identityPolicies,
           permissionsBoundary: snapshot.permissionsBoundary ?? null,
           serviceControlPolicies: snapshot.serviceControlPolicies ?? [],
+          serviceControlPolicyLevels: snapshot.serviceControlPolicyLevels ?? [],
           resourcePolicyDocuments: snapshot.resourcePolicyDocuments ?? [],
           kmsKeyPolicyDocuments: snapshot.kmsKeyPolicyDocuments ?? [],
           simulatedDenies: snapshot.simulatedDenies ?? [],
@@ -417,16 +434,50 @@ export class AwsLiveIamAttestationAdapter {
       )
       .digest('hex');
 
+    const matchPat = (pat: string, val: string) =>
+      pat === '*' || new RegExp(`^${pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`, 'i').test(val);
+
+    const statementMatchesActionAndResource = (
+      stmt: EffectiveIamPolicyDocument['Statement'][number],
+      action: string,
+      resource: string,
+      forDeny: boolean,
+    ): boolean => {
+      const hasCondition = Boolean(stmt.Condition && Object.keys(stmt.Condition).length > 0);
+      if (hasCondition) {
+        // Conservatively treat conditioned Deny as matching and conditioned Allow as non-unconditional
+        return forDeny;
+      }
+      const actionMatch = stmt.Action
+        ? (Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action]).some((a) => typeof a === 'string' && matchPat(a, action))
+        : stmt.NotAction
+          ? !(Array.isArray(stmt.NotAction) ? stmt.NotAction : [stmt.NotAction]).some((a) => typeof a === 'string' && matchPat(a, action))
+          : false;
+      const resourceMatch = stmt.Resource
+        ? (Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource]).some((r) => typeof r === 'string' && matchPat(r, resource))
+        : stmt.NotResource
+          ? !(Array.isArray(stmt.NotResource) ? stmt.NotResource : [stmt.NotResource]).some((r) => typeof r === 'string' && matchPat(r, resource))
+          : false;
+      return actionMatch && resourceMatch;
+    };
+
     const policyExplicitlyDenies = (doc: EffectiveIamPolicyDocument, action: string, resource: string): boolean => {
-      const matchPat = (pat: string, val: string) =>
-        pat === '*' || new RegExp(`^${pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`, 'i').test(val);
       for (const stmt of doc.Statement ?? []) {
-        if (stmt.Effect !== 'Deny') continue;
-        const acts = Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action];
-        const rsrcs = Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource];
-        if (acts.some((a) => typeof a === 'string' && matchPat(a, action)) && rsrcs.some((r) => typeof r === 'string' && matchPat(r, resource))) {
-          return true;
-        }
+        if (stmt.Effect === 'Deny' && statementMatchesActionAndResource(stmt, action, resource, true)) return true;
+      }
+      return false;
+    };
+
+    const kmsPolicyAllowsRole = (doc: EffectiveIamPolicyDocument, action: string, keyArn: string, targetRoleArn: string): boolean => {
+      const accountId = targetRoleArn.split(':')[4] ?? '';
+      const rootArn = accountId ? `arn:aws:iam::${accountId}:root` : '';
+      for (const stmt of doc.Statement ?? []) {
+        if (stmt.Effect !== 'Allow' || stmt.NotPrincipal) continue;
+        const p = stmt.Principal;
+        const awsPrincipals = p === '*' ? ['*'] : typeof p === 'object' && p?.AWS ? (Array.isArray(p.AWS) ? p.AWS : [p.AWS]) : [];
+        const principalOk = awsPrincipals.some((ap) => ap === '*' || ap === targetRoleArn || (rootArn && ap === rootArn));
+        if (!principalOk) continue;
+        if (statementMatchesActionAndResource(stmt, action, keyArn, false)) return true;
       }
       return false;
     };
@@ -442,8 +493,12 @@ export class AwsLiveIamAttestationAdapter {
             }
           }
           for (const kp of snapshot.kmsKeyPolicyDocuments ?? []) {
-            if (kp.keyArn === rArn && policyExplicitlyDenies(kp.document, action, rArn)) {
-              resourceOrKmsDenies.push({ action, resource: rArn, layer: 'kmsKeyPolicy' });
+            if (kp.keyArn === rArn) {
+              if (policyExplicitlyDenies(kp.document, action, rArn)) {
+                resourceOrKmsDenies.push({ action, resource: rArn, layer: 'kmsKeyPolicy' });
+              } else if (action.toLowerCase().startsWith('kms:') && !kmsPolicyAllowsRole(kp.document, action, rArn, snapshot.roleArn)) {
+                resourceOrKmsDenies.push({ action, resource: rArn, layer: 'kmsKeyPolicy:missingAllow' });
+              }
             }
           }
         }
@@ -459,6 +514,7 @@ export class AwsLiveIamAttestationAdapter {
       identityPolicies: snapshot.identityPolicies,
       permissionsBoundary: snapshot.permissionsBoundary,
       serviceControlPolicies: snapshot.serviceControlPolicies ?? input.serviceControlPolicies,
+      serviceControlPolicyLevels: snapshot.serviceControlPolicyLevels,
       sessionPolicies: input.sessionPolicies,
     };
 

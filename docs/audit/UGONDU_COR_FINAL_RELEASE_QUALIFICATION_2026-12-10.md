@@ -526,3 +526,22 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - `npm run verify:attribution`: **PASS**
 
 **Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 23. SCP Intersection, Complete Root Proof, `NotAction`/`Condition`/KMS Allow & Simulation Pair Count (2026-12-10)
+
+### Implemented Controls ([`AwsLiveIamAttestationAdapter.ts`](../../server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts), [`PermissionClosureEngine.ts`](../../server/capabilities/src/continuity/PermissionClosureEngine.ts), [`UniversalBootstrapTypes.ts`](../../server/capabilities/src/continuity/UniversalBootstrapTypes.ts))
+1. **Per-Level SCP Intersection (`serviceControlPolicyLevels`)**: Stores SCPs per hierarchy node (`[account, ...OUs, root]`) and requires **every** hierarchy level to independently allow `(action, resource)` with zero explicit denies.
+2. **Complete Hierarchy Proof (`reachedRoot`)**: Requires `organizations list-parents` to reach Root (`Parents: []`) with empty pending queue; incomplete/truncated traversals fail closed (`organizationSCPs: false`).
+3. **`NotAction` / `NotResource` / `Condition` & Positive KMS Key-Policy Allow**: Conservatively denies conditioned `Deny` statements, refuses to treat conditioned `Allow` statements as unconditional, evaluates `NotAction`/`NotResource` semantics, and positively verifies a matching `Allow` for the target role (or account `:root`) in KMS key policies.
+4. **Strict Simulation Pair Count (`simulationComplete`)**: Requires `seenPairs.size === requiredActions.length * resourceArns.length`, rejecting unexpected extra pairs in addition to missing or duplicate pairs.
+5. **Adversarial Tests ([`dynamodb-registry-and-iam-attestation.spec.ts`](../../server/capabilities/src/tests/dynamodb-registry-and-iam-attestation.spec.ts))**: Added regression assertions for narrow-account + permissive-OU SCP intersection, truncated hierarchy traversal, `NotAction` deny, missing KMS role allow, and extra simulation pairs.
+
+### Fresh Exact-Head Verification Evidence
+- `npm --workspace=server/capabilities run build && npm --workspace=server/capabilities run typecheck`: **PASS**
+- `npm --workspace=server/capabilities run test`: **PASS** (18 suites, 219 tests)
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `npm run verify:attribution`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**

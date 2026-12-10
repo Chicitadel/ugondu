@@ -325,7 +325,9 @@ export interface Route53DnsOperationInput {
 export interface EffectiveIamStatement {
   Effect: 'Allow' | 'Deny';
   Action?: string | string[];
+  NotAction?: string | string[];
   Resource?: string | string[];
+  NotResource?: string | string[];
   Principal?: string | { AWS?: string | string[]; Service?: string | string[]; Federated?: string | string[] };
   NotPrincipal?: unknown;
   Condition?: Record<string, Record<string, string | string[] | number | boolean>>;
@@ -343,6 +345,7 @@ export interface EffectiveIamEvaluationInput {
   trustPolicy?: EffectiveIamPolicyDocument;
   permissionsBoundary?: EffectiveIamPolicyDocument;
   serviceControlPolicies?: EffectiveIamPolicyDocument[];
+  serviceControlPolicyLevels?: EffectiveIamPolicyDocument[][];
   sessionPolicies?: EffectiveIamPolicyDocument[];
   /** KMS asymmetric-signed receipt emitted only by a trusted provider read-back adapter. */
   authorityReceipt?: {
