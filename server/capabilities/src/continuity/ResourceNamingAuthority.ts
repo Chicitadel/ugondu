@@ -85,6 +85,18 @@ function canonicalIdentity(identity: ResourceNamingIdentity): string {
 
 function ruleFor(identity: ResourceNamingIdentity): { max: number; pattern: RegExp; prefix: string; separator: string } {
   const type = identity.resourceType.toLowerCase();
+  const supportedTypes: Record<NamingProvider, string[]> = {
+    aws: ['aws::s3::bucket', 'aws::iam::role', 'aws::ecs::service', 'aws::ecs::cluster', 'aws::ecs::taskdefinition', 'aws::ecr::repository', 'aws::rds::dbinstance', 'aws::ec2::instance', 'aws::ssm::document', 'aws::cloudformation::stack'],
+    gcp: ['google_project', 'project', 'google_compute_instance', 'google_service_account', 'google_storage_bucket', 'google_cloud_run_v2_service'],
+    azure: ['microsoft.storage/storageaccounts', 'microsoft.resources/resourcegroups', 'microsoft.compute/virtualmachines', 'microsoft.containerservice/managedclusters', 'microsoft.containerregistry/registries', 'microsoft.web/sites'],
+    kubernetes: ['deployment', 'service', 'configmap', 'secret', 'statefulset', 'daemonset', 'job', 'cronjob', 'namespace', 'persistentvolumeclaim'],
+    vps_private_cloud: ['hostname', 'instance', 'volume', 'vps'],
+    cpanel_directadmin_shared_hosting: ['account-username', 'account', 'username', 'user'],
+    generic_hosting: ['subdomain-label', 'account', 'resource-prefix', 'directory'],
+  };
+  if (!supportedTypes[identity.provider].includes(type)) {
+    throw new Error(`RESOURCE_NAME_RULE_UNSUPPORTED:${identity.provider}:${identity.resourceType}`);
+  }
   if (identity.provider === 'azure' && type.includes('microsoft.storage/storageaccounts')) {
     if (!identity.providerScope.toLowerCase().startsWith('azure-global')) throw new Error('RESOURCE_NAME_GLOBAL_SCOPE_REQUIRED:azure-storage-account');
     return { max: 24, pattern: /^[a-z0-9]+$/, prefix: 'ar', separator: '' };
