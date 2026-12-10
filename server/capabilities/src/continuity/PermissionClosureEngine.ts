@@ -129,15 +129,29 @@ export class PermissionClosureEngine {
     expectedPlanDigest: string,
     expectedRoleArn: string,
   ): boolean {
-    const secret = process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET;
-    if (!secret || receipt.provider !== 'aws' || receipt.planDigest !== expectedPlanDigest || receipt.roleArn !== expectedRoleArn) return false;
-    if (receipt.decision !== 'ALLOWED' || !/^[a-f0-9]{64}$/.test(receipt.policySnapshotDigest) || !/^[a-f0-9]{64}$/.test(receipt.inspectionCoverageDigest)) return false;
+    const publicKey = process.env.UGONDU_AUTHORITY_ATTESTATION_PUBLIC_KEY_PEM;
+    const expectedKeyId = process.env.UGONDU_AUTHORITY_ATTESTATION_KEY_ID;
+    if (!publicKey || !expectedKeyId || receipt.provider !== 'aws' || receipt.planDigest !== expectedPlanDigest || receipt.roleArn !== expectedRoleArn) return false;
+    if (receipt.decision !== 'ALLOWED' || receipt.signingKeyId !== expectedKeyId || receipt.signatureAlgorithm !== 'RSASSA_PSS_SHA_256') return false;
+    if (!/^[a-f0-9]{64}$/.test(receipt.policySnapshotDigest) || !/^[a-f0-9]{64}$/.test(receipt.inspectionCoverageDigest)) return false;
     const issued = Date.parse(receipt.verifiedAt), expires = Date.parse(receipt.expiresAt);
     if (!Number.isFinite(issued) || !Number.isFinite(expires) || issued > Date.now() || expires <= Date.now() || expires <= issued) return false;
-    const payload = JSON.stringify({ provider: receipt.provider, planDigest: receipt.planDigest, roleArn: receipt.roleArn, decision: receipt.decision, policySnapshotDigest: receipt.policySnapshotDigest, inspectionCoverageDigest: receipt.inspectionCoverageDigest, verifiedAt: receipt.verifiedAt, expiresAt: receipt.expiresAt });
-    const expected = crypto.createHmac('sha256', secret).update(payload, 'utf8').digest('hex');
-    const a = Buffer.from(expected, 'hex'), b = Buffer.from(receipt.signature, 'hex');
-    return b.length === a.length && crypto.timingSafeEqual(a, b);
+    const payload = JSON.stringify({
+      provider: receipt.provider, planDigest: receipt.planDigest, roleArn: receipt.roleArn,
+      decision: receipt.decision, policySnapshotDigest: receipt.policySnapshotDigest,
+      inspectionCoverageDigest: receipt.inspectionCoverageDigest,
+      verifiedAt: receipt.verifiedAt, expiresAt: receipt.expiresAt,
+    });
+    try {
+      return crypto.verify(
+        'sha256',
+        Buffer.from(payload, 'utf8'),
+        { key: publicKey, padding: crypto.constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 },
+        Buffer.from(receipt.signature, 'base64'),
+      );
+    } catch {
+      return false;
+    }
   }
 
   public static evaluateEffectiveIamAuthority(
