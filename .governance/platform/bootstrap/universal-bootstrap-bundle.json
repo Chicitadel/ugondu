@@ -222,7 +222,9 @@
     "naming_registry_outage_must_fail_closed": true,
     "effective_iam_readback_required_for_closed_status": true,
     "provider_physical_qualification_requires_candidate_bound_receipt": true,
-    "apply_gate_requires_closure_naming_and_iam_proof": true
+    "apply_gate_requires_closure_naming_and_iam_proof": true,
+    "secret_values_must_never_be_distributed_or_logged": true,
+    "secret_access_must_be_scoped_to_exact_arns_and_workload_role": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -237,6 +239,7 @@
     "derive-final-complete-lifecycle-operation-graph",
     "prove-operation-to-permission-and-lifecycle-stage-closure",
     "prove-logical-role-isolation-and-resource-scope",
+    "verify-secret-arn-and-customer-kms-scope",
     "render-provider-native-policy-packs-per-role",
     "validate-policy-semantics-conditions-and-provider-quotas",
     "validate-policy-semantics-and-boundaries",
@@ -271,7 +274,8 @@
     "effective-permission-readback",
     "resource-naming-allocation-map",
     "atomic-naming-reservation-receipt",
-    "provider-qualification-receipt-or-explicit-unqualified-status"
+    "provider-qualification-receipt-or-explicit-unqualified-status",
+    "secret-reference-map-with-arn-only-no-secret-values"
   ],
   "non_claims": [
     "This specification bundle does not contain live credentials.",
