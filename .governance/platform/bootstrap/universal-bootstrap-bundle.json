@@ -270,7 +270,8 @@
     "every_planned_resource_requires_naming_profile_or_explicit_exemption": true,
     "root_resource_adoption_requires_owner_identity_readback": true,
     "root_bootstrap_temporary_privileges_must_be_revoked_on_all_failure_paths": true,
-    "abstract_transport_contract_does_not_equal_physical_provider_implementation": true
+    "abstract_transport_contract_does_not_equal_physical_provider_implementation": true,
+    "root_bootstrap_evidence_signature_must_verify_against_returned_public_key": true
   },
   "execution_order": [
     "verify-bundle-integrity",
