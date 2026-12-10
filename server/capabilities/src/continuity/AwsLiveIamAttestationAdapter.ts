@@ -1,6 +1,6 @@
 /******************************************************************************
  * Project        : Ugondu — Universal Delivery Operating System
- * Module         : Capabilities / Live AWS IAM Readback & HMAC Attestation Adapter
+ * Module         : Capabilities / Live AWS IAM Readback & KMS Asymmetric Attestation Adapter
  * File           : AwsLiveIamAttestationAdapter.ts
  * Version        : 1.0.0
  * Author         : Ignatus Chika UJOMOR / Ujomor Systems Engineering & Governance Authority
