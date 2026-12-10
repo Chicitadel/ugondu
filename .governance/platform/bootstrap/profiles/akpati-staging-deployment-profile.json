@@ -44,15 +44,10 @@
         "{{EXACT_AKPATI_STAGING_RECORD_NAMES_FROM_DEPLOYMENT_CONFIG}}"
       ],
       "record_types": [
-        "A",
-        "AAAA",
-        "CNAME",
-        "TXT"
+        "{{EXACT_AKPATI_STAGING_RECORD_TYPES_FROM_DEPLOYMENT_CONFIG}}"
       ],
       "allowed_change_actions": [
-        "CREATE",
-        "UPSERT",
-        "DELETE"
+        "{{EXACT_APPROVED_ROUTE53_CHANGE_ACTIONS_FROM_DEPLOYMENT_PLAN}}"
       ],
       "requires_pre_change_snapshot": true,
       "requires_post_change_readback": true
