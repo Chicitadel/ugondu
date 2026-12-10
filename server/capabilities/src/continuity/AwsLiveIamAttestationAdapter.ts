@@ -169,6 +169,7 @@ export class AwsLiveIamAttestationAdapter {
     roleArn: string;
     decision: 'ALLOWED' | 'DENIED';
     policySnapshotDigest: string;
+    inspectionCoverageDigest: string;
     ttlSeconds?: number;
   }): LiveAuthorityReceipt {
     const secret = process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET;
@@ -183,6 +184,7 @@ export class AwsLiveIamAttestationAdapter {
       roleArn: input.roleArn,
       decision: input.decision,
       policySnapshotDigest: input.policySnapshotDigest,
+      inspectionCoverageDigest: input.inspectionCoverageDigest,
       verifiedAt,
       expiresAt,
     });
@@ -193,6 +195,7 @@ export class AwsLiveIamAttestationAdapter {
       roleArn: input.roleArn,
       decision: input.decision,
       policySnapshotDigest: input.policySnapshotDigest,
+      inspectionCoverageDigest: input.inspectionCoverageDigest,
       verifiedAt,
       expiresAt,
       signature,
@@ -236,6 +239,7 @@ export class AwsLiveIamAttestationAdapter {
       return { status: 'AUTHORITY_GAP', errorDetail: `IAM_INSPECTION_COVERAGE_INCOMPLETE:${missingCoverage.join(',')}` };
     }
 
+    const inspectionCoverageDigest = crypto.createHash('sha256').update(JSON.stringify(snapshot.inspectionCoverage), 'utf8').digest('hex');
     const policySnapshotDigest = crypto
       .createHash('sha256')
       .update(
@@ -245,6 +249,7 @@ export class AwsLiveIamAttestationAdapter {
           permissionsBoundary: snapshot.permissionsBoundary ?? null,
           simulatedDenies: snapshot.simulatedDenies ?? [],
           inspectionCoverage: snapshot.inspectionCoverage,
+          inspectionCoverageDigest,
         }),
         'utf8',
       )
@@ -271,6 +276,7 @@ export class AwsLiveIamAttestationAdapter {
       roleArn: snapshot.roleArn,
       decision,
       policySnapshotDigest,
+      inspectionCoverageDigest,
     });
 
     const finalInput: EffectiveIamEvaluationInput = { ...preEvalInput, authorityReceipt: receipt };
