@@ -369,6 +369,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(first.registryTableName.length).toBeLessThanOrEqual(255);
     expect(first.kmsAliasName.length).toBeLessThanOrEqual(256);
     expect(first.bootstrapAuthorityRoleName.length).toBeLessThanOrEqual(64);
+    expect(first.bootstrapAuthorityPolicyName.length).toBeLessThanOrEqual(128);
     expect(first.temporaryGrantName.length).toBeLessThanOrEqual(64);
     const otherAccount = RootBootstrapEngine.deriveRootResourceNames({ ...longInput, accountId: '000000000001' });
     expect(first.registryTableName).not.toBe(otherAccount.registryTableName);
