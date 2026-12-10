@@ -32,7 +32,8 @@ The root engine derives the deterministic role name and policy name from the tar
 - Role tags: `UgonduManagedBy=UgonduRootBootstrapEngine`, `UgonduIdentityDigest=<computed digest>`, `UgonduProduct=ugondu`.
 - Root KMS key must be `RSA_2048`, `SIGN_VERIFY`, `AWS_KMS` origin, single-region, and have a read-back-verified key policy.
 - Root DynamoDB table must be ACTIVE, use the expected `scopeKey` HASH + `candidate` RANGE schema, use the exact root KMS key, have PITR enabled and deletion protection enabled.
-- No inline policies and no pre-attached root execution policy.
+- Root bootstrap must acquire a single-writer conditional lease item in that table before attaching the temporary role policy. The lease uses a 30-minute expiry, opaque transaction token and strongly consistent owner read-back; release is conditional on both transaction ID and token.
+- No inline policies and no unexpected attached managed policies; no root execution policy pre-attached before the bootstrap transaction.
 - Maximum session duration set to 900 seconds.
 
 Do not let the bootstrap caller create the role or modify its trust relationship.
@@ -44,7 +45,7 @@ Do not let the bootstrap caller create the role or modify its trust relationship
 3. Create the pre-provisioned role with the exact trust policy and target identity tags. Leave the root execution policy detached initially.
 4. Attach both the caller-activation and caller-provisioner customer-managed policies to `UgonduPhysicalTest`. The caller-provisioner policy supplies the target-scoped KMS/DynamoDB actions; the activation policy supplies STS and exact managed-policy attachment/readback actions.
 5. Do not attach `UgonduRootBootstrapExecution` permanently. The engine attaches this one policy to the pre-provisioned role for the transaction, verifies the attachment, assumes the role, signs the receipt, then detaches the policy and verifies absence.
-6. After physical root bootstrap, detach `UgonduRootBootstrapCallerProvisioner` from `UgonduPhysicalTest`; retain only the read-only discovery policy unless another separately approved workflow requires more.
+6. After physical root bootstrap, detach both `UgonduRootBootstrapCallerProvisioner` and `UgonduRootBootstrapCallerActivation` from `UgonduPhysicalTest`; retain only the read-only discovery policy unless another separately approved workflow requires more.
 
 ## Permission boundary
 
@@ -56,8 +57,8 @@ The templates intentionally do **not** grant:
 - `iam:CreatePolicy`, `iam:CreatePolicyVersion`, `iam:SetDefaultPolicyVersion`
 - KMS key deletion, DynamoDB table deletion, or general AdministratorAccess/PowerUserAccess.
 
-The role/policy document hash, owner tags, trust principal and policy attachment state must all be verified before provisioning. An already-attached root execution policy is a preflight failure; do not silently reuse a potentially stale grant.
+The role/policy document hash, owner tags, trust principal, empty inline-policy inventory, empty unexpected managed-policy inventory and policy attachment state must all be verified before provisioning. An already-attached root execution policy is a preflight failure; do not silently reuse a potentially stale grant. The 30-minute registry lease serializes the temporary attach/detach interval; a lease-release failure blocks retries until owner-token read-back or expiry is verified.
 
 ## Remaining implementation/qualification gate
 
-The repository still lacks a concrete AWS `RootBootstrapTransport` implementation. It must implement policy-version hash readback, role tag/trust verification, policy attach/detach readback, KMS key ownership/public-key verification, DynamoDB schema/KMS/PITR verification, and failure-path cleanup. These templates and mock tests do not prove physical AWS execution. Keep PR #85 Draft and do not run a real deployment until that adapter and exact-head CI are qualified.
+The repository still lacks a concrete AWS `RootBootstrapTransport` implementation. It must implement policy-version hash readback, role tag/trust/inline-policy/attached-policy verification, policy attach/detach readback, DynamoDB conditional lease acquire/release with consistent read-back, KMS RSA_2048 SIGN_VERIFY single-region key policy and ownership/public-key verification, DynamoDB schema/KMS/PITR/deletion-protection verification, and failure-path cleanup. These templates and mock tests do not prove physical AWS execution. Keep PR #85 Draft and do not run a real deployment until that adapter and exact-head CI are qualified.
