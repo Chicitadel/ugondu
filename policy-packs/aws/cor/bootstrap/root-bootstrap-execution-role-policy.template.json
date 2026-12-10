@@ -50,8 +50,7 @@
           "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
           "kms:KeySpec": "RSA_2048",
           "kms:KeyUsage": "SIGN_VERIFY",
-          "kms:KeyOrigin": "AWS_KMS",
-          "kms:MultiRegion": "false"
+          "kms:KeyOrigin": "AWS_KMS"
         },
         "ForAllValues:StringEquals": {
           "aws:TagKeys": [
@@ -59,6 +58,9 @@
             "UgonduIdentityDigest",
             "UgonduProduct"
           ]
+        },
+        "Bool": {
+          "kms:MultiRegion": "false"
         }
       }
     },
