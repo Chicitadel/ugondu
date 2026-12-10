@@ -100,3 +100,18 @@ A JSON schema pass or generated policy is not proof of effective permissions or 
 ### Remaining External Blockers (COR Qualification Pending Physical Execution)
 - `UgonduPhysicalTest` received `AccessDenied` on `route53:ListHostedZones` and `iam:ListAttachedUserPolicies`.
 - Because of those external IAM restrictions, Route53 hosted-zone ID, exact record names/types, pinned SSM document ARN, and live Akpati PR `#13` (`238d26c4`) staging deployment/rollback remain **BLOCKED** pending AWS IAM authorization for `UgonduPhysicalTest` or an authorized staging deployment role.
+
+
+## Additional findings from final qualification review (2026-12-10)
+
+### Naming ownership and collision safety
+
+Ugondu is the authoritative naming allocator. A deterministic identity tuple (organization, product, environment, provider, account/tenant, region, parent scope, resource type, logical ID and deployment key) generates stable candidate names with a SHA-256 suffix. Provider/resource-specific profiles enforce case, character and length constraints. A durable registry must atomically reserve names; read-then-write checks are not concurrency-safe. Collision retries use deterministic attempt suffixes, persist the selected name and recompile the plan digest. Existing resources are never silently renamed or adopted without ownership proof.
+
+### False-positive closure controls
+
+The first implementation of the closure engine could mark Azure operations CLOSED without provider-native policy packs and could mark effective IAM as verified from static policy documents plus a Boolean. This is corrected: provider role-pack generation is required for every mutating role; AWS effective authority requires a current HMAC-attested provider read-back receipt bound to plan digest and role ARN; absent evidence is UNVERIFIED and blocks APPLY. The receipt key is held by the trusted provider adapter, not supplied by an application or user. Provider qualification remains unqualified until candidate-bound physical receipts exist; SSM managed-node discovery alone is not full AWS deployment qualification.
+
+The first-use gate now requires a complete role pack set, assigned trust targets, prerequisites, rollback and read-back commands. Missing closure proofs are denied by the UPM gate.
+
+**Qualification limitation:** the durable name-registry adapter and live provider attestation adapter must still be physically implemented, deployed and exercised. The naming engine exposes an atomic registry port contract; it does not pretend an in-memory or check-then-write implementation is production-safe.
