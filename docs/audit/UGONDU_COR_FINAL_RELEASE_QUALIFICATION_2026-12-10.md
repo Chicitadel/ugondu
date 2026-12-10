@@ -1036,3 +1036,21 @@ This prevents a malformed or duplicate catalogue from being accepted by root boo
 - Repeat the concurrency qualification in a controlled AWS account before production use.
 
 **Finding status: OPEN — NOT REMEDIATED.** The current root bootstrap lease is acquired too late to cover KMS creation. The AWS Physical Qualification Gate remains skipped. This finding alone prevents concurrent empty-target bootstrap certification and production release.
+
+
+---
+
+## 41. P0 DynamoDB Resource-Policy Verification — Fail-Closed Correction
+
+### Finding: UG-COR-BOOTSTRAP-DDB-RESOURCE-POLICY-001
+- Severity: **P0 / RELEASE BLOCKER**.
+- Confirmed source defect: `AwsCliRootBootstrapTransport.describeRegistryTable` previously set `resourcePolicyVerified=true` whenever `GetResourcePolicy` returned successfully. It did not inspect the policy principal, actions or resource scope. An existing public or cross-account resource policy could therefore be treated as verified.
+- The root registry does not require a resource policy; the caller policy is read-only for this API.
+
+### Remediation
+- `PolicyNotFoundException` is the only successful verification outcome.
+- If any resource policy exists, the transport now returns `resourcePolicyVerified=false`; the root engine rejects the registry rather than accepting an unreviewed policy.
+- Added regression coverage with a public-principal `dynamodb:*` policy and asserted it is not accepted.
+- No resource-policy mutation or broader IAM permission was introduced.
+
+**Finding status: IMPLEMENTED — EXACT-HEAD BUILD/TEST VERIFICATION PENDING.**
