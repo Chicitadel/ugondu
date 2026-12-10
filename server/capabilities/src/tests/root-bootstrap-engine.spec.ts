@@ -183,7 +183,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
   it('2. idempotently verifies an existing qualified registry and signing key', async () => {
     const transport = createInMemoryRootTransport({
       key: { exists: true, enabled: true, keyId: 'key-existing', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-existing', publicKeyPem },
-      table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/existing', keySchemaValid: true, kmsEncrypted: true, kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-root-001', pitrEnabled: true },
+      table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/existing', keySchemaValid: true, kmsEncrypted: true, kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-existing', pitrEnabled: true },
     });
     const res = await RootBootstrapEngine.execute(baseInput, transport);
     expect(res.status).toBe('READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION');
