@@ -46,6 +46,8 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
   assert.equal(bundle.bundle_invariants.root_resource_adoption_requires_owner_identity_readback, true);
   assert.equal(bundle.bundle_invariants.provider_create_success_requires_exact_owner_readback, true);
   assert.equal(bundle.bundle_invariants.ambiguous_provider_create_failure_requires_owner_readback_before_abort_or_retry, true);
+  assert.equal(bundle.bundle_invariants.every_provider_create_attempt_requires_fresh_plan_bound_authority, true);
+  assert.equal(bundle.bundle_invariants.provider_collision_retry_must_recompile_plan_and_policy_before_retry, true);
   assert.ok(bundle.non_claims.some(item => item.includes("no concrete AWS RootBootstrapTransport adapter")));
 });
 
