@@ -623,12 +623,35 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 1. **Local Synchronization**: Fast-forwarded local `feat/universal-bootstrap-preflight-closure-2026-12-10` from `75a04575` to `47967246819257b4815cd2940eb073d37ca35e37`.
 2. **[`validate-bundle.mjs`](../../scripts/bootstrap/validate-bundle.mjs#L170-L173)**: Replaced literal `\n` characters on line 170 (introduced at `59cec393` / present at `47967246`, which caused `SyntaxError: Invalid or unexpected token` in `bootstrap:validate` and `test:bootstrap-fail-closed`) with actual line breaks.
 
-### Fresh Exact-Head Local Verification Evidence
-- `npm run build` & `npm run typecheck`: **PASS** (all workspaces)
-- `npm run test:bootstrap-fail-closed`: **PASS** (`14/14` tests)
-- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (`1/1` test)
-- `npm run bootstrap:validate`: **PASS** (`11` baseline files, `43` manifest artifacts, bundle/role schema validation PASS, manifest uniqueness/path and resource-naming catalogue checks PASS)
-- `npm test` (`--workspaces`): **PASS** (exit code `0` across all workspaces)
-- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+### Fresh Local Verification Evidence (working tree based on `47967246`, after syntax correction)
+- `npm run build` & `npm run typecheck`: **PASS** (all workspaces; operator-reported).
+- `npm run test:bootstrap-fail-closed`: **PASS** (`14/14`; operator-reported).
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (`1/1`; operator-reported).
+- `npm run bootstrap:validate`: **PASS** (`11` baseline files, `43` manifest artifacts, bundle/role schema validation, manifest uniqueness/path and resource-naming catalogue checks; operator-reported after correcting the validator syntax).
+- `npm test` (`--workspaces`): **PASS** (exit code `0`; operator-reported).
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS** (operator-reported).
+- The syntax correction and this evidence record were committed together as `ae21d8ce`; therefore these local results must not be attributed to the uncorrected Git commit `47967246`.
 
 **Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Exact-head GitHub Actions for the resulting commit, live AWS root bootstrap, KMS signing/trust-root distribution, DynamoDB registry physical verification, Akpati PR `#13` (`238d26c4`) staging deployment/rollback, and multi-provider physical qualification remain outstanding.
+
+---
+
+## 29. Exact-Head CI Confirmation & Validator Syntax Closure (`ae21d8ce`, 2026-12-10)
+
+### Source and local-state reconciliation
+- Operator reports local branch fast-forwarded from `75a04575` to `47967246`, then corrected the validator's literal-newline syntax defect in the working tree and committed the correction plus Section 28 as `ae21d8ced39b462946d7b199c4bdf0a86fde8c4c`.
+- Remote branch tip independently verified as `ae21d8ced39b462946d7b199c4bdf0a86fde8c4c` at the time of this record. The local working-tree/HEAD equality is operator-reported; this execution environment cannot inspect the Windows checkout.
+- Remote `scripts/bootstrap/validate-bundle.mjs` at `ae21d8ce` contains actual newline-delimited JavaScript and no literal `\\n` token causing the previously reported parser failure.
+
+### Exact-head GitHub Actions
+- Ugondu CI run `48619833403`: **SUCCESS** at exact head `ae21d8ce`.
+- Deployment Manifest Qualification run `48619833378`: **SUCCESS** at exact head `ae21d8ce`.
+- CI/CD Pipeline run `48619833753`: at last inspection, release integrity/governance and most platform/workspace jobs had passed; the `uppie` workspace job remained in progress. Do not mark the aggregate workflow passed until its final conclusion is successful.
+- COR Certification run `48619833381`: **IN PROGRESS** at last inspection. AWS Physical Qualification Gate was **SKIPPED**, not passed.
+
+### Release disposition
+- Code-level and local monorepo checks are materially improved; the earlier `47967246` validator syntax defect is corrected in `ae21d8ce`.
+- The exact-head CI/CD aggregate and COR Certification are not yet fully complete at this evidence timestamp.
+- Live AWS root bootstrap, production signing trust-root distribution, DynamoDB physical configuration/concurrency, assumed-role session policy evidence, Akpati staging/DNS/rollback, live AeroBill/Mandatag federation and non-AWS provider physical qualification remain external blockers.
+
+**Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
