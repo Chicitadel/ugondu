@@ -65,6 +65,22 @@
       ],
       "requires_pre_change_snapshot": true,
       "requires_post_change_readback": true
+    },
+    {
+      "id": "akpati.secret.mandatag",
+      "capability": "secretsmanager.secret_read",
+      "role_id": "workload_runtime_role",
+      "secret_name": "AKPATI_MANDATAG_API_KEY",
+      "secret_arn": "{{EXACT_AKPATI_MANDATAG_SECRET_ARN}}",
+      "kms_key_arn": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}"
+    },
+    {
+      "id": "akpati.secret.aerobill",
+      "capability": "secretsmanager.secret_read",
+      "role_id": "workload_runtime_role",
+      "secret_name": "AEROBILL_API_KEY",
+      "secret_arn": "{{EXACT_AEROBILL_SECRET_ARN}}",
+      "kms_key_arn": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}"
     }
   ],
   "runtime_prerequisites": [
@@ -78,7 +94,9 @@
     "Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY from approved secret store at execution time; never serialize values into policy, profile, logs or evidence.",
     "Verify rollback artifact/revision and preserve current service 3a5e9611 until candidate health checks pass.",
     "Discover the hosted zone using ListHostedZonesByName with the exact requested domain; runtime must select only the exact domain match and then pin its hosted-zone ID for all subsequent zone-scoped operations.",
-    "Execute the read-only hosted-zone discovery preflight with the exact Akpati DNS zone name, verify an exact zone-name match, record the returned hosted-zone ID, then compile the final record-change plan using that resolved ID."
+    "Execute the read-only hosted-zone discovery preflight with the exact Akpati DNS zone name, verify an exact zone-name match, record the returned hosted-zone ID, then compile the final record-change plan using that resolved ID.",
+    "Resolve exact Secrets Manager ARNs for AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY before policy generation; attach read permissions only to workload_runtime_role and use KMS ViaService plus exact SecretARN encryption-context conditions when a customer-managed key is used.",
+    "Retrieve secret values only at workload runtime; never embed them in bootstrap JSON, SSM command text, deployment logs, shell history or qualification evidence."
   ],
   "runtime_prerequisites_observed": {
     "observed_at": "2026-12-10T08:36:30Z",
@@ -110,6 +128,12 @@
     ],
     "observer_verifier": [
       "read-only command, instance, DNS and service-health verification"
+    ],
+    "workload_runtime_role": [
+      "secretsmanager:DescribeSecret",
+      "secretsmanager:GetSecretValue",
+      "kms:DescribeKey",
+      "kms:Decrypt"
     ]
   },
   "first_use_bootstrap": {
@@ -241,7 +265,75 @@
           "poll only recorded change IDs and stop at terminal status"
         ]
       }
+    },
+    "workload_runtime_role": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "AkpatiReadMandatagSecretOnly",
+          "Effect": "Allow",
+          "Action": [
+            "secretsmanager:DescribeSecret",
+            "secretsmanager:GetSecretValue"
+          ],
+          "Resource": "{{EXACT_AKPATI_MANDATAG_SECRET_ARN}}"
+        },
+        {
+          "Sid": "AkpatiReadAerobillSecretOnly",
+          "Effect": "Allow",
+          "Action": [
+            "secretsmanager:DescribeSecret",
+            "secretsmanager:GetSecretValue"
+          ],
+          "Resource": "{{EXACT_AEROBILL_SECRET_ARN}}"
+        },
+        {
+          "Sid": "AkpatiDecryptMandatagSecretOnlyViaSecretsManager",
+          "Effect": "Allow",
+          "Action": "kms:Decrypt",
+          "Resource": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}",
+          "Condition": {
+            "StringEquals": {
+              "kms:ViaService": "secretsmanager.eu-west-3.amazonaws.com",
+              "kms:EncryptionContext:SecretARN": "{{EXACT_AKPATI_MANDATAG_SECRET_ARN}}"
+            }
+          }
+        },
+        {
+          "Sid": "AkpatiDecryptAerobillSecretOnlyViaSecretsManager",
+          "Effect": "Allow",
+          "Action": "kms:Decrypt",
+          "Resource": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}",
+          "Condition": {
+            "StringEquals": {
+              "kms:ViaService": "secretsmanager.eu-west-3.amazonaws.com",
+              "kms:EncryptionContext:SecretARN": "{{EXACT_AEROBILL_SECRET_ARN}}"
+            }
+          }
+        },
+        {
+          "Sid": "AkpatiDescribeCustomerManagedSecretKey",
+          "Effect": "Allow",
+          "Action": "kms:DescribeKey",
+          "Resource": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}"
+        }
+      ]
     }
   },
-  "policy_templates_note": "These are parameterized templates, not attachable policies until every placeholder is resolved and validated. Never replace unresolved values with wildcards. The only Resource='*' is the SSM GetCommandInvocation readback action because AWS defines no resource type for it. Deployment and rollback commands use separate pinned SSM document ARNs and separately approved SHA-256 digests. Read-only discovery exceptions also include route53:ListHostedZonesByName, which has no resource-level authorization; runtime must query the exact domain name and select only the exact zone match. SSM preflight also reads the exact managed-node record with DescribeInstanceInformation (Resource='*', runtime InstanceId filter) and retrieves only the two pinned deployment/rollback documents with DescribeDocument/GetDocument."
+  "policy_templates_note": "These are parameterized templates, not attachable policies until every placeholder is resolved and validated. Never replace unresolved values with wildcards. The only Resource='*' is the SSM GetCommandInvocation readback action because AWS defines no resource type for it. Deployment and rollback commands use separate pinned SSM document ARNs and separately approved SHA-256 digests. Read-only discovery exceptions also include route53:ListHostedZonesByName, which has no resource-level authorization; runtime must query the exact domain name and select only the exact zone match. SSM preflight also reads the exact managed-node record with DescribeInstanceInformation (Resource='*', runtime InstanceId filter) and retrieves only the two pinned deployment/rollback documents with DescribeDocument/GetDocument. Secret values are never distributed in this bundle. Secret reads are scoped to exact Secrets Manager ARNs on workload_runtime_role; customer-managed KMS decrypt is constrained by ViaService and exact SecretARN encryption context.",
+  "secret_store": {
+    "provider": "aws-secrets-manager",
+    "region": "eu-west-3",
+    "secret_names": [
+      "AKPATI_MANDATAG_API_KEY",
+      "AEROBILL_API_KEY"
+    ],
+    "secret_arns": [
+      "{{EXACT_AKPATI_MANDATAG_SECRET_ARN}}",
+      "{{EXACT_AEROBILL_SECRET_ARN}}"
+    ],
+    "customer_managed_kms_key_arn": "{{CUSTOMER_MANAGED_KMS_KEY_ARN_IF_APPLICABLE}}",
+    "secret_values_in_bundle": false,
+    "secret_values_in_logs": false
+  }
 }
