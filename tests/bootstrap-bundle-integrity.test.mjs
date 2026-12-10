@@ -66,7 +66,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(createKey.Condition.StringEquals["kms:KeySpec"], "RSA_2048");
   assert.equal(createKey.Condition.StringEquals["kms:KeyUsage"], "SIGN_VERIFY");
   assert.equal(createKey.Condition.StringEquals["kms:KeyOrigin"], "AWS_KMS");
-  assert.equal(createKey.Condition.StringEquals["kms:MultiRegion"], "false");
+  assert.equal(createKey.Condition.Bool["kms:MultiRegion"], "false");
   assert.ok(actions(provisioner).includes("kms:GetKeyPolicy"));
   assert.equal(sign.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
   assert.ok(trust.Statement[0].Principal.AWS.endsWith(":user/UgonduPhysicalTest"));
