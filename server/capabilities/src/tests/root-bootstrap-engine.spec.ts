@@ -56,6 +56,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     roleTrustFails?: boolean;
     policyDigestFails?: boolean;
     policyAlreadyAttached?: boolean;
+    keyPolicyFails?: boolean;
+    deletionProtectionFails?: boolean;
     tamperSignature?: boolean;
     onRevoke?: () => void;
   }): RootBootstrapTransport {
@@ -112,7 +114,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           keyUsage: owner.keyUsage,
           keyOrigin: owner.keyOrigin,
           multiRegion: owner.multiRegion,
-          keyPolicyVerified: true,
+          keyPolicyVerified: !initial?.keyPolicyFails,
           ownerIdentityDigest: owner.ownerIdentityDigest,
           managedBy: owner.managedBy,
         };
@@ -142,7 +144,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
             kmsEncrypted: true,
             kmsKeyArn,
             pitrEnabled: true,
-            deletionProtectionEnabled,
+            deletionProtectionEnabled: initial?.deletionProtectionFails ? false : deletionProtectionEnabled,
             ownerIdentityDigest,
             managedBy,
           };
@@ -171,7 +173,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           kmsEncrypted: true,
           kmsKeyArn,
           pitrEnabled: true,
-          deletionProtectionEnabled,
+          deletionProtectionEnabled: initial?.deletionProtectionFails ? false : deletionProtectionEnabled,
         };
         return { ...tableState };
       },
@@ -381,6 +383,18 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(res.status).toBe('AUTHORITY_GAP');
     expect(res.errorCode).toBe('ROOT_AUTHORITY_INSUFFICIENT');
     expect(res.temporaryPrivilegesRevoked).toBe(true);
+  });
+
+  it('20. refuses a KMS signing key whose key policy cannot be verified', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ keyPolicyFails: true }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE');
+  });
+
+  it('21. refuses a registry table when deletion protection cannot be verified after enablement', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ deletionProtectionFails: true }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED');
   });
 
 });
