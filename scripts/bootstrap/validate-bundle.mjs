@@ -38,7 +38,9 @@ const schemas = required.filter(p => p.endsWith(".schema.json")).map(readJson);
 for (const file of required.slice(4)) if (!fs.existsSync(path.join(root, file))) errors.push(`MISSING_REQUIRED_ARTIFACT: ${file}`);
 
 if (bundle) {
-  if (bundle.status !== "specification-bundle-runtime-integration-required") errors.push("BUNDLE_STATUS_UNEXPECTED");
+  if (!["specification-bundle-runtime-integration-required","permission-closure-and-role-isolation-implementation-in-progress"].includes(bundle.status)) errors.push("BUNDLE_STATUS_UNEXPECTED");
+  if (bundle.bundle_invariants?.permission_closure_before_client_handoff !== true) errors.push("PERMISSION_CLOSURE_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.policy_documents_must_be_partitioned_by_logical_role !== true) errors.push("ROLE_POLICY_ISOLATION_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.fail_closed !== true) errors.push("BUNDLE_FAIL_CLOSED_INVARIANT_MISSING");
   for (const item of bundle.required_package_contents ?? []) {
     if (item.required && !fs.existsSync(path.join(root, item.path))) errors.push(`MANIFEST_ARTIFACT_MISSING: ${item.path}`);
