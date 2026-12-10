@@ -82,3 +82,22 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 3. An account-local DynamoDB registry cannot guarantee global uniqueness across separate AWS accounts/organizations. Provider create conflicts must be caught, recorded, and cause a new deterministic reservation plus plan/policy digest recompilation before retry. This end-to-end retry path remains to be physically qualified.
 4. Provider deployment adapters and IaC renderers must be verified for every explicit-name profile. Provider-generated resources and DNS records must preserve their respective ownership rules.
 5. The root transport must verify ownership tags on existing aliases/tables/roles and must not adopt a same-name resource without exact owner identity and trust-policy read-back.
+
+
+## Root bootstrap IAM and first-use serialization hardening (2026-12-10)
+
+- Removed the self-elevation path from the root-bootstrap permission model. The bootstrap caller must not receive `iam:CreateRole`, `iam:UpdateAssumeRolePolicy`, `iam:PutRolePolicy`, `iam:DeleteRolePolicy`, `iam:CreatePolicy`, `iam:CreatePolicyVersion`, `iam:SetDefaultPolicyVersion` or `iam:PassRole`.
+- The bootstrap role is administrator-preprovisioned, target-tagged, trusted only to the exact `UgonduPhysicalTest` principal, and must have no inline or unexpected attached policies. The caller may attach/detach only the exact deterministic, hash-pinned customer-managed root execution policy.
+- Separate templates now define the caller activation policy, caller provisioner policy, role execution policy and role trust policy. The role policy document hash, owner digest, trust principal, attached-policy inventory and policy version must be verified before activation.
+- KMS root signing keys must be `RSA_2048`, `SIGN_VERIFY`, `AWS_KMS` origin, single-region, tagged to the root identity, and have their key policy/public key read back. Evidence signatures must verify as `RSASSA_PSS_SHA_256`.
+- The root DynamoDB registry must be ACTIVE, have the exact composite key schema, use the exact root KMS key, enable PITR and deletion protection, and expose the expected owner/product tags.
+- A conditional single-writer bootstrap lease is acquired from the encrypted registry table before temporary policy activation. It uses a 30-minute expiry, opaque transaction token and consistent owner read-back; policy detach is followed by lease release and owner-token read-back.
+- `DynamoDbRootBootstrapLease` and its in-memory regression suite now implement/test conditional acquisition, concurrent rejection, expiry recovery, target isolation and token-bound release.
+
+### Root bootstrap remaining blockers
+
+1. The repository still has no concrete end-to-end AWS `RootBootstrapTransport` implementing the engine contract. The lease component exists, but the complete KMS/DynamoDB/IAM transport is not yet wired or physically exercised.
+2. The root execution, caller activation and caller provisioner policy templates have not been rendered or attached. The discovery-only policy attached to `UgonduPhysicalTest` does not grant root bootstrap actions.
+3. No live test has verified the AWS policy conditions, KMS RSA key policy, DynamoDB deletion protection/PITR, role trust, role policy hash, policy attach/detach or lease concurrency.
+4. The caller provisioner/activation policies must be detached by an administrator after the one-time root bootstrap; the role execution policy must be detached by the transport and read back absent.
+5. The 30-minute lease expiry is a recovery bound, not a substitute for live heartbeat/lease-extension qualification if an execution may exceed that duration.
