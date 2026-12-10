@@ -455,12 +455,23 @@ export class UniversalBootstrapRuntime {
       ResourceNamingStrategy.assertReservationMatches(receipt, intent.request);
       return { ...intent, candidate: { candidate: receipt.candidate, scopeKey: receipt.scopeKey, ownerKey: receipt.ownerKey, identityDigest: receipt.identityDigest, collisionAttempt: receipt.collisionAttempt } };
     });
+    const operations = graph.operations.map((operation) => {
+      const intent = updated.find((item) => item.request.resourceType === operation.resourceType && item.request.logicalResourceId === operation.logicalResourceId);
+      return intent ? { ...operation, deployerPhysicalName: intent.candidate.candidate } : operation;
+    });
+    const resourceNameBindings = updated.map((intent) => ({
+      profileId: intent.profileId,
+      resourceType: intent.request.resourceType,
+      logicalResourceId: intent.request.logicalResourceId,
+      physicalName: intent.candidate.candidate,
+      uniquenessScope: intent.request.profile.uniquenessScope,
+    }));
     const planDigest = computePlanDigest({
       provider: graph.provider, accountId: graph.accountId, partition: graph.partition, region: graph.region,
       environment: graph.environment, projectSlug: graph.projectSlug, transactionId: graph.transactionId,
-      operations: graph.operations, resourceNameIntents: updated,
+      operations, resourceNameIntents: updated, resourceNameBindings,
     });
-    return { ...graph, planDigest, resourceNameIntents: updated, resourceNameReservations: receipts };
+    return { ...graph, operations, planDigest, resourceNameIntents: updated, resourceNameReservations: receipts, resourceNameBindings };
   }
 
   public static generatePlanBoundPolicyPack(input: {
