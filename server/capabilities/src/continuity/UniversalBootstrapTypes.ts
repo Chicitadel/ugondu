@@ -345,8 +345,8 @@ export interface EffectiveIamEvaluationInput {
   /** HMAC-attested receipt emitted only by a trusted provider read-back adapter. */
   authorityReceipt?: {
     provider: string; planDigest: string; roleArn: string; decision: 'ALLOWED' | 'DENIED';
-    policySnapshotDigest: string; verifiedAt: string; expiresAt: string; signature: string;
-    inspectionCoverageDigest: string;
+    policySnapshotDigest: string; inspectionCoverageDigest: string; verifiedAt: string; expiresAt: string;
+    signatureAlgorithm: 'RSASSA_PSS_SHA_256'; signingKeyId: string; signature: string;
   };
 }
 
