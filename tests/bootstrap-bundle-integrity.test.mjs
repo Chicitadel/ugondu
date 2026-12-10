@@ -44,6 +44,8 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
   ]) assert.ok(bundle.required_package_contents.some(item => item.path === file && item.required), `bundle missing ${file}`);
   assert.equal(bundle.bundle_invariants.every_planned_resource_requires_naming_profile_or_explicit_exemption, true);
   assert.equal(bundle.bundle_invariants.root_resource_adoption_requires_owner_identity_readback, true);
+  assert.equal(bundle.bundle_invariants.provider_create_success_requires_exact_owner_readback, true);
+  assert.equal(bundle.bundle_invariants.ambiguous_provider_create_failure_requires_owner_readback_before_abort_or_retry, true);
   assert.ok(bundle.non_claims.some(item => item.includes("no concrete AWS RootBootstrapTransport adapter")));
 });
 
@@ -127,6 +129,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(bundle.bundle_invariants.root_bootstrap_must_not_create_roles_or_write_inline_policies, true);
   assert.equal(bundle.bundle_invariants.root_bootstrap_requires_single_writer_registry_lease, true);
   assert.equal(bundle.bundle_invariants.root_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
+  assert.equal(bundle.bundle_invariants.root_caller_and_role_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
   assert.ok(bundle.non_claims.some(item => item.includes("detached cryptographic signature over the entire bundle is not currently verified")));
 });
 
