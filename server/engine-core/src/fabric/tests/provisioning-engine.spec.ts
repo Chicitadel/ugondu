@@ -102,6 +102,16 @@ describe('ProvisioningEngine Lifecycle Dispatch & Registry Gate', () => {
     await expect(engine.preview(unknownProviderIr)).rejects.toThrow(/provider_not_registered/);
     await expect(engine.executePlan(unknownProviderIr)).rejects.toThrow();
 
+    const genericAuthorization = await UpmExecutionGate.evaluate({
+      intentHash: 'intent-generic',
+      twinHash: 'twin-generic',
+      ir: unknownProviderIr,
+      policyVersion: '1.0.0',
+      envelope: { edition: 'ENTERPRISE', allowedActions: ['unregistered-cloud'], tenantId: 'tenant-eng' },
+      activePolicies: [],
+    });
+    await expect(engine.executePlan(unknownProviderIr, genericAuthorization)).rejects.toThrow('PERMISSION_CLOSURE_REQUIRED_BEFORE_APPLY');
+
     const auth = await authorize(unknownProviderIr, ['unregistered-cloud']);
     await expect(engine.executePlan(unknownProviderIr, auth)).rejects.toThrow(/provider_not_registered/);
   });
