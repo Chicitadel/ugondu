@@ -63,7 +63,7 @@ const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
 If any operation is unmapped or any scope contains `{{...}}` or `*`, `graph.status` returns `'AUTHORITY_GAP'` (`exitCode: 1`) with zero mutations.
 
 ### Step 3: Resolve Ugondu-Owned Names Before Permission Closure
-Use `ResourceNamingStrategy` with a versioned provider/resource naming profile. Reserve all deployer-assigned names through a durable atomic registry before APPLY. A collision produces a deterministic next candidate and a new plan digest; an existing resource is never renamed or adopted without ownership proof. The registry adapter must be durable and strongly consistent; an in-memory or read-then-write registry is not production-qualified.
+`derivePlanOperationGraph` now emits provider/resource-specific `resourceNameIntents` from the canonical naming profile catalogue. Reserve each intent through a durable atomic registry using `ResourceNamingStrategy.reserve(...)`, then call `UniversalBootstrapRuntime.applyNameReservationsToPlan(graph, receipts)` before generating policy packs. This binds collision-resolved names into a new plan digest. `PermissionClosureEngine` rejects APPLY if any required reservation is absent or mismatched. A collision produces a deterministic next candidate; an existing resource is never renamed or adopted without ownership proof. The registry adapter must be durable and strongly consistent; an in-memory or read-then-write registry is not production-qualified.
 
 ### Step 4: Prove Permission Closure & Generate Role-Partitioned Policy Packs
 Run `PermissionClosureEngine.provePermissionClosure(...)` to:
