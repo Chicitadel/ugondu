@@ -1017,3 +1017,22 @@ This prevents a malformed or duplicate catalogue from being accepted by root boo
 - Added a transport regression test asserting that `CreateKey` receives the policy, read-back verifies its digest, and no `PutKeyPolicy` command is issued.
 
 **Finding status: IMPLEMENTED — EXACT-HEAD BUILD/TEST VERIFICATION PENDING.**
+
+
+---
+
+## 40. Pre-Lease KMS First-Use Concurrency Risk — OPEN RELEASE BLOCKER
+
+### Finding: UG-COR-BOOTSTRAP-KMS-CONCURRENCY-001
+- Severity: **HIGH / RELEASE BLOCKER**.
+- Source condition: `RootBootstrapEngine.execute` provisions or verifies the root KMS key and alias before it creates/verifies the DynamoDB registry and acquires the registry-backed bootstrap lease.
+- Risk: two simultaneous empty-target initializers can both observe an absent alias and race `kms:CreateKey` / `kms:CreateAlias`. The alias is globally unique within the account/region, so one attempt may fail after creating a second tagged but unaliased key. The later DynamoDB lease does not serialize this earlier KMS operation.
+- Evidence class: **source-ordering analysis**, not an observed live AWS race. No concurrent physical test has been run.
+
+### Required closure
+- Introduce a single-writer first-use coordination mechanism that exists before KMS alias creation, or redesign first-use table creation so an encrypted-by-default bootstrap registry can be created and leased before the customer-managed KMS key is provisioned and bound.
+- If an alias-conflict recovery path is chosen, it must read back the winning alias and prove exact owner identity, policy digest and key usage; any losing key must be rendered non-usable and safely reconciled without granting broad key-deletion authority.
+- Add deterministic concurrent-initializer regression tests and prove one root key/alias, one registry, one lease owner, no orphan signer and complete cleanup.
+- Repeat the concurrency qualification in a controlled AWS account before production use.
+
+**Finding status: OPEN — NOT REMEDIATED.** The current root bootstrap lease is acquired too late to cover KMS creation. The AWS Physical Qualification Gate remains skipped. This finding alone prevents concurrent empty-target bootstrap certification and production release.
