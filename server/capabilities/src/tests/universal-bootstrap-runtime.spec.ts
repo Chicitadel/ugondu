@@ -487,6 +487,8 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
         instanceId: 'i-09d077ebb3f9dfa83',
         documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
         commandDigestSha256: 'a'.repeat(64),
+        rollbackDocumentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiRollback',
+        rollbackCommandDigestSha256: 'b'.repeat(64),
         requiresCommandDigestApproval: true,
       }],
       dnsOperations: [{
@@ -603,6 +605,8 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
         instanceId: 'i-09d077ebb3f9dfa83',
         documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
         commandDigestSha256: 'b'.repeat(64),
+        rollbackDocumentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiRollback',
+        rollbackCommandDigestSha256: 'c'.repeat(64),
       }],
     });
     const execPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
