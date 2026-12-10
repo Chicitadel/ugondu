@@ -33,12 +33,13 @@ export interface DynamoDbReservedNameRecord {
   reservationId: string;
   collisionAttempt: number;
   reservedAt: string;
+  reservationState: 'RESERVED' | 'ABORTED';
 }
 
 export interface DynamoDbAtomicTransport {
   putItemIfAbsentOrOwned(record: DynamoDbReservedNameRecord): Promise<{ conditionalCheckFailed: boolean }>;
   getItemConsistent(scopeKey: string, candidate: string): Promise<DynamoDbReservedNameRecord | null>;
-  deleteItemIfOwned(scopeKey: string, candidate: string, ownerKey: string): Promise<{ deleted: boolean }>;
+  markItemAbortedIfOwned(scopeKey: string, candidate: string, ownerKey: string): Promise<{ marked: boolean }>;
 }
 
 export class AwsCliDynamoDbTransport implements DynamoDbAtomicTransport {
@@ -60,6 +61,7 @@ export class AwsCliDynamoDbTransport implements DynamoDbAtomicTransport {
       reservationId: { S: record.reservationId },
       collisionAttempt: { N: String(record.collisionAttempt) },
       reservedAt: { S: record.reservedAt },
+      reservationState: { S: record.reservationState },
     });
     try {
       await execFileAsync('aws', [
@@ -100,6 +102,7 @@ export class AwsCliDynamoDbTransport implements DynamoDbAtomicTransport {
         reservationId: parsed.Item.reservationId?.S ?? '',
         collisionAttempt: Number(parsed.Item.collisionAttempt?.N ?? 0),
         reservedAt: parsed.Item.reservedAt?.S ?? '',
+        reservationState: (parsed.Item.reservationState?.S === 'ABORTED' ? 'ABORTED' : 'RESERVED'),
       };
     } catch (err: unknown) {
       const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
@@ -107,28 +110,27 @@ export class AwsCliDynamoDbTransport implements DynamoDbAtomicTransport {
     }
   }
 
-  public async deleteItemIfOwned(scopeKey: string, candidate: string, ownerKey: string): Promise<{ deleted: boolean }> {
+  public async markItemAbortedIfOwned(scopeKey: string, candidate: string, ownerKey: string): Promise<{ marked: boolean }> {
     const key = JSON.stringify({ scopeKey: { S: scopeKey }, candidate: { S: candidate } });
-    const exprValues = JSON.stringify({ ':owner': { S: ownerKey } });
+    const exprValues = JSON.stringify({ ':owner': { S: ownerKey }, ':aborted': { S: 'ABORTED' } });
     try {
       await execFileAsync('aws', [
-        'dynamodb', 'delete-item',
+        'dynamodb', 'update-item',
         '--region', this.region,
         '--table-name', this.tableName,
         '--key', key,
-        '--condition-expression', 'ownerKey = :owner',
-        '--expression-attribute-values', exprValues,
+        '--update-expression', 'SET reservationState = :aborted',
+        '--condition-expression', 'ownerKey = :owner AND reservationState = :reserved',
+        '--expression-attribute-values', JSON.stringify({ ...JSON.parse(exprValues), ':reserved': { S: 'RESERVED' } }),
       ], { encoding: 'utf8', maxBuffer: 1024 * 1024 });
-      return { deleted: true };
+      return { marked: true };
     } catch (err: unknown) {
       const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
-      if (/ConditionalCheckFailedException/i.test(msg)) {
-        return { deleted: false };
-      }
-      throw new Error(`DYNAMODB_DELETE_FAILED:${msg.trim()}`);
+      if (/ConditionalCheckFailedException/i.test(msg)) return { marked: false };
+      throw new Error(`DYNAMODB_ABORT_MARK_FAILED:${msg.trim()}`);
     }
   }
-}
+}}
 
 export class DynamoDbResourceNameRegistry implements ResourceNameRegistryPort {
   constructor(private readonly transport: DynamoDbAtomicTransport) {}
@@ -143,6 +145,7 @@ export class DynamoDbResourceNameRegistry implements ResourceNameRegistryPort {
       reservationId,
       collisionAttempt: input.collisionAttempt,
       reservedAt: new Date().toISOString(),
+      reservationState: 'RESERVED',
     };
 
     const putResult = await this.transport.putItemIfAbsentOrOwned(record);
@@ -152,7 +155,7 @@ export class DynamoDbResourceNameRegistry implements ResourceNameRegistryPort {
       if (!readback) {
         return { status: 'COLLISION', existingOwnerKey: 'UNKNOWN_CONCURRENT_OWNER' };
       }
-      if (readback.ownerKey === input.ownerKey && readback.identityDigest === input.identityDigest) {
+      if (readback.ownerKey === input.ownerKey && readback.identityDigest === input.identityDigest && readback.reservationState === 'RESERVED') {
         return { status: 'ALREADY_RESERVED_BY_OWNER', reservationId: readback.reservationId };
       }
       return { status: 'COLLISION', existingOwnerKey: readback.ownerKey };
@@ -168,7 +171,9 @@ export class DynamoDbResourceNameRegistry implements ResourceNameRegistryPort {
     };
   }
 
-  public async releaseReservation(scopeKey: string, candidate: string, ownerKey: string): Promise<{ deleted: boolean }> {
-    return this.transport.deleteItemIfOwned(scopeKey, candidate, ownerKey);
+  /** Tombstones an aborted reservation; names are never deleted and silently recycled. */
+  public async releaseReservation(scopeKey: string, candidate: string, ownerKey: string): Promise<{ released: boolean }> {
+    const result = await this.transport.markItemAbortedIfOwned(scopeKey, candidate, ownerKey);
+    return { released: result.marked };
   }
 }
