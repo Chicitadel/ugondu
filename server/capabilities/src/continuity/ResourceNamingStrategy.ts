@@ -48,6 +48,19 @@ export interface ResourceNameRegistryPort {
    * atomic conditional create/compare-and-set. A read-then-write is not safe.
    */
   reserveName(input: ResourceNameCandidate): Promise<NameReservationResult>;
+  /** Marks a provider-rejected reservation as an immutable tombstone before retrying. */
+  abortReservation?(scopeKey: string, candidate: string, ownerKey: string): Promise<{ released: boolean }>;
+}
+
+export interface ResourceNameProviderPort {
+  create(candidate: ResourceNameCandidate): Promise<{ status: 'CREATED' | 'ALREADY_EXISTS'; resourceId?: string }>;
+  verifyOwnership(candidate: ResourceNameCandidate, identityDigest: string): Promise<{ owned: boolean; resourceId?: string; detail?: string }>;
+  isNameConflict(error: unknown): boolean;
+}
+
+export interface ResourceNameCreationReceipt extends ResourceNameReservationReceipt {
+  providerStatus: 'CREATED' | 'ALREADY_EXISTS_SAME_OWNER';
+  resourceId?: string;
 }
 
 export interface ResourceNameReservationReceipt extends ResourceNameCandidate {
@@ -153,6 +166,69 @@ export class ResourceNamingStrategy {
         ...candidate, status: result.status, reservationId: result.reservationId,
       }), 64);
       return { ...candidate, status: result.status, reservationId: result.reservationId, receiptDigest };
+    }
+    throw new Error('RESOURCE_NAME_COLLISION_BUDGET_EXHAUSTED');
+  }
+
+  /**
+   * Full deployer-controlled create path. Registry collisions and provider-side
+   * AlreadyExists conflicts both advance the deterministic collision attempt.
+   * A rejected candidate is permanently tombstoned; an existing resource is
+   * adopted only after exact target-identity ownership verification.
+   */
+  public static async createWithCollisionRecovery(
+    input: ResourceNamingRequest,
+    registry: ResourceNameRegistryPort,
+    provider: ResourceNameProviderPort,
+    maxCollisionAttempts = 8,
+  ): Promise<ResourceNameCreationReceipt> {
+    if (!Number.isInteger(maxCollisionAttempts) || maxCollisionAttempts < 1 || maxCollisionAttempts > 32) {
+      throw new Error('RESOURCE_NAME_COLLISION_LIMIT_INVALID');
+    }
+    const abort = async (candidate: ResourceNameCandidate): Promise<void> => {
+      if (!registry.abortReservation) throw new Error('RESOURCE_NAME_ABORT_NOT_SUPPORTED');
+      const result = await registry.abortReservation(candidate.scopeKey, candidate.candidate, candidate.ownerKey);
+      if (!result.released) throw new Error('RESOURCE_NAME_ABORT_FAILED');
+    };
+    for (let attempt = 0; attempt < maxCollisionAttempts; attempt++) {
+      const candidate = this.createCandidate(input, attempt);
+      const reservation = await registry.reserveName(candidate);
+      if (reservation.status === 'COLLISION') continue;
+      if (!reservation.reservationId) throw new Error('RESOURCE_NAME_RESERVATION_ID_MISSING');
+      const receiptDigest = hash(JSON.stringify({
+        ...candidate, status: reservation.status, reservationId: reservation.reservationId,
+      }), 64);
+      const receipt: ResourceNameReservationReceipt = {
+        ...candidate, status: reservation.status, reservationId: reservation.reservationId, receiptDigest,
+      };
+      try {
+        const created = await provider.create(candidate);
+        if (created.status === 'CREATED') {
+          return { ...receipt, providerStatus: 'CREATED', resourceId: created.resourceId };
+        }
+        const ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
+        if (ownership.owned) {
+          return { ...receipt, providerStatus: 'ALREADY_EXISTS_SAME_OWNER', resourceId: ownership.resourceId ?? created.resourceId };
+        }
+        await abort(candidate);
+      } catch (err: unknown) {
+        if (provider.isNameConflict(err)) {
+          let ownership: { owned: boolean; resourceId?: string; detail?: string };
+          try {
+            ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
+          } catch (verificationError: unknown) {
+            await abort(candidate);
+            throw new Error(`RESOURCE_NAME_PROVIDER_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
+          }
+          if (ownership.owned) {
+            return { ...receipt, providerStatus: 'ALREADY_EXISTS_SAME_OWNER', resourceId: ownership.resourceId };
+          }
+          await abort(candidate);
+        } else {
+          await abort(candidate);
+          throw err;
+        }
+      }
     }
     throw new Error('RESOURCE_NAME_COLLISION_BUDGET_EXHAUSTED');
   }
