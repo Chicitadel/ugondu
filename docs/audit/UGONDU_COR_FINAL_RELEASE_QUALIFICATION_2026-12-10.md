@@ -589,3 +589,28 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
 
 **Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Live AWS root bootstrap, KMS signing/trust-root qualification, DynamoDB registry physical verification, Akpati PR `#13` (`238d26c4`) staging deployment/rollback, and multi-provider physical qualification remain outstanding.
+
+---
+
+## 27. Bootstrap Manifest and Schema-Validation Closure (2026-12-10)
+
+### Confirmed findings and remediation
+1. **UG-COR-BUNDLE-001 — duplicate manifest paths:** The 45-entry manifest contained two repeated artifact paths (RootBootstrapEngine.ts and universal-bootstrap-runtime.spec.ts). Removed duplicate entries; the manifest now contains 43 unique required artifact paths and unique artifact IDs.
+2. **UG-COR-BUNDLE-002 — schemas were read but not applied:** validate-bundle.mjs previously checked schema-file presence/shape without validating the bundle manifest or role catalogue against their declared schemas. Added recursive validation for the schema keywords used by the checked artifacts (type, const, required, properties, additionalProperties, items, cardinality/string constraints, pattern, and date-time).
+3. **UG-COR-BUNDLE-003 — naming catalogue integrity was not part of the validator:** Added deployer-authority, duplicate profile/resource classification, profile shape, scope/normalization enum, anchored-regex and regex-compilation checks.
+4. **Regression coverage:** bootstrap-bundle-integrity.test.mjs now asserts manifest ID/path uniqueness and requires the validator to report schema validation and all 43 manifest artifacts checked.
+
+### Static repository evidence (GitHub tree at this continuation)
+- 43/43 required manifest paths are present in the repository tree.
+- Duplicate artifact IDs: 0. Duplicate artifact paths: 0.
+- Bundle-manifest schema validation: 0 reported issues.
+- Role-catalogue schema validation: 0 reported issues.
+- Resource naming catalogue: 14 profiles, 19 explicit exemptions; all profile regexes compile and are anchored.
+- The validator remains a structural/schema-integrity check, not a proof of live IAM effectiveness, physical naming reservation, provider-side ownership readback or deployment qualification.
+
+### Verification status and synchronization
+- Source changes are committed on the feature branch. The current local Windows checkout reported by the user was synchronized only through 75a04575; these subsequent remote commits must be fetched and reconciled locally. No local synchronization claim is made for this newer head.
+- GitHub Actions for the earlier 75a04575 candidate are not evidence for the new validator/manifest changes. New exact-head CI and COR runs must complete before these changes are considered test-verified.
+- Live AWS root bootstrap, production signing trust-root distribution, DynamoDB encryption/PITR/deletion protection and concurrency/lease qualification, assumed-role session policy evidence, Akpati staging/DNS/rollback, live AeroBill/Mandatag federation and non-AWS provider physical qualification remain external release gates.
+
+**Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
