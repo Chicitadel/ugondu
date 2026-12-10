@@ -60,6 +60,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     unexpectedPoliciesPresent?: boolean;
     keyPolicyFails?: boolean;
     deletionProtectionFails?: boolean;
+    leaseUnavailable?: boolean;
+    leaseReleaseFails?: boolean;
     tamperSignature?: boolean;
     onRevoke?: () => void;
   }): RootBootstrapTransport {
@@ -198,6 +200,14 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           noInlinePoliciesVerified: !initial?.inlinePoliciesPresent,
           noUnexpectedAttachedPoliciesVerified: !initial?.unexpectedPoliciesPresent,
         };
+      },
+      async acquireRootBootstrapLease() {
+        if (initial?.leaseUnavailable) return { acquired: false, detail: 'lease already owned' };
+        return { acquired: true, leaseToken: 'lease-token-001', expiresAt: '2026-12-10T14:30:00.000Z' };
+      },
+      async releaseRootBootstrapLease() {
+        if (initial?.leaseReleaseFails) return { released: false, readBackStillOwned: true, detail: 'lease token still owned' };
+        return { released: true, readBackStillOwned: false };
       },
       async revokeTemporaryBootstrapGrant() {
         initial?.onRevoke?.();
@@ -418,6 +428,24 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ unexpectedPoliciesPresent: true }));
     expect(res.status).toBe('AUTHORITY_GAP');
     expect(res.errorCode).toBe('ROOT_AUTHORITY_INSUFFICIENT');
+  });
+
+  it('24. serializes concurrent first-use bootstrap attempts before temporary policy activation', async () => {
+    let attachAttempted = false;
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      leaseUnavailable: true,
+      onRevoke: () => { attachAttempted = true; },
+    }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_CONCURRENT_EXECUTION');
+    expect(attachAttempted).toBe(false);
+  });
+
+  it('25. blocks readiness when the first-use lease cannot be released by owner-token read-back', async () => {
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({ leaseReleaseFails: true }));
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_LEASE_RELEASE_FAILED');
+    expect(res.temporaryPrivilegesRevoked).toBe(true);
   });
 
 });
