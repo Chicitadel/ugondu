@@ -377,9 +377,9 @@ export class UniversalBootstrapRuntime {
     for (const secretOp of input.secretOperations ?? []) {
       const secretPrefix = 'arn:' + partition + ':secretsmanager:' + input.region + ':' + input.accountId + ':secret:';
       const kmsPrefix = 'arn:' + partition + ':kms:' + input.region + ':' + input.accountId + ':key/';
-      const secretArnValid = secretOp.secretArn.startsWith(secretPrefix) && !secretOp.secretArn.includes('*') && !secretOp.secretArn.includes('{{');
-      const kmsArnValid = secretOp.kmsKeyArn === undefined || (secretOp.kmsKeyArn.startsWith(kmsPrefix) && !secretOp.kmsKeyArn.includes('*') && !secretOp.kmsKeyArn.includes('{{'));
-      if (!secretOp.secretName || secretOp.secretName.includes('{{') || !secretArnValid || !kmsArnValid) {
+      const secretArnValid = secretOp.secretArn.startsWith(secretPrefix) && secretOp.secretArn.length > secretPrefix.length && !secretOp.secretArn.includes('*') && !secretOp.secretArn.includes('{{');
+      const kmsArnValid = secretOp.kmsKeyArn === undefined || (secretOp.kmsKeyArn.startsWith(kmsPrefix) && secretOp.kmsKeyArn.length > kmsPrefix.length && !secretOp.kmsKeyArn.includes('*') && !secretOp.kmsKeyArn.includes('{{'));
+      if (!secretOp.secretName || secretOp.secretName.includes('{{') || secretOp.secretName.includes('*') || !secretArnValid || !kmsArnValid) {
         unmappedResourceTypes.push('UNRESOLVED_SECRET_OR_KMS_SCOPE:' + (secretOp.secretName || 'missing'));
         continue;
       }
