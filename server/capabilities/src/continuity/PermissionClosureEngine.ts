@@ -61,7 +61,7 @@ function matchesIamPattern(pattern: string, value: string): boolean {
 }
 
 function statementMatches(
-  stmt: { Action: string | string[]; Resource: string | string[] },
+  stmt: { Action?: string | string[]; Resource?: string | string[] },
   action: string,
   resource: string,
 ): boolean {
