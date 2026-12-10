@@ -100,3 +100,43 @@ A JSON schema pass or generated policy is not proof of effective permissions or 
 ### Remaining External Blockers (COR Qualification Pending Physical Execution)
 - `UgonduPhysicalTest` received `AccessDenied` on `route53:ListHostedZones` and `iam:ListAttachedUserPolicies`.
 - Because of those external IAM restrictions, Route53 hosted-zone ID, exact record names/types, pinned SSM document ARN, and live Akpati PR `#13` (`238d26c4`) staging deployment/rollback remain **BLOCKED** pending AWS IAM authorization for `UgonduPhysicalTest` or an authorized staging deployment role.
+
+---
+
+## Final COR Reassessment — 2026-12-10
+
+### Additional confirmed defects
+
+| Finding | Root cause | Corrective implementation | Remaining evidence |
+|---|---|---|---|
+| UG-COR-NAME-001 — deployment resource naming collisions | Resource names were derived from application slugs and provider wildcard patterns without a central ownership/reservation authority. | Added `ResourceNamingAuthority`: canonical multi-tenant identity, deterministic provider-safe candidates, stable hash suffixes, bounded collision retries, idempotent reservation and fail-closed registry contract. | Production durable registry adapter and full provider compiler binding remain unimplemented. |
+| UG-COR-IAM-002 — unverified effective IAM could pass closure | `requireEffectiveIamReadback` was optional; the default accepted `UNVERIFIED`. | Closure now requires evaluation for every mutating role and verified effective IAM readback before `CLOSED`. | Actual AWS policy/trust/boundary/SCP readback and adapter evidence remain blocked by external IAM restrictions. |
+| UG-COR-IAM-003 — trust policy semantics were incorrect | Trust policy was evaluated as an identity policy against a caller ARN in the Resource field; normal trust policies use Principal and omit Resource. | Added Principal matching and separate trust-policy evaluation. | Conditions outside the supported evaluator require provider-side authoritative evaluation; unsupported condition operators fail closed. |
+| UG-COR-IAM-004 — policy conditions were not evaluated | Statement matcher ignored Condition, potentially treating a conditional allow as unconditional. | Added request-context evaluation for StringEquals, ArnEquals, ForAllValues:StringEquals and StringLike; unknown operators or missing context do not match. | Complete IAM condition-key/operator coverage and AWS IAM simulation/physical readback are still required for certification. |
+| UG-COR-SCP-005 — SCP aggregation was too permissive | Multiple SCP documents were evaluated as one union of Allow statements. | Each supplied SCP document must independently allow the action; explicit deny remains terminal. | The adapter must supply the complete effective organization hierarchy and policy attachment context. |
+| UG-COR-PROVIDER-006 — provider qualification was overstated | AWS was labelled `PHYSICAL_VERIFIED` solely because provider was AWS, despite blocked Route53/IAM and deployment/rollback. | AWS now defaults to `UNQUALIFIED`; provider name or probe alone cannot certify physical readiness. | Candidate-bound physical qualification receipt required. |
+| UG-COR-UPM-007 — closure proof was optional at authorization | UPM only rejected a supplied bad proof; a missing proof could pass. | UPM now denies missing proof and requires complete lifecycle, naming reservation and effective IAM readback flags; authorization verification always asserts closure. | Proof sealing and end-to-end adapter propagation still need independent verification. |
+| UG-COR-PROVIDER-008 — non-AWS policy generation was implied | Generic provider operation graphs could be marked closed without a provider-native policy renderer. | Non-AWS mutating providers now fail role-isolation closure until a real provider policy renderer exists. | GCP/other provider physical adapter qualification remains outstanding. |
+
+### Implemented in this remediation branch
+
+- New `ResourceNamingAuthority.ts` with provider-safe deterministic naming and atomic reservation interface.
+- Naming regression suite for idempotency, collision handling and registry outage.
+- Corrected effective-IAM condition matching, trust Principal semantics and SCP evaluation.
+- Closure requires every mutating role to have verified readback; missing evaluation cannot produce `CLOSED`.
+- AWS provider no longer self-asserts `PHYSICAL_VERIFIED`.
+- UPM pre-APPLY gate requires closure, 100% operation and lifecycle coverage, Ugondu naming reservation and effective IAM readback.
+- Bundle manifest and validator now require naming and effective-authority invariants.
+- Usage guide and provider qualification matrix corrected.
+
+### Residual critical blockers
+
+1. No durable production naming registry adapter is implemented yet; only the contract/engine and in-memory test fixture exist.
+2. Reserved names are not yet fully bound into all CloudFormation/Terraform/provider resource ARN builders; do not claim naming end-to-end closure.
+3. Effective IAM readback remains a caller-provided boolean in the current evaluation input; a signed, candidate-bound AWS readback receipt and trusted adapter must replace this weak evidence contract.
+4. Trust/condition evaluation is not a complete AWS IAM policy simulator. Unsupported condition keys/operators and resource-based/KMS key policy semantics must be delegated to authoritative provider evaluation and fail closed.
+5. The AWS `UgonduPhysicalTest` principal still lacks Route53 hosted-zone discovery and IAM policy inspection rights, as recorded above.
+6. No successful Akpati PR #13 deployment, health verification, DNS change, rollback rehearsal or temporary bootstrap grant revocation is evidenced.
+7. No physical qualification receipts exist for GCP workload or Azure, Kubernetes, VPS, cPanel/DirectAdmin or generic shared hosting.
+
+**Release disposition: PARTIALLY IMPLEMENTED — NOT COR CERTIFIED — RELEASE BLOCKED.**
