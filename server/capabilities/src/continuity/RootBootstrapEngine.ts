@@ -150,6 +150,24 @@ export interface RootBootstrapTransport {
     policyArn: string;
     temporaryGrantName: string;
   }): Promise<{ revoked: boolean; readBackStillAttached: boolean; detail?: string }>;
+
+  /**
+   * Serialize first-use policy activation using the already-created encrypted,
+   * PITR-enabled registry table. Acquisition must be conditional and strongly
+   * read back; release must match both transactionId and opaque leaseToken.
+   */
+  acquireRootBootstrapLease(input: {
+    tableName: string;
+    ownerIdentityDigest: string;
+    transactionId: string;
+    leaseTtlSeconds: 1800;
+  }): Promise<{ acquired: boolean; leaseToken?: string; expiresAt?: string; detail?: string }>;
+  releaseRootBootstrapLease(input: {
+    tableName: string;
+    ownerIdentityDigest: string;
+    transactionId: string;
+    leaseToken: string;
+  }): Promise<{ released: boolean; readBackStillOwned: boolean; detail?: string }>;
 }
 
 export interface RootBootstrapInput {
@@ -224,6 +242,9 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'dynamodb:DescribeContinuousBackups',
   'dynamodb:UpdateContinuousBackups',
   'dynamodb:UpdateTable',
+  'dynamodb:GetItem',
+  'dynamodb:PutItem',
+  'dynamodb:UpdateItem',
   'kms:CreateKey',
   'kms:CreateAlias',
   'kms:DescribeKey',
@@ -611,6 +632,41 @@ export class RootBootstrapEngine {
         temporaryPrivilegesRevoked: false,
         steps,
         recoveryGuidance: `Inspect pre-provisioned role ${expectedRoleArn}, detach only approved managed policy ${input.bootstrapAuthorityPolicyArn}, and verify absence with IAM read-back before retrying. ${revocationDetail}`,
+      };
+    }
+
+    let leaseReleased = false;
+    let leaseReleaseDetail = '';
+    try {
+      const released = await transport.releaseRootBootstrapLease({
+        tableName: rootResourceNames.registryTableName,
+        ownerIdentityDigest: rootResourceNames.identityDigest,
+        transactionId: input.transactionId,
+        leaseToken: lease.leaseToken,
+      });
+      leaseReleased = released.released && !released.readBackStillOwned;
+      leaseReleaseDetail = released.detail ?? '';
+    } catch (err: unknown) {
+      leaseReleaseDetail = err instanceof Error ? err.message : String(err);
+    }
+    steps.push({
+      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+      step: 'release-root-bootstrap-lease',
+      status: leaseReleased ? 'PASS' : 'FAIL',
+      detail: leaseReleased ? 'Released first-use lease and verified ownership absence by read-back' : leaseReleaseDetail || 'Root bootstrap lease could not be proven released',
+    });
+    if (!leaseReleased) {
+      return {
+        status: 'ROOT_BOOTSTRAP_FAILED',
+        exitCode: 1,
+        errorCode: 'ROOT_BOOTSTRAP_LEASE_RELEASE_FAILED',
+        rootResourceNames,
+        registryTable,
+        signingKey,
+        bootstrapAuthorityRoleArn: authoritySetup?.roleArn,
+        temporaryPrivilegesRevoked: true,
+        steps,
+        recoveryGuidance: `Do not retry while the bootstrap lease may still be held. Verify owner ${input.transactionId}, release token state, and lease expiry. ${leaseReleaseDetail}`,
       };
     }
 
