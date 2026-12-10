@@ -67,10 +67,10 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.ok(actions(activation).includes("iam:DetachRolePolicy"));
   assert.ok(actions(activation).includes("iam:ListRolePolicies"));
   assert.ok(actions(activation).includes("iam:GetRolePolicy"));
-  assert.ok(actions(rolePolicy).includes("dynamodb:GetItem"));
-  assert.ok(actions(rolePolicy).includes("dynamodb:PutItem"));
-  assert.ok(actions(rolePolicy).includes("dynamodb:UpdateItem"));
-  assert.ok(actions(rolePolicy).includes("dynamodb:GetResourcePolicy"));
+  for (const action of ["dynamodb:DescribeTable", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:GetResourcePolicy"]) {
+    assert.ok(actions(provisioner).includes(action), `caller provisioner must own registry operation: ${action}`);
+    assert.ok(!actions(rolePolicy).includes(action), `signing role must not access the registry: ${action}`);
+  }
   assert.ok(actions(rolePolicy).includes("kms:GetKeyPolicy"));
   const attach = activation.Statement.find(s => s.Sid === "AttachOrDetachOnlyPinnedRootBootstrapPolicy");
   assert.equal(attach.Condition.ArnEquals["iam:PolicyARN"], "arn:aws:iam::${ACCOUNT_ID}:policy/${ROOT_BOOTSTRAP_POLICY_NAME}");
