@@ -150,7 +150,9 @@
           "naming_coverage": "explicit profile or documented provider-generated/caller-approved exemption required for every planned resource type",
           "bootstrap_lease_adapter": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
           "bootstrap_lease_regression": "server/capabilities/src/tests/dynamodb-root-bootstrap-lease.spec.ts",
-          "bootstrap_lease_status": "AWS CLI adapter implemented; in-memory port tests only; physical concurrent lease qualification pending"
+          "bootstrap_lease_status": "AWS CLI adapter implemented; in-memory port tests only; physical concurrent lease qualification pending",
+          "provider_conflict_recovery": "ResourceNamingStrategy.createWithCollisionRecovery; bounded deterministic retry; provider AlreadyExists classification; exact target identity verification; permanent ABORTED tombstones.",
+          "provider_conflict_recovery_status": "generic resolver and regression tests implemented; provider-specific adapters/physical qualification pending"
         },
         "root_bootstrap": {
           "capability_id": "cap.bootstrap.root_empty_target",
