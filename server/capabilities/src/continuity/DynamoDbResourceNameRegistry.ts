@@ -130,7 +130,7 @@ export class AwsCliDynamoDbTransport implements DynamoDbAtomicTransport {
       throw new Error(`DYNAMODB_ABORT_MARK_FAILED:${msg.trim()}`);
     }
   }
-}}
+}
 
 export class DynamoDbResourceNameRegistry implements ResourceNameRegistryPort {
   constructor(private readonly transport: DynamoDbAtomicTransport) {}
