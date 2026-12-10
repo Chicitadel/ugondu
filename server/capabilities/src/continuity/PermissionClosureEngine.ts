@@ -65,10 +65,9 @@ function statementMatches(
   action: string,
   resource: string,
 ): boolean {
-  const actions = Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action];
-  const resources = Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource];
-  if (!stmt.Action || !stmt.Resource || resources.some((r) => typeof r !== 'string')) return false;
-  return actions.some((a) => typeof a === 'string' && matchesIamPattern(a, action)) && resources.some((r) => matchesIamPattern(r, resource));
+  const actions = (Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action]).filter((a): a is string => typeof a === 'string');
+  const resources = (Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource]).filter((r): r is string => typeof r === 'string');
+  return actions.some((a) => matchesIamPattern(a, action)) && resources.some((r) => matchesIamPattern(r, resource));
 }
 
 function evaluateTrustPolicy(
