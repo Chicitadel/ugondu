@@ -7,11 +7,12 @@ This handoff removes bootstrap self-escalation. The bootstrap caller must not cr
 ## Policy artifacts
 
 - `policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json`
+- `policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json`
 - `policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json`
 - `policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json`
 - `policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json`
 
-The role execution policy is a customer-managed policy. Its rendered JSON SHA-256 must be passed as `bootstrapAuthorityPolicySha256`; the ARN is passed as `bootstrapAuthorityPolicyArn`. The digest is computed from canonical JSON: recursively sort object keys, preserve array order, then serialize without whitespace. Apply the same canonicalization to the decoded `GetPolicyVersion` document before comparing the digest:
+The role execution policy is a customer-managed policy. Its rendered JSON SHA-256 must be passed as `bootstrapAuthorityPolicySha256`; the ARN is passed as `bootstrapAuthorityPolicyArn`. The rendered KMS key policy has its own canonical SHA-256 passed as `rootKmsKeyPolicySha256`. The digest is computed from canonical JSON: recursively sort object keys, preserve array order, then serialize without whitespace. Apply the same canonicalization to the decoded `GetPolicyVersion` document before comparing the digest:
 
 ```bash
 node -e "const fs=require('fs'),c=require('crypto');const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v;const p=sort(JSON.parse(fs.readFileSync(process.argv[1],'utf8')));process.stdout.write(c.createHash('sha256').update(JSON.stringify(p)).digest('hex')+'\n')" rendered-root-bootstrap-execution-policy.json
@@ -30,7 +31,7 @@ The root engine derives the deterministic role name and policy name from the tar
 - Trust principal exactly `arn:aws:iam::971671216490:user/UgonduPhysicalTest`.
 - Trust policy matching the supplied role-trust template and requiring `UgonduCOR=true` plus a non-empty `UgonduTransactionId` session tag.
 - Role tags: `UgonduManagedBy=UgonduRootBootstrapEngine`, `UgonduIdentityDigest=<computed digest>`, `UgonduProduct=ugondu`.
-- Root KMS key must be `RSA_2048`, `SIGN_VERIFY`, `AWS_KMS` origin, single-region, and have a read-back-verified key policy.
+- Root KMS key must be `RSA_2048`, `SIGN_VERIFY`, `AWS_KMS` origin, single-region, and have a read-back-verified key policy whose canonical SHA-256 matches `rootKmsKeyPolicySha256`.
 - Root DynamoDB table must be ACTIVE, use the expected `scopeKey` HASH + `candidate` RANGE schema, use the exact root KMS key, have PITR enabled and deletion protection enabled.
 - Root bootstrap must acquire a single-writer conditional lease item in that table before attaching the temporary role policy. The lease uses a 30-minute expiry, opaque transaction token and strongly consistent owner read-back; release is conditional on both transaction ID and token.
 - No inline policies and no unexpected attached managed policies; no root execution policy pre-attached before the bootstrap transaction.
@@ -41,10 +42,10 @@ Do not let the bootstrap caller create the role or modify its trust relationship
 ## Administrator attachment sequence
 
 1. Render the role-trust, root-execution, caller-activation and caller-provisioner templates with the exact account, region, role name, policy name and root identity digest.
-2. Create the customer-managed `UgonduRootBootstrapExecution` policy from the rendered execution-role policy. Record its ARN, default version ID and SHA-256.
+2. Create the customer-managed `UgonduRootBootstrapExecution-<target-slug>` policy from the rendered execution-role policy. Record its exact deterministic ARN, default version ID and canonical SHA-256. Render the KMS key policy template and compute its canonical SHA-256 separately.
 3. Create the pre-provisioned role with the exact trust policy and target identity tags. Leave the root execution policy detached initially.
 4. Attach both the caller-activation and caller-provisioner customer-managed policies to `UgonduPhysicalTest`. The caller-provisioner policy supplies the target-scoped KMS/DynamoDB actions; the activation policy supplies STS and exact managed-policy attachment/readback actions.
-5. Do not attach `UgonduRootBootstrapExecution` permanently. The engine attaches this one policy to the pre-provisioned role for the transaction, verifies the attachment, assumes the role, signs the receipt, then detaches the policy and verifies absence.
+5. Do not attach `UgonduRootBootstrapExecution` permanently. The root KMS key is created with the rendered KMS key policy, which grants account-root administration and target-role signing/readback only. The engine attaches the one hash-pinned execution policy to the pre-provisioned role for the transaction, verifies the attachment, assumes a 900-second tagged role session, signs the receipt, then detaches the policy and verifies absence.
 6. After physical root bootstrap, detach both `UgonduRootBootstrapCallerProvisioner` and `UgonduRootBootstrapCallerActivation` from `UgonduPhysicalTest`; retain only the read-only discovery policy unless another separately approved workflow requires more.
 
 ## Permission boundary
