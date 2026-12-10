@@ -331,7 +331,6 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     const created = (await this.runner(createArgs)) as { KeyMetadata?: { KeyId?: string } };
     const keyId = created.KeyMetadata?.KeyId;
     if (!keyId) throw new Error('KMS_CREATE_KEY_NO_ID');
-    await this.runner(['kms', 'put-key-policy', '--region', this.region, '--key-id', keyId, '--policy-name', 'default', '--policy', ownership.keyPolicyDocument]);
     await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
     const state = await this.describeSigningKey(aliasName);
     if (state.keyPolicySha256 !== ownership.keyPolicySha256) {
