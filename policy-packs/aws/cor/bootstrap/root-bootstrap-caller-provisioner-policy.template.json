@@ -38,7 +38,8 @@
       "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/ugondu-root-name-registry-*",
       "Condition": {
         "StringEquals": {
-          "aws:RequestedRegion": "${AWS_REGION}"
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
         }
       }
     },
@@ -103,20 +104,20 @@
       "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
       "Condition": {
         "StringEquals": {
-          "aws:RequestedRegion": "${AWS_REGION}"
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
         }
       }
     },
     {
-      "Sid": "SignOnlyWithTargetRootSigningKeyAndApprovedAlgorithm",
+      "Sid": "InspectTargetRootSigningKeysForProvisioner",
       "Effect": "Allow",
-      "Action": "kms:Sign",
+      "Action": "kms:DescribeKey",
       "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
-          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
-          "kms:SigningAlgorithm": "RSASSA_PSS_SHA_256"
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
         }
       }
     }
