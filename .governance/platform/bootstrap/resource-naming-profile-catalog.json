@@ -43,7 +43,7 @@
       "resourceType": "Microsoft.Resources/resourceGroups",
       "uniquenessScope": "SUBSCRIPTION",
       "maxLength": 90,
-      "allowedPattern": "^[A-Za-z0-9._()-]{1,90}$",
+      "allowedPattern": "^[A-Za-z0-9._()\\\\-]{1,90}$",
       "normalization": "LOWER_KEBAB",
       "prefix": "ar"
     },
