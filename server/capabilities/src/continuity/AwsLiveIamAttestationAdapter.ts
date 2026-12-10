@@ -47,7 +47,7 @@ export class AwsCliKmsAuthorityReceiptSigner implements AuthorityReceiptSigner {
     ], { encoding: 'utf8', maxBuffer: 1024 * 1024 });
     const response = JSON.parse(stdout || '{}') as { KeyId?: string; Signature?: string };
     if (response.KeyId !== this.keyId || !response.Signature) throw new Error('AWS_KMS_AUTHORITY_SIGNATURE_INVALID');
-    return { signature: response.Signature, keyId: response.KeyId };
+    return { signature: response.Signature, keyId: response.KeyId! };
   }
 }
 
