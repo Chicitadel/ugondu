@@ -63,7 +63,7 @@
       "resourceType": "Kubernetes/DNSSubdomain",
       "uniquenessScope": "NAMESPACE",
       "maxLength": 253,
-      "allowedPattern": "^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$",
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$",
       "normalization": "LOWER_DNS_LABEL",
       "prefix": "ar"
     },
