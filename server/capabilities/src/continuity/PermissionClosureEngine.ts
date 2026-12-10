@@ -285,6 +285,8 @@ export class PermissionClosureEngine {
         try {
           ResourceNamingStrategy.assertReservationMatches(receipt, intent.request);
           if (receipt.candidate !== intent.candidate.candidate || receipt.collisionAttempt !== intent.candidate.collisionAttempt) resourceNamesOk = false;
+          const boundOperation = input.graph.operations.find((operation) => operation.resourceType === intent.request.resourceType && operation.logicalResourceId === intent.request.logicalResourceId);
+          if (!boundOperation || boundOperation.deployerPhysicalName !== receipt.candidate) resourceNamesOk = false;
         } catch { resourceNamesOk = false; }
       }
     }
