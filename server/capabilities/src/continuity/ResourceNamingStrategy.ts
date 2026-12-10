@@ -201,34 +201,43 @@ export class ResourceNamingStrategy {
       const receipt: ResourceNameReservationReceipt = {
         ...candidate, status: reservation.status, reservationId: reservation.reservationId, receiptDigest,
       };
+      let created: { status: 'CREATED' | 'ALREADY_EXISTS'; resourceId?: string };
       try {
-        const created = await provider.create(candidate);
-        if (created.status === 'CREATED') {
-          return { ...receipt, providerStatus: 'CREATED', resourceId: created.resourceId };
-        }
-        const ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
-        if (ownership.owned) {
-          return { ...receipt, providerStatus: 'ALREADY_EXISTS_SAME_OWNER', resourceId: ownership.resourceId ?? created.resourceId };
-        }
-        await abort(candidate);
+        created = await provider.create(candidate);
       } catch (err: unknown) {
-        if (provider.isNameConflict(err)) {
-          let ownership: { owned: boolean; resourceId?: string; detail?: string };
-          try {
-            ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
-          } catch (verificationError: unknown) {
-            await abort(candidate);
-            throw new Error(`RESOURCE_NAME_PROVIDER_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
-          }
-          if (ownership.owned) {
-            return { ...receipt, providerStatus: 'ALREADY_EXISTS_SAME_OWNER', resourceId: ownership.resourceId };
-          }
-          await abort(candidate);
-        } else {
+        let isConflict = false;
+        try { isConflict = provider.isNameConflict(err); } catch { isConflict = false; }
+        if (!isConflict) {
           await abort(candidate);
           throw err;
         }
+        let ownership: { owned: boolean; resourceId?: string; detail?: string };
+        try {
+          ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
+        } catch (verificationError: unknown) {
+          await abort(candidate);
+          throw new Error(`RESOURCE_NAME_PROVIDER_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
+        }
+        if (ownership.owned) {
+          return { ...receipt, providerStatus: 'ALREADY_EXISTS_SAME_OWNER', resourceId: ownership.resourceId };
+        }
+        await abort(candidate);
+        continue;
       }
+      if (created.status === 'CREATED') {
+        return { ...receipt, providerStatus: 'CREATED', resourceId: created.resourceId };
+      }
+      let ownership: { owned: boolean; resourceId?: string; detail?: string };
+      try {
+        ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
+      } catch (verificationError: unknown) {
+        await abort(candidate);
+        throw new Error(`RESOURCE_NAME_PROVIDER_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
+      }
+      if (ownership.owned) {
+        return { ...receipt, providerStatus: 'ALREADY_EXISTS_SAME_OWNER', resourceId: ownership.resourceId ?? created.resourceId };
+      }
+      await abort(candidate);
     }
     throw new Error('RESOURCE_NAME_COLLISION_BUDGET_EXHAUSTED');
   }
