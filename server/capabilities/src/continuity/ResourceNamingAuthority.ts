@@ -104,7 +104,10 @@ function ruleFor(identity: ResourceNamingIdentity): { max: number; pattern: RegE
 function candidateName(identity: ResourceNamingIdentity, canonicalKey: string, attempt: number): string {
   const rule = ruleFor(identity);
   const parts = [rule.prefix, identity.organizationId, identity.productId, identity.applicationId, identity.environment, identity.componentId]
-    .map(slug);
+    .map((value) => {
+      const normalized = slug(value);
+      return rule.separator === '' ? normalized.replace(/-/g, '') : normalized;
+    });
   const suffix = crypto.createHash('sha256').update(attempt === 0 ? canonicalKey : `${canonicalKey}|collision:${attempt}`).digest('hex').slice(0, 10);
   const tail = rule.separator === '' ? suffix : `-${suffix}`;
   const maxPrefix = rule.max - tail.length;
