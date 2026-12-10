@@ -655,3 +655,49 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - Live AWS root bootstrap, production signing trust-root distribution, DynamoDB physical configuration/concurrency, assumed-role session policy evidence, Akpati staging/DNS/rollback, live AeroBill/Mandatag federation and non-AWS provider physical qualification remain external blockers.
 
 **Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+
+---
+
+## 30. Exact-Head GitHub Workflow Closure and Remaining Skipped Physical Gates (2026-12-10)
+
+### Candidate and synchronization evidence
+- Candidate source head independently verified: `405a81bb7b03845d085d3379a2583d0afd839dbc`.
+- PR #85 is open, Draft, and unmerged; branch is `feat/universal-bootstrap-preflight-closure-2026-12-10`.
+- Operator reports the Windows local branch was fast-forwarded to `405a81bb`, with `HEAD == origin/<branch>` and a clean working tree. This local state is operator-reported and was not independently inspected by this execution environment.
+- Canonical AIRROOFERS-COR master prompt retrieved from the requested governance branch and applied as the execution standard.
+
+### Exact-head GitHub Actions — independently verified
+All four candidate workflow runs for `405a81bb` completed with conclusion `success`:
+- Ugondu CI — run `48620595027`: Build and Test passed, including repository governance, attribution, T03, T04, monorepo build and workspace tests.
+- Deployment Manifest Qualification — run `48620595026`: ECS task-definition rendering, fail-closed deployment identifier checks and CloudFormation lint passed.
+- COR Certification — run `48620595080`: exact-SHA and clean-checkout assertions, build, typecheck, workspace tests, model lifecycle and COR regression suites, pinned policy/evidence integrity, stream registry and fresh qualification steps passed.
+- CI/CD Pipeline — run `48620595210`: release-integrity/governance gates, all workspace build/typecheck/test jobs, cross-service integration tests, PostgreSQL multi-process qualification and COR remediation tests passed. Billing-gateway workspace and integration test steps passed on this exact-head CI run.
+
+### Successful workflow wrappers do not close skipped release gates
+The following steps/jobs were explicitly skipped in the exact-head runs and are NOT passes:
+- COR Certification: evidence-freshness verification, signing trust-root verification and final COR authority signing were skipped.
+- AWS Physical Qualification Gate was skipped.
+- CI/CD integration: required live AeroBill/Mandatag federation gate was skipped.
+- Docker image validation and Build & Publish Release were skipped.
+Accordingly, the successful workflow conclusions establish code/CI qualification for this candidate, not live production authorization, physical cloud qualification or a signed COR certificate.
+
+### Local test evidence — operator-reported
+Operator reports local checkout synchronized at `405a81bb` and clean. Reported results:
+- Build and typecheck: PASS across workspaces.
+- Bootstrap fail-closed: PASS (14/14).
+- Permission-closure apply gate: PASS (1/1).
+- Bundle validation: PASS (11 baseline files; 43 manifest artifacts; bundle and role schemas, manifest uniqueness/path checks and naming catalogue checks).
+- Workspace suites and governance checks: PASS on rerun; billing-gateway passed sequentially (3 suites/21 tests) after the parallel all-workspaces run exited 1 on a 401 in `commercial-edition.spec.ts`.
+These are operator-reported local results, not independently executed in this environment. The exact-head CI run independently passed the billing-gateway workspace and integration test steps.
+
+### Release blockers retained
+1. Live AWS root bootstrap and physical read-back remain unqualified: IAM effective permissions, Organizations/SCP/session/resource policy evidence, KMS key policy/signing key, DynamoDB registry encryption/PITR/deletion protection, concurrency/lease/tombstone behaviour, provider-side ownership read-back and temporary privilege revocation.
+2. Production signing trust-root distribution/verification and final signed COR authority are not established; related exact-head workflow steps were skipped.
+3. Akpati PR #13 staging parity, scoped SSM permissions, Route53 record replacement, live Mandatag/AeroBill credentials, end-to-end federation, DNS propagation and rollback rehearsal remain outstanding.
+4. Physical qualification for GCP, Azure, Kubernetes, VPS/private cloud, cPanel/DirectAdmin shared hosting and generic hosting remains outstanding.
+5. The parallel local billing-gateway 401 failure remains a reproducibility/concurrency observation despite sequential local and exact-head CI passes; investigate before treating local parallel execution as stable.
+6. Independent security review and final candidate-bound evidence freshness remain outstanding.
+
+### Disposition
+**PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Keep PR #85 Draft. Do not merge, publish, activate production ROOT_BOOTSTRAP or authorize customer deployments until skipped signing/freshness gates and all applicable live physical qualification gates have actual evidence. Workflow wrapper success must not be represented as physical or signed COR certification.
