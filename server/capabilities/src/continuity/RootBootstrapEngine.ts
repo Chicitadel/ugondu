@@ -271,15 +271,8 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'kms:GetPublicKey',
 ]);
 
-/** The assumed role only verifies and signs the pre-created root resources. */
+/** The assumed role is only a target-bound KMS evidence signer; the caller owns table and lease operations. */
 export const REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS: readonly string[] = Object.freeze([
-  'dynamodb:DescribeTable',
-  'dynamodb:ListTagsOfResource',
-  'dynamodb:GetResourcePolicy',
-  'dynamodb:DescribeContinuousBackups',
-  'dynamodb:GetItem',
-  'dynamodb:PutItem',
-  'dynamodb:UpdateItem',
   'kms:DescribeKey',
   'kms:GetKeyPolicy',
   'kms:ListResourceTags',
