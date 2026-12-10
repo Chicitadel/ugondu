@@ -264,22 +264,17 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'kms:GetKeyPolicy',
   'kms:ListResourceTags',
   'kms:GetPublicKey',
-  'kms:Sign',
 ]);
 
+/** The assumed role only verifies and signs the pre-created root resources. */
 export const REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS: readonly string[] = Object.freeze([
   'dynamodb:DescribeTable',
-  'dynamodb:CreateTable',
   'dynamodb:ListTagsOfResource',
   'dynamodb:GetResourcePolicy',
   'dynamodb:DescribeContinuousBackups',
-  'dynamodb:UpdateContinuousBackups',
-  'dynamodb:UpdateTable',
   'dynamodb:GetItem',
   'dynamodb:PutItem',
   'dynamodb:UpdateItem',
-  'kms:CreateKey',
-  'kms:CreateAlias',
   'kms:DescribeKey',
   'kms:GetKeyPolicy',
   'kms:ListResourceTags',
