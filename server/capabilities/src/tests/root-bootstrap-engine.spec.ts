@@ -86,6 +86,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       deletionProtectionEnabled: false,
       ownerIdentityDigest: ownership.identityDigest,
       managedBy: 'UgonduRootBootstrapEngine',
+      product: 'ugondu',
       ...initial?.table,
     };
     let tempAttached = false;
@@ -121,6 +122,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           keyPolicyVerified: !initial?.keyPolicyFails,
           ownerIdentityDigest: owner.ownerIdentityDigest,
           managedBy: owner.managedBy,
+          product: owner.product,
         };
         return { ...keyState };
       },
@@ -136,7 +138,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       async describeRegistryTable(tableName) {
         return { ...tableState, tableName };
       },
-      async createRegistryTable({ tableName, kmsKeyArn, ownerIdentityDigest, managedBy, deletionProtectionEnabled }) {
+      async createRegistryTable({ tableName, kmsKeyArn, ownerIdentityDigest, managedBy, deletionProtectionEnabled, product }) {
         if (initial?.concurrentCreate) {
           // Simulate concurrent initializer winning creation; read-back returns the active table
           tableState = {
@@ -151,6 +153,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
             deletionProtectionEnabled: initial?.deletionProtectionFails ? false : deletionProtectionEnabled,
             ownerIdentityDigest,
             managedBy,
+            product,
           };
           return { ...tableState };
         }
@@ -166,6 +169,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           deletionProtectionEnabled,
           ownerIdentityDigest,
           managedBy,
+          product,
         };
         return { ...tableState };
       },
