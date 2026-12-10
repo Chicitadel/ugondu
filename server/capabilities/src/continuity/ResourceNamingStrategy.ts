@@ -19,6 +19,7 @@ export interface ResourceNamingRequest {
   environment: string;
   provider: string;
   accountOrTenantId: string;
+  partitionOrCloud: string;
   regionOrLocation: string;
   parentScope: string;
   resourceType: string;
@@ -67,6 +68,7 @@ function hash(value: string, length = 12): string {
 function scopeFor(input: ResourceNamingRequest): string {
   const scope = input.profile.uniquenessScope;
   const fields = [input.provider, input.profile.resourceType];
+  if (scope === 'GLOBAL') fields.push(input.partitionOrCloud);
   if (scope === 'ACCOUNT' || scope === 'ACCOUNT_REGION') fields.push(input.accountOrTenantId);
   if (scope === 'ACCOUNT_REGION') fields.push(input.regionOrLocation);
   if (scope === 'PARENT' || scope === 'NAMESPACE') fields.push(input.parentScope);
@@ -82,16 +84,17 @@ export class ResourceNamingStrategy {
     }
     const identity = [
       input.organizationNamespace, input.productSlug, input.environment, input.provider,
-      input.accountOrTenantId, input.regionOrLocation, input.parentScope,
+      input.accountOrTenantId, input.partitionOrCloud, input.regionOrLocation, input.parentScope,
       input.resourceType, input.logicalResourceId, input.deploymentKey,
     ].join('|');
     const identityDigest = hash(identity, 20);
     const parts = [profile.prefix, input.organizationNamespace, input.productSlug, input.environment,
       input.regionOrLocation, input.resourceType, input.logicalResourceId].map(slug).filter(Boolean);
     const suffix = collisionAttempt === 0 ? identityDigest.slice(0, 12) : hash(`${identity}|${collisionAttempt}`, 12);
-    const raw = [...parts, suffix].join('-');
-    const normalized = profile.normalization === 'PRESERVE_CASE' ? raw : raw.toLowerCase();
-    const candidate = normalized.slice(0, profile.maxLength).replace(/-+$/g, '');
+    const readable = [...parts].join('-');
+    const normalized = profile.normalization === 'PRESERVE_CASE' ? readable : readable.toLowerCase();
+    const stem = normalized.slice(0, Math.max(1, profile.maxLength - suffix.length - 1)).replace(/-+$/g, '');
+    const candidate = `${stem}-${suffix}`;
     if (candidate.length < 1 || !new RegExp(profile.allowedPattern).test(candidate)) {
       throw new Error(`RESOURCE_NAME_INVALID_FOR_PROFILE:${profile.profileId}`);
     }
