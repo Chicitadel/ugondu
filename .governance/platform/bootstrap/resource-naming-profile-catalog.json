@@ -237,6 +237,48 @@
       "resourceType": "AWS::Route53::RecordSet",
       "authority": "CALLER_APPROVED_DOMAIN",
       "reason": "DNS owner supplies the exact FQDN/type/value; Ugondu must validate zone ownership and approval, never synthesize or rename the domain."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "Terraform::Backend::S3DynamoDB",
+      "authority": "EXTERNAL_PREEXISTING_RESOURCE",
+      "reason": "The Terraform backend bucket, lock table and KMS key are pre-existing caller-selected state infrastructure; Ugondu verifies exact ARNs and never creates or renames them from this operation."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::Route53::HostedZone",
+      "authority": "EXTERNAL_PREEXISTING_RESOURCE",
+      "reason": "Hosted zone is an existing DNS ownership boundary; the caller must supply the exact zone ID and Ugondu verifies it before record changes."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::Route53::Change",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "Route53 change batch ID is provider-generated operation metadata, not a persistent named resource."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::SSM::SendCommand",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "SendCommand is an execution operation scoped to an approved instance and document, not a persistent named resource."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::SSM::CommandInvocation",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "CommandInvocation is an execution/readback record identified by provider command and instance IDs."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::ECR::Repository::Discovery",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "Read-only repository inventory operation; no resource is created or assigned a name."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::ECS::Cluster::Discovery",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "Read-only ECS cluster inventory operation; no resource is created or assigned a name."
     }
   ]
 }
