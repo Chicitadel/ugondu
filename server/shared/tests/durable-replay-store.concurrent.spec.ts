@@ -2,8 +2,20 @@ import { spawn, ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { DurableTokenReplayStore } from '../identity';
 
 describe('DurableTokenReplayStore cross-process atomicity', () => {
+    it('fails closed when the durable replay ledger is malformed', () => {
+        const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-replay-corrupt-'));
+        const ledgerPath = path.join(directory, 'replay.json');
+        try {
+            fs.writeFileSync(ledgerPath, '{malformed', 'utf8');
+            expect(() => new DurableTokenReplayStore(ledgerPath)).toThrow(/malformed/);
+        } finally {
+            fs.rmSync(directory, { recursive: true, force: true });
+        }
+    });
+
     it('allows exactly one concurrent process to claim the same replay key', async () => {
         const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-replay-concurrency-'));
         const ledgerPath = path.join(directory, 'replay.json');
