@@ -60,8 +60,14 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
   constructor(
     private readonly region: string,
     private readonly runner: AwsCliJsonRunner = defaultAwsCliJsonRunner,
+    private readonly tableCreationPollIntervalMs = 1000,
+    private readonly tableCreationTimeoutMs = 120000,
   ) {
     if (!region?.trim()) throw new Error('AWS_ROOT_BOOTSTRAP_REGION_REQUIRED');
+    if (!Number.isInteger(tableCreationPollIntervalMs) || tableCreationPollIntervalMs < 1 ||
+        !Number.isInteger(tableCreationTimeoutMs) || tableCreationTimeoutMs < tableCreationPollIntervalMs) {
+      throw new Error('AWS_ROOT_BOOTSTRAP_TABLE_WAIT_CONFIG_INVALID');
+    }
   }
 
   public async verifyRootAuthority(input: {
@@ -415,16 +421,39 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     deletionProtectionEnabled: true;
     product: 'ugondu';
   }): Promise<RootRegistryTableState> {
-    await this.runner([
-      'dynamodb', 'create-table', '--region', this.region, '--table-name', input.tableName,
-      '--attribute-definitions', 'AttributeName=scopeKey,AttributeType=S', 'AttributeName=candidate,AttributeType=S',
-      '--key-schema', 'AttributeName=scopeKey,KeyType=HASH', 'AttributeName=candidate,KeyType=RANGE',
-      '--billing-mode', 'PAY_PER_REQUEST',
-      '--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`,
-      '--deletion-protection-enabled',
-      '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`, `Key=ManagedBy,Value=${input.managedBy}`, `Key=Product,Value=${input.product}`,
-    ]);
-    return this.describeRegistryTable(input.tableName);
+    try {
+      await this.runner([
+        'dynamodb', 'create-table', '--region', this.region, '--table-name', input.tableName,
+        '--attribute-definitions', 'AttributeName=scopeKey,AttributeType=S', 'AttributeName=candidate,AttributeType=S',
+        '--key-schema', 'AttributeName=scopeKey,KeyType=HASH', 'AttributeName=candidate,KeyType=RANGE',
+        '--billing-mode', 'PAY_PER_REQUEST',
+        '--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`,
+        '--deletion-protection-enabled',
+        '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`, `Key=ManagedBy,Value=${input.managedBy}`, `Key=Product,Value=${input.product}`,
+      ]);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
+      // A concurrent first-use initializer may have won CreateTable. Do not
+      // adopt it here: wait for ACTIVE and let the caller verify owner tags.
+      if (!/ResourceInUseException|Table already exists/i.test(message)) throw err;
+    }
+
+    const deadline = Date.now() + this.tableCreationTimeoutMs;
+    let lastStatus = 'NOT_VISIBLE';
+    while (Date.now() < deadline) {
+      try {
+        const response = (await this.runner([
+          'dynamodb', 'describe-table', '--region', this.region, '--table-name', input.tableName,
+        ])) as { Table?: { TableStatus?: string } };
+        lastStatus = response.Table?.TableStatus ?? 'UNKNOWN';
+        if (lastStatus === 'ACTIVE') return this.describeRegistryTable(input.tableName);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
+        if (!/ResourceNotFoundException/i.test(message)) throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, this.tableCreationPollIntervalMs));
+    }
+    throw new Error(`DYNAMODB_ROOT_REGISTRY_CREATE_TIMEOUT:${input.tableName}:lastStatus=${lastStatus}`);
   }
 
   public async enableRegistryEncryptionAndPitr(input: {
