@@ -330,6 +330,7 @@ export interface EffectiveIamEvaluationInput {
   serviceControlPolicies?: EffectiveIamPolicyDocument[];
   sessionPolicies?: EffectiveIamPolicyDocument[];
   readBackVerified?: boolean;
+  policyLayerInventoryComplete?: boolean;
 }
 
 export interface EffectiveIamEvaluationResult {
