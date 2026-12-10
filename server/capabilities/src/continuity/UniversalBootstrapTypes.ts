@@ -164,6 +164,7 @@ export interface PlannedCloudOperation {
   verificationActions: string[];
   rollbackActions: string[];
   resourceArns: string[];
+  requestContext?: Record<string, string | string[]>;
   conditions?: Record<string, Record<string, string | string[]>>;
   passRoleTargetArn?: string;
   passRoleService?: string;
@@ -305,7 +306,8 @@ export interface Route53DnsOperationInput {
 export interface EffectiveIamStatement {
   Effect: 'Allow' | 'Deny';
   Action: string | string[];
-  Resource: string | string[];
+  Resource?: string | string[];
+  Principal?: string | string[] | Record<string, string | string[]>;
   Condition?: Record<string, Record<string, string | string[]>>;
 }
 
@@ -319,6 +321,7 @@ export interface EffectiveIamEvaluationInput {
   targetRoleArn: string;
   identityPolicies?: EffectiveIamPolicyDocument[];
   trustPolicy?: EffectiveIamPolicyDocument;
+  trustPolicyContext?: Record<string, string | string[]>;
   permissionsBoundary?: EffectiveIamPolicyDocument;
   serviceControlPolicies?: EffectiveIamPolicyDocument[];
   sessionPolicies?: EffectiveIamPolicyDocument[];
