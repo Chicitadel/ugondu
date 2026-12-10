@@ -309,7 +309,7 @@ export class PermissionClosureEngine {
       (op) => op.targetRoleId !== 'runner_base' && op.targetRoleId !== 'observer_verifier',
     );
     const prohibitedRoleMutations = input.graph.operations.filter(
-      (op) => (op.targetRoleId === 'runner_base' || op.targetRoleId === 'observer_verifier') && op.providerActions.length > 0,
+      (op) => (op.targetRoleId === 'runner_base' || op.targetRoleId === 'observer_verifier') && (op.providerActions.length > 0 || op.rollbackActions.length > 0),
     );
 
     for (const op of input.graph.operations) {
