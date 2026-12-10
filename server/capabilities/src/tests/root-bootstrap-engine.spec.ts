@@ -414,10 +414,10 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const names = RootBootstrapEngine.deriveRootResourceNames(baseTarget);
     expect(names.registryTableName).toBe(candidate('aws-dynamodb-table-root', 'AWS::DynamoDB::Table', 'root-name-registry'));
     expect(names.kmsAliasName).toBe(`alias/${candidate('aws-kms-alias-root', 'AWS::KMS::Alias', 'root-signing-key-alias')}`);
-    expect(names.bootstrapAuthorityRoleName).toBe(candidate('aws-iam-role-root', 'AWS::IAM::Role', 'bootstrap-authority-role'));
+    expect(names.bootstrapAuthorityRoleName).toBe(candidate('aws-iam-role', 'AWS::IAM::Role', 'bootstrap-authority-role'));
     expect(names.bootstrapAuthorityPolicyName).toBe(candidate('aws-iam-managed-policy-root', 'AWS::IAM::ManagedPolicy', 'bootstrap-authority-policy'));
     expect(names.temporaryGrantName).toBe(candidate(
-      'aws-iam-role-root', 'AWS::IAM::Role', 'temporary-bootstrap-grant',
+      'aws-iam-role', 'AWS::IAM::Role', 'temporary-bootstrap-grant',
       `ugondu-root-bootstrap-v1:${baseTarget.transactionId}`,
     ));
   });
