@@ -80,6 +80,9 @@ export interface RootBootstrapTransport {
     bootstrapAuthorityRoleArn: string;
     bootstrapAuthorityPolicyArn: string;
     bootstrapAuthorityPolicySha256: string;
+    callerActivationPolicySha256: string;
+    callerProvisionerPolicySha256: string;
+    bootstrapAuthorityTrustPolicySha256: string;
     requiredCallerActions: string[];
     requiredRoleActions: string[];
   }): Promise<{
@@ -302,7 +305,13 @@ export class RootBootstrapEngine {
     organizationNamespace: string;
     transactionId: string;
     customRootDir?: string;
-  }): { bootstrapAuthorityPolicySha256: string; rootKmsKeyPolicySha256: string } {
+  }): {
+    bootstrapAuthorityPolicySha256: string;
+    callerActivationPolicySha256: string;
+    callerProvisionerPolicySha256: string;
+    bootstrapAuthorityTrustPolicySha256: string;
+    rootKmsKeyPolicySha256: string;
+  } {
     const loaded = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
     const bundlePath = path.join(loaded.rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json');
     const manifest = JSON.parse(fs.readFileSync(bundlePath, 'utf8')) as {
@@ -342,6 +351,9 @@ export class RootBootstrapEngine {
     };
     return {
       bootstrapAuthorityPolicySha256: digestEntrypoint('root_bootstrap_execution_role_policy'),
+      callerActivationPolicySha256: digestEntrypoint('root_bootstrap_caller_activation_policy'),
+      callerProvisionerPolicySha256: digestEntrypoint('root_bootstrap_caller_provisioner_policy'),
+      bootstrapAuthorityTrustPolicySha256: digestEntrypoint('root_bootstrap_role_trust_policy'),
       rootKmsKeyPolicySha256: digestEntrypoint('root_bootstrap_kms_key_policy'),
     };
   }
@@ -417,13 +429,20 @@ export class RootBootstrapEngine {
     const policyArnValid = input.bootstrapAuthorityPolicyArn === expectedPolicyArn;
     const policyDigestValid = /^[a-f0-9]{64}$/.test(input.bootstrapAuthorityPolicySha256) &&
       input.bootstrapAuthorityPolicySha256 === renderedPolicyDigests.bootstrapAuthorityPolicySha256;
+    const callerPolicyDigestsValid =
+      /^[a-f0-9]{64}$/.test(input.callerActivationPolicySha256) &&
+      input.callerActivationPolicySha256 === renderedPolicyDigests.callerActivationPolicySha256 &&
+      /^[a-f0-9]{64}$/.test(input.callerProvisionerPolicySha256) &&
+      input.callerProvisionerPolicySha256 === renderedPolicyDigests.callerProvisionerPolicySha256 &&
+      /^[a-f0-9]{64}$/.test(input.bootstrapAuthorityTrustPolicySha256) &&
+      input.bootstrapAuthorityTrustPolicySha256 === renderedPolicyDigests.bootstrapAuthorityTrustPolicySha256;
     const kmsKeyPolicyDigestValid = /^[a-f0-9]{64}$/.test(input.rootKmsKeyPolicySha256) &&
       input.rootKmsKeyPolicySha256 === renderedPolicyDigests.rootKmsKeyPolicySha256;
-    if (!policyArnValid || !policyDigestValid || !kmsKeyPolicyDigestValid) {
+    if (!policyArnValid || !policyDigestValid || !callerPolicyDigestsValid || !kmsKeyPolicyDigestValid) {
       return {
         status: 'AUTHORITY_GAP', exitCode: 1, errorCode: 'ROOT_AUTHORITY_INSUFFICIENT',
         rootResourceNames, temporaryPrivilegesRevoked: true, steps,
-        recoveryGuidance: 'Use the canonical SHA-256 digests derived from the validated bootstrap bundle rendered for this exact account, region and root identity. Do not supply free-form hashes.',
+        recoveryGuidance: 'Use the canonical SHA-256 digests derived from all five validated bootstrap policy templates rendered for this exact account, region, caller and root identity. Do not supply free-form hashes.',
       };
     }
     const authCheck = await transport.verifyRootAuthority({
@@ -431,6 +450,9 @@ export class RootBootstrapEngine {
       bootstrapAuthorityRoleArn: expectedRoleArn,
       bootstrapAuthorityPolicyArn: input.bootstrapAuthorityPolicyArn,
       bootstrapAuthorityPolicySha256: input.bootstrapAuthorityPolicySha256,
+      callerActivationPolicySha256: input.callerActivationPolicySha256,
+      callerProvisionerPolicySha256: input.callerProvisionerPolicySha256,
+      bootstrapAuthorityTrustPolicySha256: input.bootstrapAuthorityTrustPolicySha256,
       requiredCallerActions: [...REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS],
       requiredRoleActions: [...REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS],
     });
