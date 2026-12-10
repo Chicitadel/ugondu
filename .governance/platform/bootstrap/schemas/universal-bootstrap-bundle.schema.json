@@ -71,7 +71,9 @@
         "atomic_name_reservation_and_collision_check_before_apply",
         "effective_iam_readback_required_for_closed_status",
         "provider_physical_qualification_requires_candidate_bound_receipt",
-        "apply_gate_requires_closure_naming_and_iam_proof"
+        "apply_gate_requires_closure_naming_and_iam_proof",
+        "secret_values_must_never_be_distributed_or_logged",
+        "secret_access_must_be_scoped_to_exact_arns_and_workload_role"
       ],
       "properties": {
         "fail_closed": {
@@ -102,6 +104,12 @@
           "const": true
         },
         "apply_gate_requires_closure_naming_and_iam_proof": {
+          "const": true
+        },
+        "secret_values_must_never_be_distributed_or_logged": {
+          "const": true
+        },
+        "secret_access_must_be_scoped_to_exact_arns_and_workload_role": {
           "const": true
         }
       }
