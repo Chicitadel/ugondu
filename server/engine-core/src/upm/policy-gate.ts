@@ -30,6 +30,9 @@ export interface PermissionClosureProofSummary {
     planDigest: string;
     roleIsolationVerified: boolean;
     operationCoveragePercent: number;
+    lifecycleStageCoveragePercent?: number;
+    namingReservationVerified?: boolean;
+    effectiveIamReadbackVerified?: boolean;
 }
 
 export interface AuthorizationExpectations {
@@ -115,18 +118,21 @@ export class UpmExecutionGate {
 
     private static async executePolicyRules(context: GatingContext): Promise<UpmDecision> {
         if (
-            context.permissionClosureProof &&
-            (context.permissionClosureProof.status !== 'CLOSED' ||
-                !context.permissionClosureProof.roleIsolationVerified ||
-                context.permissionClosureProof.operationCoveragePercent < 100)
+            !context.permissionClosureProof ||
+            context.permissionClosureProof.status !== 'CLOSED' ||
+            !context.permissionClosureProof.roleIsolationVerified ||
+            context.permissionClosureProof.operationCoveragePercent < 100 ||
+            context.permissionClosureProof.lifecycleStageCoveragePercent !== 100 ||
+            context.permissionClosureProof.namingReservationVerified !== true ||
+            context.permissionClosureProof.effectiveIamReadbackVerified !== true
         ) {
             return {
                 status: 'DENY',
                 evidence: {
                     policyId: 'UPM-PERMISSION-CLOSURE-001',
-                    requirement: 'Permission closure proof must be CLOSED with 100% operation coverage and logical role isolation before APPLY.',
+                    requirement: 'Plan-digest-bound closure, complete lifecycle coverage, Ugondu name reservation, effective IAM readback and role isolation are mandatory before APPLY.',
                     targetCapability: 'permission_closure',
-                    observedState: `status=${context.permissionClosureProof.status}, roleIsolation=${context.permissionClosureProof.roleIsolationVerified}, coverage=${context.permissionClosureProof.operationCoveragePercent}%`,
+                    observedState: context.permissionClosureProof ? `status=${context.permissionClosureProof.status}, roleIsolation=${context.permissionClosureProof.roleIsolationVerified}, coverage=${context.permissionClosureProof.operationCoveragePercent}%, lifecycle=${context.permissionClosureProof.lifecycleStageCoveragePercent ?? 'missing'}%, naming=${context.permissionClosureProof.namingReservationVerified ?? false}, IAM-readback=${context.permissionClosureProof.effectiveIamReadbackVerified ?? false}` : 'missing closure proof',
                     affectedIrNodes: context.ir.nodes.map(n => n.id),
                     riskLevel: 'CRITICAL',
                     remediation: 'Run PermissionClosureEngine.provePermissionClosure and resolve all AUTHORITY_GAP findings before APPLY.'
@@ -179,9 +185,11 @@ export class UpmExecutionGate {
         if (proof.status !== 'CLOSED') {
             throw new Error(`PERMISSION_CLOSURE_NOT_CLOSED:${proof.status}`);
         }
-        if (!proof.roleIsolationVerified || proof.operationCoveragePercent < 100) {
+        if (!proof.roleIsolationVerified || proof.operationCoveragePercent < 100 || proof.lifecycleStageCoveragePercent !== 100) {
             throw new Error('PERMISSION_CLOSURE_INCOMPLETE');
         }
+        if (proof.namingReservationVerified !== true) throw new Error('UGONDU_RESOURCE_NAMING_RESERVATION_REQUIRED');
+        if (proof.effectiveIamReadbackVerified !== true) throw new Error('EFFECTIVE_IAM_READBACK_REQUIRED');
         if (expectedPlanDigest && proof.planDigest !== expectedPlanDigest) {
             throw new Error('PERMISSION_CLOSURE_PLAN_DIGEST_MISMATCH');
         }
@@ -193,13 +201,8 @@ export class UpmExecutionGate {
             if (auth.twinHash !== expected.twinHash) throw new Error('TWIN_HASH_MISMATCH');
             if (auth.envelopeHash !== expected.envelopeHash) throw new Error('ENVELOPE_HASH_MISMATCH');
             if (auth.policyVersion !== expected.policyVersion) throw new Error('POLICY_VERSION_MISMATCH');
-            if (expected.requirePermissionClosure) {
-                this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expected.expectedPlanDigest);
-            }
         }
-        if (auth.permissionClosureProof && auth.permissionClosureProof.status !== 'CLOSED') {
-            throw new Error(`PERMISSION_CLOSURE_NOT_CLOSED:${auth.permissionClosureProof.status}`);
-        }
+        this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expected?.expectedPlanDigest);
         Logger.info(__t('messages.upm.verifying_authorization', { id: auth.authorizationId }));
 
         if (new Date() > auth.expiresAt) {
