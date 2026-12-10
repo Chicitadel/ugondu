@@ -335,7 +335,8 @@
     "root_bootstrap_lease_release_requires_owner_token_readback": true,
     "root_registry_requires_deletion_protection": true,
     "root_signing_key_requires_rsa_sign_verify_key_policy_verification": true,
-    "root_signing_key_policy_must_be_target_role_and_algorithm_pinned": true
+    "root_signing_key_policy_must_be_target_role_and_algorithm_pinned": true,
+    "root_registry_resource_policy_must_be_verified_and_nonpublic": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -394,7 +395,8 @@
     "The RootBootstrapEngine requires a pre-provisioned role and pinned managed policy. It must not be granted iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy or iam:PassRole.",
     "The root bootstrap lease is currently an orchestration transport contract; no concrete AWS CLI/SDK lease adapter or live concurrent-bootstrap test is present.",
     "The role policy, caller activation policy and caller provisioner policy are templates only and have not been rendered, attached or physically qualified.",
-    "The lease adapter is AWS CLI-backed source with in-memory port tests; no live DynamoDB concurrent lease test has been executed."
+    "The lease adapter is AWS CLI-backed source with in-memory port tests; no live DynamoDB concurrent lease test has been executed.",
+    "DynamoDB resource-policy absence/allowlist verification is an orchestration contract; no live GetResourcePolicy response has been qualified."
   ],
   "schema_uri": "https://json-schema.org/draft/2020-12/schema"
 }
