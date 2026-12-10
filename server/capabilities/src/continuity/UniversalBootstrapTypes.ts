@@ -168,6 +168,7 @@ export interface PlannedCloudOperation {
   conditions?: Record<string, Record<string, string | string[]>>;
   passRoleTargetArn?: string;
   passRoleService?: string;
+  deployerPhysicalName?: string;
 }
 
 export interface AuthorityGapDiagnosis {
@@ -208,6 +209,14 @@ export interface ResourceNameIntent {
   candidate: ResourceNameCandidate;
 }
 
+export interface ResourceNameBinding {
+  profileId: string;
+  resourceType: string;
+  logicalResourceId: string;
+  physicalName: string;
+  uniquenessScope: string;
+}
+
 export interface PlanOperationGraphResult {
   status: 'READY' | 'AUTHORITY_GAP';
   exitCode: 0 | 1;
@@ -224,6 +233,7 @@ export interface PlanOperationGraphResult {
   operations: PlannedCloudOperation[];
   resourceNameIntents?: ResourceNameIntent[];
   resourceNameReservations?: ResourceNameReservationReceipt[];
+  resourceNameBindings?: ResourceNameBinding[];
   authorityGap?: AuthorityGapDiagnosis;
 }
 
