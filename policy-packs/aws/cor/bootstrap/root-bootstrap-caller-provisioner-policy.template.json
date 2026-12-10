@@ -5,7 +5,7 @@
       "Sid": "CreateOnlyTargetBoundRootNameRegistry",
       "Effect": "Allow",
       "Action": "dynamodb:CreateTable",
-      "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/ugondu-root-name-registry-*",
+      "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/${ROOT_REGISTRY_TABLE_NAME}",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
@@ -36,7 +36,7 @@
         "dynamodb:UpdateItem",
         "dynamodb:GetResourcePolicy"
       ],
-      "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/ugondu-root-name-registry-*",
+      "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/${ROOT_REGISTRY_TABLE_NAME}",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
@@ -91,7 +91,7 @@
       "Sid": "CreateOnlyTargetRootAliasName",
       "Effect": "Allow",
       "Action": "kms:CreateAlias",
-      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:alias/ugondu-root-authority-*",
+      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:alias/${ROOT_KMS_ALIAS_NAME}",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}"
