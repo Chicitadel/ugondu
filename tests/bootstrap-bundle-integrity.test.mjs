@@ -77,8 +77,13 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
     assert.ok(!actions(rolePolicy).includes(action), `signing role must not provision root infrastructure: ${action}`);
   }
   for (const statement of rolePolicy.Statement.filter(s => s.Resource.includes(":table/"))) {
+    assert.equal(statement.Resource, "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/${ROOT_REGISTRY_TABLE_NAME}");
     assert.equal(statement.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
   }
+  const exactTableCreate = provisioner.Statement.find(s => s.Sid === "CreateOnlyTargetBoundRootNameRegistry");
+  assert.equal(exactTableCreate.Resource, "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/${ROOT_REGISTRY_TABLE_NAME}");
+  const exactAliasCreate = provisioner.Statement.find(s => s.Sid === "CreateOnlyTargetRootAliasName");
+  assert.equal(exactAliasCreate.Resource, "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:alias/${ROOT_KMS_ALIAS_NAME}");
   for (const statement of rolePolicy.Statement.filter(s => Array.isArray(s.Resource) ? s.Resource.some(r => r.includes(":key/")) : s.Resource.includes(":key/"))) {
     assert.equal(statement.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
   }
@@ -121,6 +126,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   ]) assert.ok(bundle.required_package_contents.some(item => item.path === file && item.required), `bundle missing ${file}`);
   assert.equal(bundle.bundle_invariants.root_bootstrap_must_not_create_roles_or_write_inline_policies, true);
   assert.equal(bundle.bundle_invariants.root_bootstrap_requires_single_writer_registry_lease, true);
+  assert.equal(bundle.bundle_invariants.root_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
 });
 
 test("role catalogue keeps runner, execution, bootstrap and verifier responsibilities distinct", () => {
