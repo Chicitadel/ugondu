@@ -33,7 +33,7 @@ npm run test:bootstrap-fail-closed
 *(Note: `npm run bootstrap:validate:strict` intentionally exits with code `2` unless physical qualification receipts are present.)*
 
 ### Step 2: Reserve Ugondu-Controlled Resource Names\nEvery deployment first derives a non-mutating intent graph, then reserves all managed resource names through `ResourceNamingAuthority` before policy generation. The production implementation must use a durable atomic registry unique on provider scope + canonical resource identity and provider scope + allocated name. If the registry is unavailable or a collision cannot be resolved, stop before APPLY; never fall back to application-supplied names, random suffixes or provider auto-naming. The reservation proof must bind to the exact final plan digest, and the final provider operation graph must consume the reserved names rather than re-derive names from application slugs.\n\n### Step 3: Resolve Target Parameters & Derive the Complete Operation Graph
-Never use wildcards or `{{...}}` placeholders at runtime. Resolve account ID, region, instance ID, SSM document ARN, command SHA-256 digest, and Route53 hosted-zone/record scopes first, then compile the operation graph:
+Never use wildcards or `{{...}}` placeholders at runtime. Resolve account ID, region, instance ID, both deployment and rollback SSM document ARNs and command SHA-256 digests, and Route53 hosted-zone/record scopes first, then compile the operation graph:
 ```ts
 import { UniversalBootstrapRuntime, PermissionClosureEngine } from '@ugondu/capabilities';
 
@@ -50,6 +50,8 @@ const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
     instanceId: 'i-09d077ebb3f9dfa83',
     documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
     commandDigestSha256: '<64-char-sha256>',
+    rollbackDocumentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiRollback',
+    rollbackCommandDigestSha256: '<64-char-sha256>',
     requiresCommandDigestApproval: true,
   }],
   dnsOperations: [{
