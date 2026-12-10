@@ -164,3 +164,11 @@ A JSON schema pass or generated policy is not proof of effective permissions or 
 - Added a first-class `route53.hosted_zone_discovery` capability using `route53:ListHostedZonesByName` as a read-only `Resource: "*"` exception. The adapter must query the exact DNS name, accept only an exact zone-name match, record the returned hosted-zone ID, and then compile the final record mutation against that exact hosted-zone ARN. The broad `route53:ListHostedZones` action is not required for this workflow.
 - SSM invocation verification now includes both `ssm:GetCommandInvocation` and `ssm:ListCommandInvocations`; AWS documents that GetCommandInvocation reports plugin-level status, while ListCommandInvocations reports command status for the managed node. Both actions lack resource-level IAM authorization, so runtime binds each read to the exact CommandId and InstanceId.
 - The Akpati profile now includes the Route 53 zone-discovery preflight as an explicit first-use operation, not an undocumented operator guess.
+
+### Secret-delivery closure
+
+- Added a first-class Secrets Manager capability for `AKPATI_MANDATAG_API_KEY` and `AEROBILL_API_KEY`, with exact secret-ARN reads assigned to `workload_runtime_role` rather than the deployment runner.
+- Customer-managed KMS access is separately scoped to the exact key ARN and constrained by `kms:ViaService` plus the exact `kms:EncryptionContext:SecretARN`; AWS-managed-key deployments omit the KMS grant.
+- Permission closure now requires every `secretNamesRequired` entry to have a corresponding exact-ARN secret operation. Secret values are prohibited from bundle, plan, SSM command, logs and evidence.
+- The Akpati profile contains only secret names and unresolved exact-ARN references. It does not contain API key values.
+
