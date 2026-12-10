@@ -469,3 +469,24 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
 
 **Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 20. Bundle `non_claims` Reconciliation & Permissions-Boundary Simulation (`UG-COR-GOV-002`, `UG-COR-BOOT-009`) (2026-12-10)
+
+### Implemented Controls
+1. **`UG-COR-GOV-002` ([`universal-bootstrap-bundle.json`](../../.governance/platform/bootstrap/universal-bootstrap-bundle.json))**:
+   - Removed the stale `non_claims` entry claiming no concrete AWS `RootBootstrapTransport` adapter existed, reconciling `non_claims` with `AwsCliRootBootstrapTransport.ts` and `DynamoDbRootBootstrapLease.ts`.
+2. **`UG-COR-BOOT-009` ([`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts), [`aws-root-transport-and-bundle-sig.spec.ts`](../../server/capabilities/src/tests/aws-root-transport-and-bundle-sig.spec.ts))**:
+   - `verifyRootAuthority` now inspects caller and role `PermissionsBoundary` ARNs (`iam get-user` / `iam get-role`), fetches the boundary policy documents, and forwards `--permissions-boundary-policy-input-list` into `iam simulate-principal-policy`.
+   - Note: Organizations SCPs, session policies, and resource-based policies remain subject to live AWS account inspection during physical qualification.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` & `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS**
+- `npm --workspace=server/capabilities run test`: **PASS** (18 suites, 217 tests)
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**

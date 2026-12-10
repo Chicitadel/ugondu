@@ -97,11 +97,26 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       }
 
       const roleData = (await this.runner(['iam', 'get-role', '--role-name', roleName])) as {
-        Role?: { Arn?: string; AssumeRolePolicyDocument?: unknown };
+        Role?: {
+          Arn?: string;
+          AssumeRolePolicyDocument?: unknown;
+          PermissionsBoundary?: { PermissionsBoundaryArn?: string };
+        };
       };
       const rawTrust = roleData.Role?.AssumeRolePolicyDocument;
       const trustDoc = typeof rawTrust === 'string' ? JSON.parse(decodeURIComponent(rawTrust)) : rawTrust;
       const trustPolicyVerified = sha256Canonical(trustDoc) === input.bootstrapAuthorityTrustPolicySha256;
+
+      const fetchManagedPolicyDoc = async (policyArn: string): Promise<unknown> => {
+        const pm = (await this.runner(['iam', 'get-policy', '--policy-arn', policyArn])) as {
+          Policy?: { DefaultVersionId?: string };
+        };
+        const pv = (await this.runner([
+          'iam', 'get-policy-version', '--policy-arn', policyArn, '--version-id', pm.Policy?.DefaultVersionId ?? 'v1',
+        ])) as { PolicyVersion?: { Document?: unknown } };
+        const raw = pv.PolicyVersion?.Document;
+        return typeof raw === 'string' ? JSON.parse(decodeURIComponent(raw)) : raw;
+      };
 
       const tagsData = (await this.runner(['iam', 'list-role-tags', '--role-name', roleName])) as {
         Tags?: Array<{ Key: string; Value: string }>;
@@ -121,24 +136,38 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       };
       const noInlinePoliciesVerified = (inline.PolicyNames ?? []).length === 0;
 
-      const polMeta = (await this.runner(['iam', 'get-policy', '--policy-arn', input.bootstrapAuthorityPolicyArn])) as {
-        Policy?: { DefaultVersionId?: string };
-      };
-      const verId = polMeta.Policy?.DefaultVersionId ?? 'v1';
-      const polVer = (await this.runner([
-        'iam', 'get-policy-version', '--policy-arn', input.bootstrapAuthorityPolicyArn, '--version-id', verId,
-      ])) as { PolicyVersion?: { Document?: unknown } };
-      const rawDoc = polVer.PolicyVersion?.Document;
-      const polDoc = typeof rawDoc === 'string' ? JSON.parse(decodeURIComponent(rawDoc)) : rawDoc;
+      const polDoc = await fetchManagedPolicyDoc(input.bootstrapAuthorityPolicyArn);
       const policyDigestVerified = sha256Canonical(polDoc) === input.bootstrapAuthorityPolicySha256;
+
+      const callerParts = input.callerPrincipalArn.split(':');
+      const callerResource = callerParts[callerParts.length - 1] ?? '';
+      let callerBoundaryArn: string | undefined;
+      if (callerResource.startsWith('user/')) {
+        const uData = (await this.runner(['iam', 'get-user', '--user-name', callerResource.slice(5)])) as {
+          User?: { PermissionsBoundary?: { PermissionsBoundaryArn?: string } };
+        };
+        callerBoundaryArn = uData.User?.PermissionsBoundary?.PermissionsBoundaryArn;
+      } else if (callerResource.startsWith('role/')) {
+        const cRole = (await this.runner(['iam', 'get-role', '--role-name', callerResource.slice(5)])) as {
+          Role?: { PermissionsBoundary?: { PermissionsBoundaryArn?: string } };
+        };
+        callerBoundaryArn = cRole.Role?.PermissionsBoundary?.PermissionsBoundaryArn;
+      }
+      const callerBoundaryDoc = callerBoundaryArn ? await fetchManagedPolicyDoc(callerBoundaryArn) : undefined;
+      const roleBoundaryArn = roleData.Role?.PermissionsBoundary?.PermissionsBoundaryArn;
+      const roleBoundaryDoc = roleBoundaryArn ? await fetchManagedPolicyDoc(roleBoundaryArn) : undefined;
 
       const missingActions: string[] = [];
       if (input.requiredCallerActions.length > 0) {
-        const sim = (await this.runner([
+        const simArgs = [
           'iam', 'simulate-principal-policy',
           '--policy-source-arn', input.callerPrincipalArn,
           '--action-names', ...input.requiredCallerActions,
-        ])) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
+        ];
+        if (callerBoundaryDoc) {
+          simArgs.push('--permissions-boundary-policy-input-list', JSON.stringify([JSON.stringify(callerBoundaryDoc)]));
+        }
+        const sim = (await this.runner(simArgs)) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
         const decisions = new Map<string, string>();
         for (const r of sim.EvaluationResults ?? []) {
           if (!r.EvalActionName || !r.EvalDecision || decisions.has(r.EvalActionName)) {
@@ -155,12 +184,16 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       }
 
       if (input.requiredRoleActions.length > 0) {
-        const roleSim = (await this.runner([
+        const roleSimArgs = [
           'iam', 'simulate-principal-policy',
           '--policy-source-arn', input.bootstrapAuthorityRoleArn,
           '--policy-input-list', JSON.stringify([JSON.stringify(polDoc)]),
           '--action-names', ...input.requiredRoleActions,
-        ])) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
+        ];
+        if (roleBoundaryDoc) {
+          roleSimArgs.push('--permissions-boundary-policy-input-list', JSON.stringify([JSON.stringify(roleBoundaryDoc)]));
+        }
+        const roleSim = (await this.runner(roleSimArgs)) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
         const roleDecisions = new Map<string, string>();
         for (const r of roleSim.EvaluationResults ?? []) {
           if (!r.EvalActionName || !r.EvalDecision || roleDecisions.has(r.EvalActionName)) {
@@ -178,8 +211,6 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
 
       // Inspect caller-attached managed policies to verify callerActivationPolicySha256 and callerProvisionerPolicySha256
       let callerPoliciesVerified = true;
-      const callerParts = input.callerPrincipalArn.split(':');
-      const callerResource = callerParts[callerParts.length - 1] ?? '';
       const callerAttached = callerResource.startsWith('user/')
         ? ((await this.runner(['iam', 'list-attached-user-policies', '--user-name', callerResource.slice(5)])) as { AttachedPolicies?: Array<{ PolicyArn: string }> })
         : callerResource.startsWith('role/')

@@ -403,7 +403,6 @@
     "This manifest alone does not prove each provider adapter exists.",
     "A policy document is not proof that it is attached or effective.",
     "Physical qualification requires fresh evidence for the exact candidate and target.",
-    "The RootBootstrapEngine currently exposes an abstract transport contract; no concrete AWS RootBootstrapTransport adapter is included or physically executed.",
     "Root bootstrap mocks and unit tests do not prove AWS KMS/DynamoDB/IAM provisioning, resource ownership readback, policy effectiveness, or temporary-grant cleanup in a real account.",
     "The resource-name registry's in-memory regression transport does not prove DynamoDB table schema, KMS encryption, PITR, cross-account/global collision handling, or concurrent physical reservations.",
     "Provider-generated physical IDs and caller-approved DNS identifiers are explicit exemptions, not deployer-assigned names; all other planned resource types require a profile.",

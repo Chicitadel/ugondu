@@ -127,6 +127,7 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
       calls.push(args.slice(0, 2).join(' '));
       const cmd = `${args[0]} ${args[1]}`;
       if (cmd === 'sts get-caller-identity') return { Arn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' };
+      if (cmd === 'iam get-user') return { User: { Arn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest', PermissionsBoundary: { PermissionsBoundaryArn: 'arn:aws:iam::971671216490:policy/CallerBoundary' } } };
       if (cmd === 'iam get-role') return { Role: { Arn: `arn:aws:iam::971671216490:role/${names.bootstrapAuthorityRoleName}`, AssumeRolePolicyDocument: trustDoc } };
       if (cmd === 'iam list-role-tags') return { Tags: [{ Key: 'ManagedBy', Value: 'ugondu' }, { Key: 'Product', Value: 'ugondu' }] };
       if (cmd === 'iam list-attached-role-policies') {
@@ -142,6 +143,7 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
         const pArn = arnIdx >= 0 ? args[arnIdx + 1] : '';
         if (pArn === actArn) return { PolicyVersion: { Document: actDoc } };
         if (pArn === provArn) return { PolicyVersion: { Document: provDoc } };
+        if (pArn === 'arn:aws:iam::971671216490:policy/CallerBoundary') return { PolicyVersion: { Document: { Version: '2012-10-17', Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] } } };
         return { PolicyVersion: { Document: execDoc } };
       }
       if (cmd === 'iam simulate-principal-policy') {
@@ -211,6 +213,7 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
     const tableState = await transport.describeRegistryTable(names.registryTableName);
     expect(tableState.exists).toBe(false);
     expect(calls).toContain('sts assume-role');
+    expect(calls).toContain('iam get-user');
     expect(kmsDoc).toBeDefined();
   });
 
