@@ -135,6 +135,31 @@
         "each policy pack permits exactly one normalized record name, one record type and one approved change action per operation; multi-record batches are decomposed into separate operations",
         "if hosted-zone ID is not supplied, discover using exact ListHostedZonesByName DNSName and reject non-exact matches; this is read-only and never grants hosted-zone mutation"
       ]
+    },
+    "route53.hosted_zone_discovery": {
+      "lifecycle": [
+        "validate-exact-domain-input",
+        "list-hosted-zones-by-name",
+        "select-exact-name-match",
+        "reject-ambiguous-or-missing-zone",
+        "pin-hosted-zone-id",
+        "emit-redacted-discovery-evidence"
+      ],
+      "permissions": [
+        {
+          "action": "route53:ListHostedZonesByName",
+          "resources": [
+            "*"
+          ],
+          "scope": "read-only discovery action has no resource-level authorization; call with exact DNSName and select only exact zone-name match"
+        }
+      ],
+      "safety": [
+        "never use ListHostedZones account-wide when exact-name discovery suffices",
+        "never infer hosted-zone ID from DNS name without API readback",
+        "no DNS mutation occurs in discovery stage",
+        "the resolved hosted-zone ID is pinned into the subsequent final operation graph"
+      ]
     }
   },
   "global_invariants": [
