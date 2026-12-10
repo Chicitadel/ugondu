@@ -1,0 +1,131 @@
+# Ugondu — COR Final Release Qualification Record
+
+**Assessment ID:** UG-COR-FINAL-2026-12-10  
+**Governance:** AR-GOV-COR-001 v1.0.0  
+**Assessment date:** 2026-12-10  
+**Repository:** https://github.com/Chicitadel/ugondu  
+**Working branch:** `feat/universal-bootstrap-preflight-closure-2026-12-10`  
+**Latest verified branch commit at assessment:** `fff7ac2488d52c0ff9efd031458c3c31d1774a5b`  
+**Base:** `main` at `86455b5eba7d0c8dbf64c9a4e3e902a57fb75bcf`  
+**Disposition:** PARTIAL / RELEASE BLOCKED / NOT COR CERTIFIED
+
+## 1. Executive decision
+
+Ugondu has materially improved its bootstrap architecture, but it is not ready for final COR certification. The key design defect—treating generic bootstrap policy documents as sufficient proof of every deployment permission—has been addressed in the source design. The runtime now models permission closure, provider-specific naming intents, atomic reservation receipts, role-specific policy packs, and a mandatory pre-APPLY gate.
+
+The remaining blockers are not minor. There is no production-qualified durable name-registry adapter, no trusted live provider attestation adapter producing HMAC-signed effective-authority receipts, no provider-specific policy compiler/physical qualification for non-AWS providers, and no completed Akpati staging deployment/rollback. The latest candidate code was not rebuilt or tested in this execution environment; prior local test results supplied by the user refer to earlier commit `e8f1ce89`, not the current branch head.
+
+## 2. Baseline and synchronization
+
+- User-reported local working copy: `D:\ujomor-platform\products\ugondu`, branch `feat/universal-bootstrap-preflight-closure-2026-12-10`, clean at `e8f1ce89f75e1a6aa54f32f218de2cd47935df1b`.
+- GitHub comparison: branch is 59 commits ahead of `main`, 0 behind.
+- GitHub comparison from the user-reported local commit: branch is 42 commits ahead, 0 behind.
+- The current execution environment did not contain the Windows local working directory; local checkout status, uncommitted changes and synchronization could not be independently inspected. Do not overwrite or reset local work. Fetch and review the remote branch, then reconcile the 42 additional commits into the local working copy.
+- PR #83 remains the delivery vehicle; keep it Draft until fresh exact-head CI and security review are complete.
+- The protected `main` branch was not modified.
+
+## 3. Implemented changes in the current branch
+
+### UG-PERM-CLOSURE-001 — permission closure and first-use bootstrap
+
+- Added `PermissionClosureEngine.provePermissionClosure`.
+- Added role-specific policy-pack generation and fail-closed checks for unmapped operations, unresolved scopes, wildcard grants, missing role packs, missing prerequisites and rollback gaps.
+- Added HMAC verification of effective-authority receipts bound to provider, plan digest, role ARN, policy snapshot digest, verification time and expiry. Static policy JSON or a caller-supplied Boolean no longer qualifies as effective IAM evidence.
+- Changed AWS qualification from `PHYSICAL_VERIFIED` to `TARGET_DISCOVERY_VERIFIED_DEPLOYMENT_UNQUALIFIED`. An online SSM node is discovery evidence, not proof of deployment permission, successful deployment or rollback.
+- UPM now denies execution when the permission-closure proof is missing, unclosed, below 100% operation coverage or not role-isolated.
+- Azure closure without provider-native policy packs and evidence no longer reports `CLOSED`.
+
+### UG-NAME-001 — deployer-controlled naming and collision management
+
+- Added `ResourceNamingStrategy` with deterministic identity hashing, provider/resource profiles, collision attempts, owner-bound idempotent reservation receipts and receipt-digest verification.
+- Added `resource-naming-profile-catalog.json` with initial AWS, Azure, Kubernetes and GCP examples.
+- `derivePlanOperationGraph` now emits resource-name intents from the canonical profile catalogue.
+- `applyNameReservationsToPlan` validates reservation receipts, binds the reserved physical names to operations, emits resource-name bindings and recomputes the plan digest.
+- Permission closure now requires every deployer-controlled name intent to have a matching reservation and operation binding before APPLY.
+- Added a DynamoDB atomic name-registry capability contract, including first-use bootstrap and least-privilege permission requirements.
+- Existing resources are not automatically renamed or adopted without ownership proof.
+
+### UG-AKPATI-001 — Akpati staging profile
+
+- Added account `971671216490`, region `eu-west-3`, host `i-09d077ebb3f9dfa83`, and the reported SSM managed-node observations.
+- Added target-scoped SSM and Route53 policy templates.
+- Added explicit rollback command digest and pre-change DNS snapshot requirements.
+- Kept runtime secrets as names only: `AKPATI_MANDATAG_API_KEY` and `AEROBILL_API_KEY`.
+- The profile intentionally remains non-authoritative until unresolved parameters are obtained from AWS and approved.
+
+### Governance, validation and documentation
+
+- Updated universal bootstrap manifest, capability registry, policy-pack contract and bundle validator with mandatory naming and closure invariants.
+- Added the bundle usage guide, permission-closure report and resource-naming/collision-control design record.
+- Added regression tests for role isolation, signed authority receipts, naming determinism, collision retries, idempotent reservations, tampered receipts and reservation-to-plan binding.
+
+## 4. Fresh evidence and evidence limitations
+
+### Verified directly against GitHub in this assessment
+
+- Canonical COR master prompt was retrieved from the requested Air Roofers governance branch.
+- GitHub branch comparison: 59 commits ahead of `main`, 0 behind; 42 commits ahead of the user-reported local commit.
+- Latest branch commit at this assessment: `fff7ac2488d52c0ff9efd031458c3c31d1774a5b`.
+- Five canonical JSON artifacts parsed successfully: bootstrap manifest, capability registry, naming profile catalogue, AWS host-operation catalogue and Akpati deployment profile.
+- Source inspection confirmed the naming intent compiler, reservation-to-plan binding method, reservation closure gate, HMAC receipt verification and mandatory UPM missing-proof denial are present in the branch.
+- GitHub Actions lookup for the latest candidate returned no workflow runs; commit status lookup returned no status checks. This is not a CI pass.
+
+### Earlier test evidence supplied by the user (not fresh for current HEAD)
+
+The user-provided local execution record reports commit `e8f1ce89` with:
+- `npm run build`: PASS, 9 workspaces.
+- `server/capabilities`: PASS, 13 suites / 159 tests.
+- `server/engine-core`: PASS, 44 suites / 284 tests.
+- `server/uppie`: PASS, 18 suites / 281 tests.
+- `npm run test:bootstrap-fail-closed`: PASS, 11/11.
+- `permission-closure-apply-gate.test.mjs`: PASS, 1/1.
+- `npm run bootstrap:validate`: PASS; strict mode intentionally exits 2 without physical receipts.
+- `npm run verify:attribution`: PASS, 0 prohibited phrases across 4,767 files.
+
+These results predate 42 additional commits on the current branch. They are retained as historical evidence only and must not be used to certify the current head.
+
+## 5. Confirmed blockers
+
+### P0 — production name registry is not implemented
+
+The code contains the naming strategy and a registry port contract. The AWS catalogue describes a DynamoDB implementation and first-use permissions, but no production DynamoDB registry adapter/table, conditional-write integration, encryption/backup configuration, concurrency qualification or recovery test has been physically deployed. The name-binding fields must also be consumed by each provider deployment adapter and IaC template renderer. Until that is done, naming is not end-to-end operational.
+
+### P0 — trusted live authority attestation is not implemented
+
+The closure engine verifies HMAC-signed receipts, but no live AWS provider adapter has been deployed to inspect role trust, identity policies, attached/inline policies, permission boundaries, SCPs, session policies, resource policies, KMS key policies and actual assume-role/operation canaries, then sign a candidate-bound receipt. Do not inject a test receipt or static policy document into a live deployment.
+
+### P0 — Akpati AWS permissions and physical deployment remain blocked
+
+The user-provided live probe reports:
+- `UgonduPhysicalTest` is `arn:aws:iam::971671216490:user/UgonduPhysicalTest`.
+- EC2 instance `i-09d077ebb3f9dfa83` is running.
+- SSM reports `Online`, agent `3.3.5390.0`, Amazon Linux 2023.
+- `route53:ListHostedZones` returns `AccessDenied`.
+- `iam:ListAttachedUserPolicies` returns `AccessDenied`.
+
+Therefore hosted-zone ID, exact record names/types, SSM document ARN/version, effective role policy state and the live PR #13 deployment cannot be verified. No Route53 mutation, candidate deployment, rollback rehearsal or secret retrieval was performed by this assessment.
+
+### P1 — provider parity remains incomplete
+
+AWS has capability compilation and target discovery but not full physical deployment qualification. GCP remains `BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED`. Azure, Kubernetes, VPS/private cloud, cPanel/DirectAdmin shared hosting and generic hosting remain `UNQUALIFIED`. Provider-specific native policy generation, identity/trust models, name reservation backends, rollback and physical receipts are still required.
+
+### P1 — current branch is not freshly built or tested
+
+The local Windows checkout was unavailable to this execution environment. No GitHub Actions run or status check was returned for the latest commit. Rebuild, typecheck, unit/integration suites, bundle validation, governance validation and exact-head CI must run after the latest branch updates.
+
+## 6. Required next qualification sequence
+
+1. Reconcile the 42 remote commits into the user's local working copy without reset or force-push; inspect any local changes first.
+2. Run current-head build, typecheck, all capability/engine-core/UPPIE suites, naming tests, bootstrap fail-closed tests, bundle validation and governance checks. Publish logs against the exact head SHA.
+3. Implement the durable AWS DynamoDB name registry adapter with atomic conditional writes, encryption, PITR, ownership readback, concurrent reservation tests and recovery. Implement equivalent transactional adapters before claiming other providers.
+4. Implement provider name-binding consumption in CloudFormation/Terraform and each supported provider adapter; verify the exact physical names and ownership metadata after apply.
+5. Implement the trusted AWS effective-authority readback/attestation adapter; test positive, explicit-deny, boundary, SCP, session-policy, trust, resource-policy and KMS cases.
+6. Obtain the authorized AWS staging role and all target-specific data. Complete the one-time first-use bootstrap, read back every policy/trust/boundary, revoke temporary bootstrap grants, and verify no incremental permission adjustment is needed.
+7. Deploy Akpati PR #13 commit `238d26c4` only after approval and complete closure. Verify service health, live Mandatag/AeroBill secret resolution without exposure, DNS propagation/readback, candidate revision and rollback to the preserved previous revision.
+8. Complete provider-specific physical qualification and independent security review. Only then reconsider COR certification.
+
+## 7. Final disposition
+
+**PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+The architecture and code controls have materially improved, but the durable name registry, live authority attestation, provider adapter execution, fresh exact-head tests and Akpati physical staging deployment remain open. No production deployment is authorized by this report.
