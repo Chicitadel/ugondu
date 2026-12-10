@@ -24,11 +24,21 @@ export interface UpmDecision {
     authorizationId?: string;
 }
 
+export interface PermissionClosureProofSummary {
+    closureId: string;
+    status: 'CLOSED' | 'AUTHORITY_GAP';
+    planDigest: string;
+    roleIsolationVerified: boolean;
+    operationCoveragePercent: number;
+}
+
 export interface AuthorizationExpectations {
     intentHash: string;
     twinHash: string;
     envelopeHash: string;
     policyVersion: string;
+    requirePermissionClosure?: boolean;
+    expectedPlanDigest?: string;
 }
 
 export interface CapabilityEnvelope {
@@ -47,6 +57,7 @@ export interface ExecutionAuthorization {
     envelopeHash: string;
     cryptographicSeal: string;
     expiresAt: Date;
+    permissionClosureProof?: PermissionClosureProofSummary;
 }
 
 export interface GatingContext {
@@ -56,6 +67,7 @@ export interface GatingContext {
     policyVersion: string;
     envelope: CapabilityEnvelope;
     activePolicies: string[];
+    permissionClosureProof?: PermissionClosureProofSummary;
 }
 
 export class UpmExecutionGate {
@@ -96,11 +108,34 @@ export class UpmExecutionGate {
             decision,
             envelopeHash,
             cryptographicSeal,
-            expiresAt: new Date(Date.now() + 15 * 60 * 1000)
+            expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+            ...(context.permissionClosureProof ? { permissionClosureProof: context.permissionClosureProof } : {}),
         };
     }
 
     private static async executePolicyRules(context: GatingContext): Promise<UpmDecision> {
+        if (
+            context.permissionClosureProof &&
+            (context.permissionClosureProof.status !== 'CLOSED' ||
+                !context.permissionClosureProof.roleIsolationVerified ||
+                context.permissionClosureProof.operationCoveragePercent < 100)
+        ) {
+            return {
+                status: 'DENY',
+                evidence: {
+                    policyId: 'UPM-PERMISSION-CLOSURE-001',
+                    requirement: 'Permission closure proof must be CLOSED with 100% operation coverage and logical role isolation before APPLY.',
+                    targetCapability: 'permission_closure',
+                    observedState: `status=${context.permissionClosureProof.status}, roleIsolation=${context.permissionClosureProof.roleIsolationVerified}, coverage=${context.permissionClosureProof.operationCoveragePercent}%`,
+                    affectedIrNodes: context.ir.nodes.map(n => n.id),
+                    riskLevel: 'CRITICAL',
+                    remediation: 'Run PermissionClosureEngine.provePermissionClosure and resolve all AUTHORITY_GAP findings before APPLY.'
+                },
+                timestamp: new Date(),
+                policyVersion: context.policyVersion
+            };
+        }
+
         const requiredActions = new Set<string>();
         for (const node of context.ir.nodes) {
             const action = (node as any).operation || node.provider;
@@ -134,12 +169,36 @@ export class UpmExecutionGate {
         };
     }
 
+    public static assertPermissionClosureBeforeApply(
+        proof: PermissionClosureProofSummary | undefined,
+        expectedPlanDigest?: string
+    ): void {
+        if (!proof) {
+            throw new Error('PERMISSION_CLOSURE_REQUIRED_BEFORE_APPLY');
+        }
+        if (proof.status !== 'CLOSED') {
+            throw new Error(`PERMISSION_CLOSURE_NOT_CLOSED:${proof.status}`);
+        }
+        if (!proof.roleIsolationVerified || proof.operationCoveragePercent < 100) {
+            throw new Error('PERMISSION_CLOSURE_INCOMPLETE');
+        }
+        if (expectedPlanDigest && proof.planDigest !== expectedPlanDigest) {
+            throw new Error('PERMISSION_CLOSURE_PLAN_DIGEST_MISMATCH');
+        }
+    }
+
     public static verifyAuthorization(auth: ExecutionAuthorization, executionIr: ArchitectureIR, expected?: AuthorizationExpectations): void {
         if (expected) {
             if (auth.intentHash !== expected.intentHash) throw new Error('INTENT_HASH_MISMATCH');
             if (auth.twinHash !== expected.twinHash) throw new Error('TWIN_HASH_MISMATCH');
             if (auth.envelopeHash !== expected.envelopeHash) throw new Error('ENVELOPE_HASH_MISMATCH');
             if (auth.policyVersion !== expected.policyVersion) throw new Error('POLICY_VERSION_MISMATCH');
+            if (expected.requirePermissionClosure) {
+                this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expected.expectedPlanDigest);
+            }
+        }
+        if (auth.permissionClosureProof && auth.permissionClosureProof.status !== 'CLOSED') {
+            throw new Error(`PERMISSION_CLOSURE_NOT_CLOSED:${auth.permissionClosureProof.status}`);
         }
         Logger.info(__t('messages.upm.verifying_authorization', { id: auth.authorizationId }));
 

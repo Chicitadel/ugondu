@@ -37,6 +37,8 @@ import {
   type PlannedCloudOperation,
   type PlanOperationGraphResult,
   type PolicyPackContractValidationResult,
+  type Route53DnsOperationInput,
+  type SsmRunCommandOperationInput,
   type UniversalBootstrapBundleManifest,
   type UniversalBootstrapLifecycleStage,
   type UniversalCapabilitiesManifest,
@@ -130,7 +132,20 @@ export class UniversalBootstrapRuntime {
     cloudFormationTemplateContent?: string; cloudFormationStackName?: string;
     terraformResources?: Array<{ address: string; type: string; values?: Record<string, unknown> }>;
     terraformBackend?: { stateBucket: string; stateKeyPrefix: string; lockTableName: string; kmsKeyArn?: string };
-    dnsOperations?: Array<{ hostedZoneId: string; recordName: string; recordType: 'A' | 'AAAA' | 'CNAME' | 'TXT'; action: 'UPSERT' | 'CREATE' | 'DELETE' }>;
+    dnsOperations?: Route53DnsOperationInput[];
+    ssmOperations?: SsmRunCommandOperationInput[];
+    providerOperations?: Array<{
+      operationId: string;
+      capabilityId: string;
+      resourceFamily: string;
+      logicalResourceId: string;
+      resourceType: string;
+      targetRoleId: LogicalBootstrapRoleId;
+      providerActions: string[];
+      verificationActions: string[];
+      rollbackActions: string[];
+      resourceArns: string[];
+    }>;
     acmCertificateRequest?: { domainName: string; certificateUsage: 'CLOUDFRONT_VIEWER' | 'REGIONAL_ALB_OR_APIGW'; certificateRegion: string };
     cloudFrontDistribution?: { distributionId?: string; domainAliases: string[]; viewerCertificateArn?: string };
   }): PlanOperationGraphResult {
@@ -265,15 +280,102 @@ export class UniversalBootstrapRuntime {
     }
 
     for (const dnsOp of input.dnsOperations ?? []) {
+      const hasUnresolved =
+        /\{\{.*\}\}/.test(dnsOp.hostedZoneId) ||
+        /\{\{.*\}\}/.test(dnsOp.recordName) ||
+        dnsOp.hostedZoneId.includes('*') ||
+        dnsOp.recordName.includes('*');
+      if (hasUnresolved) {
+        unmappedResourceTypes.push(`UNRESOLVED_ROUTE53_SCOPE:${dnsOp.hostedZoneId}:${dnsOp.recordName}`);
+        continue;
+      }
       capabilitySet.add('cap.dns.route53_records'); familySet.add('dns.route53_record');
-      operations.push({
-        operationId: `op-r53-${dnsOp.hostedZoneId}-${dnsOp.recordName.replace(/[^a-zA-Z0-9]/g, '-')}`, capabilityId: 'cap.dns.route53_records',
-        resourceFamily: 'dns.route53_record', logicalResourceId: `${dnsOp.recordName}:${dnsOp.recordType}`, resourceType: 'AWS::Route53::RecordSet',
-        targetRoleId: 'dns_certificate_role', providerActions: ['route53:ChangeResourceRecordSets'],
-        verificationActions: ['route53:ListHostedZonesByName', 'route53:GetHostedZone', 'route53:ListResourceRecordSets', 'route53:GetChange'],
-        rollbackActions: ['route53:ChangeResourceRecordSets'],
-        resourceArns: [`arn:${partition}:route53:::hostedzone/${dnsOp.hostedZoneId}`, `arn:${partition}:route53:::change/*`],
-      });
+      const opSlug = `${dnsOp.hostedZoneId}-${dnsOp.recordName.replace(/[^a-zA-Z0-9]/g, '-')}`;
+      const normalizedNames = dnsOp.normalizedRecordNames?.length
+        ? dnsOp.normalizedRecordNames
+        : [dnsOp.recordName.toLowerCase().replace(/\.$/, '')];
+      const recordTypes = dnsOp.recordTypes?.length ? dnsOp.recordTypes : [dnsOp.recordType];
+      const changeActions = dnsOp.allowedChangeActions?.length ? dnsOp.allowedChangeActions : [dnsOp.action];
+      operations.push(
+        {
+          operationId: `op-r53-read-${opSlug}`, capabilityId: 'cap.dns.route53_records',
+          resourceFamily: 'dns.route53_record', logicalResourceId: `${dnsOp.recordName}:${dnsOp.recordType}:read`, resourceType: 'AWS::Route53::HostedZone',
+          targetRoleId: 'dns_certificate_role', providerActions: [],
+          verificationActions: ['route53:GetHostedZone', 'route53:ListResourceRecordSets'],
+          rollbackActions: [],
+          resourceArns: [`arn:${partition}:route53:::hostedzone/${dnsOp.hostedZoneId}`],
+        },
+        {
+          operationId: `op-r53-change-${opSlug}`, capabilityId: 'cap.dns.route53_records',
+          resourceFamily: 'dns.route53_record', logicalResourceId: `${dnsOp.recordName}:${dnsOp.recordType}`, resourceType: 'AWS::Route53::RecordSet',
+          targetRoleId: 'dns_certificate_role', providerActions: ['route53:ChangeResourceRecordSets'],
+          verificationActions: [],
+          rollbackActions: ['route53:ChangeResourceRecordSets'],
+          resourceArns: [`arn:${partition}:route53:::hostedzone/${dnsOp.hostedZoneId}`],
+          conditions: {
+            'ForAllValues:StringEquals': {
+              'route53:ChangeResourceRecordSetsNormalizedRecordNames': normalizedNames,
+              'route53:ChangeResourceRecordSetsRecordTypes': recordTypes,
+              'route53:ChangeResourceRecordSetsActions': changeActions,
+            },
+          },
+        },
+        {
+          operationId: `op-r53-poll-${opSlug}`, capabilityId: 'cap.dns.route53_records',
+          resourceFamily: 'dns.route53_record', logicalResourceId: `${dnsOp.recordName}:${dnsOp.recordType}:poll`, resourceType: 'AWS::Route53::Change',
+          targetRoleId: 'dns_certificate_role', providerActions: [],
+          verificationActions: ['route53:GetChange'],
+          rollbackActions: [],
+          resourceArns: [`arn:${partition}:route53:::change/*`],
+        },
+      );
+    }
+
+    for (const ssmOp of input.ssmOperations ?? []) {
+      const hasUnresolved =
+        !ssmOp.instanceId ||
+        !ssmOp.documentArn ||
+        /\{\{.*\}\}/.test(ssmOp.instanceId) ||
+        /\{\{.*\}\}/.test(ssmOp.documentArn) ||
+        ssmOp.instanceId.includes('*') ||
+        ssmOp.documentArn.includes('*') ||
+        (ssmOp.requiresCommandDigestApproval !== false && !ssmOp.commandDigestSha256);
+      if (hasUnresolved) {
+        unmappedResourceTypes.push(`UNRESOLVED_SSM_SCOPE:${ssmOp.instanceId || 'missing'}`);
+        continue;
+      }
+      capabilitySet.add('cap.host.ssm_run_command');
+      familySet.add('host.ssm_run_command');
+      const ssmSlug = (ssmOp.operationId ?? ssmOp.instanceId).replace(/[^a-zA-Z0-9-]/g, '-');
+      operations.push(
+        {
+          operationId: `op-ssm-send-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
+          resourceFamily: 'host.ssm_run_command', logicalResourceId: ssmOp.instanceId, resourceType: 'AWS::SSM::SendCommand',
+          targetRoleId: 'execution_role', providerActions: ['ssm:SendCommand'],
+          verificationActions: [], rollbackActions: ['ssm:SendCommand'],
+          resourceArns: [
+            `arn:${partition}:ec2:${input.region}:${input.accountId}:instance/${ssmOp.instanceId}`,
+            ssmOp.documentArn,
+          ],
+        },
+        {
+          operationId: `op-ssm-read-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
+          resourceFamily: 'host.ssm_run_command', logicalResourceId: `${ssmOp.instanceId}:invocation`, resourceType: 'AWS::SSM::CommandInvocation',
+          targetRoleId: 'execution_role', providerActions: [],
+          verificationActions: ['ssm:GetCommandInvocation'], rollbackActions: [],
+          resourceArns: ['*'],
+        },
+      );
+    }
+
+    for (const provOp of input.providerOperations ?? []) {
+      if (!provOp.providerActions.length && !provOp.verificationActions.length) {
+        unmappedResourceTypes.push(`UNMAPPED_PROVIDER_OP:${provOp.operationId}`);
+        continue;
+      }
+      capabilitySet.add(provOp.capabilityId);
+      familySet.add(provOp.resourceFamily);
+      operations.push({ ...provOp });
     }
 
     if (input.cloudFrontDistribution) {
@@ -431,8 +533,19 @@ export class UniversalBootstrapRuntime {
   } {
     const gov = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(customRootDir);
     const awsCaps = (gov.capabilities.providers?.aws?.capabilities ?? {}) as Record<string, unknown>;
-    const normalizedKey = capabilityId.replace(/^cap\.(iac|dns|tls|cdn|bootstrap|workload)\./, '');
-    if (!(awsCaps[normalizedKey] ?? awsCaps.cloudformation ?? awsCaps.iam_bootstrap)) {
+    const normalizedKey = capabilityId.replace(/^cap\.(iac|dns|tls|cdn|bootstrap|workload|host)\./, '');
+    const aliasMap: Record<string, string> = {
+      cloudformation_stack: 'cloudformation',
+      terraform_workspace: 'terraform',
+      route53_records: 'route53',
+      acm_certificate: 'acm',
+      cloudfront_distribution: 'cloudfront',
+      ssm_run_command: 'systems_manager',
+      policy_synthesis: 'iam_bootstrap',
+      runtime_compute_data: 'workload_services',
+    };
+    const resolvedKey = awsCaps[normalizedKey] ? normalizedKey : aliasMap[normalizedKey];
+    if (!resolvedKey || !awsCaps[resolvedKey]) {
       throw new Error('UNKNOWN_BOOTSTRAP_CAPABILITY');
     }
     const includesList = gov.capabilities.editions[edition]?.includes ?? [];

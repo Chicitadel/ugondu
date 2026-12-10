@@ -26,6 +26,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
   CanonicalPolicyRegistry,
+  PermissionClosureEngine,
   UniversalBootstrapRuntime,
   UNIVERSAL_BOOTSTRAP_LIFECYCLE_STAGES,
   POLICY_PACK_LIFECYCLE_STAGES,
@@ -470,5 +471,180 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     );
     expect(graph.operations.some((op) => op.verificationActions.includes('ecs:ListClusters'))).toBe(true);
     expect(graph.operations.some((op) => op.verificationActions.includes('ecr:DescribeRepositories'))).toBe(true);
+  });
+
+  it('compiles scoped SSM + Route53 operations and proves full permission closure with effective IAM evaluation', () => {
+    const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-akpati-closure-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      ssmOperations: [{
+        instanceId: 'i-09d077ebb3f9dfa83',
+        documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
+        commandDigestSha256: 'a'.repeat(64),
+        requiresCommandDigestApproval: true,
+      }],
+      dnsOperations: [{
+        hostedZoneId: 'Z0123456789ABCDEF',
+        recordName: 'staging.akpati.example',
+        recordType: 'A',
+        action: 'UPSERT',
+      }],
+    });
+    expect(graph.status).toBe('READY');
+
+    const execPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph,
+      roleId: 'execution_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+    });
+    const dnsPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph,
+      roleId: 'dns_certificate_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
+    });
+
+    const closure = PermissionClosureEngine.provePermissionClosure({
+      graph,
+      roleArns: {
+        runner_base: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+        execution_role: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+        dns_certificate_role: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
+      },
+      effectiveIamByRole: {
+        execution_role: {
+          callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+          targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+          trustPolicy: {
+            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }],
+          },
+          identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
+          serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
+          readBackVerified: true,
+        },
+        dns_certificate_role: {
+          callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+          targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduDnsCertificateRole',
+          trustPolicy: {
+            Statement: [{ Effect: 'Allow', Action: 'sts:AssumeRole', Resource: 'arn:aws:iam::971671216490:role/UgonduCORRunner' }],
+          },
+          identityPolicies: dnsPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
+          serviceControlPolicies: [{ Statement: [{ Effect: 'Allow', Action: '*', Resource: '*' }] }],
+          readBackVerified: true,
+        },
+      },
+      requireEffectiveIamReadback: true,
+      runtimePrerequisites: ['Verify SSM node online', 'Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY'],
+      secretNamesRequired: ['AKPATI_MANDATAG_API_KEY', 'AEROBILL_API_KEY'],
+    });
+
+    expect(closure.status).toBe('CLOSED');
+    expect(closure.exitCode).toBe(0);
+    expect(closure.operationCoveragePercent).toBe(100);
+    expect(closure.roleIsolationVerified).toBe(true);
+    expect(closure.effectiveIam.status).toBe('EFFECTIVE');
+    expect(closure.wildcardExceptions.map((w) => w.action)).toEqual(['ssm:GetCommandInvocation']);
+    expect(closure.firstUseBootstrap.noIncrementalAdjustment).toBe(true);
+    expect(closure.rolePolicyPacks).toHaveLength(2);
+  });
+
+  it('fails closed with AUTHORITY_GAP when SCP denies or capability is unknown or placeholders remain', () => {
+    expect(() => UniversalBootstrapRuntime.resolveUniversalCapabilityAccess(
+      'cap.nonexistent.capability',
+      'enterprise',
+      repoRoot
+    )).toThrow('UNKNOWN_BOOTSTRAP_CAPABILITY');
+
+    const badGraph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-akpati-bad-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      ssmOperations: [{
+        instanceId: 'i-09d077ebb3f9dfa83',
+        documentArn: '{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}',
+        requiresCommandDigestApproval: true,
+      }],
+    });
+    expect(badGraph.status).toBe('AUTHORITY_GAP');
+    expect(badGraph.exitCode).toBe(1);
+
+    const readyGraph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-akpati-scp-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      ssmOperations: [{
+        instanceId: 'i-09d077ebb3f9dfa83',
+        documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
+        commandDigestSha256: 'b'.repeat(64),
+      }],
+    });
+    const execPack = UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+      graph: readyGraph,
+      roleId: 'execution_role',
+      targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+    });
+    const scpBlocked = PermissionClosureEngine.provePermissionClosure({
+      graph: readyGraph,
+      roleArns: {
+        runner_base: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+        execution_role: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+      },
+      effectiveIamByRole: {
+        execution_role: {
+          callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+          targetRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+          identityPolicies: execPack.policy_documents.map((d) => ({ Statement: d.document.Statement as any })),
+          serviceControlPolicies: [{ Statement: [{ Effect: 'Deny', Action: 'ssm:SendCommand', Resource: '*' }] }],
+          readBackVerified: true,
+        },
+      },
+      requireEffectiveIamReadback: true,
+      runtimePrerequisites: ['Verify SSM node online'],
+    });
+    expect(scpBlocked.status).toBe('AUTHORITY_GAP');
+    expect(scpBlocked.effectiveIam.scpSatisfied).toBe(false);
+    expect(scpBlocked.effectiveIam.explicitDeniesFound).toBeGreaterThan(0);
+
+    const azureGraph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      provider: 'azure',
+      accountId: 'sub-123',
+      region: 'westeurope',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-azure-001',
+      callerPrincipalArn: 'sp://runner',
+      executionRoleArn: 'sp://executor',
+      providerOperations: [{
+        operationId: 'op-az-rg',
+        capabilityId: 'cap.iac.azure_rg',
+        resourceFamily: 'iac.resource_group',
+        logicalResourceId: 'rg-akpati',
+        resourceType: 'Microsoft.Resources/resourceGroups',
+        targetRoleId: 'execution_role',
+        providerActions: ['Microsoft.Resources/subscriptions/resourceGroups/write'],
+        verificationActions: ['Microsoft.Resources/subscriptions/resourceGroups/read'],
+        rollbackActions: ['Microsoft.Resources/subscriptions/resourceGroups/delete'],
+        resourceArns: ['/subscriptions/sub-123/resourceGroups/rg-akpati'],
+      }],
+    });
+    const azureClosure = PermissionClosureEngine.provePermissionClosure({
+      graph: azureGraph,
+      roleArns: { execution_role: 'sp://executor' },
+      runtimePrerequisites: ['Verify Azure SP'],
+    });
+    expect(azureClosure.status).toBe('CLOSED');
+    expect(azureClosure.qualificationStatus).toBe('UNQUALIFIED');
   });
 });

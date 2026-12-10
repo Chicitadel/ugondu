@@ -8,7 +8,7 @@
     "partition": "aws",
     "region": "eu-west-3",
     "environment": "staging",
-    "account_id": "{{RESOLVE_FROM_STS_GET_CALLER_IDENTITY}}",
+    "account_id": "971671216490",
     "ec2_instance_id": "i-09d077ebb3f9dfa83",
     "ec2_instance_name": "akpati-staging-host",
     "public_ip": "35.180.160.213",
@@ -26,7 +26,7 @@
       "id": "akpati.ssm.deploy",
       "capability": "systems_manager.run_command",
       "role_id": "execution_role",
-      "target_instance_arn": "arn:aws:ec2:eu-west-3:{{AWS_ACCOUNT_ID}}:instance/i-09d077ebb3f9dfa83",
+      "target_instance_arn": "arn:aws:ec2:eu-west-3:971671216490:instance/i-09d077ebb3f9dfa83",
       "document_arn": "{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}",
       "actions": [
         "ssm:SendCommand",
@@ -64,6 +64,19 @@
     "Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY from approved secret store at execution time; never serialize values into policy, profile, logs or evidence.",
     "Verify rollback artifact/revision and preserve current service 3a5e9611 until candidate health checks pass."
   ],
+  "runtime_prerequisites_observed": {
+    "observed_at": "2026-12-10T08:36:30Z",
+    "sts_caller_arn": "arn:aws:iam::971671216490:user/UgonduPhysicalTest",
+    "ec2_instance_state": "running",
+    "ec2_iam_instance_profile": "arn:aws:iam::971671216490:instance-profile/airroofers-staging-ec2-profile",
+    "ssm_ping_status": "Online",
+    "ssm_agent_version": "3.3.5390.0",
+    "ssm_platform": "Amazon Linux 2023",
+    "external_blockers": [
+      "AccessDenied on route53:ListHostedZones for UgonduPhysicalTest",
+      "AccessDenied on iam:ListAttachedUserPolicies for UgonduPhysicalTest"
+    ]
+  },
   "policy_partitioning": {
     "execution_role": [
       "ssm:SendCommand",
@@ -112,7 +125,7 @@
           "Effect": "Allow",
           "Action": "ssm:SendCommand",
           "Resource": [
-            "arn:aws:ec2:eu-west-3:{{AWS_ACCOUNT_ID}}:instance/i-09d077ebb3f9dfa83",
+            "arn:aws:ec2:eu-west-3:971671216490:instance/i-09d077ebb3f9dfa83",
             "{{PINNED_APPROVED_SSM_DOCUMENT_ARN}}"
           ]
         },

@@ -74,3 +74,29 @@ A JSON schema pass or generated policy is not proof of effective permissions or 
 - AWS Systems Manager Run Command resource scoping and managed-node prerequisites: https://docs.aws.amazon.com/systems-manager/latest/userguide/run-command-setting-up.html
 - Systems Manager action/resource authorization reference: https://docs.aws.amazon.com/service-authorization/latest/reference/list_ssm.html
 - Route 53 fine-grained record conditions: https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/specifying-conditions-route53.html
+
+---
+
+## Implementation & Verification Status (2026-12-10)
+
+### Implemented Controls
+1. **SSM & Route53 Capability Compilation (`UniversalBootstrapRuntime.ts`)**:
+   - `derivePlanOperationGraph` now compiles `ssmOperations` (`ssm:SendCommand` scoped to exact EC2 instance ARN + approved SSM document ARN, plus isolated `ssm:GetCommandInvocation` readback) and `dnsOperations` (`route53:ChangeResourceRecordSets` with `ForAllValues:StringEquals` condition keys, separated from `route53:GetHostedZone`/`ListResourceRecordSets` and `route53:GetChange`).
+   - Unresolved `{{...}}` placeholders or wildcard target scopes fail closed with `AUTHORITY_GAP`.
+   - `resolveUniversalCapabilityAccess` fails closed on unknown capabilities (`UNKNOWN_BOOTSTRAP_CAPABILITY`).
+2. **Machine-Verifiable Permission-Closure Engine (`PermissionClosureEngine.ts`)**:
+   - `PermissionClosureEngine.provePermissionClosure` verifies 100% operation-to-permission coverage, lifecycle-stage coverage, logical role isolation, resource scope resolution, prerequisites/rollback, effective IAM authority (identity, trust, permissions boundary, SCPs, session policies, explicit denies, read-back verification), and emits either a `DELEGATED_BOOTSTRAP_TRANSACTION` or `COMPLETE_OPERATOR_HANDOFF` package (`noIncrementalAdjustment: true`).
+   - Supports multi-provider closure (`aws`, `gcp`, `azure`, `kubernetes`, `vps_private_cloud`, `cpanel_directadmin_shared_hosting`, `generic_hosting`) while keeping `gcp` workload and `azure`/`kubernetes`/shared-hosting providers explicitly marked `UNQUALIFIED` until physically verified.
+3. **Mandatory Pre-`APPLY` Gate (`server/engine-core/src/upm/policy-gate.ts`)**:
+   - `UpmExecutionGate.assertPermissionClosureBeforeApply` and `UpmExecutionGate.evaluate` / `verifyAuthorization` enforce that no deployment adapter enters `APPLY` without a `CLOSED` permission-closure proof matching the plan digest.
+4. **Usage Guide**:
+   - Added [`docs/bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md`](../bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md) linking [`.governance/platform/bootstrap/`](../../.governance/platform/bootstrap/).
+
+### Verified AWS `eu-west-3` Live Probe (`2026-12-10`)
+- `aws sts get-caller-identity`: Account `971671216490`, Caller `arn:aws:iam::971671216490:user/UgonduPhysicalTest`.
+- `aws ec2 describe-instances --region eu-west-3 --instance-ids i-09d077ebb3f9dfa83`: `running`, IP `35.180.160.213`, `GitCommit: 3a5e961186d92ad0b57ce9a4725297b8ead05e0d`, `IamInstanceProfile: arn:aws:iam::971671216490:instance-profile/airroofers-staging-ec2-profile`.
+- `aws ssm describe-instance-information --region eu-west-3 --filters Key=InstanceIds,Values=i-09d077ebb3f9dfa83`: `PingStatus: Online`, `AgentVersion: 3.3.5390.0`, `PlatformName: Amazon Linux 2023`.
+
+### Remaining External Blockers (COR Qualification Pending Physical Execution)
+- `UgonduPhysicalTest` received `AccessDenied` on `route53:ListHostedZones` and `iam:ListAttachedUserPolicies`.
+- Because of those external IAM restrictions, Route53 hosted-zone ID, exact record names/types, pinned SSM document ARN, and live Akpati PR `#13` (`238d26c4`) staging deployment/rollback remain **BLOCKED** pending AWS IAM authorization for `UgonduPhysicalTest` or an authorized staging deployment role.

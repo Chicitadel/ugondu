@@ -49,8 +49,8 @@ test("permission-closed bundle includes reusable host capabilities and Akpati ta
   ];
   const wildcardStatements = policyStatements.filter((statement) => statement.Resource === "*");
   assert.deepEqual(wildcardStatements.map((statement) => statement.Sid), ["AkpatiStagingReadExactCommandInvocation"]);
-  assert.ok(profile.policy_templates.execution_role.Statement.find((statement) => statement.Action === "ssm:SendCommand").Resource.includes("arn:aws:ec2:eu-west-3:{{AWS_ACCOUNT_ID}}:instance/i-09d077ebb3f9dfa83"));
-  assert.ok(profile.policy_templates.dns_certificate_role.Statement.find((statement) => statement.Action === "route53:ChangeResourceRecordSets").Condition.ForAllValues.StringEquals["route53:ChangeResourceRecordSetsNormalizedRecordNames"]);
+  assert.ok(profile.policy_templates.execution_role.Statement.find((statement) => statement.Action === "ssm:SendCommand").Resource.includes("arn:aws:ec2:eu-west-3:971671216490:instance/i-09d077ebb3f9dfa83"));
+  assert.ok(profile.policy_templates.dns_certificate_role.Statement.find((statement) => statement.Action === "route53:ChangeResourceRecordSets").Condition["ForAllValues:StringEquals"]["route53:ChangeResourceRecordSetsNormalizedRecordNames"]);
 });
 
 test("policy contract fails closed on unknown mappings and forbids standing administrator defaults", () => {
