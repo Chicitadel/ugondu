@@ -80,7 +80,7 @@ export class DurableTokenReplayStore implements IReplayAuthority {
             if (fs.existsSync(this.ledgerPath)) {
                 const data = JSON.parse(fs.readFileSync(this.ledgerPath, 'utf8'));
                 const now = Math.floor(Date.now() / 1000);
-                if (data && typeof data === 'object') {
+                if (data && typeof data === 'object' && !Array.isArray(data)) {
                     for (const [key, exp] of Object.entries(data)) {
                         if (typeof exp === 'number' && exp > now) {
                             this.entries.set(key, exp);
@@ -89,58 +89,125 @@ export class DurableTokenReplayStore implements IReplayAuthority {
                 }
             }
         } catch {
-            // Fail closed on disk read error
+            // Fail closed on disk read error.
+        }
+    }
+
+    /**
+     * Serializes read-modify-write transactions across Node processes sharing
+     * this ledger. Atomic rename alone protects file integrity, not the
+     * uniqueness check; the exclusive lock protects the entire transaction.
+     */
+    private withLedgerLock<T>(operation: () => T): T {
+        const directory = path.dirname(this.ledgerPath);
+        const lockPath = `${this.ledgerPath}.lock`;
+        fs.mkdirSync(directory, { recursive: true });
+
+        const deadline = Date.now() + 5000;
+        let lockFd: number | undefined;
+
+        while (lockFd === undefined) {
+            try {
+                lockFd = fs.openSync(lockPath, 'wx', 0o600);
+                fs.writeFileSync(lockFd, `${process.pid}\\n${Date.now()}`, 'utf8');
+            } catch (error: any) {
+                if (error?.code !== 'EEXIST') throw error;
+
+                // Recover a lock only when it is old and its owning process is
+                // demonstrably gone. A live or indeterminate owner is never
+                // displaced; callers fail closed on timeout.
+                try {
+                    const stat = fs.statSync(lockPath);
+                    if (Date.now() - stat.mtimeMs > 30000) {
+                        const ownerPid = Number(fs.readFileSync(lockPath, 'utf8').split('\\n')[0]);
+                        let ownerAlive = Number.isInteger(ownerPid) && ownerPid > 0;
+                        if (ownerAlive) {
+                            try {
+                                process.kill(ownerPid, 0);
+                            } catch (ownerError: any) {
+                                if (ownerError?.code === 'ESRCH') ownerAlive = false;
+                            }
+                        }
+                        if (!ownerAlive) {
+                            try { fs.unlinkSync(lockPath); } catch {}
+                            continue;
+                        }
+                    }
+                } catch (lockError: any) {
+                    if (lockError?.code === 'ENOENT') continue;
+                }
+
+                if (Date.now() >= deadline) {
+                    throw new Error('Replay ledger lock acquisition timed out; operation denied.');
+                }
+                Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+            }
+        }
+
+        try {
+            return operation();
+        } finally {
+            try { fs.closeSync(lockFd); } catch {}
+            try { fs.unlinkSync(lockPath); } catch {}
         }
     }
 
     private persistLedger(): void {
-        const dir = path.dirname(this.ledgerPath);
-        if (!fs.existsSync(dir)) {
-            fs.mkdirSync(dir, { recursive: true });
-        }
         const obj: Record<string, number> = {};
         const now = Math.floor(Date.now() / 1000);
         for (const [key, exp] of this.entries.entries()) {
-            if (exp > now) {
-                obj[key] = exp;
-            }
+            if (exp > now) obj[key] = exp;
         }
-        const tmpPath = `${this.ledgerPath}.tmp.${randomBytes(4).toString('hex')}`;
+
+        const tmpPath = `${this.ledgerPath}.tmp.${process.pid}.${randomBytes(8).toString('hex')}`;
         fs.writeFileSync(tmpPath, JSON.stringify(obj), { encoding: 'utf8', mode: 0o600 });
         fs.renameSync(tmpPath, this.ledgerPath);
     }
 
     public isReplayed(compositeKey: string): boolean {
+        // Refresh from the atomically replaced file so long-lived processes do
+        // not make replay decisions from stale in-memory snapshots.
+        this.entries.clear();
+        this.loadLedger();
         const now = Math.floor(Date.now() / 1000);
         const exp = this.entries.get(compositeKey);
         if (exp !== undefined) {
-            if (exp > now) {
-                return true;
-            }
+            if (exp > now) return true;
             this.entries.delete(compositeKey);
         }
         return false;
     }
 
     public recordToken(compositeKey: string, exp: number): void {
-        this.entries.set(compositeKey, exp);
         try {
-            this.persistLedger();
+            this.withLedgerLock(() => {
+                this.entries.clear();
+                this.loadLedger();
+                this.entries.set(compositeKey, exp);
+                this.persistLedger();
+            });
         } catch {
-            // Fail closed
+            // Preserve fail-closed behavior when durable persistence fails.
         }
     }
 
     public atomicRecordIfUnseen(compositeKey: string, exp: number): boolean {
-        if (this.isReplayed(compositeKey)) {
-            return false;
-        }
-        this.entries.set(compositeKey, exp);
         try {
-            this.persistLedger();
-            return true;
+            return this.withLedgerLock(() => {
+                // Reload while holding the lock: each process must evaluate the
+                // same current durable state before deciding whether to win.
+                this.entries.clear();
+                this.loadLedger();
+                const now = Math.floor(Date.now() / 1000);
+                const existing = this.entries.get(compositeKey);
+                if (existing !== undefined && existing > now) return false;
+                if (existing !== undefined) this.entries.delete(compositeKey);
+
+                this.entries.set(compositeKey, exp);
+                this.persistLedger();
+                return true;
+            });
         } catch {
-            this.entries.delete(compositeKey);
             return false;
         }
     }
@@ -151,12 +218,14 @@ export class DurableTokenReplayStore implements IReplayAuthority {
     }
 
     public clearForTesting(): void {
-        this.entries.clear();
         try {
-            if (fs.existsSync(this.ledgerPath)) {
-                fs.unlinkSync(this.ledgerPath);
-            }
-        } catch {}
+            this.withLedgerLock(() => {
+                this.entries.clear();
+                if (fs.existsSync(this.ledgerPath)) fs.unlinkSync(this.ledgerPath);
+            });
+        } catch {
+            // Test cleanup must not weaken runtime replay enforcement.
+        }
     }
 }
 
