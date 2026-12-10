@@ -151,8 +151,8 @@
           "bootstrap_lease_adapter": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
           "bootstrap_lease_regression": "server/capabilities/src/tests/dynamodb-root-bootstrap-lease.spec.ts",
           "bootstrap_lease_status": "AWS CLI adapter implemented; in-memory port tests only; physical concurrent lease qualification pending",
-          "provider_conflict_recovery": "ResourceNamingStrategy.createWithCollisionRecovery; bounded deterministic retry; provider AlreadyExists classification; exact target identity verification; permanent ABORTED tombstones.",
-          "provider_conflict_recovery_status": "generic resolver and regression tests implemented; provider-specific adapters/physical qualification pending"
+          "provider_conflict_recovery": "bounded deterministic retry; exact owner readback after success and ambiguous failure; immutable tombstones; every create attempt requires fresh plan-bound authority callback",
+          "provider_conflict_recovery_status": "generic resolver and regression tests implemented; production provider apply adapter authorization/replan wiring and physical collision qualification pending"
         },
         "root_bootstrap": {
           "capability_id": "cap.bootstrap.root_empty_target",
@@ -166,16 +166,12 @@
           ],
           "transport_status": "RootBootstrapTransport interface is present; no concrete AWS implementation is in the repository. Mock tests do not establish physical provisioning.",
           "required_next": [
-            "administrator pre-provisions deterministic role with exact trust and owner tags",
-            "administrator creates and hash-pins the managed execution policy",
-            "attach caller activation and scoped provisioner policies",
-            "implement concrete AWS RootBootstrapTransport with policy-version and ownership readback",
-            "execute and verify empty-target bootstrap in controlled AWS account",
-            "verify exact policy detach and read-back on all failure paths",
-            "implement concrete DynamoDB conditional bootstrap lease acquire/release and concurrent transaction tests",
-            "implement KMS RSA_2048 SIGN_VERIFY single-region key policy readback",
-            "verify DynamoDB deletion protection and exact KMS key binding",
-            "render and pin canonical SHA-256 for the root KMS key policy"
+            "implement concrete AWS RootBootstrapTransport wiring caller identity/policy/trust verification, KMS provisioning/signing, DynamoDB table lifecycle, policy activation/cleanup and lease",
+            "implement full effective IAM inspection including SCP/session/resource/KMS key policy and actual AssumeRole canary",
+            "attach and read back caller activation/provisioner policies and administrator-preprovisioned role in controlled AWS account",
+            "execute empty-target ROOT_BOOTSTRAP and failure cleanup in controlled AWS account",
+            "physically qualify DynamoDB table schema, KMS encryption, PITR, deletion protection, resource policy and concurrent lease",
+            "implement detached cryptographic signature verification for the complete bootstrap bundle"
           ],
           "signed_evidence": "RSASSA_PSS_SHA_256 signature must verify against the KMS-returned public key before the bootstrap receipt is accepted",
           "failure_cleanup": "temporary bootstrap grant removal and absence read-back are mandatory after success and all failure paths",
@@ -190,7 +186,11 @@
           "registry_protection": "ACTIVE table; exact scopeKey HASH + candidate RANGE; target KMS key binding; PITR; deletion protection; target identity tags",
           "bootstrap_lease": "single-writer conditional lease item in the root registry table, 30-minute expiry, opaque owner token, consistent readback on release",
           "kms_key_profile": "RSA_2048 / SIGN_VERIFY / AWS_KMS / single-region; canonical key-policy digest pinned; target-role-only Sign with RSASSA_PSS_SHA_256",
-          "registry_resource_policy": "Read-only GetResourcePolicy verification required; no public/cross-account policy accepted for the root registry table."
+          "registry_resource_policy": "Read-only GetResourcePolicy verification required; no public/cross-account policy accepted for the root registry table.",
+          "assumed_role_scope": "KMS signer only; no DynamoDB permissions and no root infrastructure create/update permissions",
+          "caller_provisioner_scope": "Caller owns target DynamoDB table creation/configuration, resource-policy inspection and conditional first-use lease; caller activation policy only inspects and attaches/detaches the exact pinned managed policy",
+          "policy_digest_source": "RootBootstrapEngine.deriveRootBootstrapPolicyDigests renders all five target templates for exact account, region, caller and root identity, canonicalizes JSON and computes SHA-256; caller-supplied values must match. Detached whole-bundle signature verification remains unimplemented.",
+          "resource_arn_scope": "Exact deterministic DynamoDB table ARN and KMS alias ARN; KMS key ARNs use target identity/manager/product resource-tag conditions."
         }
       },
       "regional_rules": {
