@@ -158,3 +158,9 @@ A JSON schema pass or generated policy is not proof of effective permissions or 
 - The bundle JSON Schema now requires the permission-closure, role-partition, Ugondu naming, atomic reservation, effective-IAM readback, provider qualification and APPLY-gate invariants.
 - The AWS host capability catalogue now models deployment and rollback SSM documents as separate resource scopes with separately approved command digests.
 - The naming authority now has an explicit supported-resource-type allowlist; unrecognized resource types fail with `RESOURCE_NAME_RULE_UNSUPPORTED` instead of receiving a generic name that might violate provider constraints.
+
+### AWS preflight discovery closure
+
+- Added a first-class `route53.hosted_zone_discovery` capability using `route53:ListHostedZonesByName` as a read-only `Resource: "*"` exception. The adapter must query the exact DNS name, accept only an exact zone-name match, record the returned hosted-zone ID, and then compile the final record mutation against that exact hosted-zone ARN. The broad `route53:ListHostedZones` action is not required for this workflow.
+- SSM invocation verification now includes both `ssm:GetCommandInvocation` and `ssm:ListCommandInvocations`; AWS documents that GetCommandInvocation reports plugin-level status, while ListCommandInvocations reports command status for the managed node. Both actions lack resource-level IAM authorization, so runtime binds each read to the exact CommandId and InstanceId.
+- The Akpati profile now includes the Route 53 zone-discovery preflight as an explicit first-use operation, not an undocumented operator guess.
