@@ -172,3 +172,28 @@ A JSON schema pass or generated policy is not proof of effective permissions or 
 - Permission closure now requires every `secretNamesRequired` entry to have a corresponding exact-ARN secret operation. Secret values are prohibited from bundle, plan, SSM command, logs and evidence.
 - The Akpati profile contains only secret names and unresolved exact-ARN references. It does not contain API key values.
 
+
+### UPM APPLY authorization binding
+
+- `PermissionClosureEngine.provePermissionClosure` now requires a SHA-256 execution-IR binding in addition to the provider operation-graph digest. The canonical proof summary carries both digests.
+- `UpmExecutionGate.evaluate` requires `requirePermissionClosure: true`, the expected operation-graph digest and a proof whose `executionIrHash` equals UPM's independently computed execution-IR hash. The authorization seal covers the proof and both digests.
+- `ProvisioningEngine.executePlan` rejects generic authorizations without the closure flag and expected digest before provider preflight or mutation. A regression test proves generic authorization cannot bypass this APPLY gate.
+
+### Latest exact-head CI evidence — 2026-12-10
+
+- Candidate head: `166b5212013f64a14b462b61c0a47f826096b8cc`.
+- Ugondu CI run 164: **SUCCESS** — monorepo workspace build, T03 tokenization audit, repository governance/anti-stub validation, T04 microservice compliance conformance and workspace tests.
+- Ugondu Deployment Manifest Qualification run 526: **SUCCESS**.
+- COR Certification run 1657 and CI/CD pipeline run 1775 were still in progress at the time of this record. The AWS Physical Qualification Gate was skipped because physical receipts/permissions were not available.
+- No AWS policy, SSM command, DNS record or secret was changed by this repository implementation session.
+
+### Remaining release blockers
+
+1. Durable production naming-registry adapter and end-to-end binding of reserved names into every supported provider compiler/ARN builder. The current naming authority and in-memory collision tests are not a production registry.
+2. Candidate-bound signed effective-IAM readback receipts from trusted provider adapters. Current readback booleans are not independent cryptographic evidence.
+3. Full provider-side IAM evaluation for resource policies, KMS key policies and unsupported IAM policy constructs.
+4. AWS caller `UgonduPhysicalTest` has not demonstrated `route53:ListHostedZonesByName` or IAM policy inspection access (`iam:ListAttachedUserPolicies` was denied in the supplied local execution record). The complete first-use operator handoff remains unapplied.
+5. Akpati PR #13 physical deployment, exact hosted-zone discovery, DNS readback, health verification, rollback rehearsal and temporary-grant revocation.
+6. GCP workload and Azure, Kubernetes, VPS, cPanel/DirectAdmin and generic-hosting physical qualification.
+
+**Disposition: PARTIALLY IMPLEMENTED — NOT COR CERTIFIED — RELEASE BLOCKED.**
