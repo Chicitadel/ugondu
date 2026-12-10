@@ -65,7 +65,8 @@
     "Read current DNS records and service health before changing either.",
     "Resolve PR #13 source repository and verify candidate commit 238d26c4 is intended immutable source.",
     "Retrieve AKPATI_MANDATAG_API_KEY and AEROBILL_API_KEY from approved secret store at execution time; never serialize values into policy, profile, logs or evidence.",
-    "Verify rollback artifact/revision and preserve current service 3a5e9611 until candidate health checks pass."
+    "Verify rollback artifact/revision and preserve current service 3a5e9611 until candidate health checks pass.",
+    "Discover the hosted zone using ListHostedZonesByName with the exact requested domain; runtime must select only the exact domain match and then pin its hosted-zone ID for all subsequent zone-scoped operations."
   ],
   "runtime_prerequisites_observed": {
     "observed_at": "2026-12-10T08:36:30Z",
@@ -144,7 +145,10 @@
         {
           "Sid": "AkpatiStagingReadExactCommandInvocation",
           "Effect": "Allow",
-          "Action": "ssm:GetCommandInvocation",
+          "Action": [
+            "ssm:GetCommandInvocation",
+            "ssm:ListCommandInvocations"
+          ],
           "Resource": "*"
         }
       ],
@@ -159,6 +163,12 @@
     "dns_certificate_role": {
       "Version": "2012-10-17",
       "Statement": [
+        {
+          "Sid": "AkpatiStagingDiscoverHostedZoneByExactDomainName",
+          "Effect": "Allow",
+          "Action": "route53:ListHostedZonesByName",
+          "Resource": "*"
+        },
         {
           "Sid": "AkpatiStagingReadApprovedHostedZone",
           "Effect": "Allow",
@@ -202,5 +212,5 @@
       }
     }
   },
-  "policy_templates_note": "These are parameterized templates, not attachable policies until every placeholder is resolved and validated. Never replace unresolved values with wildcards. The only Resource='*' is the SSM GetCommandInvocation readback action because AWS defines no resource type for it. Deployment and rollback commands use separate pinned SSM document ARNs and separately approved SHA-256 digests."
+  "policy_templates_note": "These are parameterized templates, not attachable policies until every placeholder is resolved and validated. Never replace unresolved values with wildcards. The only Resource='*' is the SSM GetCommandInvocation readback action because AWS defines no resource type for it. Deployment and rollback commands use separate pinned SSM document ARNs and separately approved SHA-256 digests. Read-only discovery exceptions also include route53:ListHostedZonesByName, which has no resource-level authorization; runtime must query the exact domain name and select only the exact zone match."
 }
