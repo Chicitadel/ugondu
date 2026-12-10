@@ -394,6 +394,20 @@ export class UniversalBootstrapRuntime {
       const instanceArn = `arn:${partition}:ec2:${input.region}:${input.accountId}:instance/${ssmOp.instanceId}`;
       operations.push(
         {
+          operationId: `op-ssm-node-info-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
+          resourceFamily: 'host.ssm_run_command', logicalResourceId: ssmOp.instanceId, resourceType: 'AWS::SSM::ManagedInstanceInformation',
+          targetRoleId: 'execution_role', providerActions: [],
+          verificationActions: ['ssm:DescribeInstanceInformation'], rollbackActions: [],
+          resourceArns: ['*'], requestContext: { 'ssm:InstanceId': ssmOp.instanceId },
+        },
+        {
+          operationId: `op-ssm-document-info-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
+          resourceFamily: 'host.ssm_run_command', logicalResourceId: `${ssmOp.instanceId}:documents`, resourceType: 'AWS::SSM::Document',
+          targetRoleId: 'execution_role', providerActions: [],
+          verificationActions: ['ssm:DescribeDocument', 'ssm:GetDocument'], rollbackActions: [],
+          resourceArns: [ssmOp.documentArn, ssmOp.rollbackDocumentArn!],
+        },
+        {
           operationId: `op-ssm-send-${ssmSlug}`, capabilityId: 'cap.host.ssm_run_command',
           resourceFamily: 'host.ssm_run_command', logicalResourceId: ssmOp.instanceId, resourceType: 'AWS::SSM::SendCommand',
           executionPayloadDigestSha256: ssmOp.commandDigestSha256!,
