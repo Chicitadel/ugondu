@@ -119,6 +119,9 @@ export interface RootBootstrapTransport {
    * managed policy documents, or inline policies. The role must already exist,
    * be tagged for this target identity, and trust only callerPrincipalArn.
    * If the exact policy is already attached before this transaction, fail closed.
+   * After attachment/readback it must assume this role with a 900-second tagged
+   * STS session and route the evidence-signing call through that session. It must
+   * discard session credentials after detaching the exact policy.
    */
   ensureMinimumBootstrapAuthority(input: {
     roleArn: string;
