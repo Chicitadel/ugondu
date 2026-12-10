@@ -40,6 +40,9 @@ for (const file of required.slice(4)) if (!fs.existsSync(path.join(root, file)))
 if (bundle) {
   if (!["specification-bundle-runtime-integration-required","permission-closure-and-role-isolation-implementation-in-progress"].includes(bundle.status)) errors.push("BUNDLE_STATUS_UNEXPECTED");
   if (bundle.bundle_invariants?.permission_closure_before_client_handoff !== true) errors.push("PERMISSION_CLOSURE_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.deployer_owns_resource_naming !== true) errors.push("DEPLOYER_NAMING_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.atomic_name_reservation_before_apply !== true) errors.push("ATOMIC_NAME_RESERVATION_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.never_rename_existing_resources_automatically !== true) errors.push("NO_AUTOMATIC_RENAME_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.policy_documents_must_be_partitioned_by_logical_role !== true) errors.push("ROLE_POLICY_ISOLATION_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.fail_closed !== true) errors.push("BUNDLE_FAIL_CLOSED_INVARIANT_MISSING");
   for (const item of bundle.required_package_contents ?? []) {
