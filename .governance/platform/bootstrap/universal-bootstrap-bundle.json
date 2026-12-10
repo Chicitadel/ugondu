@@ -339,7 +339,8 @@
     "root_registry_resource_policy_must_be_verified_and_nonpublic": true,
     "provider_side_name_conflicts_require_owner_verification_and_tombstones": true,
     "unknown_provider_owner_must_never_be_adopted": true,
-    "provider_collision_retries_are_bounded_and_deterministic": true
+    "provider_collision_retries_are_bounded_and_deterministic": true,
+    "root_policy_hashes_must_originate_from_signature_verified_bundle": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -402,5 +403,14 @@
     "DynamoDB resource-policy absence/allowlist verification is an orchestration contract; no live GetResourcePolicy response has been qualified.",
     "Generic provider collision recovery is implemented and unit-tested; provider-specific create/error/ownership adapters are not physically qualified."
   ],
-  "schema_uri": "https://json-schema.org/draft/2020-12/schema"
+  "schema_uri": "https://json-schema.org/draft/2020-12/schema",
+  "policy_digest_contract": {
+    "canonicalization": "Recursively sort object keys, preserve array order, JSON.stringify without whitespace, then SHA-256 lowercase hex.",
+    "inputs": [
+      "rendered root-bootstrap-execution-role-policy",
+      "rendered root-bootstrap-kms-key-policy"
+    ],
+    "source": "Only the signature-verified rendered bundle may supply bootstrapAuthorityPolicySha256 and rootKmsKeyPolicySha256; never accept arbitrary operator-supplied digests.",
+    "aws_readback": "Decode IAM GetPolicyVersion and KMS GetKeyPolicy documents, canonicalize using the same algorithm, and compare exact digests before authority activation."
+  }
 }
