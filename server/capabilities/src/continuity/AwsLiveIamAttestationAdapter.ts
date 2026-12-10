@@ -58,6 +58,8 @@ export interface LiveIamRoleSnapshot {
   identityPolicies: EffectiveIamPolicyDocument[];
   permissionsBoundary?: EffectiveIamPolicyDocument;
   serviceControlPolicies?: EffectiveIamPolicyDocument[];
+  resourcePolicyDocuments?: Array<{ resourceArn: string; document: EffectiveIamPolicyDocument }>;
+  kmsKeyPolicyDocuments?: Array<{ keyArn: string; document: EffectiveIamPolicyDocument }>;
   simulatedDenies?: Array<{ action: string; resource: string; decision: string }>;
   inspectionCoverage: {
     trustPolicy: boolean; identityPolicies: boolean; permissionsBoundary: boolean;
@@ -161,8 +163,19 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
         EvaluationResults: Array<{ EvalActionName: string; EvalResourceName: string; EvalDecision: string }>;
       }>(simArgs);
       const results = sim.EvaluationResults ?? [];
-      simulationComplete = results.length === requiredActions.length * resourceArns.length;
+      const seenPairs = new Map<string, string>();
+      let hasDuplicateConflict = false;
       for (const res of results) {
+        const pairKey = `${res.EvalActionName}::${res.EvalResourceName}`;
+        if (!res.EvalActionName || !res.EvalResourceName || !res.EvalDecision) {
+          hasDuplicateConflict = true;
+          continue;
+        }
+        if (seenPairs.has(pairKey)) {
+          hasDuplicateConflict = true;
+        } else {
+          seenPairs.set(pairKey, res.EvalDecision);
+        }
         if (res.EvalDecision !== 'allowed') {
           simulatedDenies.push({
             action: res.EvalActionName,
@@ -171,23 +184,51 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
           });
         }
       }
+      const allExpectedPairsCovered = requiredActions.every((act) =>
+        resourceArns.every((rArn) => seenPairs.has(`${act}::${rArn}`)),
+      );
+      simulationComplete = !hasDuplicateConflict && allExpectedPairsCovered;
     }
 
-    // Inspect Organizations SCPs for the target account
+    // Inspect Organizations SCPs across the complete inherited account -> OU -> Root hierarchy
     const accountId = roleArn.split(':')[4] ?? '';
     const serviceControlPolicies: EffectiveIamPolicyDocument[] = [];
     let organizationSCPs = false;
     if (/^\d{12}$/.test(accountId)) {
       try {
-        const scpList = await this.runAwsJson<{ Policies?: Array<{ Id: string }> }>([
-          'organizations', 'list-policies-for-target', '--target-id', accountId, '--filter', 'SERVICE_CONTROL_POLICY',
-        ]);
-        for (const p of scpList.Policies ?? []) {
-          const desc = await this.runAwsJson<{ Policy?: { Content?: string } }>([
-            'organizations', 'describe-policy', '--policy-id', p.Id,
+        const targetsToInspect: string[] = [accountId];
+        const visitedTargets = new Set<string>();
+        while (targetsToInspect.length > 0 && visitedTargets.size < 16) {
+          const targetId = targetsToInspect.shift()!;
+          if (visitedTargets.has(targetId)) continue;
+          visitedTargets.add(targetId);
+
+          const scpList = await this.runAwsJson<{ Policies?: Array<{ Id: string }> }>([
+            'organizations', 'list-policies-for-target', '--target-id', targetId, '--filter', 'SERVICE_CONTROL_POLICY',
           ]);
-          if (desc.Policy?.Content) {
-            serviceControlPolicies.push(JSON.parse(desc.Policy.Content) as EffectiveIamPolicyDocument);
+          for (const p of scpList.Policies ?? []) {
+            const desc = await this.runAwsJson<{ Policy?: { Content?: string } }>([
+              'organizations', 'describe-policy', '--policy-id', p.Id,
+            ]);
+            if (desc.Policy?.Content) {
+              serviceControlPolicies.push(JSON.parse(desc.Policy.Content) as EffectiveIamPolicyDocument);
+            }
+          }
+
+          try {
+            const parents = await this.runAwsJson<{ Parents?: Array<{ Id: string; Type?: string }> }>([
+              'organizations', 'list-parents', '--child-id', targetId,
+            ]);
+            for (const parent of parents.Parents ?? []) {
+              if (parent.Id && !visitedTargets.has(parent.Id)) {
+                targetsToInspect.push(parent.Id);
+              }
+            }
+          } catch (parentErr: unknown) {
+            const pMsg = parentErr instanceof Error ? parentErr.message : String(parentErr);
+            if (!/InvalidInputException|ChildNotFoundException|RootNotFoundException/i.test(pMsg)) {
+              throw parentErr;
+            }
           }
         }
         organizationSCPs = true;
@@ -201,12 +242,19 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
     // Session policy coverage: direct IAM user/role has no inline STS session policy; assumed-role sessions require explicit session policy inspection
     const sessionPolicies = !caller.Arn.includes(':assumed-role/');
 
-    // Resource policy coverage for DynamoDB tables in target resourceArns
-    let resourcePolicies = true;
+    // Resource policy coverage: inspect DynamoDB table policies and fail closed on unsupported resource-policy-bearing services
+    const UNSUPPORTED_RESOURCE_POLICY_PREFIXES = [':s3:::', ':sqs:', ':secretsmanager:', ':sns:', ':apigateway:', ':efs:'];
+    let resourcePolicies = !resourceArns.some((r) => UNSUPPORTED_RESOURCE_POLICY_PREFIXES.some((prefix) => r.includes(prefix)));
+    const resourcePolicyDocuments: Array<{ resourceArn: string; document: EffectiveIamPolicyDocument }> = [];
     for (const rArn of resourceArns.filter((r) => r.includes(':table/'))) {
       try {
         const regionPart = rArn.split(':')[3] ?? 'eu-west-3';
-        await this.runAwsJson(['dynamodb', 'get-resource-policy', '--region', regionPart, '--resource-arn', rArn]);
+        const rpRes = await this.runAwsJson<{ Policy?: string }>([
+          'dynamodb', 'get-resource-policy', '--region', regionPart, '--resource-arn', rArn,
+        ]);
+        if (rpRes.Policy) {
+          resourcePolicyDocuments.push({ resourceArn: rArn, document: JSON.parse(rpRes.Policy) as EffectiveIamPolicyDocument });
+        }
       } catch (rpErr: unknown) {
         if (!/PolicyNotFoundException/i.test(rpErr instanceof Error ? rpErr.message : String(rpErr))) {
           resourcePolicies = false;
@@ -216,10 +264,18 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
 
     // KMS key policy coverage for KMS keys in target resourceArns
     let kmsKeyPolicies = true;
+    const kmsKeyPolicyDocuments: Array<{ keyArn: string; document: EffectiveIamPolicyDocument }> = [];
     for (const kArn of resourceArns.filter((r) => r.includes(':key/'))) {
       try {
         const regionPart = kArn.split(':')[3] ?? 'eu-west-3';
-        await this.runAwsJson(['kms', 'get-key-policy', '--region', regionPart, '--key-id', kArn, '--policy-name', 'default']);
+        const kpRes = await this.runAwsJson<{ Policy?: string }>([
+          'kms', 'get-key-policy', '--region', regionPart, '--key-id', kArn, '--policy-name', 'default',
+        ]);
+        if (kpRes.Policy) {
+          kmsKeyPolicyDocuments.push({ keyArn: kArn, document: JSON.parse(kpRes.Policy) as EffectiveIamPolicyDocument });
+        } else {
+          kmsKeyPolicies = false;
+        }
       } catch {
         kmsKeyPolicies = false;
       }
@@ -245,6 +301,8 @@ export class AwsCliIamStsTransport implements IamStsInspectionTransport {
       identityPolicies,
       permissionsBoundary,
       ...(serviceControlPolicies.length > 0 ? { serviceControlPolicies } : {}),
+      ...(resourcePolicyDocuments.length > 0 ? { resourcePolicyDocuments } : {}),
+      ...(kmsKeyPolicyDocuments.length > 0 ? { kmsKeyPolicyDocuments } : {}),
       simulatedDenies,
       inspectionCoverage: {
         trustPolicy: Boolean(rawTrust),
@@ -348,6 +406,9 @@ export class AwsLiveIamAttestationAdapter {
           trustPolicy: snapshot.trustPolicy,
           identityPolicies: snapshot.identityPolicies,
           permissionsBoundary: snapshot.permissionsBoundary ?? null,
+          serviceControlPolicies: snapshot.serviceControlPolicies ?? [],
+          resourcePolicyDocuments: snapshot.resourcePolicyDocuments ?? [],
+          kmsKeyPolicyDocuments: snapshot.kmsKeyPolicyDocuments ?? [],
           simulatedDenies: snapshot.simulatedDenies ?? [],
           inspectionCoverage: snapshot.inspectionCoverage,
           inspectionCoverageDigest,
@@ -355,6 +416,39 @@ export class AwsLiveIamAttestationAdapter {
         'utf8',
       )
       .digest('hex');
+
+    const policyExplicitlyDenies = (doc: EffectiveIamPolicyDocument, action: string, resource: string): boolean => {
+      const matchPat = (pat: string, val: string) =>
+        pat === '*' || new RegExp(`^${pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`, 'i').test(val);
+      for (const stmt of doc.Statement ?? []) {
+        if (stmt.Effect !== 'Deny') continue;
+        const acts = Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action];
+        const rsrcs = Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource];
+        if (acts.some((a) => typeof a === 'string' && matchPat(a, action)) && rsrcs.some((r) => typeof r === 'string' && matchPat(r, resource))) {
+          return true;
+        }
+      }
+      return false;
+    };
+
+    const resourceOrKmsDenies: Array<{ action: string; resource: string; layer: string }> = [];
+    for (const op of input.operations) {
+      const actions = Array.from(new Set([...op.providerActions, ...op.verificationActions, ...op.rollbackActions]));
+      for (const action of actions) {
+        for (const rArn of op.resourceArns) {
+          for (const rp of snapshot.resourcePolicyDocuments ?? []) {
+            if (rp.resourceArn === rArn && policyExplicitlyDenies(rp.document, action, rArn)) {
+              resourceOrKmsDenies.push({ action, resource: rArn, layer: 'resourcePolicy' });
+            }
+          }
+          for (const kp of snapshot.kmsKeyPolicyDocuments ?? []) {
+            if (kp.keyArn === rArn && policyExplicitlyDenies(kp.document, action, rArn)) {
+              resourceOrKmsDenies.push({ action, resource: rArn, layer: 'kmsKeyPolicy' });
+            }
+          }
+        }
+      }
+    }
 
     const hasSimulatedDenies = (snapshot.simulatedDenies?.length ?? 0) > 0;
 
@@ -370,7 +464,7 @@ export class AwsLiveIamAttestationAdapter {
 
     const preEval = PermissionClosureEngine.evaluateEffectiveIamAuthority(input.operations, preEvalInput, input.planDigest);
     const decision: 'ALLOWED' | 'DENIED' =
-      !hasSimulatedDenies && preEval.deniedActions.length === 0 ? 'ALLOWED' : 'DENIED';
+      !hasSimulatedDenies && resourceOrKmsDenies.length === 0 && preEval.deniedActions.length === 0 ? 'ALLOWED' : 'DENIED';
 
     const receipt = await this.signAuthorityReceipt({
       planDigest: input.planDigest,

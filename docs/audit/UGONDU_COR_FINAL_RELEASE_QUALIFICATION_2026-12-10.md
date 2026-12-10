@@ -507,3 +507,22 @@ The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d857
 - `npm run verify:attribution`: **PASS**
 
 **Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 22. SCP Inheritance, Resource/KMS Policy Evaluation & Simulation Pair Integrity (2026-12-10)
+
+### Implemented Controls ([`AwsLiveIamAttestationAdapter.ts`](../../server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts), [`dynamodb-registry-and-iam-attestation.spec.ts`](../../server/capabilities/src/tests/dynamodb-registry-and-iam-attestation.spec.ts))
+1. **Inherited SCP Hierarchy Walk (`organizationSCPs`)**: Recursively walks `organizations list-parents` from account through all ancestor OUs to Root (with cycle guard) and evaluates SCPs at every level.
+2. **Resource & KMS Key Policy Evaluation (`resourcePolicies`, `kmsKeyPolicies`)**: Parses `dynamodb get-resource-policy` and `kms get-key-policy` documents, includes them in `policySnapshotDigest`, and denies attestation on any matching `Effect: 'Deny'`.
+3. **Strict Resource-Policy Coverage**: Fails closed (`resourcePolicies: false`) when target `resourceArns` include resource-policy-bearing services without an active inspector (e.g. `:s3:::`, `:sqs:`, `:secretsmanager:`, `:sns:`, `:apigateway:`, `:efs:`).
+4. **Unique `(action, resource)` Simulation Pair Integrity (`simulationComplete`)**: Verifies every expected `(EvalActionName, EvalResourceName)` pair is present without duplicate/substituted entries.
+5. **Adversarial Tests**: Added regression coverage for inherited OU SCP deny, DynamoDB resource policy deny, KMS key policy deny, unsupported S3 resource ARN, and duplicate simulation pairs.
+
+### Fresh Exact-Head Verification Evidence
+- `npm --workspace=server/capabilities run build && npm --workspace=server/capabilities run typecheck`: **PASS**
+- `npm --workspace=server/capabilities run test`: **PASS** (18 suites, 219 tests)
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `npm run verify:attribution`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**

@@ -347,4 +347,111 @@ describe('DynamoDbResourceNameRegistry & AwsLiveIamAttestationAdapter', () => {
     expect(scpRes.status).toBe('AUTHORITY_GAP');
     expect(scpRes.errorDetail).toContain('organizationSCPs');
   });
+
+  it('fails closed on inherited OU SCP deny, DynamoDB/KMS resource policy deny, unsupported S3 resource policy, and duplicate simulation pairs', async () => {
+    const planDigest = 'f'.repeat(64);
+    const operations = [{
+      operationId: 'op-ddb-kms',
+      capabilityId: 'cap.bootstrap.resource_name_registry',
+      resourceFamily: 'state.dynamodb',
+      logicalResourceId: 'RegistryTable',
+      resourceType: 'AWS::DynamoDB::Table',
+      targetRoleId: 'execution_role' as const,
+      providerActions: ['dynamodb:PutItem'],
+      verificationActions: ['kms:DescribeKey'],
+      rollbackActions: [],
+      resourceArns: [
+        'arn:aws:dynamodb:eu-west-3:971671216490:table/ugondu-root-name-registry',
+        'arn:aws:kms:eu-west-3:971671216490:key/key-root-1',
+      ],
+    }];
+    const execStatements = [{
+      Effect: 'Allow',
+      Action: ['dynamodb:PutItem', 'kms:DescribeKey'],
+      Resource: operations[0].resourceArns,
+    }];
+
+    const runScenario = (opts: {
+      ouDeny?: boolean;
+      ddbDeny?: boolean;
+      kmsDeny?: boolean;
+      duplicateSim?: boolean;
+      extraResourceArn?: string;
+    }) => {
+      const transport = new AwsCliIamStsTransport(async <T>(args: string[]): Promise<T> => {
+        const cmd = `${args[0]} ${args[1]}`;
+        if (cmd === 'sts get-caller-identity') return { Arn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' } as T;
+        if (cmd === 'iam get-role') {
+          return {
+            Role: {
+              Arn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+              AssumeRolePolicyDocument: {
+                Statement: [{ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' }, Action: 'sts:AssumeRole' }],
+              },
+            },
+          } as T;
+        }
+        if (cmd === 'iam list-attached-role-policies') return { AttachedPolicies: [{ PolicyArn: 'arn:aws:iam::971671216490:policy/Exec' }] } as T;
+        if (cmd === 'iam get-policy') return { Policy: { DefaultVersionId: 'v1' } } as T;
+        if (cmd === 'iam get-policy-version') return { PolicyVersion: { Document: { Version: '2012-10-17', Statement: execStatements } } } as T;
+        if (cmd === 'iam list-role-policies') return { PolicyNames: [] } as T;
+        if (cmd === 'iam simulate-principal-policy') {
+          const actIdx = args.indexOf('--action-names');
+          const resIdx = args.indexOf('--resource-arns');
+          const acts = args.slice(actIdx + 1, resIdx);
+          const rsrcs = args.slice(resIdx + 1);
+          let EvaluationResults = acts.flatMap((a) => rsrcs.map((r) => ({ EvalActionName: a, EvalResourceName: r, EvalDecision: 'allowed' })));
+          if (opts.duplicateSim && EvaluationResults.length >= 2) {
+            EvaluationResults = [EvaluationResults[0], EvaluationResults[0], ...EvaluationResults.slice(2)];
+          }
+          return { EvaluationResults } as T;
+        }
+        if (cmd === 'organizations list-parents') {
+          const child = args[args.indexOf('--child-id') + 1];
+          if (child === '971671216490') return { Parents: [{ Id: 'ou-1234', Type: 'ORGANIZATIONAL_UNIT' }] } as T;
+          return { Parents: [] } as T;
+        }
+        if (cmd === 'organizations list-policies-for-target') {
+          const tgt = args[args.indexOf('--target-id') + 1];
+          return { Policies: [{ Id: tgt === 'ou-1234' ? 'p-ou' : 'p-acct' }] } as T;
+        }
+        if (cmd === 'organizations describe-policy') {
+          const pid = args[args.indexOf('--policy-id') + 1];
+          const stmt = pid === 'p-ou' && opts.ouDeny
+            ? [{ Effect: 'Deny', Action: 'dynamodb:PutItem', Resource: '*' }]
+            : [{ Effect: 'Allow', Action: '*', Resource: '*' }];
+          return { Policy: { Content: JSON.stringify({ Version: '2012-10-17', Statement: stmt }) } } as T;
+        }
+        if (cmd === 'dynamodb get-resource-policy') {
+          const stmt = opts.ddbDeny
+            ? [{ Effect: 'Deny', Action: 'dynamodb:PutItem', Resource: '*' }]
+            : [{ Effect: 'Allow', Principal: '*', Action: 'dynamodb:PutItem', Resource: '*' }];
+          return { Policy: JSON.stringify({ Version: '2012-10-17', Statement: stmt }) } as T;
+        }
+        if (cmd === 'kms get-key-policy') {
+          const stmt = opts.kmsDeny
+            ? [{ Effect: 'Deny', Action: 'kms:DescribeKey', Resource: '*' }]
+            : [{ Effect: 'Allow', Principal: '*', Action: 'kms:*', Resource: '*' }];
+          return { Policy: JSON.stringify({ Version: '2012-10-17', Statement: stmt }) } as T;
+        }
+        if (cmd === 'sts assume-role') return { Credentials: { AccessKeyId: 'ASIA1' } } as T;
+        return {} as T;
+      });
+      const adapter = new AwsLiveIamAttestationAdapter(transport, signer);
+      const ops = opts.extraResourceArn
+        ? [{ ...operations[0], resourceArns: [...operations[0].resourceArns, opts.extraResourceArn] }]
+        : operations;
+      return adapter.attestRoleAuthority({
+        planDigest,
+        roleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+        operations: ops,
+      });
+    };
+
+    expect((await runScenario({ ouDeny: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ ddbDeny: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ kmsDeny: true })).status).toBe('AUTHORITY_GAP');
+    expect((await runScenario({ duplicateSim: true })).errorDetail).toContain('simulationComplete');
+    expect((await runScenario({ extraResourceArn: 'arn:aws:s3:::uninspected-bucket' })).errorDetail).toContain('resourcePolicies');
+  });
 });
