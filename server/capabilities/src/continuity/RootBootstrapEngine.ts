@@ -47,6 +47,7 @@ export interface RootRegistryTableState {
   kmsEncrypted: boolean;
   kmsKeyArn?: string;
   pitrEnabled: boolean;
+  deletionProtectionEnabled: boolean;
   ownerIdentityDigest?: string;
   managedBy?: string;
 }
@@ -58,6 +59,11 @@ export interface RootSigningKeyState {
   aliasName: string;
   enabled: boolean;
   publicKeyPem?: string;
+  keySpec?: 'RSA_2048' | 'RSA_3072';
+  keyUsage?: 'SIGN_VERIFY' | 'ENCRYPT_DECRYPT';
+  keyOrigin?: 'AWS_KMS' | 'EXTERNAL' | 'EXTERNAL_KEY_STORE';
+  multiRegion?: boolean;
+  keyPolicyVerified?: boolean;
   ownerIdentityDigest?: string;
   managedBy?: string;
 }
@@ -81,11 +87,24 @@ export interface RootBootstrapTransport {
   }>;
 
   describeSigningKey(aliasName: string): Promise<RootSigningKeyState>;
-  provisionSigningKey(aliasName: string, ownership: { ownerIdentityDigest: string; managedBy: string }): Promise<RootSigningKeyState>;
+  provisionSigningKey(aliasName: string, ownership: {
+    ownerIdentityDigest: string;
+    managedBy: string;
+    keySpec: 'RSA_2048';
+    keyUsage: 'SIGN_VERIFY';
+    keyOrigin: 'AWS_KMS';
+    multiRegion: false;
+  }): Promise<RootSigningKeyState>;
   signDigest(keyId: string, digestHex: string): Promise<{ signatureBase64: string; algorithm: 'RSASSA_PSS_SHA_256' }>;
 
   describeRegistryTable(tableName: string): Promise<RootRegistryTableState>;
-  createRegistryTable(input: { tableName: string; kmsKeyArn: string; ownerIdentityDigest: string; managedBy: string }): Promise<RootRegistryTableState>;
+  createRegistryTable(input: {
+    tableName: string;
+    kmsKeyArn: string;
+    ownerIdentityDigest: string;
+    managedBy: string;
+    deletionProtectionEnabled: true;
+  }): Promise<RootRegistryTableState>;
   enableRegistryEncryptionAndPitr(input: { tableName: string; kmsKeyArn: string }): Promise<RootRegistryTableState>;
 
   /**
@@ -198,6 +217,7 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'kms:CreateKey',
   'kms:CreateAlias',
   'kms:DescribeKey',
+  'kms:GetKeyPolicy',
   'kms:ListResourceTags',
   'kms:GetPublicKey',
   'kms:Sign',
@@ -213,6 +233,7 @@ export const REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS: readonly string[] = Object.fr
   'kms:CreateKey',
   'kms:CreateAlias',
   'kms:DescribeKey',
+  'kms:GetKeyPolicy',
   'kms:ListResourceTags',
   'kms:GetPublicKey',
   'kms:Sign',
@@ -338,6 +359,10 @@ export class RootBootstrapEngine {
       signingKey = await transport.provisionSigningKey(rootResourceNames.kmsAliasName, {
         ownerIdentityDigest: rootResourceNames.identityDigest,
         managedBy: 'UgonduRootBootstrapEngine',
+        keySpec: 'RSA_2048',
+        keyUsage: 'SIGN_VERIFY',
+        keyOrigin: 'AWS_KMS',
+        multiRegion: false,
       });
     }
     if (signingKey.exists && (signingKey.ownerIdentityDigest !== rootResourceNames.identityDigest ||
@@ -348,7 +373,9 @@ export class RootBootstrapEngine {
         recoveryGuidance: `KMS alias ${rootResourceNames.kmsAliasName} resolves to a key without the expected Ugondu ownership digest; do not adopt or overwrite it.`,
       };
     }
-    if (!signingKey.exists || !signingKey.enabled || !signingKey.keyId || !signingKey.keyArn || !signingKey.publicKeyPem) {
+    if (!signingKey.exists || !signingKey.enabled || !signingKey.keyId || !signingKey.keyArn || !signingKey.publicKeyPem ||
+        signingKey.keySpec !== 'RSA_2048' || signingKey.keyUsage !== 'SIGN_VERIFY' ||
+        signingKey.keyOrigin !== 'AWS_KMS' || signingKey.multiRegion !== false || !signingKey.keyPolicyVerified) {
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
         step: 'provision-signing-infrastructure',
@@ -381,6 +408,7 @@ export class RootBootstrapEngine {
         kmsKeyArn: signingKey.keyArn,
         ownerIdentityDigest: rootResourceNames.identityDigest,
         managedBy: 'UgonduRootBootstrapEngine',
+        deletionProtectionEnabled: true,
       });
     }
     if (registryTable.exists && (registryTable.ownerIdentityDigest !== rootResourceNames.identityDigest ||
@@ -412,19 +440,19 @@ export class RootBootstrapEngine {
     }
 
     // 5. Verify encryption and recovery (PITR) settings; reconcile if partially provisioned
-    if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled) {
+    if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.deletionProtectionEnabled) {
       registryTable = await transport.enableRegistryEncryptionAndPitr({
         tableName: rootResourceNames.registryTableName,
         kmsKeyArn: signingKey.keyArn,
       });
     }
-    if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.tableArn ||
-        registryTable.kmsKeyArn !== signingKey.keyArn) {
+    if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.deletionProtectionEnabled ||
+        !registryTable.tableArn || registryTable.kmsKeyArn !== signingKey.keyArn) {
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
         step: 'verify-encryption-and-recovery',
         status: 'FAIL',
-        detail: `Failed to verify ACTIVE status, KMS key binding (${registryTable.kmsKeyArn === signingKey.keyArn}), encryption (${registryTable.kmsEncrypted}) and PITR (${registryTable.pitrEnabled}) on ${rootResourceNames.registryTableName}`,
+        detail: `Failed to verify ACTIVE status, KMS key binding (${registryTable.kmsKeyArn === signingKey.keyArn}), encryption (${registryTable.kmsEncrypted}), PITR (${registryTable.pitrEnabled}) and deletion protection (${registryTable.deletionProtectionEnabled}) on ${rootResourceNames.registryTableName}`,
       });
       return {
         status: 'ROOT_BOOTSTRAP_FAILED',
