@@ -13,7 +13,11 @@
           "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
         },
         "ForAllValues:StringEquals": {
-          "aws:TagKeys": ["UgonduManagedBy", "UgonduIdentityDigest", "UgonduProduct"]
+          "aws:TagKeys": [
+            "UgonduManagedBy",
+            "UgonduIdentityDigest",
+            "UgonduProduct"
+          ]
         }
       }
     },
@@ -46,7 +50,11 @@
           "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
         },
         "ForAllValues:StringEquals": {
-          "aws:TagKeys": ["UgonduManagedBy", "UgonduIdentityDigest", "UgonduProduct"]
+          "aws:TagKeys": [
+            "UgonduManagedBy",
+            "UgonduIdentityDigest",
+            "UgonduProduct"
+          ]
         }
       }
     },
@@ -70,8 +78,7 @@
       "Action": [
         "kms:DescribeKey",
         "kms:ListResourceTags",
-        "kms:GetPublicKey",
-        "kms:Sign"
+        "kms:GetPublicKey"
       ],
       "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
       "Condition": {
@@ -87,7 +94,9 @@
       "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
       "Condition": {
         "StringEquals": {
-          "kms:SigningAlgorithm": "RSASSA_PSS_SHA_256"
+          "kms:SigningAlgorithm": "RSASSA_PSS_SHA_256",
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:RequestedRegion": "${AWS_REGION}"
         }
       }
     }
