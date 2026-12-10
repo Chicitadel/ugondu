@@ -364,7 +364,8 @@ export class RootBootstrapEngine {
     // 6–8. Configure temporary authority, sign evidence, and ALWAYS attempt cleanup.
     // The cleanup call is idempotent because an IAM mutation may succeed remotely
     // even when the CLI/client times out before receiving its response.
-    let authoritySetup: { roleArn: string; temporaryGrantAttached: boolean } | undefined;
+    let authoritySetup: { roleArn: string; temporaryGrantAttached: boolean; ownerIdentityDigest: string; trustPolicyVerified: boolean } | undefined;
+    let authorityConfigured = false;
     let signedEvidence: RootBootstrapResult['signedEvidence'];
     let stageError: string | undefined;
     let stageErrorCode: 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED' | 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED' | undefined;
@@ -384,6 +385,7 @@ export class RootBootstrapEngine {
           !authoritySetup.trustPolicyVerified || !authoritySetup.roleArn || !authoritySetup.temporaryGrantAttached) {
         throw new Error('ROOT_BOOTSTRAP_AUTHORITY_OWNERSHIP_OR_TRUST_NOT_VERIFIED');
       }
+      authorityConfigured = true;
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
         step: 'configure-minimum-bootstrap-authority',
@@ -420,12 +422,12 @@ export class RootBootstrapEngine {
       });
     } catch (err: unknown) {
       stageError = err instanceof Error ? err.message : String(err);
-      stageErrorCode = authoritySetup
+      stageErrorCode = authorityConfigured
         ? 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED'
         : 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED';
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
-        step: authoritySetup ? 'record-signed-bootstrap-evidence' : 'configure-minimum-bootstrap-authority',
+        step: authorityConfigured ? 'record-signed-bootstrap-evidence' : 'configure-minimum-bootstrap-authority',
         status: 'FAIL',
         detail: stageError,
       });
