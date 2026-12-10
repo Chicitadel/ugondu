@@ -970,3 +970,19 @@ Added a transport regression test simulating a competing initializer, an initial
 The first-use race also applies when a second process observes a table already in `CREATING`, or when a previous table update is still `UPDATING`. The initial `describeRegistryTable` path now waits for either transient state to reach `ACTIVE` before ownership-tag, resource-policy, encryption and PITR read-back. The wait is bounded by the same configured timeout and fails closed if the table disappears or never becomes active.
 
 Added regression coverage for the already-visible `CREATING` case. This prevents a transient provider state from being misreported as a corrupt registry. Exact-head test execution remains pending.
+
+
+---
+
+## 38. Bootstrap Bundle Entry-Point and Capability-Status Reconciliation (2026-12-10)
+
+The bundle already required `AwsCliRootBootstrapTransport.ts`, and the capabilities package exported it, but the manifest's `entrypoints` map did not expose it. The AWS capability registry also retained the stale statement that no concrete AWS transport existed.
+
+Corrected:
+- Added `aws_cli_root_bootstrap_transport` to the canonical bundle entrypoints.
+- Updated `providers.aws.capabilities.root_bootstrap.status` to `CONCRETE_AWS_CLI_TRANSPORT_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING`.
+- Corrected the transport description: the adapter is programmatically exported and invoked by `RootBootstrapEngine.execute`; a standalone CLI wrapper is not included.
+- Replaced the obsolete implementation tasks with concrete live-account, effective-IAM, signing, registry, lease, cleanup and trust-root qualification requirements.
+- Updated the usage guide to state the actual invocation mode and the absence of a standalone CLI command.
+
+This is a metadata/contract reconciliation, not proof of physical readiness. The root bootstrap remains blocked until all listed target-account and cryptographic qualification gates pass.
