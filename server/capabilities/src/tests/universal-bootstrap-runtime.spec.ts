@@ -129,6 +129,7 @@ describe('UniversalBootstrapRuntime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)', () => {
     expect(graph.status).toBe('READY');
     expect(graph.exitCode).toBe(0);
     expect(graph.operations.length).toBe(16);
+    expect(graph.resourceNameIntents?.some((intent) => intent.profileId === 'aws-cloudformation-stack')).toBe(true);
     const budgetOperation = graph.operations.find((operation) => operation.resourceType === 'AWS::Budgets::Budget');
     expect(budgetOperation?.capabilityId).toBe('cap.cost.aws_budget');
     expect(budgetOperation?.resourceArns).toContain(
