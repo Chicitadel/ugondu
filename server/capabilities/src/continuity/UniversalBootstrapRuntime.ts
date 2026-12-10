@@ -182,6 +182,7 @@ export class UniversalBootstrapRuntime {
         rollbackActions: ['acm:DeleteCertificate'],
         resourceArns: [`arn:${partition}:acm:${certificateRegion}:${input.accountId}:certificate/*`],
         conditions: { StringEquals: { 'aws:RequestedRegion': certificateRegion } },
+        requestContext: { 'aws:RequestedRegion': certificateRegion },
       });
     }
 
@@ -197,6 +198,7 @@ export class UniversalBootstrapRuntime {
         rollbackActions: ['cloudformation:CancelUpdateStack', 'cloudformation:DeleteStack'],
         resourceArns: [`arn:${partition}:cloudformation:${input.region}:${input.accountId}:stack/${stackPattern}/*`],
         conditions: { StringEquals: { 'aws:RequestedRegion': input.region } },
+        requestContext: { 'aws:RequestedRegion': input.region },
         passRoleTargetArn: input.iacServiceRoleArn,
         passRoleService: input.iacServiceRoleArn ? 'cloudformation.amazonaws.com' : undefined,
       });
@@ -318,6 +320,11 @@ export class UniversalBootstrapRuntime {
               'route53:ChangeResourceRecordSetsRecordTypes': recordTypes,
               'route53:ChangeResourceRecordSetsActions': changeActions,
             },
+          },
+          requestContext: {
+            'route53:ChangeResourceRecordSetsNormalizedRecordNames': normalizedNames,
+            'route53:ChangeResourceRecordSetsRecordTypes': [dnsOp.recordType],
+            'route53:ChangeResourceRecordSetsActions': [dnsOp.action],
           },
         },
         {
