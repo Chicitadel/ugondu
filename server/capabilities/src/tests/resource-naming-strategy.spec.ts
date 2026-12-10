@@ -32,7 +32,7 @@ describe('ResourceNamingStrategy', () => {
     expect(first).toEqual(second);
     expect(first.candidate).toMatch(new RegExp(profile.allowedPattern));
     expect(first.candidate.length).toBeLessThanOrEqual(profile.maxLength);
-    expect(first.scopeKey).toBe('aws:aws::s3::bucket:aws');
+    expect(first.scopeKey).toBe('3:aws|15:aws::s3::bucket|3:aws');
     expect(first.candidate.endsWith(first.identityDigest.slice(0, 12))).toBe(true);
   });
 
