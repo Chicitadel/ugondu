@@ -51,6 +51,11 @@ describe('ResourceNamingAuthority', () => {
     const second = await ResourceNamingAuthority.reservePlanNames({ planDigest: 'd'.repeat(64), identities: [{ ...identity, tenantId: 'tenant-other' }], store: collidingStore });
     expect(second.allocations[0].name).not.toBe(first.allocations[0].name);
     expect(second.allocations[0].attempt).toBe(1);
+    const replay = await ResourceNamingAuthority.reservePlanNames({
+      planDigest: '4'.repeat(64), identities: [{ ...identity, tenantId: 'tenant-other' }], store,
+    });
+    expect(replay.allocations[0].name).toBe(second.allocations[0].name);
+    expect(replay.allocations[0].status).toBe('EXISTING');
   });
 
   it('applies Azure storage-account and cPanel username-specific naming rules', async () => {
