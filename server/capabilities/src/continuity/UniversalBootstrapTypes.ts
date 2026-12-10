@@ -1,3 +1,4 @@
+import type { ResourceNameCandidate, ResourceNameReservationReceipt, ResourceNamingRequest } from './ResourceNamingStrategy';
 /******************************************************************************
  * Project        : Ugondu — Universal Delivery Operating System
  * Module         : Capabilities / Universal Bootstrap & Cloud Provisioning Types
@@ -201,6 +202,12 @@ export interface AuthorityGapDiagnosis {
   };
 }
 
+export interface ResourceNameIntent {
+  profileId: string;
+  request: ResourceNamingRequest;
+  candidate: ResourceNameCandidate;
+}
+
 export interface PlanOperationGraphResult {
   status: 'READY' | 'AUTHORITY_GAP';
   exitCode: 0 | 1;
@@ -215,6 +222,8 @@ export interface PlanOperationGraphResult {
   capabilityIds: string[];
   resourceFamilies: string[];
   operations: PlannedCloudOperation[];
+  resourceNameIntents?: ResourceNameIntent[];
+  resourceNameReservations?: ResourceNameReservationReceipt[];
   authorityGap?: AuthorityGapDiagnosis;
 }
 
@@ -351,7 +360,8 @@ export interface PermissionClosureCheck {
     | 'RESOURCE_SCOPE_RESOLUTION'
     | 'PREREQUISITES_AND_ROLLBACK'
     | 'EFFECTIVE_IAM_AUTHORITY'
-    | 'FIRST_USE_BOOTSTRAP_OR_HANDOFF';
+    | 'FIRST_USE_BOOTSTRAP_OR_HANDOFF'
+    | 'RESOURCE_NAME_RESERVATIONS';
   passed: boolean;
   detail: string;
 }
