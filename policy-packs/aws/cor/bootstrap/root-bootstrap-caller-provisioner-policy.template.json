@@ -10,7 +10,8 @@
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
           "aws:RequestTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
-          "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
+          "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:RequestTag/UgonduProduct": "ugondu"
         },
         "ForAllValues:StringEquals": {
           "aws:TagKeys": [
@@ -39,7 +40,9 @@
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
-          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
         }
       }
     },
@@ -55,7 +58,8 @@
           "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
           "kms:KeySpec": "RSA_2048",
           "kms:KeyUsage": "SIGN_VERIFY",
-          "kms:KeyOrigin": "AWS_KMS"
+          "kms:KeyOrigin": "AWS_KMS",
+          "aws:RequestTag/UgonduProduct": "ugondu"
         },
         "ForAllValues:StringEquals": {
           "aws:TagKeys": [
@@ -77,7 +81,9 @@
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
-          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
         }
       }
     },
@@ -105,7 +111,9 @@
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "${AWS_REGION}",
-          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
         }
       }
     }
