@@ -963,3 +963,10 @@ This correction is included in the next candidate. It has not yet been executed 
 The real AWS transport also returned immediately after `CreateTable`, although DynamoDB creates tables asynchronously. The root engine requires an `ACTIVE` table before it can establish the lease. Updated `createRegistryTable` to tolerate only the expected concurrent `ResourceInUseException`, poll the exact table until `ACTIVE` within a bounded timeout, and then perform the full tag/policy/schema read-back. Other create errors still fail closed.
 
 Added a transport regression test simulating a competing initializer, an initial `CREATING` state and eventual `ACTIVE` read-back. Exact-head execution remains pending.
+
+
+### Existing-table convergence hardening
+
+The first-use race also applies when a second process observes a table already in `CREATING`, or when a previous table update is still `UPDATING`. The initial `describeRegistryTable` path now waits for either transient state to reach `ACTIVE` before ownership-tag, resource-policy, encryption and PITR read-back. The wait is bounded by the same configured timeout and fails closed if the table disappears or never becomes active.
+
+Added regression coverage for the already-visible `CREATING` case. This prevents a transient provider state from being misreported as a corrupt registry. Exact-head test execution remains pending.
