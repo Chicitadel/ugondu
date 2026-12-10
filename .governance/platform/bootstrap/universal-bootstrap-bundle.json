@@ -2,8 +2,8 @@
   "schema_version": "1.0.0",
   "bundle_id": "ugondu.universal-bootstrap.bundle",
   "task_id": "UG-UPLM-BOOTSTRAP-UNIVERSAL-001",
-  "status": "permission-closure-and-role-isolation-implementation-in-progress",
-  "description": "Dependency-closed universal bootstrap package with pre-handoff permission closure, role-isolated policy packs and target-bound deployment profiles. Manifest completeness does not itself prove effective permissions or physical qualification.",
+  "status": "source-remediated-contracts-physical-bootstrap-qualification-pending",
+  "description": "Dependency-closed universal bootstrap package with deployer-owned resource naming, explicit per-resource naming authority, owner-bound atomic reservations, non-circular root bootstrap, pre-APPLY permission closure and role-isolated policy packs. Structural completeness does not prove a concrete provider transport, effective permissions or physical qualification.",
   "entrypoints": {
     "registry": ".governance/platform/bootstrap/universal-bootstrap-capabilities.json",
     "role_catalog": ".governance/platform/bootstrap/role-catalog.json",
@@ -21,7 +21,11 @@
     "akpati_staging_profile": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json",
     "resource_naming_strategy": "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
     "resource_naming_profile_catalog": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
-    "aws_physical_test_readonly_discovery_policy": "policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json"
+    "aws_physical_test_readonly_discovery_policy": "policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json",
+    "durable_resource_name_registry_adapter": "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+    "root_bootstrap_engine": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+    "root_bootstrap_transport_contract": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+    "aws_live_iam_attestation_adapter": "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts"
   },
   "required_package_contents": [
     {
@@ -197,6 +201,48 @@
       "path": "docs/audit/UGONDU_AWS_READONLY_DISCOVERY_IAM_HANDOFF_2026-12-10.md",
       "required": true,
       "purpose": "Administrator attachment instructions, exact scope rationale, read-only verification commands and physical qualification gate."
+    },
+    {
+      "id": "durable-resource-name-registry-adapter",
+      "path": "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+      "required": true,
+      "purpose": "AWS CLI DynamoDB conditional reservation adapter with consistent readback and permanent abort tombstones; physical table qualification remains separate."
+    },
+    {
+      "id": "aws-live-iam-attestation-adapter",
+      "path": "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
+      "required": true,
+      "purpose": "Live IAM readback and asymmetric authority attestation; missing inspection layers must fail closed."
+    },
+    {
+      "id": "root-bootstrap-transport-contract",
+      "path": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+      "required": true,
+      "purpose": "Abstract transport contract only. A concrete AWS transport implementing this contract is a P0 implementation blocker and must not be inferred from the engine or mocks."
+    },
+    {
+      "id": "root-bootstrap-regression",
+      "path": "server/capabilities/src/tests/root-bootstrap-engine.spec.ts",
+      "required": true,
+      "purpose": "Regression tests for empty-target bootstrap, ownership conflicts, trust verification, partial failures and temporary grant cleanup."
+    },
+    {
+      "id": "durable-registry-and-attestation-regression",
+      "path": "server/capabilities/src/tests/dynamodb-registry-and-iam-attestation.spec.ts",
+      "required": true,
+      "purpose": "Reservation atomicity/idempotency/tombstone tests and live-attestation fail-closed coverage; in-memory transport is not physical AWS evidence."
+    },
+    {
+      "id": "resource-naming-regression",
+      "path": "server/capabilities/src/tests/resource-naming-strategy.spec.ts",
+      "required": true,
+      "purpose": "Deterministic naming, full identity binding, uniqueness-scope isolation, collision retry and tamper rejection."
+    },
+    {
+      "id": "resource-naming-runtime-regression",
+      "path": "server/capabilities/src/tests/universal-bootstrap-runtime.spec.ts",
+      "required": true,
+      "purpose": "Every planned resource type must have a deployer naming profile or an explicit provider-generated/caller-approved exemption; unknown types fail closed."
     }
   ],
   "bundle_invariants": {
@@ -220,7 +266,11 @@
     "deployer_owns_resource_naming": true,
     "atomic_name_reservation_before_apply": true,
     "never_rename_existing_resources_automatically": true,
-    "root_bootstrap_resolves_empty_target_before_name_reservation": true
+    "root_bootstrap_resolves_empty_target_before_name_reservation": true,
+    "every_planned_resource_requires_naming_profile_or_explicit_exemption": true,
+    "root_resource_adoption_requires_owner_identity_readback": true,
+    "root_bootstrap_temporary_privileges_must_be_revoked_on_all_failure_paths": true,
+    "abstract_transport_contract_does_not_equal_physical_provider_implementation": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -270,7 +320,11 @@
     "This specification bundle does not contain live credentials.",
     "This manifest alone does not prove each provider adapter exists.",
     "A policy document is not proof that it is attached or effective.",
-    "Physical qualification requires fresh evidence for the exact candidate and target."
+    "Physical qualification requires fresh evidence for the exact candidate and target.",
+    "The RootBootstrapEngine currently exposes an abstract transport contract; no concrete AWS RootBootstrapTransport adapter is included or physically executed.",
+    "Root bootstrap mocks and unit tests do not prove AWS KMS/DynamoDB/IAM provisioning, resource ownership readback, policy effectiveness, or temporary-grant cleanup in a real account.",
+    "The resource-name registry's in-memory regression transport does not prove DynamoDB table schema, KMS encryption, PITR, cross-account/global collision handling, or concurrent physical reservations.",
+    "Provider-generated physical IDs and caller-approved DNS identifiers are explicit exemptions, not deployer-assigned names; all other planned resource types require a profile."
   ],
   "schema_uri": "https://json-schema.org/draft/2020-12/schema"
 }
