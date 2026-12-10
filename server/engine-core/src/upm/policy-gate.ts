@@ -190,7 +190,10 @@ export class UpmExecutionGate {
         }
         if (proof.namingReservationVerified !== true) throw new Error('UGONDU_RESOURCE_NAMING_RESERVATION_REQUIRED');
         if (proof.effectiveIamReadbackVerified !== true) throw new Error('EFFECTIVE_IAM_READBACK_REQUIRED');
-        if (expectedPlanDigest && proof.planDigest !== expectedPlanDigest) {
+        if (!expectedPlanDigest || !/^[a-f0-9]{64}$/i.test(expectedPlanDigest)) {
+            throw new Error('PERMISSION_CLOSURE_EXPECTED_PLAN_DIGEST_REQUIRED');
+        }
+        if (proof.planDigest !== expectedPlanDigest) {
             throw new Error('PERMISSION_CLOSURE_PLAN_DIGEST_MISMATCH');
         }
     }
