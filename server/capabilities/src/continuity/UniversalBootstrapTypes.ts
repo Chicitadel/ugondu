@@ -159,6 +159,7 @@ export interface PlannedCloudOperation {
   resourceFamily: string;
   logicalResourceId: string;
   resourceType: string;
+  executionPayloadDigestSha256?: string;
   targetRoleId: LogicalBootstrapRoleId;
   providerActions: string[];
   verificationActions: string[];
