@@ -86,15 +86,33 @@ function evaluatePolicyLayer(
 }
 
 export function resolveProviderQualificationStatus(provider: SupportedClosureProvider): ProviderQualificationStatus {
-  if (provider === 'aws') return 'PHYSICAL_VERIFIED';
-  if (provider === 'gcp') return 'BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED';
+  // Provider discovery (including an online SSM node) is not deployment qualification.
+  // No provider receives PHYSICAL_VERIFIED until a candidate-bound physical receipt exists.
+  if (provider === 'aws' || provider === 'gcp') return 'BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED';
   return 'UNQUALIFIED';
 }
 
 export class PermissionClosureEngine {
+  private static verifyAuthorityReceipt(
+    receipt: NonNullable<EffectiveIamEvaluationInput['authorityReceipt']>,
+    expectedPlanDigest: string,
+    expectedRoleArn: string,
+  ): boolean {
+    const secret = process.env.UGONDU_AUTHORITY_ATTESTATION_SECRET;
+    if (!secret || receipt.provider !== 'aws' || receipt.planDigest !== expectedPlanDigest || receipt.roleArn !== expectedRoleArn) return false;
+    if (receipt.decision !== 'ALLOWED' || !/^[a-f0-9]{64}$/.test(receipt.policySnapshotDigest)) return false;
+    const issued = Date.parse(receipt.verifiedAt), expires = Date.parse(receipt.expiresAt);
+    if (!Number.isFinite(issued) || !Number.isFinite(expires) || issued > Date.now() || expires <= Date.now() || expires <= issued) return false;
+    const payload = JSON.stringify({ provider: receipt.provider, planDigest: receipt.planDigest, roleArn: receipt.roleArn, decision: receipt.decision, policySnapshotDigest: receipt.policySnapshotDigest, verifiedAt: receipt.verifiedAt, expiresAt: receipt.expiresAt });
+    const expected = crypto.createHmac('sha256', secret).update(payload, 'utf8').digest('hex');
+    const a = Buffer.from(expected, 'hex'), b = Buffer.from(receipt.signature, 'hex');
+    return b.length === a.length && crypto.timingSafeEqual(a, b);
+  }
+
   public static evaluateEffectiveIamAuthority(
     operations: PlannedCloudOperation[],
     evalInput: EffectiveIamEvaluationInput,
+    expectedPlanDigest: string,
   ): EffectiveIamEvaluationResult {
     const deniedActions: EffectiveIamEvaluationResult['deniedActions'] = [];
     const allowedActions = new Set<string>();
@@ -186,9 +204,10 @@ export class PermissionClosureEngine {
       }
     }
 
-    const readBackVerified = evalInput.readBackVerified === true;
+    const receiptVerified = Boolean(evalInput.authorityReceipt && this.verifyAuthorityReceipt(evalInput.authorityReceipt, expectedPlanDigest, evalInput.targetRoleArn));
+    const readBackVerified = receiptVerified;
     const status: EffectiveIamEvaluationResult['status'] =
-      deniedActions.length > 0 ? 'AUTHORITY_GAP' : readBackVerified ? 'EFFECTIVE' : 'UNVERIFIED';
+      deniedActions.length > 0 || evalInput.authorityReceipt?.decision === 'DENIED' ? 'AUTHORITY_GAP' : receiptVerified ? 'EFFECTIVE' : 'UNVERIFIED';
 
     return {
       status,
@@ -200,6 +219,7 @@ export class PermissionClosureEngine {
       scpSatisfied,
       sessionPolicySatisfied,
       explicitDeniesFound,
+      authorityReceiptVerified: receiptVerified,
     };
   }
 
@@ -282,7 +302,7 @@ export class PermissionClosureEngine {
       const evalInput = input.effectiveIamByRole?.[roleId];
       if (!evalInput) continue;
       const roleOps = mutatingOps.filter((op) => op.targetRoleId === roleId);
-      effectiveResults.push(PermissionClosureEngine.evaluateEffectiveIamAuthority(roleOps, evalInput));
+      effectiveResults.push(PermissionClosureEngine.evaluateEffectiveIamAuthority(roleOps, evalInput, input.graph.planDigest));
     }
 
     const aggregatedEffectiveIam: EffectiveIamEvaluationResult =
@@ -297,6 +317,7 @@ export class PermissionClosureEngine {
             scpSatisfied: true,
             sessionPolicySatisfied: true,
             explicitDeniesFound: 0,
+            authorityReceiptVerified: false,
           }
         : {
             status: effectiveResults.every((r) => r.status === 'EFFECTIVE')
@@ -312,9 +333,13 @@ export class PermissionClosureEngine {
             scpSatisfied: effectiveResults.every((r) => r.scpSatisfied),
             sessionPolicySatisfied: effectiveResults.every((r) => r.sessionPolicySatisfied),
             explicitDeniesFound: effectiveResults.reduce((acc, r) => acc + r.explicitDeniesFound, 0),
+            authorityReceiptVerified: effectiveResults.length === roleIds.length && effectiveResults.every((r) => r.authorityReceiptVerified === true),
           };
 
-    const opCoverageOk = input.graph.status === 'READY' && input.graph.operations.length > 0 && unmappedOperations.length === 0;
+    const operationIds = input.graph.operations.map((op) => op.operationId);
+    const duplicateOperationIds = operationIds.filter((id, index) => operationIds.indexOf(id) !== index);
+    if (duplicateOperationIds.length) unmappedOperations.push(...duplicateOperationIds.map((id) => `DUPLICATE_OPERATION_ID:${id}`));
+    const opCoverageOk = input.graph.status === 'READY' && input.graph.operations.length > 0 && unmappedOperations.length === 0 && input.graph.operations.every((op) => Boolean(op.capabilityId && op.resourceFamily && op.resourceArns.length > 0 && [...op.providerActions, ...op.verificationActions, ...op.rollbackActions].length > 0));
     const lifecycleOk =
       input.graph.operations.length > 0 &&
       input.graph.operations.every(
@@ -323,12 +348,12 @@ export class PermissionClosureEngine {
     const roleIsolationOk =
       prohibitedRoleMutations.length === 0 &&
       roleIsolationErrors.length === 0 &&
-      (provider !== 'aws' || rolePolicyPacks.length === roleIds.length);
+      rolePolicyPacks.length === roleIds.length && roleIds.length > 0;
     const scopeResolutionOk = unresolvedPlaceholders.length === 0 && disallowedWildcards.length === 0;
-    const prereqsAndRollbackOk = (input.runtimePrerequisites?.length ?? 0) > 0;
-    const effectiveIamOk = input.requireEffectiveIamReadback
-      ? aggregatedEffectiveIam.status === 'EFFECTIVE' && aggregatedEffectiveIam.readBackVerified
-      : aggregatedEffectiveIam.status !== 'AUTHORITY_GAP';
+    const prereqsAndRollbackOk = (input.runtimePrerequisites?.length ?? 0) > 0 && input.graph.operations.filter((op) => op.providerActions.length > 0).every((op) => op.rollbackActions.length > 0);
+    // Static policy documents and caller-supplied booleans are not effective IAM proof.
+    // Every mutating role needs a current, HMAC-attested provider read-back receipt.
+    const effectiveIamOk = roleIds.length > 0 && effectiveResults.length === roleIds.length && aggregatedEffectiveIam.status === 'EFFECTIVE' && aggregatedEffectiveIam.readBackVerified && aggregatedEffectiveIam.authorityReceiptVerified === true;
 
     const firstUseBootstrap: FirstUseBootstrapHandoffPackage = {
       mode: input.bootstrapMode ?? (aggregatedEffectiveIam.status === 'EFFECTIVE' ? 'DELEGATED_BOOTSTRAP_TRANSACTION' : 'COMPLETE_OPERATOR_HANDOFF'),
@@ -360,7 +385,7 @@ export class PermissionClosureEngine {
       { gate: 'RESOURCE_SCOPE_RESOLUTION', passed: scopeResolutionOk, detail: scopeResolutionOk ? 'All resource ARNs/scopes resolved' : `Unresolved: ${[...unresolvedPlaceholders, ...disallowedWildcards].join(', ')}` },
       { gate: 'PREREQUISITES_AND_ROLLBACK', passed: prereqsAndRollbackOk, detail: prereqsAndRollbackOk ? 'Runtime prerequisites and rollback plan included' : 'Missing runtime prerequisites' },
       { gate: 'EFFECTIVE_IAM_AUTHORITY', passed: effectiveIamOk, detail: `Effective IAM status: ${aggregatedEffectiveIam.status} (readBack=${aggregatedEffectiveIam.readBackVerified})` },
-      { gate: 'FIRST_USE_BOOTSTRAP_OR_HANDOFF', passed: true, detail: `Generated ${firstUseBootstrap.mode} package with ${rolePolicyPacks.length} role pack(s)` },
+      { gate: 'FIRST_USE_BOOTSTRAP_OR_HANDOFF', passed: rolePolicyPacks.length === roleIds.length && roleIds.length > 0 && firstUseBootstrap.trustPolicyPrerequisites.every((v) => !v.includes('UNASSIGNED')) && firstUseBootstrap.runtimePrerequisites.length > 0 && firstUseBootstrap.rollbackPlan.length > 0 && firstUseBootstrap.readBackVerificationCommands.length === roleIds.length, detail: `Generated ${firstUseBootstrap.mode} package with ${rolePolicyPacks.length}/${roleIds.length} role pack(s); trust, prerequisites, rollback and read-back must be complete` },
     ];
 
     const allPassed = checks.every((c) => c.passed);
