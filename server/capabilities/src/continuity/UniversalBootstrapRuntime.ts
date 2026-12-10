@@ -349,7 +349,7 @@ export class UniversalBootstrapRuntime {
         ssmOp.instanceId.includes('*') ||
         ssmOp.documentArn.includes('*') ||
         ssmOp.rollbackDocumentArn.includes('*') ||
-        (ssmOp.requiresCommandDigestApproval !== false && (!/^[a-f0-9]{64}$/i.test(ssmOp.commandDigestSha256 ?? '') || !/^[a-f0-9]{64}$/i.test(ssmOp.rollbackCommandDigestSha256 ?? '')));
+        (ssmOp.requiresCommandDigestApproval !== true || !/^[a-f0-9]{64}$/i.test(ssmOp.commandDigestSha256 ?? '') || !/^[a-f0-9]{64}$/i.test(ssmOp.rollbackCommandDigestSha256 ?? ''));
       if (hasUnresolved) {
         unmappedResourceTypes.push(`UNRESOLVED_SSM_SCOPE_OR_ROLLBACK:${ssmOp.instanceId || 'missing'}`);
         continue;
