@@ -28,16 +28,20 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
   const keyPair = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const publicKeyPem = keyPair.publicKey.export({ type: 'spki', format: 'pem' }).toString();
 
-  const baseInput = {
+  const baseTarget = {
     accountId: '971671216490',
     region: 'eu-west-3',
     environment: 'staging',
     organizationNamespace: 'airroofers',
     callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduRootBootstrapCaller',
-    bootstrapAuthorityPolicyArn: 'arn:aws:iam::971671216490:policy/UgonduRootBootstrapExecution',
-    bootstrapAuthorityPolicySha256: 'a'.repeat(64),
     transactionId: 'tx-root-bootstrap-001',
     customRootDir: repoRoot,
+  };
+  const baseNames = RootBootstrapEngine.deriveRootResourceNames(baseTarget);
+  const baseInput = {
+    ...baseTarget,
+    bootstrapAuthorityPolicyArn: `arn:aws:iam::971671216490:policy/${baseNames.bootstrapAuthorityPolicyName}`,
+    bootstrapAuthorityPolicySha256: 'a'.repeat(64),
   };
 
   function createInMemoryRootTransport(initial?: {
