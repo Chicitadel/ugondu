@@ -27,7 +27,7 @@ export interface RootBootstrapLeaseRecord {
 }
 
 export interface DynamoDbRootBootstrapLeasePort {
-  putIfAbsentOrExpired(record: RootBootstrapLeaseRecord, nowEpochSeconds: number): Promise<boolean>;
+  putIfAbsentOrReleased(record: RootBootstrapLeaseRecord, nowEpochSeconds: number): Promise<boolean>;
   getConsistent(scopeKey: string, candidate: string): Promise<RootBootstrapLeaseRecord | null>;
   releaseIfOwned(input: {
     scopeKey: string;
@@ -44,7 +44,7 @@ export class AwsCliDynamoDbRootBootstrapLeasePort implements DynamoDbRootBootstr
     if (!tableName || !region) throw new Error('DYNAMODB_BOOTSTRAP_LEASE_CONFIG_INVALID');
   }
 
-  public async putIfAbsentOrExpired(record: RootBootstrapLeaseRecord, nowEpochSeconds: number): Promise<boolean> {
+  public async putIfAbsentOrReleased(record: RootBootstrapLeaseRecord, nowEpochSeconds: number): Promise<boolean> {
     const item = JSON.stringify({
       scopeKey: { S: record.scopeKey },
       candidate: { S: record.candidate },
@@ -169,7 +169,7 @@ export class DynamoDbRootBootstrapLeaseAdapter {
       leaseExpiresAt: now + input.leaseTtlSeconds,
       leaseState: 'ACTIVE',
     };
-    const acquired = await this.port.putIfAbsentOrExpired(record, now);
+    const acquired = await this.port.putIfAbsentOrReleased(record, now);
     const readback = await this.port.getConsistent(record.scopeKey, record.candidate);
     if (!acquired) {
       return {
