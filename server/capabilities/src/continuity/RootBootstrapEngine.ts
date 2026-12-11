@@ -322,8 +322,9 @@ export const REQUIRED_ROOT_BOOTSTRAP_ACTIONS: readonly string[] = Object.freeze(
 
 export class RootBootstrapEngine {
   /**
-   * Render the two policy documents that become active during root bootstrap,
-   * canonicalize their JSON and derive their SHA-256 pins from the validated bundle.
+   * Render all six target-specific policy documents (caller activation, caller
+   * provisioner, role trust, role execution, asymmetric signing key and symmetric
+   * DynamoDB encryption key), canonicalize their JSON and derive SHA-256 pins.
    * This prevents a caller from supplying arbitrary digest strings.
    */
   public static deriveRootBootstrapPolicyDigests(input: {
