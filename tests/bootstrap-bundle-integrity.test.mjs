@@ -20,6 +20,28 @@ test("universal bootstrap manifest resolves every required package artifact", ()
   for (const artifact of bundle.required_package_contents) {
     if (artifact.required) assert.ok(fs.existsSync(path.join(root, artifact.path)), `missing ${artifact.path}`);
   }
+  const requiredRuntimeDependencies = [
+    "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts",
+    "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts",
+    "server/capabilities/src/continuity/UniversalBootstrapTypes.ts",
+    "server/capabilities/src/continuity/CanonicalPolicyRegistry.ts",
+    "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
+    "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+    "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
+    "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+    "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+    ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+    "scripts/bootstrap/aws-root-bootstrap.mjs"
+  ];
+  const requiredPaths = new Set(bundle.required_package_contents.filter(item => item.required).map(item => item.path));
+  for (const dependencyPath of requiredRuntimeDependencies) {
+    assert.ok(requiredPaths.has(dependencyPath), `bootstrap runtime dependency is not integrity-manifested: ${dependencyPath}`);
+  }
+  for (const [entrypointId, entrypointPath] of Object.entries(bundle.entrypoints)) {
+    assert.ok(requiredPaths.has(entrypointPath), `entrypoint is not integrity-manifested: ${entrypointId}`);
+  }
+  assert.equal(bundle.bundle_invariants.bootstrap_runtime_dependencies_must_be_manifested, true);
+  assert.equal(bundle.bundle_invariants.ambiguous_provider_create_must_preserve_reservation, true);
 });
 
 
