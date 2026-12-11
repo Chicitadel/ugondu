@@ -37,7 +37,8 @@
       "allowedPattern": "^[A-Za-z][A-Za-z0-9-]{0,127}$",
       "normalization": "LOWER_KEBAB",
       "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED"
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "azure-resource-group",
@@ -47,7 +48,9 @@
       "maxLength": 90,
       "allowedPattern": "^[A-Za-z0-9._()\\\\-]{1,90}$",
       "normalization": "LOWER_KEBAB",
-      "prefix": "ar"
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "kubernetes-dns-label",
@@ -57,7 +60,9 @@
       "maxLength": 63,
       "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
       "normalization": "LOWER_DNS_LABEL",
-      "prefix": "ar"
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "kubernetes-dns-subdomain",
@@ -67,7 +72,9 @@
       "maxLength": 253,
       "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$",
       "normalization": "LOWER_DNS_LABEL",
-      "prefix": "ar"
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "gcp-cloud-storage-bucket",
@@ -77,7 +84,9 @@
       "maxLength": 63,
       "allowedPattern": "^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$",
       "normalization": "LOWER_DNS_LABEL",
-      "prefix": "ar"
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "aws-iam-instance-profile",
@@ -88,7 +97,8 @@
       "allowedPattern": "^[A-Za-z0-9+=,.@_-]{1,128}$",
       "normalization": "LOWER_KEBAB",
       "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED"
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "aws-ecr-repository",
@@ -99,7 +109,8 @@
       "allowedPattern": "^[a-z0-9]+(?:[._/-][a-z0-9]+)*$",
       "normalization": "LOWER_KEBAB",
       "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED"
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "aws-ecs-cluster",
@@ -110,7 +121,8 @@
       "allowedPattern": "^[A-Za-z0-9_-]{1,255}$",
       "normalization": "LOWER_KEBAB",
       "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED"
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "aws-ecs-service",
@@ -121,7 +133,8 @@
       "allowedPattern": "^[A-Za-z0-9_-]{1,255}$",
       "normalization": "LOWER_KEBAB",
       "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED"
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "aws-ecs-task-family",
@@ -132,7 +145,8 @@
       "allowedPattern": "^[A-Za-z0-9_-]{1,255}$",
       "normalization": "LOWER_KEBAB",
       "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED"
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "aws-rds-instance",
@@ -143,7 +157,8 @@
       "allowedPattern": "^[a-z][a-z0-9-]{0,61}[a-z0-9]$",
       "normalization": "LOWER_DNS_LABEL",
       "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED"
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "aws-budget",
@@ -154,7 +169,8 @@
       "allowedPattern": "^[A-Za-z0-9._-]{1,100}$",
       "normalization": "LOWER_KEBAB",
       "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED"
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     },
     {
       "profileId": "aws-dynamodb-table-root",
