@@ -30,7 +30,7 @@ function resolveBundleArtifactPath(rootDir, relativePath) {
   return fullPath;
 }
 
-function verifyDetachedBundleSignatureBeforeLoad(rootDir) {
+export function verifyDetachedBundleSignatureBeforeLoad(rootDir) {
   const publicKeyPem = process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM || '';
   if (!publicKeyPem.trim()) throw new Error('BUNDLE_TRUST_ANCHOR_MISSING');
   const bundlePath = path.join(rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json');
@@ -421,4 +421,6 @@ async function main() {
   }
 }
 
-await main();
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  await main();
+}

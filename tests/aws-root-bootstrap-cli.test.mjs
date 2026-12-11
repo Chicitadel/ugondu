@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { constants as cryptoConstants, createHash, generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
+import { verifyDetachedBundleSignatureBeforeLoad } from '../scripts/bootstrap/aws-root-bootstrap.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -116,4 +119,87 @@ test('AWS root bootstrap preflight requires every critical runtime dependency in
   assert.ok(source.includes('BUNDLE_CRITICAL_RUNTIME_DEPENDENCY_UNMANIFESTED'));
   assert.ok(source.includes('server/capabilities/src/continuity/PermissionClosureEngine.ts'));
   assert.ok(source.includes('server/shared/locales/zh.json'));
+});
+
+function canonicalJsonForSignature(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(canonicalJsonForSignature).join(',') + ']';
+  return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonicalJsonForSignature(value[key])).join(',') + '}';
+}
+
+function createSignedBundleFixture(t) {
+  const fixtureRoot = mkdtempSync(path.join(tmpdir(), 'ugondu-bootstrap-signature-'));
+  t.after(() => rmSync(fixtureRoot, { recursive: true, force: true }));
+  const relativeBundlePath = '.governance/platform/bootstrap/universal-bootstrap-bundle.json';
+  const sourceBundlePath = path.join(root, relativeBundlePath);
+  const bundleRaw = readFileSync(sourceBundlePath, 'utf8');
+  const bundle = JSON.parse(bundleRaw);
+  const fixtureBundlePath = path.join(fixtureRoot, relativeBundlePath);
+  mkdirSync(path.dirname(fixtureBundlePath), { recursive: true });
+  writeFileSync(fixtureBundlePath, bundleRaw);
+  for (const artifact of bundle.required_package_contents.filter(item => item.required)) {
+    const sourcePath = path.join(root, artifact.path);
+    const targetPath = path.join(fixtureRoot, artifact.path);
+    mkdirSync(path.dirname(targetPath), { recursive: true });
+    copyFileSync(sourcePath, targetPath);
+  }
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' });
+  const artifactDigests = bundle.required_package_contents
+    .filter(item => item.required)
+    .map(item => ({
+      path: item.path,
+      sha256: createHash('sha256').update(readFileSync(path.join(fixtureRoot, item.path))).digest('hex'),
+    }))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const bundleSha256 = createHash('sha256').update(bundleRaw, 'utf8').digest('hex');
+  const manifestDigest = createHash('sha256')
+    .update(canonicalJsonForSignature({ bundleSha256, artifactDigests }), 'utf8')
+    .digest('hex');
+  const signatureBase64 = cryptoSign('sha256', Buffer.from(manifestDigest, 'utf8'), {
+    key: privateKey,
+    padding: cryptoConstants.RSA_PKCS1_PSS_PADDING,
+    saltLength: 32,
+  }).toString('base64');
+  return { fixtureRoot, fixtureBundlePath, bundle, manifestDigest, publicKeyPem, signatureBase64 };
+}
+
+function withSignatureEnvironment(fixture, callback) {
+  const previousKey = process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM;
+  const previousSignature = process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64;
+  process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = fixture.publicKeyPem;
+  process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64 = fixture.signatureBase64;
+  try {
+    return callback();
+  } finally {
+    if (previousKey === undefined) delete process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM;
+    else process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = previousKey;
+    if (previousSignature === undefined) delete process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64;
+    else process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64 = previousSignature;
+  }
+}
+
+test('CLI preflight accepts a valid detached signature before loading bootstrap modules', (t) => {
+  const fixture = createSignedBundleFixture(t);
+  withSignatureEnvironment(fixture, () => {
+    assert.equal(verifyDetachedBundleSignatureBeforeLoad(fixture.fixtureRoot), fixture.manifestDigest);
+  });
+});
+
+test('CLI preflight rejects a tampered required bootstrap artifact', (t) => {
+  const fixture = createSignedBundleFixture(t);
+  appendFileSync(path.join(fixture.fixtureRoot, 'server/capabilities/src/continuity/PermissionClosureEngine.ts'), '\n// tampered after signing\n');
+  withSignatureEnvironment(fixture, () => {
+    assert.throws(() => verifyDetachedBundleSignatureBeforeLoad(fixture.fixtureRoot), /BUNDLE_SIGNATURE_INVALID/);
+  });
+});
+
+test('CLI preflight rejects a manifest that omits a critical runtime dependency', (t) => {
+  const fixture = createSignedBundleFixture(t);
+  fixture.bundle.required_package_contents = fixture.bundle.required_package_contents
+    .filter(item => item.path !== 'server/capabilities/src/continuity/PermissionClosureEngine.ts');
+  writeFileSync(fixture.fixtureBundlePath, JSON.stringify(fixture.bundle, null, 2) + '\n');
+  withSignatureEnvironment(fixture, () => {
+    assert.throws(() => verifyDetachedBundleSignatureBeforeLoad(fixture.fixtureRoot), /BUNDLE_CRITICAL_RUNTIME_DEPENDENCY_UNMANIFESTED/);
+  });
 });
