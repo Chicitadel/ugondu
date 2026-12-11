@@ -608,7 +608,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const second = RootBootstrapEngine.deriveRootBootstrapPolicyDigests(baseTarget);
     expect(first).toEqual(second);
     for (const digest of Object.values(first)) expect(digest).toMatch(/^[a-f0-9]{64}$/);
-    expect(Object.keys(first)).toHaveLength(5);
+    expect(Object.keys(first)).toHaveLength(6);
   });
 
   it('30. binds the rendered trust policy digest to the exact caller principal ARN', () => {
