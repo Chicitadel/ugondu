@@ -164,7 +164,7 @@
             "ROOT_BOOTSTRAP",
             "NORMAL_DEPLOYER_NAME_RESERVATION"
           ],
-          "transport_status": "AwsCliRootBootstrapTransport is exported and the standalone scripts/bootstrap/aws-root-bootstrap.mjs CLI entrypoint invokes RootBootstrapEngine.execute. The CLI requires all six approved target-specific policy digests, checks them against the local validated bundle before mutation, uses the AWS CLI credential chain, and does not accept or persist credentials. Live target-account execution and physical qualification remain outstanding.",
+          "transport_status": "AwsCliRootBootstrapTransport is exported and the standalone scripts/bootstrap/aws-root-bootstrap.mjs CLI entrypoint invokes RootBootstrapEngine.execute. The CLI requires all six approved target-specific policy digests, checks them against the local validated bundle before mutation, uses the AWS CLI credential chain, and does not accept or persist credentials. The mutating CLI forces UGONDU_REQUIRE_BUNDLE_SIGNATURE=true and requires the independently provisioned public trust root plus detached signature before loading the engine. Live target-account execution and physical qualification remain outstanding.",
           "required_next": [
             "exercise concurrent empty-target initializers to prove registry creation and conditional lease occur before either KMS CreateKey/CreateAlias operation",
             "execute the concrete AWS CLI transport against a controlled empty AWS account using the approved operator handoff and candidate-bound evidence",
@@ -172,7 +172,7 @@
             "verify caller activation/provisioner policies, pre-provisioned role ownership/trust and exact policy digests in the target account",
             "physically qualify separate RSA signing and SYMMETRIC_DEFAULT DynamoDB encryption keys, key-policy read-back, registry encryption transition, PITR, deletion protection, resource policy, ACTIVE-state convergence, concurrent lease and cleanup",
             "verify temporary bootstrap grant revocation and absence by consistent read-back on success and every failure path",
-            "implement detached cryptographic signature verification for the complete bootstrap bundle and independently distribute the production trust root"
+            "independently distribute the production bundle trust root and detached signature for the exact release candidate, then verify the mutating CLI fails closed when either is absent"
           ],
           "signed_evidence": "RSASSA_PSS_SHA_256 signature must verify against the KMS-returned public key before the bootstrap receipt is accepted",
           "failure_cleanup": "temporary bootstrap grant removal and absence read-back are mandatory after success and all failure paths",
