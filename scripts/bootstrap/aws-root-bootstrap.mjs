@@ -38,7 +38,9 @@ Usage:
     --root-dynamodb-encryption-key-policy-sha256 <64-hex>
 
 Every policy digest is independently supplied from the approved target-specific operator handoff
-and compared with the digest derived from this checkout before any AWS mutation.
+and compared with the digest derived from this checkout before any AWS mutation. The detached bundle
+signature is mandatory: set UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM and UGONDU_BOOTSTRAP_SIGNATURE_BASE64
+(or provide the detached .sig file), with the public trust root distributed independently.
 
 AWS credentials are obtained only through the AWS CLI default credential chain (for example,
 an approved AWS_PROFILE, OIDC or assumed role). Credentials are never accepted as command-line
@@ -111,6 +113,10 @@ async function main() {
       return;
     }
   }
+
+  // This is a mutating production entrypoint: require the detached bundle signature
+  // and independently provisioned trust anchor even if NODE_ENV is not set.
+  process.env.UGONDU_REQUIRE_BUNDLE_SIGNATURE = 'true';
 
   const target = {
     accountId: values['account-id'],
