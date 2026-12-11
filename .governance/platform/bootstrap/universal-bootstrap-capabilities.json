@@ -164,7 +164,7 @@
             "ROOT_BOOTSTRAP",
             "NORMAL_DEPLOYER_NAME_RESERVATION"
           ],
-          "transport_status": "AwsCliRootBootstrapTransport is a concrete AWS CLI adapter exported by the capabilities package and required by the bootstrap bundle. RootBootstrapEngine.execute invokes it programmatically. No standalone root-bootstrap CLI wrapper is included. Live target-account execution, full effective-IAM evidence, detached whole-bundle signature verification and physical qualification remain outstanding.",
+          "transport_status": "AwsCliRootBootstrapTransport is exported and the standalone scripts/bootstrap/aws-root-bootstrap.mjs CLI entrypoint invokes RootBootstrapEngine.execute. The CLI requires all six approved target-specific policy digests, checks them against the local validated bundle before mutation, uses the AWS CLI credential chain, and does not accept or persist credentials. Live target-account execution and physical qualification remain outstanding.",
           "required_next": [
             "exercise concurrent empty-target initializers to prove registry creation and conditional lease occur before either KMS CreateKey/CreateAlias operation",
             "execute the concrete AWS CLI transport against a controlled empty AWS account using the approved operator handoff and candidate-bound evidence",
@@ -194,7 +194,7 @@
           "policy_digest_source": "RootBootstrapEngine renders all six policy templates for the exact account, region, caller, registry and root identity, canonicalizes JSON and computes SHA-256. The six inputs are caller activation, caller provisioner, role trust, role execution, asymmetric signing-key policy and symmetric DynamoDB-encryption-key policy. Caller-supplied values must match. Detached whole-bundle signature verification remains a separate release blocker.",
           "resource_arn_scope": "Exact deterministic DynamoDB table ARN and KMS alias ARN; KMS key ARNs use target identity/manager/product resource-tag conditions.",
           "invocation_mode": "programmatic-exported-transport",
-          "standalone_cli_wrapper": false,
+          "standalone_cli_wrapper": true,
           "registry_encryption_key_profile": "SYMMETRIC_DEFAULT / ENCRYPT_DECRYPT / AWS_KMS / single-region; separate deployer-assigned alias and target-table-scoped key policy; must never be reused as the asymmetric evidence signer"
         }
       },
