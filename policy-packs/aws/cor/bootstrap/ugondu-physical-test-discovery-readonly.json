@@ -1,0 +1,39 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListDynamoDbTablesInEuWest3ForQualification",
+      "Effect": "Allow",
+      "Action": "dynamodb:ListTables",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-west-3"
+        }
+      }
+    },
+    {
+      "Sid": "ListKmsKeysInEuWest3ForQualification",
+      "Effect": "Allow",
+      "Action": "kms:ListKeys",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "eu-west-3"
+        }
+      }
+    },
+    {
+      "Sid": "ListRoute53HostedZonesForQualification",
+      "Effect": "Allow",
+      "Action": "route53:ListHostedZones",
+      "Resource": "*"
+    },
+    {
+      "Sid": "InspectOnlyUgonduPhysicalTestAttachedUserPolicies",
+      "Effect": "Allow",
+      "Action": "iam:ListAttachedUserPolicies",
+      "Resource": "arn:aws:iam::971671216490:user/UgonduPhysicalTest"
+    }
+  ]
+}

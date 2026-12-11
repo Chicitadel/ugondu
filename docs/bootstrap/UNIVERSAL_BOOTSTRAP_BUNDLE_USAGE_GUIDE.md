@@ -1,0 +1,132 @@
+# Ugondu Universal Bootstrap Bundle — Directory & Step-by-Step Usage Guide
+
+**Bootstrap Bundle Directory:** [`.governance/platform/bootstrap/`](../../.governance/platform/bootstrap/)  
+**Task ID:** `UG-UPLM-BOOTSTRAP-UNIVERSAL-001`  
+**Core Principle:** *Pre-authorise by declared capability and prove 100% permission closure before client handoff or `APPLY` — never discover missing permissions mid-deployment.*
+
+---
+
+## 1. Bundle Directory Contents
+
+| File | Purpose |
+|---|---|
+| [`universal-bootstrap-bundle.json`](../../.governance/platform/bootstrap/universal-bootstrap-bundle.json) | Canonical bundle manifest, invariants, execution order, and required outputs |
+| [`universal-bootstrap-capabilities.json`](../../.governance/platform/bootstrap/universal-bootstrap-capabilities.json) | Provider capability registry (`aws`, `gcp`, `azure`, `kubernetes`, `vps_private_cloud`, `cpanel_directadmin_shared_hosting`, `generic_hosting`) |
+| [`role-catalog.json`](../../.governance/platform/bootstrap/role-catalog.json) | Logical role definitions (`bootstrap_authority`, `runner_base`, `execution_role`, `iac_service_role`, `workload_runtime_role`, `dns_certificate_role`, `state_artifact_role`, `observer_verifier`) |
+| [`policy-pack-contract.json`](../../.governance/platform/bootstrap/policy-pack-contract.json) | Policy safety invariants, quota limits (6144 chars), and fail-closed contract |
+| [`aws-host-operations-capability-catalog.json`](../../.governance/platform/bootstrap/aws-host-operations-capability-catalog.json) | Scoped SSM Run Command & Route53 record lifecycle mappings |
+| [`aws-ecs-ecr-discovery-policy.json`](../../.governance/platform/bootstrap/aws-ecs-ecr-discovery-policy.json) | Minimal read-only ECS/ECR discovery policy |
+| [`gcp-bootstrap-profile.json`](../../.governance/platform/bootstrap/gcp-bootstrap-profile.json) | Plan-bound GCP Workload Identity Federation bootstrap contract |
+| [`profiles/akpati-staging-deployment-profile.json`](../../.governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json) | Target-bound Akpati `eu-west-3` (`i-09d077ebb3f9dfa83`) profile template |
+| [`schemas/`](../../.governance/platform/bootstrap/schemas/) | JSON Schema Draft 2020-12 validators for bundle, role catalog, and policy packs |
+
+---
+
+## 2. Step-by-Step Usage Guide
+
+### Step 1: Validate Bundle Structural Integrity
+Run the built-in bundle validator before any plan compilation:
+```bash
+npm run bootstrap:validate
+npm run test:bootstrap-fail-closed
+```
+*(Note: `npm run bootstrap:validate:strict` intentionally exits with code `2` unless physical qualification receipts are present.)*
+
+### Canonical naming authority for bootstrap resources
+
+All Ugondu-created physical names, including the first-use root resources, are derived by `ResourceNamingStrategy` from `.governance/platform/bootstrap/resource-naming-profile-catalog.json`. The catalogue authority is `ugondu-deployer`; the root bootstrap profiles are `aws-dynamodb-table-root`, `aws-kms-alias-root`, existing `aws-iam-role` and `aws-iam-managed-policy-root`.
+
+The concrete AWS CLI transport is exported at `server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts` and is invoked programmatically with `RootBootstrapEngine.execute(input, new AwsCliRootBootstrapTransport(region))`; it is not a standalone CLI command. The naming registry table cannot reserve its own name before it exists. This is the only bootstrap exception: Ugondu derives the table, KMS alias and pre-provisioned IAM role/policy names deterministically from the same catalogue, verifies exact owner metadata before adoption, and fails closed on a foreign-name collision. After the table is active, all ordinary deployment resources require durable atomic reservation before permission closure and `APPLY`. No second hard-coded root naming algorithm is permitted.
+
+### Step 2: Execute `ROOT_BOOTSTRAP` for Empty Targets (Resolves Registry Circular Dependency)
+On an `EMPTY_TARGET` cloud account where the DynamoDB naming registry and KMS signing key do not yet exist, run `RootBootstrapEngine.execute(...)` **before** `NORMAL_DEPLOYER_NAME_RESERVATION`:
+1. `BUNDLE_AND_TARGET_PREFLIGHT` -> validate canonical bundle and target parameters.
+2. `ROOT_AUTHORITY_VERIFICATION` -> verify narrowly scoped root bootstrap permissions (no unrestricted `*` / `AdministratorAccess`).
+3. Create or verify the deterministic DynamoDB registry using DynamoDB's AWS-owned default at-rest encryption; enable PITR and deletion protection and verify owner tags/schema/resource-policy absence.
+4. Acquire the registry's conditional single-writer bootstrap lease **before creating any KMS key or alias**.
+5. Under the lease, provision/verify two separate KMS keys: asymmetric `RSA_2048 / SIGN_VERIFY` for signed evidence, and symmetric `SYMMETRIC_DEFAULT / ENCRYPT_DECRYPT` for DynamoDB encryption. Update the registry to the symmetric customer-managed key and read back exact key ARN, `ACTIVE`, PITR and deletion protection.
+6. Configure minimum `bootstrap_authority`, record signed bootstrap evidence (`RSASSA_PSS_SHA_256`), revoke temporary root privileges and release the lease with read-back verification.
+
+### Standalone AWS ROOT_BOOTSTRAP CLI
+
+Build the workspaces, then invoke the explicit operator-controlled CLI:
+
+```bash
+npm run build
+npm run bootstrap:aws-root -- --account-id <12-digits> --region <region> \
+  --environment <environment> --organization-namespace <namespace> \
+  --caller-principal-arn <caller-arn> \
+  --bootstrap-authority-policy-arn <pre-provisioned-policy-arn> \
+  --transaction-id <unique-transaction-id> \
+  --bootstrap-authority-policy-sha256 <64-hex> \
+  --caller-activation-policy-sha256 <64-hex> \
+  --caller-provisioner-policy-sha256 <64-hex> \
+  --bootstrap-authority-trust-policy-sha256 <64-hex> \
+  --root-kms-key-policy-sha256 <64-hex> \
+  --root-dynamodb-encryption-key-policy-sha256 <64-hex>
+```
+
+All six digests must come from the approved, target-specific operator handoff. The CLI recomputes them from the checked-out bundle and refuses to call AWS if any digest differs. The mutating CLI forces `UGONDU_REQUIRE_BUNDLE_SIGNATURE=true`; supply `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` and `UGONDU_BOOTSTRAP_SIGNATURE_BASE64` (or the detached `.sig` file). The public trust root must be distributed independently of the bundle. Missing trust roots or invalid signatures stop execution before AWS access. AWS credentials are sourced from the AWS CLI credential chain (for example, an approved `AWS_PROFILE` or OIDC session); credentials are never accepted as CLI arguments or printed. `--help` and missing/invalid-argument checks do not invoke AWS. This CLI does not make the physical qualification gate pass.
+
+### Step 3: Resolve Target Parameters & Derive the Complete Operation Graph
+Never use wildcards or `{{...}}` placeholders at runtime. Resolve account ID, region, instance ID, SSM document ARN, command SHA-256 digest, and Route53 hosted-zone/record scopes first, then compile the operation graph:
+```ts
+import { UniversalBootstrapRuntime, PermissionClosureEngine } from '@ugondu/capabilities';
+
+const graph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+  provider: 'aws',
+  accountId: '971671216490',
+  region: 'eu-west-3',
+  environment: 'staging',
+  projectSlug: 'akpati',
+  transactionId: 'tx-akpati-pr13',
+  callerPrincipalArn: 'arn:aws:iam::971671216490:role/UgonduCORRunner',
+  executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduCORExecutionRole',
+  ssmOperations: [{
+    instanceId: 'i-09d077ebb3f9dfa83',
+    documentArn: 'arn:aws:ssm:eu-west-3:971671216490:document/UgonduAkpatiDeploy',
+    commandDigestSha256: '<64-char-sha256>',
+    requiresCommandDigestApproval: true,
+  }],
+  dnsOperations: [{
+    hostedZoneId: '<VERIFIED_HOSTED_ZONE_ID>',
+    recordName: 'staging.akpati.example',
+    recordType: 'A',
+    action: 'UPSERT',
+  }],
+});
+```
+If any operation is unmapped or any scope contains `{{...}}` or `*`, `graph.status` returns `'AUTHORITY_GAP'` (`exitCode: 1`) with zero mutations.
+
+### Step 4: Resolve Ugondu-Owned Names Before Permission Closure
+`derivePlanOperationGraph` emits provider/resource-specific `resourceNameIntents` from the canonical naming profile catalogue. Reserve each intent through `DynamoDbResourceNameRegistry` (`server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts`) using `ResourceNamingStrategy.reserve(...)`, then call `UniversalBootstrapRuntime.applyNameReservationsToPlan(graph, receipts)` before generating policy packs. This binds collision-resolved names into a new plan digest. `PermissionClosureEngine` rejects `APPLY` if any required reservation is absent or mismatched. The durable `DynamoDbResourceNameRegistry` adapter is implemented in source; live DynamoDB table provisioning and physical AWS qualification remain pending external AWS permissions. A collision produces a deterministic next candidate; aborted reservations are tombstoned (`ABORTED`) and never recycled, and an existing resource is never renamed or adopted without ownership proof.
+
+### Step 4: Prove Permission Closure & Generate Role-Partitioned Policy Packs
+Run `PermissionClosureEngine.provePermissionClosure(...)` to:
+1. Verify 100% operation-to-permission and lifecycle-stage coverage.
+2. Generate strictly isolated policy packs per logical role (`execution_role`, `dns_certificate_role`, `iac_service_role`, `state_artifact_role`) — never mixing roles and never granting mutations to `runner_base` or `observer_verifier`.
+3. Evaluate effective IAM authority across **identity policies**, **trust policy**, **permissions boundary**, **SCPs**, and **session policies**.
+4. Produce either a **Delegated First-Use Bootstrap** transaction or a **Complete Operator Handoff** package (`noIncrementalAdjustment: true`).
+
+### Step 5: First-Use Bootstrap or Complete Operator Handoff
+- **Option A — Delegated Bootstrap (`professional` / `enterprise`)**: `bootstrap_authority` attaches the generated per-role policy packs, verifies effective read-back (`aws iam list-attached-role-policies` + `get-policy-version`), and revokes temporary bootstrap grants before workload `APPLY`.
+- **Option B — Complete Operator Handoff (`community` or restricted environments)**: The operator applies all policy packs, trust prerequisites, and runtime prerequisites from `report.firstUseBootstrap` in a single pass. Client execution remains blocked until read-back verification succeeds.
+
+### Step 6: Mandatory Pre-`APPLY` Gate
+Every Ugondu deployment adapter must pass `UpmExecutionGate.assertPermissionClosureBeforeApply(proof, planDigest)` before entering `APPLY`. Any missing, unclosed, or digest-mismatched closure proof fails closed.
+
+### Step 7: Provider Qualification Matrix
+| Provider | Capability Closure | Physical Qualification Status |
+|---|---|---|
+| `aws` | AWS capability compilation and SSM managed-node discovery | `TARGET_DISCOVERY_VERIFIED_DEPLOYMENT_UNQUALIFIED` (IAM attestation, DNS scope, deployment, rollback and revocation remain unverified) |
+| `gcp` | WIF bootstrap + provider operations | `BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED` |
+| `azure`, `kubernetes`, `vps_private_cloud`, `cpanel_directadmin_shared_hosting`, `generic_hosting` | Capability-operation closure supported | `UNQUALIFIED` (until physical staging receipts are recorded) |
+
+
+## Final execution hardening (2026-12-10)
+
+- The authorization signature covers the permission-closure proof, deployer physical-name bindings, authorization ID and expiry. A binding cannot be appended or changed after approval.
+- The fabric applies the approved physical name to the concrete provider config field (`name` or `instanceName`) before handler validation and provider dispatch; unsupported resource shapes fail closed.
+- Aborted DynamoDB reservations are tombstoned and never deleted/recycled. Re-provisioning after an abort receives the next deterministic collision suffix.
+- AWS authority receipts use an asymmetric AWS KMS `RSASSA_PSS_SHA_256` signature verified against a pinned public key and key ID. The signer is a dedicated KMS key; the private key is not placed in Ugondu.
+- Attestation is denied unless the read-back transport proves trust, identity policies, permissions boundary, Organizations SCPs, session policy, resource policies, KMS key policies, an AssumeRole canary and complete action/resource simulation. The current AWS CLI transport does not yet collect all these layers, so it deliberately returns `AUTHORITY_GAP`; no live authority receipt is issued from incomplete inspection.

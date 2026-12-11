@@ -1,0 +1,39 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InspectAndUseOnlyTargetRootSigningKeys",
+      "Effect": "Allow",
+      "Action": [
+        "kms:DescribeKey",
+        "kms:ListResourceTags",
+        "kms:GetPublicKey",
+        "kms:GetKeyPolicy"
+      ],
+      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
+        }
+      }
+    },
+    {
+      "Sid": "RestrictRootEvidenceSigningAlgorithm",
+      "Effect": "Allow",
+      "Action": "kms:Sign",
+      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
+      "Condition": {
+        "StringEquals": {
+          "kms:SigningAlgorithm": "RSASSA_PSS_SHA_256",
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
+        }
+      }
+    }
+  ]
+}

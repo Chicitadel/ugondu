@@ -1246,7 +1246,12 @@
       "failed_to_compile_compliance_evidence": "Failed to compile compliance evidence package.",
       "checkpoint_storage_endpoint_not_configured": "Checkpoint storage endpoint is not configured.",
       "unknown_action_type": "Unknown action type specified in transaction step.",
-      "directadmin_unverified_instance_state": "DirectAdmin adapter prevented returning unverified instance state for {id} in production."
+      "directadmin_unverified_instance_state": "DirectAdmin adapter prevented returning unverified instance state for {id} in production.",
+      "replay_ledger_unreadable": "Replay ledger cannot be read; refusing replay decisions.",
+      "replay_ledger_malformed": "Replay ledger is malformed; refusing replay decisions.",
+      "replay_ledger_invalid_structure": "Replay ledger has an invalid structure; refusing replay decisions.",
+      "replay_ledger_invalid_expiry": "Replay ledger contains an invalid expiry; refusing replay decisions.",
+      "replay_ledger_lock_timeout": "Replay ledger lock acquisition timed out; operation denied."
     },
     "system": {
       "unknown_passport_subcommand": "Unknown passport subcommand",

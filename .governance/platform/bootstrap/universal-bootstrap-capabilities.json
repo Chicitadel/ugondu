@@ -3,7 +3,7 @@
   "schema_version": "1.0.0",
   "registry_id": "ugondu.universal-bootstrap-capabilities",
   "task_id": "UG-UPLM-BOOTSTRAP-UNIVERSAL-001",
-  "status": "implementation-specification-not-runtime-certification",
+  "status": "source-controls-implemented-provider-transport-and-physical-qualification-incomplete",
   "governance": {
     "framework": "UAIGOS",
     "product_authority": "Air Roofers",
@@ -29,7 +29,30 @@
     "secret_persistence": "prohibited",
     "default_admin_policy": "prohibited",
     "blanket_cloudformation_star": "prohibited_as_default",
-    "iam_passrole_scope": "explicit_approved_service_roles_only"
+    "iam_passrole_scope": "explicit_approved_service_roles_only",
+    "permission_closure": {
+      "required_before_client_handoff": true,
+      "closure_unit": "provider+capability+operation+lifecycle_stage+logical_role+target_scope",
+      "unknown_operation_behavior": "AUTHORITY_GAP_BEFORE_APPLY",
+      "runtime_permission_discovery": "diagnostic_only_never_auto_escalate",
+      "role_policy_isolation": true,
+      "deployment_profile_binding": "resolve_all_resource_ids_names_regions_documents_and_rollback_actions_before_policy_render",
+      "first_use_bootstrap": "one_time_delegated_bootstrap_or_signed_operator_handoff_then_readback_and_revoke_temporary_grants",
+      "no_client_permission_adjustment_after_handoff": true
+    },
+    "resource_naming": {
+      "authority": "ugondu-deployer",
+      "required_before_apply": true,
+      "atomic_reservation": true,
+      "provider_specific_profiles": true,
+      "existing_resource_rename": "prohibited-without-migration-approval",
+      "reservation_receipt": "must bind candidate, scope, owner, identity digest, attempt and reservation ID",
+      "owner_identity": "SHA-256 of the complete canonical identity tuple; no partial owner-key aliasing",
+      "uniqueness_scope": "provider + resource type + declared provider scope; project, account, parent, cluster and namespace scopes include their full required parent/account identity",
+      "profile_coverage": "every planned resource type must have exactly one provider/resource profile or an explicit provider-generated/caller-approved exemption",
+      "unknown_resource_behavior": "AUTHORITY_GAP before APPLY",
+      "reservation_tombstone": "ABORTED reservations are permanent and never silently recycled"
+    }
   },
   "lifecycle": [
     "DISCOVER",
@@ -60,7 +83,7 @@
         "iam_bootstrap": "discover-existing-role-policy-trust-boundary-and-scp; scoped-role-handoff; read-back",
         "cloudformation": "stack-plan-change-set-apply-events-outputs-drift-rollback",
         "terraform": "init-validate-plan-apply-destroy-with-locked-state-and-plan-binding",
-        "route53": "zone-discovery-ownership-checked-reversible-record-changes",
+        "route53": "Hosted-zone ownership verification; ListResourceRecordSets and GetHostedZone readback; ChangeResourceRecordSets constrained by hosted-zone ARN, normalized record names, record types and allowed change verbs; GetChange on change ARN; no account-wide DNS mutation",
         "acm": "request-dns-validation-issuance-attachment-renewal-readiness",
         "cloudfront": "distribution-alias-oac-certificate-deploy-status-invalidation-rollback",
         "dynamic_ecs_ecr_bootstrap": "plan-bound-project-slug-environment-scoped-ecr-ecs-mapping; isolated-read-only-inventory; scoped-ecs-tasks-passrole",
@@ -79,7 +102,101 @@
           "CloudWatch",
           "Backup",
           "Budgets"
-        ]
+        ],
+        "systems_manager": {
+          "run_command": "ssm:SendCommand scoped to exact managed instance and approved SSM document; include instance readiness, command status, invocation readback and timeout handling",
+          "command_invocation": "ssm:GetCommandInvocation readback; Resource wildcard only where AWS authorization model requires it; constrain execution by exact command id and instance id in runtime",
+          "managed_node_prerequisites": [
+            "SSM Agent online",
+            "instance profile or Default Host Management Configuration",
+            "ssm:SendCommand caller authority",
+            "approved command document",
+            "network connectivity to Systems Manager endpoints"
+          ],
+          "supported_documents": [
+            "AWS-RunShellScript only when the operation plan explicitly accepts host-level shell execution",
+            "Ugondu-owned fixed-purpose SSM documents preferred"
+          ]
+        },
+        "resource_name_registry": {
+          "capability_id": "cap.bootstrap.resource_name_registry",
+          "status": "SOURCE_ADAPTER_AND_IN_MEMORY_TESTS_IMPLEMENTED_PHYSICAL_DYNAMODB_QUALIFICATION_PENDING",
+          "operation_catalog": "dynamodb.atomic_resource_name_registry",
+          "runtime_role": "state_artifact_role",
+          "bootstrap_role": "bootstrap_authority",
+          "scope": "one exact registry table ARN with tenant/deployer namespace constrained leading keys",
+          "lifecycle": [
+            "create-or-verify-registry",
+            "encryption-and-backup-readback",
+            "conditional-reserve",
+            "idempotent-resume",
+            "collision-allocation",
+            "readback",
+            "reconciliation"
+          ],
+          "invariants": [
+            "conditional writes only",
+            "no read-then-write race",
+            "no delete-and-reuse",
+            "no workload role registry mutation",
+            "temporary create-table grants revoked after verified bootstrap"
+          ],
+          "limitations": [
+            "DynamoDB adapter has not been exercised against a real table",
+            "global provider name conflicts still require provider-authoritative conflict handling and plan recompilation",
+            "cross-account concurrency is not guaranteed by an account-local registry"
+          ],
+          "naming_profile_catalog": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+          "naming_coverage": "explicit profile or documented provider-generated/caller-approved exemption required for every planned resource type",
+          "bootstrap_lease_adapter": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+          "bootstrap_lease_regression": "server/capabilities/src/tests/dynamodb-root-bootstrap-lease.spec.ts",
+          "bootstrap_lease_status": "AWS CLI adapter implemented; in-memory port tests only; physical concurrent lease qualification pending",
+          "provider_conflict_recovery": "bounded deterministic retry; exact owner readback after success and ambiguous failure; immutable tombstones; every create attempt requires fresh plan-bound authority callback",
+          "provider_conflict_recovery_status": "generic resolver and regression tests implemented; production provider apply adapter authorization/replan wiring and physical collision qualification pending"
+        },
+        "root_bootstrap": {
+          "capability_id": "cap.bootstrap.root_empty_target",
+          "status": "CONCRETE_AWS_CLI_TRANSPORT_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING",
+          "lifecycle": [
+            "EMPTY_TARGET",
+            "BUNDLE_AND_TARGET_PREFLIGHT",
+            "ROOT_AUTHORITY_VERIFICATION",
+            "ROOT_BOOTSTRAP",
+            "NORMAL_DEPLOYER_NAME_RESERVATION"
+          ],
+          "transport_status": "AwsCliRootBootstrapTransport is exported and the standalone scripts/bootstrap/aws-root-bootstrap.mjs CLI entrypoint invokes RootBootstrapEngine.execute. The CLI requires all six approved target-specific policy digests, checks them against the local validated bundle before mutation, uses the AWS CLI credential chain, and does not accept or persist credentials. The mutating CLI forces UGONDU_REQUIRE_BUNDLE_SIGNATURE=true and requires the independently provisioned public trust root plus detached signature before loading the engine. Live target-account execution and physical qualification remain outstanding.",
+          "required_next": [
+            "exercise concurrent empty-target initializers to prove registry creation and conditional lease occur before either KMS CreateKey/CreateAlias operation",
+            "execute the concrete AWS CLI transport against a controlled empty AWS account using the approved operator handoff and candidate-bound evidence",
+            "complete effective IAM inspection including SCP, session policy, resource policy and KMS key policy semantics; unsupported constructs must remain fail-closed",
+            "verify caller activation/provisioner policies, pre-provisioned role ownership/trust and exact policy digests in the target account",
+            "physically qualify separate RSA signing and SYMMETRIC_DEFAULT DynamoDB encryption keys, key-policy read-back, registry encryption transition, PITR, deletion protection, resource policy, ACTIVE-state convergence, concurrent lease and cleanup",
+            "verify temporary bootstrap grant revocation and absence by consistent read-back on success and every failure path",
+            "independently distribute the production bundle trust root and detached signature for the exact release candidate, then verify the mutating CLI fails closed when either is absent"
+          ],
+          "signed_evidence": "RSASSA_PSS_SHA_256 signature must verify against the KMS-returned public key before the bootstrap receipt is accepted",
+          "failure_cleanup": "temporary bootstrap grant removal and absence read-back are mandatory after success and all failure paths",
+          "iam_boundary": "Pre-provisioned role only; exact hash-pinned customer-managed policy attachment/detachment; role must have no inline or unexpected attached policies; no iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy, iam:UpdateAssumeRolePolicy or iam:PassRole.",
+          "policy_templates": [
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json"
+          ],
+          "registry_protection": "Bootstrap registry starts with DynamoDB's AWS-owned default at-rest encryption, PITR and deletion protection so a first-use lease can be acquired before any KMS key creation. After lease acquisition, the table is bound to a dedicated symmetric customer-managed KMS encryption key and read back as ACTIVE.",
+          "bootstrap_lease": "single-writer conditional lease on the AWS-owned-default-encrypted, PITR-enabled, deletion-protected root registry; acquire before creating either KMS key or alias; 30-minute expiry, opaque owner token, strongly consistent owner read-back and token-bound release",
+          "kms_key_profile": "RSA_2048 / SIGN_VERIFY / AWS_KMS / single-region; separate deployer-assigned alias; canonical signing-policy digest; target-role-only Sign with RSASSA_PSS_SHA_256; must never be used for DynamoDB encryption",
+          "registry_resource_policy": "Read-only GetResourcePolicy verification required; no public/cross-account policy accepted for the root registry table.",
+          "assumed_role_scope": "KMS signer only; no DynamoDB permissions and no root infrastructure create/update permissions",
+          "caller_provisioner_scope": "Caller owns target DynamoDB table creation/configuration, resource-policy inspection and conditional first-use lease; caller activation policy only inspects and attaches/detaches the exact pinned managed policy",
+          "policy_digest_source": "RootBootstrapEngine renders all six policy templates for the exact account, region, caller, registry and root identity, canonicalizes JSON and computes SHA-256. The six inputs are caller activation, caller provisioner, role trust, role execution, asymmetric signing-key policy and symmetric DynamoDB-encryption-key policy. Caller-supplied values must match. Detached whole-bundle signature verification remains a separate release blocker.",
+          "resource_arn_scope": "Exact deterministic DynamoDB table ARN and KMS alias ARN; KMS key ARNs use target identity/manager/product resource-tag conditions.",
+          "invocation_mode": "programmatic-exported-transport",
+          "standalone_cli_wrapper": true,
+          "registry_encryption_key_profile": "SYMMETRIC_DEFAULT / ENCRYPT_DECRYPT / AWS_KMS / single-region; separate deployer-assigned alias and target-table-scoped key policy; must never be reused as the asymmetric evidence signer"
+        }
       },
       "regional_rules": {
         "cloudfront_acm_certificate_region": "us-east-1",
@@ -92,7 +209,16 @@
         "cloudformation_wildcard_action_default": false,
         "passrole_arbitrary_role": false,
         "runner_role_gets_workload_provisioning_by_default": false,
-        "isolate_read_only_inventory_wildcards": true
+        "isolate_read_only_inventory_wildcards": true,
+        "permission_closure_before_apply": true,
+        "policy_statements_partitioned_by_logical_role": true,
+        "ssm_send_command_instance_and_document_both_required": true,
+        "ssm_get_command_invocation_resource_wildcard_reason": "AWS authorization does not expose a command-invocation resource ARN; runtime must bind exact CommandId and InstanceId",
+        "route53_record_condition_keys": [
+          "route53:ChangeResourceRecordSetsActions",
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames",
+          "route53:ChangeResourceRecordSetsRecordTypes"
+        ]
       }
     },
     "azure": {
@@ -230,6 +356,12 @@
     "unresolved_items_and_release_disposition": true
   },
   "implementation_phases": [
+    {
+      "id": "P0A",
+      "priority": "P0",
+      "title": "Permission closure, role-isolated packs and first-use bootstrap parity",
+      "status": "implementation-in-progress"
+    },
     {
       "id": "P0",
       "priority": "P0",

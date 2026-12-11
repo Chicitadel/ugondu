@@ -30,7 +30,7 @@ describe('ProvisioningEngine Lifecycle Dispatch & Registry Gate', () => {
     process.env.UGONDU_UPM_SECRET = 'engine-test-hmac-secret-key-2026';
   });
 
-  const authorize = (ir: ArchitectureIR, allowedActions = ['aws']) =>
+  const authorize = (ir: ArchitectureIR, allowedActions = ['aws'], resourceNameBindings: Record<string, string> = {}) =>
     UpmExecutionGate.evaluate({
       intentHash: 'intent-eng',
       twinHash: 'twin-eng',
@@ -38,6 +38,14 @@ describe('ProvisioningEngine Lifecycle Dispatch & Registry Gate', () => {
       policyVersion: '1.0.0',
       envelope: { edition: 'ENTERPRISE', allowedActions, tenantId: 'tenant-eng' },
       activePolicies: [],
+      resourceNameBindings,
+      permissionClosureProof: {
+        closureId: 'closure-eng',
+        status: 'CLOSED',
+        planDigest: 'a'.repeat(64),
+        roleIsolationVerified: true,
+        operationCoveragePercent: 100,
+      },
     });
 
   it('dispatches multi-wave plans in topological order, resolves references, and skips unchanged nodes on re-run', async () => {
@@ -57,15 +65,20 @@ describe('ProvisioningEngine Lifecycle Dispatch & Registry Gate', () => {
       ],
     };
 
-    const firstRun = await engine.executePlan(ir, await authorize(ir));
+    const nameBindings = { 'vpc-core': 'ugondu-vpc-core', 'rds-main': 'ugondu-rds-main', 'web-srv': 'ugondu-web-srv' };
+    const firstRun = await engine.executePlan(ir, await authorize(ir, ['aws'], nameBindings));
     expect(firstRun.created).toEqual(['vpc-core', 'rds-main', 'web-srv']);
     expect(firstRun.unchanged).toEqual([]);
 
     const webLive = live.get('aws-compute-3');
     expect(webLive?.config.networkRefId).toBe('aws-network-1');
+    expect(calls).toContain('aws:create:network:ugondu-vpc-core');
+    expect(calls).toContain('aws:create:database:ugondu-rds-main');
+    expect(calls).toContain('aws:create:compute:ugondu-web-srv');
+    expect(live.get('aws-network-1')?.config.requestedLogicalName).toBe('vpc-core');
 
     const callCountAfterFirst = calls.length;
-    const secondRun = await engine.executePlan(ir, await authorize(ir));
+    const secondRun = await engine.executePlan(ir, await authorize(ir, ['aws'], nameBindings));
     expect(secondRun.created).toEqual([]);
     expect(secondRun.unchanged).toEqual(['vpc-core', 'rds-main', 'web-srv']);
     expect(calls.length).toBe(callCountAfterFirst);

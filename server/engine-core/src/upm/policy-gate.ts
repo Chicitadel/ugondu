@@ -24,11 +24,21 @@ export interface UpmDecision {
     authorizationId?: string;
 }
 
+export interface PermissionClosureProofSummary {
+    closureId: string;
+    status: 'CLOSED' | 'AUTHORITY_GAP';
+    planDigest: string;
+    roleIsolationVerified: boolean;
+    operationCoveragePercent: number;
+}
+
 export interface AuthorizationExpectations {
     intentHash: string;
     twinHash: string;
     envelopeHash: string;
     policyVersion: string;
+    requirePermissionClosure?: boolean;
+    expectedPlanDigest?: string;
 }
 
 export interface CapabilityEnvelope {
@@ -47,6 +57,8 @@ export interface ExecutionAuthorization {
     envelopeHash: string;
     cryptographicSeal: string;
     expiresAt: Date;
+    permissionClosureProof?: PermissionClosureProofSummary;
+    resourceNameBindings?: Record<string, string>;
 }
 
 export interface GatingContext {
@@ -56,6 +68,8 @@ export interface GatingContext {
     policyVersion: string;
     envelope: CapabilityEnvelope;
     activePolicies: string[];
+    permissionClosureProof?: PermissionClosureProofSummary;
+    resourceNameBindings?: Record<string, string>;
 }
 
 export class UpmExecutionGate {
@@ -75,6 +89,8 @@ export class UpmExecutionGate {
         const envelopeHash = this.hashOf(context.envelope);
 
         const decision = await this.executePolicyRules(context);
+        const authorizationId = decision.authorizationId || crypto.randomUUID();
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
         const authPayload = {
             intentHash: context.intentHash,
@@ -82,13 +98,17 @@ export class UpmExecutionGate {
             irHash,
             policyVersion: context.policyVersion,
             decisionStatus: decision.status,
-            envelopeHash
+            envelopeHash,
+            authorizationId,
+            expiresAt: expiresAt.toISOString(),
+            permissionClosureProof: context.permissionClosureProof ?? null,
+            resourceNameBindings: context.resourceNameBindings ?? {}
         };
 
         const cryptographicSeal = this.hashOf(authPayload);
 
         return {
-            authorizationId: decision.authorizationId || crypto.randomUUID(),
+            authorizationId,
             intentHash: context.intentHash,
             twinHash: context.twinHash,
             irHash,
@@ -96,11 +116,34 @@ export class UpmExecutionGate {
             decision,
             envelopeHash,
             cryptographicSeal,
-            expiresAt: new Date(Date.now() + 15 * 60 * 1000)
+            expiresAt,
+            ...(context.permissionClosureProof ? { permissionClosureProof: context.permissionClosureProof } : {}),
+            ...(context.resourceNameBindings ? { resourceNameBindings: context.resourceNameBindings } : {}),
         };
     }
 
     private static async executePolicyRules(context: GatingContext): Promise<UpmDecision> {
+        if (
+            !context.permissionClosureProof || (context.permissionClosureProof.status !== 'CLOSED' ||
+                !context.permissionClosureProof.roleIsolationVerified ||
+                context.permissionClosureProof.operationCoveragePercent < 100)
+        ) {
+            return {
+                status: 'DENY',
+                evidence: {
+                    policyId: 'UPM-PERMISSION-CLOSURE-001',
+                    requirement: 'Permission closure proof must be CLOSED with 100% operation coverage and logical role isolation before APPLY.',
+                    targetCapability: 'permission_closure',
+                    observedState: `status=${context.permissionClosureProof?.status ?? 'MISSING'}, roleIsolation=${context.permissionClosureProof?.roleIsolationVerified ?? false}, coverage=${context.permissionClosureProof?.operationCoveragePercent ?? 0}%`,
+                    affectedIrNodes: context.ir.nodes.map(n => n.id),
+                    riskLevel: 'CRITICAL',
+                    remediation: 'Run PermissionClosureEngine.provePermissionClosure and resolve all AUTHORITY_GAP findings before APPLY.'
+                },
+                timestamp: new Date(),
+                policyVersion: context.policyVersion
+            };
+        }
+
         const requiredActions = new Set<string>();
         for (const node of context.ir.nodes) {
             const action = (node as any).operation || node.provider;
@@ -134,6 +177,24 @@ export class UpmExecutionGate {
         };
     }
 
+    public static assertPermissionClosureBeforeApply(
+        proof: PermissionClosureProofSummary | undefined,
+        expectedPlanDigest?: string
+    ): void {
+        if (!proof) {
+            throw new Error('PERMISSION_CLOSURE_REQUIRED_BEFORE_APPLY');
+        }
+        if (proof.status !== 'CLOSED') {
+            throw new Error(`PERMISSION_CLOSURE_NOT_CLOSED:${proof.status}`);
+        }
+        if (!proof.roleIsolationVerified || proof.operationCoveragePercent < 100) {
+            throw new Error('PERMISSION_CLOSURE_INCOMPLETE');
+        }
+        if (expectedPlanDigest && proof.planDigest !== expectedPlanDigest) {
+            throw new Error('PERMISSION_CLOSURE_PLAN_DIGEST_MISMATCH');
+        }
+    }
+
     public static verifyAuthorization(auth: ExecutionAuthorization, executionIr: ArchitectureIR, expected?: AuthorizationExpectations): void {
         if (expected) {
             if (auth.intentHash !== expected.intentHash) throw new Error('INTENT_HASH_MISMATCH');
@@ -141,6 +202,7 @@ export class UpmExecutionGate {
             if (auth.envelopeHash !== expected.envelopeHash) throw new Error('ENVELOPE_HASH_MISMATCH');
             if (auth.policyVersion !== expected.policyVersion) throw new Error('POLICY_VERSION_MISMATCH');
         }
+        this.assertPermissionClosureBeforeApply(auth.permissionClosureProof, expected?.expectedPlanDigest);
         Logger.info(__t('messages.upm.verifying_authorization', { id: auth.authorizationId }));
 
         if (new Date() > auth.expiresAt) {
@@ -162,7 +224,11 @@ export class UpmExecutionGate {
             irHash: auth.irHash,
             policyVersion: auth.policyVersion,
             decisionStatus: auth.decision.status,
-            envelopeHash: auth.envelopeHash
+            envelopeHash: auth.envelopeHash,
+            authorizationId: auth.authorizationId,
+            expiresAt: auth.expiresAt.toISOString(),
+            permissionClosureProof: auth.permissionClosureProof ?? null,
+            resourceNameBindings: auth.resourceNameBindings ?? {}
         };
         const expectedSeal = this.hashOf(authPayload);
 

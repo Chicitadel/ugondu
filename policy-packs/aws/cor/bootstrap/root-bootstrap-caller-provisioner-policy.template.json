@@ -1,0 +1,159 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CreateOnlyTargetBoundRootNameRegistry",
+      "Effect": "Allow",
+      "Action": "dynamodb:CreateTable",
+      "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/${ROOT_REGISTRY_TABLE_NAME}",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:RequestTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:RequestTag/UgonduProduct": "ugondu"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "UgonduManagedBy",
+            "UgonduIdentityDigest",
+            "UgonduProduct"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ManageOnlyTargetBoundRootNameRegistry",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeTable",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:UpdateTable",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:UpdateContinuousBackups",
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:GetResourcePolicy"
+      ],
+      "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/${ROOT_REGISTRY_TABLE_NAME}",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
+        }
+      }
+    },
+    {
+      "Sid": "CreateOnlyTaggedTargetRootSigningKey",
+      "Effect": "Allow",
+      "Action": "kms:CreateKey",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:RequestTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "kms:KeySpec": "RSA_2048",
+          "kms:KeyUsage": "SIGN_VERIFY",
+          "kms:KeyOrigin": "AWS_KMS",
+          "aws:RequestTag/UgonduProduct": "ugondu"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "UgonduManagedBy",
+            "UgonduIdentityDigest",
+            "UgonduProduct"
+          ]
+        },
+        "Bool": {
+          "kms:MultiRegion": "false"
+        }
+      }
+    },
+    {
+      "Sid": "CreateOnlyTaggedTargetRootDynamoDbEncryptionKey",
+      "Effect": "Allow",
+      "Action": "kms:CreateKey",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:RequestTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "kms:KeySpec": "SYMMETRIC_DEFAULT",
+          "kms:KeyUsage": "ENCRYPT_DECRYPT",
+          "kms:KeyOrigin": "AWS_KMS",
+          "aws:RequestTag/UgonduProduct": "ugondu"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "UgonduManagedBy",
+            "UgonduIdentityDigest",
+            "UgonduProduct"
+          ]
+        },
+        "Bool": {
+          "kms:MultiRegion": "false"
+        }
+      }
+    },
+    {
+      "Sid": "AuthorizeRootAliasOnlyOnTargetTaggedKey",
+      "Effect": "Allow",
+      "Action": "kms:CreateAlias",
+      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
+        }
+      }
+    },
+    {
+      "Sid": "CreateOnlyTargetRootAliasName",
+      "Effect": "Allow",
+      "Action": "kms:CreateAlias",
+      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:alias/${ROOT_KMS_ALIAS_NAME}",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}"
+        }
+      }
+    },
+    {
+      "Sid": "CreateOnlyTargetRootDynamoDbEncryptionAliasName",
+      "Effect": "Allow",
+      "Action": "kms:CreateAlias",
+      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:alias/${ROOT_DYNAMODB_ENCRYPTION_KMS_ALIAS_NAME}",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}"
+        }
+      }
+    },
+    {
+      "Sid": "InspectTargetRootSigningKeys",
+      "Effect": "Allow",
+      "Action": [
+        "kms:DescribeKey",
+        "kms:ListResourceTags",
+        "kms:GetPublicKey",
+        "kms:GetKeyPolicy"
+      ],
+      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:ResourceTag/UgonduProduct": "ugondu"
+        }
+      }
+    }
+  ]
+}
