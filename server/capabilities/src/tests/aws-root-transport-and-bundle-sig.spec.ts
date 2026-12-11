@@ -263,4 +263,128 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
     expect(res.missingActions).toContain('dynamodb:CreateTable');
     expect(res.missingActions).toContain('role:kms:Sign');
   });
+
+  it('UG-COR-BOOTSTRAP-IAM-002..004: passes trust-aligned session tags, target simulation contexts, and fail-closed KMS alias absence checks', async () => {
+    const names = RootBootstrapEngine.deriveRootResourceNames({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      organizationNamespace: 'airroofers',
+      transactionId: 'tx-aws-iam-closure-001',
+    });
+    const digests = RootBootstrapEngine.deriveRootBootstrapPolicyDigests({
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      organizationNamespace: 'airroofers',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+      transactionId: 'tx-aws-iam-closure-001',
+      customRootDir: repoRoot,
+    });
+    const renderTpl = (relPath: string): unknown => {
+      let raw = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+      const vars: Record<string, string> = {
+        ACCOUNT_ID: '971671216490',
+        AWS_REGION: 'eu-west-3',
+        ROOT_IDENTITY_DIGEST: names.identityDigest,
+        ROOT_BOOTSTRAP_ROLE_NAME: names.bootstrapAuthorityRoleName,
+        ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
+        ROOT_REGISTRY_TABLE_NAME: names.registryTableName,
+        ROOT_KMS_ALIAS_NAME: names.kmsAliasName.replace(/^alias\//, ''),
+        ROOT_DYNAMODB_ENCRYPTION_KMS_ALIAS_NAME: names.registryEncryptionKmsAliasName.replace(/^alias\//, ''),
+        CALLER_PRINCIPAL_ARN: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+      };
+      for (const [k, v] of Object.entries(vars)) raw = raw.split(`\${${k}}`).join(v);
+      return JSON.parse(raw);
+    };
+    const trustDoc = renderTpl('policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json');
+    const execDoc = renderTpl('policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json');
+    const actDoc = renderTpl('policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json');
+    const provDoc = renderTpl('policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json');
+    const execArn = `arn:aws:iam::971671216490:policy/${names.bootstrapAuthorityPolicyName}`;
+    const actArn = 'arn:aws:iam::971671216490:policy/CallerActivation';
+    const provArn = 'arn:aws:iam::971671216490:policy/CallerProvisioner';
+
+    const simCalls: string[][] = [];
+    let assumeRoleArgs: string[] = [];
+    let aliasExistsInList = false;
+
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', async (args) => {
+      const cmd = `${args[0]} ${args[1]}`;
+      if (cmd === 'sts get-caller-identity') return { Arn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' };
+      if (cmd === 'iam get-user') return { User: { Arn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' } };
+      if (cmd === 'iam get-role') return { Role: { Arn: `arn:aws:iam::971671216490:role/${names.bootstrapAuthorityRoleName}`, AssumeRolePolicyDocument: trustDoc } };
+      if (cmd === 'iam list-role-tags') return { Tags: [{ Key: 'UgonduManagedBy', Value: 'UgonduRootBootstrapEngine' }, { Key: 'UgonduProduct', Value: 'ugondu' }, { Key: 'UgonduIdentityDigest', Value: names.identityDigest }] };
+      if (cmd === 'iam list-attached-role-policies') return { AttachedPolicies: args.includes(names.bootstrapAuthorityRoleName) && assumeRoleArgs.length === 0 ? [] : [{ PolicyArn: execArn }] };
+      if (cmd === 'iam list-attached-user-policies') return { AttachedPolicies: [{ PolicyArn: actArn }, { PolicyArn: provArn }] };
+      if (cmd === 'iam list-role-policies') return { PolicyNames: [] };
+      if (cmd === 'iam get-policy') return { Policy: { DefaultVersionId: 'v1' } };
+      if (cmd === 'iam get-policy-version') {
+        const pArn = args[args.indexOf('--policy-arn') + 1];
+        if (pArn === actArn) return { PolicyVersion: { Document: actDoc } };
+        if (pArn === provArn) return { PolicyVersion: { Document: provDoc } };
+        return { PolicyVersion: { Document: execDoc } };
+      }
+      if (cmd === 'iam simulate-principal-policy') {
+        simCalls.push(args);
+        const actIdx = args.indexOf('--action-names');
+        const actionNames = actIdx >= 0 ? args.slice(actIdx + 1).filter((a) => !a.startsWith('--')) : [];
+        return { EvaluationResults: actionNames.map((a) => ({ EvalActionName: a, EvalDecision: 'allowed' })) };
+      }
+      if (cmd === 'iam attach-role-policy') { assumeRoleArgs = ['attaching']; return {}; }
+      if (cmd === 'sts assume-role') {
+        assumeRoleArgs = args;
+        return { Credentials: { AccessKeyId: 'ASIA2', SecretAccessKey: 'sec2', SessionToken: 'tok2' } };
+      }
+      if (cmd === 'kms describe-key') throw new Error('AccessDeniedException: alias is not yet tagged');
+      if (cmd === 'kms list-aliases') {
+        return { Aliases: aliasExistsInList ? [{ AliasName: names.kmsAliasName, TargetKeyId: 'foreign-key' }] : [] };
+      }
+      return {};
+    });
+
+    const auth = await transport.verifyRootAuthority({
+      callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+      bootstrapAuthorityRoleArn: `arn:aws:iam::971671216490:role/${names.bootstrapAuthorityRoleName}`,
+      bootstrapAuthorityPolicyArn: execArn,
+      bootstrapAuthorityPolicySha256: digests.bootstrapAuthorityPolicySha256,
+      callerActivationPolicySha256: digests.callerActivationPolicySha256,
+      callerProvisionerPolicySha256: digests.callerProvisionerPolicySha256,
+      bootstrapAuthorityTrustPolicySha256: digests.bootstrapAuthorityTrustPolicySha256,
+      expectedIdentityDigest: names.identityDigest,
+      expectedTableName: names.registryTableName,
+      expectedSigningAliasName: names.kmsAliasName,
+      expectedEncryptionAliasName: names.registryEncryptionKmsAliasName,
+      requiredCallerActions: ['sts:AssumeRole', 'dynamodb:CreateTable', 'kms:CreateKey', 'kms:CreateAlias'],
+      requiredRoleActions: ['kms:Sign'],
+    });
+    expect(auth.authorized).toBe(true);
+    expect(simCalls.some((c) => c.includes('--resource-arns') && c.includes('--context-entries'))).toBe(true);
+    expect(simCalls.some((c) => c.some((arg) => arg.includes(names.registryTableName)))).toBe(true);
+
+    await transport.ensureMinimumBootstrapAuthority({
+      roleArn: `arn:aws:iam::971671216490:role/${names.bootstrapAuthorityRoleName}`,
+      policyArn: execArn,
+      policySha256: digests.bootstrapAuthorityPolicySha256,
+      callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+      tableArn: `arn:aws:dynamodb:eu-west-3:971671216490:table/${names.registryTableName}`,
+      kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-1',
+      temporaryGrantName: names.temporaryGrantName,
+      ownerIdentityDigest: names.identityDigest,
+      managedBy: 'UgonduRootBootstrapEngine',
+    });
+    expect(assumeRoleArgs).toContain(`Key=UgonduTransactionId,Value=${names.temporaryGrantName}`);
+    expect(assumeRoleArgs).toContain('Key=UgonduCOR,Value=true');
+    expect(assumeRoleArgs.some((a) => a.includes('UgonduIdentityDigest'))).toBe(false);
+
+    // Absent alias with ABAC AccessDeniedException resolves to exists: false
+    const absentKey = await transport.describeSigningKey(names.kmsAliasName);
+    expect(absentKey.exists).toBe(false);
+    const absentEncKey = await transport.describeEncryptionKey(names.registryEncryptionKmsAliasName);
+    expect(absentEncKey.exists).toBe(false);
+
+    // Present foreign alias with ABAC AccessDeniedException rethrows fail-closed
+    aliasExistsInList = true;
+    await expect(transport.describeSigningKey(names.kmsAliasName)).rejects.toThrow('AccessDeniedException');
+  });
 });

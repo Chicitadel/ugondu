@@ -104,6 +104,9 @@ export interface RootBootstrapTransport {
     callerProvisionerPolicySha256: string;
     bootstrapAuthorityTrustPolicySha256: string;
     expectedIdentityDigest?: string;
+    expectedTableName?: string;
+    expectedSigningAliasName?: string;
+    expectedEncryptionAliasName?: string;
     requiredCallerActions: string[];
     requiredRoleActions: string[];
   }): Promise<{
@@ -305,6 +308,8 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'sts:GetCallerIdentity',
   'sts:AssumeRole',
   'sts:TagSession',
+  'iam:GetUser',
+  'iam:ListAttachedUserPolicies',
   'iam:GetRole',
   'iam:ListRoleTags',
   'iam:ListAttachedRolePolicies',
@@ -313,10 +318,12 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'iam:GetPolicy',
   'iam:GetPolicyVersion',
   'iam:ListPolicyVersions',
+  'iam:SimulatePrincipalPolicy',
   'iam:AttachRolePolicy',
   'iam:DetachRolePolicy',
   'dynamodb:DescribeTable',
   'dynamodb:CreateTable',
+  'dynamodb:TagResource',
   'dynamodb:ListTagsOfResource',
   'dynamodb:GetResourcePolicy',
   'dynamodb:DescribeContinuousBackups',
@@ -326,6 +333,7 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'dynamodb:PutItem',
   'dynamodb:UpdateItem',
   'kms:CreateKey',
+  'kms:TagResource',
   'kms:CreateAlias',
   'kms:DescribeKey',
   'kms:GetKeyPolicy',
@@ -711,6 +719,9 @@ export class RootBootstrapEngine {
       callerProvisionerPolicySha256: input.callerProvisionerPolicySha256,
       bootstrapAuthorityTrustPolicySha256: input.bootstrapAuthorityTrustPolicySha256,
       expectedIdentityDigest: rootResourceNames.identityDigest,
+      expectedTableName: rootResourceNames.registryTableName,
+      expectedSigningAliasName: rootResourceNames.kmsAliasName,
+      expectedEncryptionAliasName: rootResourceNames.registryEncryptionKmsAliasName,
       requiredCallerActions: [...REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS],
       requiredRoleActions: [...REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS],
     });

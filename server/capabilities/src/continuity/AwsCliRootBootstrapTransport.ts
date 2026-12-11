@@ -80,6 +80,9 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     callerProvisionerPolicySha256: string;
     bootstrapAuthorityTrustPolicySha256: string;
     expectedIdentityDigest?: string;
+    expectedTableName?: string;
+    expectedSigningAliasName?: string;
+    expectedEncryptionAliasName?: string;
     requiredCallerActions: string[];
     requiredRoleActions: string[];
   }): Promise<{
@@ -172,55 +175,224 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       const roleBoundaryArn = roleData.Role?.PermissionsBoundary?.PermissionsBoundaryArn;
       const roleBoundaryDoc = roleBoundaryArn ? await fetchManagedPolicyDoc(roleBoundaryArn) : undefined;
 
-      const missingActions: string[] = [];
-      if (input.requiredCallerActions.length > 0) {
+      type SimContextEntry = {
+        ContextKeyName: string;
+        ContextKeyValues: string[];
+        ContextKeyType: 'string' | 'stringList' | 'boolean';
+      };
+      const strCtx = (key: string, val: string): SimContextEntry => ({
+        ContextKeyName: key, ContextKeyValues: [val], ContextKeyType: 'string',
+      });
+      const listCtx = (key: string, vals: string[]): SimContextEntry => ({
+        ContextKeyName: key, ContextKeyValues: vals, ContextKeyType: 'stringList',
+      });
+      const boolCtx = (key: string, val: 'true' | 'false'): SimContextEntry => ({
+        ContextKeyName: key, ContextKeyValues: [val], ContextKeyType: 'boolean',
+      });
+      const runSimBatch = async (
+        policySourceArn: string,
+        actions: string[],
+        resourceArns: string[],
+        contextEntries: SimContextEntry[],
+        policyDocs?: unknown[],
+        boundaryDoc?: unknown,
+      ): Promise<string[]> => {
+        if (actions.length === 0) return [];
         const simArgs = [
           'iam', 'simulate-principal-policy',
-          '--policy-source-arn', input.callerPrincipalArn,
-          '--action-names', ...input.requiredCallerActions,
+          '--policy-source-arn', policySourceArn,
+          '--resource-arns', ...resourceArns,
         ];
-        if (callerBoundaryDoc) {
-          simArgs.push('--permissions-boundary-policy-input-list', JSON.stringify([JSON.stringify(callerBoundaryDoc)]));
+        if (contextEntries.length > 0) {
+          simArgs.push('--context-entries', JSON.stringify(contextEntries));
         }
-        const sim = (await this.runner(simArgs)) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
+        if (policyDocs && policyDocs.length > 0) {
+          simArgs.push('--policy-input-list', JSON.stringify(policyDocs.map((d) => JSON.stringify(d))));
+        }
+        if (boundaryDoc) {
+          simArgs.push('--permissions-boundary-policy-input-list', JSON.stringify([JSON.stringify(boundaryDoc)]));
+        }
+        simArgs.push('--action-names', ...actions);
+        const sim = (await this.runner(simArgs)) as {
+          EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }>;
+        };
+        const failed: string[] = [];
         const decisions = new Map<string, string>();
         for (const r of sim.EvaluationResults ?? []) {
           if (!r.EvalActionName || !r.EvalDecision || decisions.has(r.EvalActionName)) {
-            missingActions.push(r.EvalActionName || 'UNKNOWN_SIMULATION_RESULT');
+            failed.push(r.EvalActionName || 'UNKNOWN_SIMULATION_RESULT');
           } else {
             decisions.set(r.EvalActionName, r.EvalDecision);
           }
         }
-        for (const reqAction of input.requiredCallerActions) {
+        for (const reqAction of actions) {
           if (decisions.get(reqAction) !== 'allowed') {
-            missingActions.push(reqAction);
+            failed.push(reqAction);
+          }
+        }
+        return failed;
+      };
+
+      const accountId = input.bootstrapAuthorityRoleArn.split(':')[4] || callerParts[4] || '';
+      const identityDigest = input.expectedIdentityDigest ?? '0'.repeat(64);
+      const tableArn = `arn:aws:dynamodb:${this.region}:${accountId}:table/${input.expectedTableName ?? 'ugondu-root-registry'}`;
+      const sampleKeyArn = `arn:aws:kms:${this.region}:${accountId}:key/00000000-0000-0000-0000-000000000001`;
+      const normalizeAlias = (alias: string): string => (alias.startsWith('alias/') ? alias : `alias/${alias}`);
+      const reqTagCtx: SimContextEntry[] = [
+        strCtx('aws:RequestedRegion', this.region),
+        strCtx('aws:RequestTag/UgonduManagedBy', 'UgonduRootBootstrapEngine'),
+        strCtx('aws:RequestTag/UgonduIdentityDigest', identityDigest),
+        strCtx('aws:RequestTag/UgonduProduct', 'ugondu'),
+        listCtx('aws:TagKeys', ['UgonduManagedBy', 'UgonduIdentityDigest', 'UgonduProduct']),
+      ];
+      const resTagCtx: SimContextEntry[] = [
+        strCtx('aws:RequestedRegion', this.region),
+        strCtx('aws:ResourceTag/UgonduIdentityDigest', identityDigest),
+        strCtx('aws:ResourceTag/UgonduManagedBy', 'UgonduRootBootstrapEngine'),
+        strCtx('aws:ResourceTag/UgonduProduct', 'ugondu'),
+      ];
+
+      const missingActions: string[] = [];
+      if (input.requiredCallerActions.length > 0) {
+        const callerSpecs: Array<{
+          match: ReadonlySet<string>;
+          resources: string[];
+          context: SimContextEntry[];
+        }> = [
+          { match: new Set(['sts:GetCallerIdentity']), resources: ['*'], context: [] },
+          {
+            match: new Set(['iam:GetUser', 'iam:ListAttachedUserPolicies', 'iam:SimulatePrincipalPolicy']),
+            resources: [input.callerPrincipalArn],
+            context: [],
+          },
+          {
+            match: new Set(['iam:GetRole', 'iam:ListRoleTags', 'iam:ListAttachedRolePolicies', 'iam:ListRolePolicies', 'iam:GetRolePolicy']),
+            resources: [input.bootstrapAuthorityRoleArn],
+            context: [],
+          },
+          {
+            match: new Set(['iam:GetPolicy', 'iam:GetPolicyVersion', 'iam:ListPolicyVersions']),
+            resources: [input.bootstrapAuthorityPolicyArn],
+            context: [],
+          },
+          {
+            match: new Set(['iam:AttachRolePolicy', 'iam:DetachRolePolicy']),
+            resources: [input.bootstrapAuthorityRoleArn],
+            context: [strCtx('iam:PolicyARN', input.bootstrapAuthorityPolicyArn)],
+          },
+          {
+            match: new Set(['sts:AssumeRole', 'sts:TagSession']),
+            resources: [input.bootstrapAuthorityRoleArn],
+            context: [
+              strCtx('aws:RequestTag/UgonduTransactionId', 'ugondu-root-authority-sim'),
+              strCtx('aws:RequestTag/UgonduCOR', 'true'),
+              listCtx('aws:TagKeys', ['UgonduTransactionId', 'UgonduCOR']),
+            ],
+          },
+          {
+            match: new Set(['dynamodb:DescribeTable']),
+            resources: [tableArn],
+            context: [strCtx('aws:RequestedRegion', this.region)],
+          },
+          {
+            match: new Set(['dynamodb:CreateTable', 'dynamodb:TagResource']),
+            resources: [tableArn],
+            context: reqTagCtx,
+          },
+          {
+            match: new Set([
+              'dynamodb:ListTagsOfResource', 'dynamodb:GetResourcePolicy', 'dynamodb:DescribeContinuousBackups',
+              'dynamodb:UpdateContinuousBackups', 'dynamodb:UpdateTable', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem',
+            ]),
+            resources: [tableArn],
+            context: resTagCtx,
+          },
+          {
+            match: new Set(['kms:CreateKey']),
+            resources: ['*'],
+            context: [
+              ...reqTagCtx,
+              strCtx('kms:KeySpec', 'RSA_2048'),
+              strCtx('kms:KeyUsage', 'SIGN_VERIFY'),
+              strCtx('kms:KeyOrigin', 'AWS_KMS'),
+              boolCtx('kms:MultiRegion', 'false'),
+            ],
+          },
+          {
+            match: new Set(['kms:TagResource']),
+            resources: [sampleKeyArn],
+            context: [...reqTagCtx, strCtx('aws:ResourceTag/UgonduIdentityDigest', identityDigest)],
+          },
+          {
+            match: new Set(['kms:CreateAlias', 'kms:DescribeKey', 'kms:GetKeyPolicy', 'kms:ListResourceTags', 'kms:GetPublicKey']),
+            resources: [sampleKeyArn],
+            context: resTagCtx,
+          },
+          {
+            match: new Set(['kms:ListKeys', 'kms:ListAliases']),
+            resources: ['*'],
+            context: [strCtx('aws:RequestedRegion', this.region)],
+          },
+        ];
+
+        const claimed = new Set<string>();
+        for (const spec of callerSpecs) {
+          const groupActions = input.requiredCallerActions.filter((a) => spec.match.has(a));
+          if (groupActions.length === 0) continue;
+          groupActions.forEach((a) => claimed.add(a));
+          const failed = await runSimBatch(input.callerPrincipalArn, groupActions, spec.resources, spec.context, undefined, callerBoundaryDoc);
+          missingActions.push(...failed);
+        }
+        const unclaimed = input.requiredCallerActions.filter((a) => !claimed.has(a));
+        if (unclaimed.length > 0) {
+          const failed = await runSimBatch(input.callerPrincipalArn, unclaimed, ['*'], [], undefined, callerBoundaryDoc);
+          missingActions.push(...failed);
+        }
+        if (input.requiredCallerActions.includes('kms:CreateKey') && input.expectedEncryptionAliasName) {
+          const encKeyFailed = await runSimBatch(
+            input.callerPrincipalArn,
+            ['kms:CreateKey'],
+            ['*'],
+            [
+              ...reqTagCtx,
+              strCtx('kms:KeySpec', 'SYMMETRIC_DEFAULT'),
+              strCtx('kms:KeyUsage', 'ENCRYPT_DECRYPT'),
+              strCtx('kms:KeyOrigin', 'AWS_KMS'),
+              boolCtx('kms:MultiRegion', 'false'),
+            ],
+            undefined,
+            callerBoundaryDoc,
+          );
+          missingActions.push(...encKeyFailed);
+        }
+        if (input.requiredCallerActions.includes('kms:CreateAlias')) {
+          for (const aliasCandidate of [input.expectedSigningAliasName, input.expectedEncryptionAliasName]) {
+            if (!aliasCandidate) continue;
+            const aliasArn = `arn:aws:kms:${this.region}:${accountId}:${normalizeAlias(aliasCandidate)}`;
+            const aliasFailed = await runSimBatch(
+              input.callerPrincipalArn,
+              ['kms:CreateAlias'],
+              [aliasArn],
+              [strCtx('aws:RequestedRegion', this.region)],
+              undefined,
+              callerBoundaryDoc,
+            );
+            missingActions.push(...aliasFailed);
           }
         }
       }
 
       if (input.requiredRoleActions.length > 0) {
-        const roleSimArgs = [
-          'iam', 'simulate-principal-policy',
-          '--policy-source-arn', input.bootstrapAuthorityRoleArn,
-          '--policy-input-list', JSON.stringify([JSON.stringify(polDoc)]),
-          '--action-names', ...input.requiredRoleActions,
-        ];
-        if (roleBoundaryDoc) {
-          roleSimArgs.push('--permissions-boundary-policy-input-list', JSON.stringify([JSON.stringify(roleBoundaryDoc)]));
-        }
-        const roleSim = (await this.runner(roleSimArgs)) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
-        const roleDecisions = new Map<string, string>();
-        for (const r of roleSim.EvaluationResults ?? []) {
-          if (!r.EvalActionName || !r.EvalDecision || roleDecisions.has(r.EvalActionName)) {
-            missingActions.push(`role:${r.EvalActionName || 'UNKNOWN_SIMULATION_RESULT'}`);
-          } else {
-            roleDecisions.set(r.EvalActionName, r.EvalDecision);
-          }
-        }
-        for (const reqRoleAction of input.requiredRoleActions) {
-          if (roleDecisions.get(reqRoleAction) !== 'allowed') {
-            missingActions.push(`role:${reqRoleAction}`);
-          }
+        const roleFailed = await runSimBatch(
+          input.bootstrapAuthorityRoleArn,
+          input.requiredRoleActions,
+          [sampleKeyArn],
+          [...resTagCtx, strCtx('kms:SigningAlgorithm', 'RSASSA_PSS_SHA_256')],
+          [polDoc],
+          roleBoundaryDoc,
+        );
+        for (const f of roleFailed) {
+          missingActions.push(`role:${f}`);
         }
       }
 
@@ -304,10 +476,33 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         product: tagMap.get('UgonduProduct') ?? tagMap.get('Product'),
       };
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
       if (/NotFoundException/i.test(msg)) return { exists: false, aliasName, enabled: false };
+      if (aliasName.startsWith('alias/') && /AccessDeniedException|AccessDenied/i.test(msg)) {
+        const aliasPresent = await this.isKmsAliasPresent(aliasName);
+        if (!aliasPresent) return { exists: false, aliasName, enabled: false };
+      }
       throw err;
     }
+  }
+
+  private async isKmsAliasPresent(aliasName: string): Promise<boolean> {
+    let aliasMarker: string | undefined;
+    for (let page = 0; page < 50; page += 1) {
+      const args = ['kms', 'list-aliases', '--region', this.region];
+      if (aliasMarker) args.push('--marker', aliasMarker);
+      const res = (await this.runner(args)) as {
+        Aliases?: Array<{ AliasName?: string }>;
+        Truncated?: boolean;
+        NextMarker?: string;
+      };
+      if ((res.Aliases ?? []).some((entry) => entry.AliasName === aliasName)) {
+        return true;
+      }
+      if (!res.Truncated || !res.NextMarker) break;
+      aliasMarker = res.NextMarker;
+    }
+    return false;
   }
 
   public async describeEncryptionKey(aliasName: string): Promise<RootEncryptionKeyState> {
@@ -342,8 +537,12 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         product: tagMap.get('UgonduProduct') ?? tagMap.get('Product'),
       };
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
       if (/NotFoundException/i.test(msg)) return { exists: false, aliasName, enabled: false };
+      if (aliasName.startsWith('alias/') && /AccessDeniedException|AccessDenied/i.test(msg)) {
+        const aliasPresent = await this.isKmsAliasPresent(aliasName);
+        if (!aliasPresent) return { exists: false, aliasName, enabled: false };
+      }
       throw err;
     }
   }
@@ -799,7 +998,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         'sts', 'assume-role', '--role-arn', input.roleArn,
         '--role-session-name', input.temporaryGrantName.slice(0, 64),
         '--duration-seconds', '900',
-        '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`,
+        '--tags', `Key=UgonduTransactionId,Value=${input.temporaryGrantName}`, 'Key=UgonduCOR,Value=true',
       ])) as { Credentials?: { AccessKeyId: string; SecretAccessKey: string; SessionToken: string } };
       if (assumed.Credentials) {
         this.sessionEnvs.set(input.temporaryGrantName, {

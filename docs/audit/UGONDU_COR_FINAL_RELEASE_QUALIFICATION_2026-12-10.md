@@ -1654,4 +1654,32 @@ Evaluated strictly against Ugondu's implemented operator CLI/API surfaces and ex
 | 13. Personalization & discoverability (2) | **1 / 2** | `--locale`, `--format`, `--profile`, and typo suggestions supported; `-1` `UG-UX-CLI-002` hidden commands in `--help`. |
 | **Total** | **77 / 100** | **Band: `70–79` (Basic usability — below `90+` commercial release target; release blocked)** |
 
+---
+
+## 59. Live AWS Root-Bootstrap IAM Closure & Transport Parity (`UG-COR-BOOTSTRAP-IAM-001..005`, 11–12 December 2026)
+
+- **Execution ID:** `AR-EXEC-UGONDU-20261212-IAM-03`
+- **Pre-Provisioning Live Audit Findings & Remediations (Verified Before AWS Console Provisioning):**
+  1. **`UG-COR-BOOTSTRAP-IAM-001` (P0 — Missing read-only caller self-inspection & `iam:SimulatePrincipalPolicy` actions in [`root-bootstrap-caller-activation-policy.template.json`](../../policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json) — REMEDIATED):**
+     - Live read-only AWS CLI inspection as `arn:aws:iam::971671216490:user/UgonduPhysicalTest` confirmed `verifyRootAuthority` requires `iam:GetUser` / `iam:ListAttachedUserPolicies` on `${CALLER_PRINCIPAL_ARN}`, `iam:GetPolicy` / `iam:GetPolicyVersion` on caller-attached & boundary managed policies (`arn:aws:iam::${ACCOUNT_ID}:policy/*` and `arn:aws:iam::aws:policy/*`), and `iam:SimulatePrincipalPolicy` on `${CALLER_PRINCIPAL_ARN}` and `arn:aws:iam::${ACCOUNT_ID}:role/${ROOT_BOOTSTRAP_ROLE_NAME}`. Added three read-only statements with zero self-elevation/mutation authority.
+  2. **`UG-COR-BOOTSTRAP-IAM-002` (P0 — STS session tag mismatch in [`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts) — REMEDIATED):**
+     - `ensureMinimumBootstrapAuthority` previously passed `Key=UgonduIdentityDigest,...` to `sts assume-role`, contradicting `root-bootstrap-role-trust-policy.template.json`, `root-bootstrap-caller-activation-policy.template.json`, and `root-bootstrap-kms-key-policy.template.json` (`aws:PrincipalTag/UgonduCOR == "true"` and `ForAllValues:StringEquals aws:TagKeys == ["UgonduTransactionId", "UgonduCOR"]`). Aligned `sts assume-role` to pass `Key=UgonduTransactionId,Value=${temporaryGrantName}` and `Key=UgonduCOR,Value=true`.
+  3. **`UG-COR-BOOTSTRAP-IAM-003` (P0 — Target-bound `--resource-arns` and `--context-entries` in `verifyRootAuthority` IAM simulations — REMEDIATED):**
+     - Updated [`RootBootstrapEngine.ts`](../../server/capabilities/src/continuity/RootBootstrapEngine.ts) and [`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts) so `verifyRootAuthority` simulates all 36 required caller actions and 5 role actions against their exact target ARNs (`tableArn`, `roleArn`, `policyArn`, `callerArn`, regional KMS key/alias ARNs) and condition contexts (`aws:RequestedRegion`, `aws:RequestTag/*`, `aws:ResourceTag/*`, `aws:TagKeys`, `iam:PolicyARN`, `kms:KeySpec`, `kms:KeyUsage`, `kms:KeyOrigin`, `kms:MultiRegion`, `kms:SigningAlgorithm`).
+  4. **`UG-COR-BOOTSTRAP-IAM-004` (P0 — Pre-creation ABAC `DescribeTable` / KMS alias `DescribeKey` fail-closed handling — REMEDIATED):**
+     - Separated `dynamodb:DescribeTable` into `DescribeOnlyExactTargetRootNameRegistry` (exact target table ARN + `aws:RequestedRegion`) in [`root-bootstrap-caller-provisioner-policy.template.json`](../../policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json) so pre-creation table absence returns `ResourceNotFoundException` instead of ABAC `AccessDeniedException`.
+     - Updated `describeSigningKey` and `describeEncryptionKey` in [`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts) to paginate `kms list-aliases` when `describe-key` on `alias/...` returns `AccessDeniedException`, returning `{ exists: false }` only when the alias is genuinely absent and rethrowing fail-closed if the alias exists on an untagged/foreign key.
+  5. **`UG-COR-BOOTSTRAP-IAM-005` (P0 — Tag-on-create `dynamodb:TagResource` & `kms:TagResource` closure — REMEDIATED):**
+     - Added `dynamodb:TagResource` to `CreateOnlyTargetBoundRootNameRegistry` and `TagOnlyTargetBoundRootKmsKeysDuringCreate` (`kms:TagResource` on `arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*` with `aws:RequestedRegion`, `aws:RequestTag/*`, `StringEqualsIfExists aws:ResourceTag/UgonduIdentityDigest`, and `ForAllValues:StringEquals aws:TagKeys`), synchronized `REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS` (`36` caller actions + `5` role actions = `41` total), and added regression tests in [`aws-root-transport-and-bundle-sig.spec.ts`](../../server/capabilities/src/tests/aws-root-transport-and-bundle-sig.spec.ts).
+- **Updated Canonical Target-Rendered Policy Digests (`accountId=971671216490`, `region=eu-west-3`, `environment=staging`, `organizationNamespace=airroofers`, `callerPrincipalArn=arn:aws:iam::971671216490:user/UgonduPhysicalTest`):**
+  - `identityDigest`: `014378e15d16835369ffac3cdb125e4e39dd8fbe0248575815d029b3040b3d4e`
+  - `bootstrapAuthorityRoleName`: `ar-airroofers-ugondu-staging-aws-eu-west-3-aws-4d29b37b64cc47d4`
+  - `bootstrapAuthorityPolicyName`: `ugondu-airroofers-ugondu-staging-aws-eu-west-3-aws-iam-managedpolicy-bootstrap-authority-policy-2ceb31236164af0a`
+  - `bootstrapAuthorityPolicySha256`: `d01e8967575e56e73d4cd2e7258e5c5b8f6f2f6c5e1deb69830d8935a7316377` (`978` non-whitespace chars)
+  - `callerActivationPolicySha256`: `d17750ae4c977c843ff3bb7e738bdb25c949be434adb95bbcd162347bd26389b` (`2,374` non-whitespace chars)
+  - `callerProvisionerPolicySha256`: `24ecc83dcfec00594f89a4b2cf1017cd9c8bd34592f2ac62497418cbf1959850` (`5,344` non-whitespace chars)
+  - `bootstrapAuthorityTrustPolicySha256`: `f9127797ce42fffd89910c4e2ca433bde8b13e08490849d2eb6ef956f8190c8f` (`497` non-whitespace chars)
+  - `rootKmsKeyPolicySha256`: `b36c6ac4115f110e5dd4c7cec0c678bc0e1aa0bd6c209872bce06aca23274379` (`901` non-whitespace chars)
+  - `rootDynamoDbEncryptionKeyPolicySha256`: `c1132f12696496fb62753b0a6d2c4af78ecc15a3ac02c5a2eace0d73bf81fe37` (`1,157` non-whitespace chars)
+
 **Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.**
