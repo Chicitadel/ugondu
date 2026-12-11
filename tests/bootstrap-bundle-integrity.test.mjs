@@ -18,7 +18,7 @@ test("universal bootstrap manifest resolves every required package artifact", ()
     assert.ok(Array.isArray(schema.required) && schema.required.length > 0);
   }
   const bundleSchema = read(".governance/platform/bootstrap/schemas/universal-bootstrap-bundle.schema.json");
-  for (const invariant of ["bootstrap_runtime_dependencies_must_be_manifested", "ambiguous_provider_create_must_preserve_reservation"]) {
+  for (const invariant of ["bootstrap_runtime_dependencies_must_be_manifested", "ambiguous_provider_create_must_preserve_reservation", "bootstrap_cli_uses_direct_bootstrap_entrypoints", "bootstrap_build_uses_scoped_workspace_configs", "bootstrap_cli_verifies_bundle_before_loading_runtime", "bootstrap_build_runs_only_after_signature_verification", "bundle_artifact_sort_is_locale_independent", "bootstrap_cli_enforces_required_runtime_dependency_set"]) {
     assert.ok(bundleSchema.properties.bundle_invariants.required.includes(invariant), `schema must require ${invariant}`);
     assert.equal(bundleSchema.properties.bundle_invariants.properties[invariant].const, true);
   }
@@ -76,7 +76,7 @@ test("universal bootstrap manifest resolves every required package artifact", ()
   assert.equal(bundle.bundle_invariants.bootstrap_build_runs_only_after_signature_verification, true);
   assert.equal(bundle.bundle_invariants.bundle_artifact_sort_is_locale_independent, true);
   assert.equal(bundle.bundle_invariants.bootstrap_cli_enforces_required_runtime_dependency_set, true);
-  const runtimeSource = read("server/capabilities/src/continuity/UniversalBootstrapRuntime.ts");
+  const runtimeSource = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts"), "utf8");
   assert.ok(runtimeSource.includes("@ugondu/shared/i18n"));
   assert.ok(!runtimeSource.includes("from '@ugondu/shared'"));
 });
