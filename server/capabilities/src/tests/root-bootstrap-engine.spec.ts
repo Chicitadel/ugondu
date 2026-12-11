@@ -434,7 +434,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(res.temporaryPrivilegesRevoked).toBe(true);
   });
 
-  it('14. rejects a registry encrypted with a different KMS key than the verified root signer', async () => {
+  it('14. rejects a registry encrypted with a different KMS key than the verified symmetric registry key', async () => {
     const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
       key: { exists: true, enabled: true, keyId: 'key-ok', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-ok', publicKeyPem },
       table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/other', keySchemaValid: true, kmsEncrypted: true, kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/other-key', pitrEnabled: true },
@@ -494,6 +494,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const names = RootBootstrapEngine.deriveRootResourceNames(baseTarget);
     expect(names.registryTableName).toBe(candidate('aws-dynamodb-table-root', 'AWS::DynamoDB::Table', 'root-name-registry'));
     expect(names.kmsAliasName).toBe(`alias/${candidate('aws-kms-alias-root', 'AWS::KMS::Alias', 'root-signing-key-alias')}`);
+    expect(names.registryEncryptionKmsAliasName).toBe(`alias/${candidate('aws-kms-alias-root', 'AWS::KMS::Alias', 'root-registry-encryption-key-alias')}`);
+    expect(names.registryEncryptionKmsAliasName).not.toBe(names.kmsAliasName);
     expect(names.bootstrapAuthorityRoleName).toBe(candidate('aws-iam-role', 'AWS::IAM::Role', 'bootstrap-authority-role'));
     expect(names.bootstrapAuthorityPolicyName).toBe(candidate('aws-iam-managed-policy-root', 'AWS::IAM::ManagedPolicy', 'bootstrap-authority-policy'));
     expect(names.temporaryGrantName).toBe(candidate(
@@ -858,6 +860,108 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(state.pitrEnabled).toBe(true);
     expect(state.deletionProtectionEnabled).toBe(true);
     expect(reads).toBe(2);
+  });
+
+  it('creates the first-use registry with AWS-owned default encryption before the KMS lease', async () => {
+    const calls: string[][] = [];
+    const runner: AwsCliJsonRunner = async (args) => {
+      calls.push(args);
+      if (args[1] === 'create-table' || args[1] === 'update-table' || args[1] === 'update-continuous-backups') return {};
+      if (args[1] === 'describe-table') return {
+        Table: {
+          TableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/ugondu-root-registry',
+          TableStatus: 'ACTIVE',
+          KeySchema: [
+            { AttributeName: 'scopeKey', KeyType: 'HASH' },
+            { AttributeName: 'candidate', KeyType: 'RANGE' },
+          ],
+          DeletionProtectionEnabled: true,
+        },
+      };
+      if (args[1] === 'describe-continuous-backups') return {
+        ContinuousBackupsDescription: {
+          PointInTimeRecoveryDescription: { PointInTimeRecoveryStatus: 'ENABLED' },
+        },
+      };
+      if (args[1] === 'list-tags-of-resource') return {
+        Tags: [
+          { Key: 'UgonduIdentityDigest', Value: 'a'.repeat(64) },
+          { Key: 'ManagedBy', Value: 'UgonduRootBootstrapEngine' },
+          { Key: 'Product', Value: 'ugondu' },
+        ],
+      };
+      if (args[1] === 'get-resource-policy') throw new Error('PolicyNotFoundException');
+      throw new Error(`UNEXPECTED_AWS_COMMAND:${args.join(' ')}`);
+    };
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', runner, 1, 1000);
+    const created = await transport.createRegistryTable({
+      tableName: 'ugondu-root-registry',
+      ownerIdentityDigest: 'a'.repeat(64),
+      managedBy: 'UgonduRootBootstrapEngine',
+      deletionProtectionEnabled: true,
+      product: 'ugondu',
+    });
+    expect(created.atRestEncryptionVerified).toBe(true);
+    expect(created.kmsEncrypted).toBe(false);
+    expect(calls.find((args) => args[1] === 'create-table')).not.toContain('--sse-specification');
+    const protectedState = await transport.enableRegistryEncryptionAndPitr({
+      tableName: 'ugondu-root-registry',
+      deletionProtectionEnabled: true,
+    });
+    expect(protectedState.atRestEncryptionVerified).toBe(true);
+    expect(protectedState.pitrEnabled).toBe(true);
+    expect(calls.filter((args) => args[1] === 'update-table').every((args) => !args.includes('--sse-specification'))).toBe(true);
+  });
+
+  it('creates and verifies a dedicated symmetric KMS key for DynamoDB encryption', async () => {
+    const calls: string[][] = [];
+    const policy = { Version: '2012-10-17', Statement: [{ Effect: 'Allow', Action: 'kms:Encrypt', Resource: '*' }] };
+    const policyJson = JSON.stringify(policy);
+    const policySha = crypto.createHash('sha256').update(JSON.stringify(policy, Object.keys(policy).sort()), 'utf8').digest('hex');
+    const runner: AwsCliJsonRunner = async (args) => {
+      calls.push(args);
+      if (args[1] === 'create-key') return { KeyMetadata: { KeyId: 'symmetric-key-001' } };
+      if (args[1] === 'create-alias') return {};
+      if (args[1] === 'describe-key') return {
+        KeyMetadata: {
+          KeyId: 'symmetric-key-001',
+          Arn: 'arn:aws:kms:eu-west-3:971671216490:key/symmetric-key-001',
+          Enabled: true,
+          KeySpec: 'SYMMETRIC_DEFAULT',
+          KeyUsage: 'ENCRYPT_DECRYPT',
+          Origin: 'AWS_KMS',
+          MultiRegion: false,
+        },
+      };
+      if (args[1] === 'list-resource-tags') return {
+        Tags: [
+          { TagKey: 'UgonduIdentityDigest', TagValue: 'a'.repeat(64) },
+          { TagKey: 'ManagedBy', Value: 'UgonduRootBootstrapEngine' },
+          { TagKey: 'Product', TagValue: 'ugondu' },
+        ],
+      };
+      if (args[1] === 'get-key-policy') return { Policy: policyJson };
+      throw new Error(`UNEXPECTED_AWS_COMMAND:${args.join(' ')}`);
+    };
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', runner);
+    const state = await transport.provisionEncryptionKey('alias/ugondu-registry-encryption', {
+      ownerIdentityDigest: 'a'.repeat(64),
+      managedBy: 'UgonduRootBootstrapEngine',
+      keySpec: 'SYMMETRIC_DEFAULT',
+      keyUsage: 'ENCRYPT_DECRYPT',
+      keyOrigin: 'AWS_KMS',
+      multiRegion: false,
+      keyPolicySha256: policySha,
+      keyPolicyDocument: policyJson,
+      product: 'ugondu',
+    });
+    expect(state.exists).toBe(true);
+    expect(state.keySpec).toBe('SYMMETRIC_DEFAULT');
+    expect(state.keyUsage).toBe('ENCRYPT_DECRYPT');
+    expect(state.keyPolicyVerified).toBe(true);
+    expect(calls.find((args) => args[1] === 'create-key')).toContain('SYMMETRIC_DEFAULT');
+    expect(calls.find((args) => args[1] === 'create-key')).toContain('ENCRYPT_DECRYPT');
+    expect(calls.some((args) => args[1] === 'get-public-key')).toBe(false);
   });
 
   it('does not accept an existing public or cross-account DynamoDB resource policy', async () => {
