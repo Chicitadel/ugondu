@@ -226,6 +226,7 @@ export class UsageMeterLedger {
     }
 
     async flushPending(client: AeroBillClient = defaultAeroBillClient, correlationId?: string): Promise<{ reconciled: number; remaining: number }> {
+        this.assertReady();
         let reconciled = 0;
         for (const pending of this.listPending()) {
             const res = await this.recordAndDispatch(pending, client, correlationId);
