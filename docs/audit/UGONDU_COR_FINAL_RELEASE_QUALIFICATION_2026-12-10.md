@@ -1200,3 +1200,60 @@ The GitHub API reports `main` branch metadata with `protected: false`, and the r
 - Full monorepo `npm run build`, `npm run typecheck`, `npm run test:bootstrap-fail-closed` (`14/14` + `5/5` CLI), `node --test tests/qualification/permission-closure-apply-gate.test.mjs` (`1/1`), `npm run bootstrap:validate` (`46` artifacts), `npm test --workspaces`, `node scripts/governance/validate-repository.mjs`, `npm run verify:attribution`, `npm run verify:t03`, and `npm run verify:t04`: **PASS**.
 
 **Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.** Physical AWS target-account qualification, production detached bundle signature & trust root, final COR authority signature, live AeroBill/Mandatag federation, Akpati staging/rollback, multi-provider physical qualification, Docker validation, `main` branch protection, commit-signing enforcement, and independent security review remain open.
+
+---
+
+## 47. Ugondu-Owned Naming, Ambiguous Provider Outcomes & Bootstrap Bundle Dependency Closure — 2026-12-11
+
+**Branch:** `fix/root-bootstrap-lease-expiry-safety-2026-12-11` (`PR #86`)  
+**Baseline:** `e5b1177eba322001658c49c6826573e7d91ca176`  
+**Candidate exact head:** `085662c5aa9be84bc1bb8ea92a3a3ebc80d87cc5`
+
+### Finding UG-NAME-002 — ambiguous provider-create outcomes could release a live name
+
+Source review found that `ResourceNamingStrategy.createWithCollisionRecovery` tombstoned a reservation when provider ownership read-back failed or returned false after a create operation that might already have committed. A subsequent deployment could then allocate a different candidate while the first physical resource remained.
+
+**Remediation pushed to PR #86:**
+- Preserve the original owner-bound reservation after non-conflict provider errors, timeouts, unavailable ownership read-back, and successful create responses with unavailable or mismatched ownership evidence.
+- Adopt a resource only after exact identity-digest ownership read-back.
+- Tombstone and advance only after a confirmed provider name conflict plus completed negative ownership read-back.
+- Keep authorization-denial cleanup before provider mutation; this remains safe to tombstone because no provider create was attempted.
+- Added regression tests for ambiguous timeout/read-back failure and successful-create/read-back failure.
+
+### Finding UG-COR-BOOTSTRAP-BUNDLE-CLOSURE-001 — signed manifest omitted direct runtime dependencies
+
+The bootstrap manifest previously listed 46 required artifacts but omitted two direct local dependencies on the bootstrap runtime/compiler path:
+- `server/capabilities/src/continuity/UniversalBootstrapTypes.ts` — lifecycle constants and runtime contract types imported by the runtime/compiler.
+- `server/capabilities/src/continuity/CanonicalPolicyRegistry.ts` — canonical JSON serialization and policy digest implementation imported by the compiler.
+
+**Remediation pushed to PR #86:**
+- Added both dependencies as required manifest artifacts; the manifest now contains **48 required artifacts**.
+- Added mandatory bundle invariants `bootstrap_runtime_dependencies_must_be_manifested` and `ambiguous_provider_create_must_preserve_reservation` to the manifest and JSON Schema.
+- Runtime bundle loading now rejects malformed/duplicate artifact entries, unsafe or escaping paths, missing required files, unmanifested entrypoints and missing critical runtime dependencies.
+- Extended the standalone bundle validator and regression tests to enforce the same dependency and entrypoint coverage.
+- Updated the bootstrap usage guide and PR description.
+
+### Exact-head GitHub evidence
+
+For candidate `085662c5aa9be84bc1bb8ea92a3a3ebc80d87cc5`:
+- Ugondu Deployment Manifest Qualification — **PASS** (`48777369723`).
+- CI/CD Release Integrity & Governance Gates — completed checks through bootstrap fail-closed tests, externally pinned AWS policy-pack signature, release-evidence bundle verification, policy/repository/capability/test-coverage checks, attribution and T03 validation — **PASS** within run `48777369729`.
+- Remaining CI/CD workspace builds and T04/governance stages — **IN PROGRESS** at the last inspection.
+- COR Certification workflow — **PENDING** (`48777369738`).
+
+These are not full exact-head workflow completion results. The earlier local verification at `f61d3a4a` predates these changes and must not be used to certify this candidate.
+
+### Local/remote synchronization
+
+The supplied prior local-state record established a clean local checkout at `f61d3a4a1f660d882abf34310f52db8d14c365ed`. The current remote PR branch has advanced by 10 commits since that local baseline. This execution could update and inspect GitHub but could not access the user's Windows working tree; local fast-forward and clean-tree verification remain outstanding. No local synchronization is claimed.
+
+### Remaining release blockers
+
+1. Complete exact-head CI/CD workspace/T04/governance stages and COR Certification on the final candidate.
+2. Run the new naming and runtime manifest tests on the local Windows checkout after fast-forward; do not rely on the older `f61d3a4a` local results.
+3. Recompute the detached bootstrap bundle digest and obtain a fresh signature from the independently controlled production trust root; the updated manifest/runtime artifact set is not authorized by an old signature.
+4. Controlled target-account AWS physical qualification of KMS/DynamoDB/IAM operations, lease renewal/recovery, effective policy conditions, ownership read-back and temporary privilege revocation.
+5. Independently establish that the previous worker and STS session cannot mutate before expired-lease recovery; a DynamoDB fencing generation cannot cancel an in-flight KMS RPC.
+6. Final COR evidence freshness and authority signature, Docker validation/release packaging, live AeroBill/Mandatag federation, Akpati staging/DNS/rollback, multi-provider physical qualification and independent security review.
+
+**Disposition: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.** Keep PR #86 Draft and unmerged. No production bootstrap or commercial release is authorized.
