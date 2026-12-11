@@ -1035,7 +1035,7 @@ This prevents a malformed or duplicate catalogue from being accepted by root boo
 - Add deterministic concurrent-initializer regression tests and prove one root key/alias, one registry, one lease owner, no orphan signer and complete cleanup.
 - Repeat the concurrency qualification in a controlled AWS account before production use.
 
-**Finding status: OPEN — NOT REMEDIATED.** The current root bootstrap lease is acquired too late to cover KMS creation. The AWS Physical Qualification Gate remains skipped. This finding alone prevents concurrent empty-target bootstrap certification and production release.
+**Finding status: REMEDIATED IN SOURCE — EXACT-HEAD VERIFICATION AND PHYSICAL QUALIFICATION PENDING.** Section 43 moves the AWS-owned-default-encrypted DynamoDB coordination registry and its conditional lease ahead of both KMS key/alias creations. The lease serializes ordinary concurrent initializers. Crash recovery between KMS CreateKey and CreateAlias, stale-worker fencing and live concurrency remain separate open gates.
 
 
 ---
@@ -1062,7 +1062,7 @@ This prevents a malformed or duplicate catalogue from being accepted by root boo
 
 The real transport previously returned immediately after `UpdateTable` and `UpdateContinuousBackups`. DynamoDB protection changes are asynchronous; an immediate read could still report SSE `UPDATING` or PITR `ENABLING`, causing a false bootstrap failure or incomplete protection evidence.
 
-Updated `enableRegistryEncryptionAndPitr` to poll the exact registry read-back until the table is `ACTIVE`, customer-managed KMS encryption is enabled with the exact requested key ARN, PITR is `ENABLED`, deletion protection is enabled, and resource-policy verification remains valid. The wait is bounded and fails closed on disappearance, key mismatch, policy uncertainty or timeout.
+Updated `enableRegistryEncryptionAndPitr` to support the two-stage bootstrap: before lease acquisition it can establish PITR/deletion protection while retaining DynamoDB's AWS-owned default encryption; after lease acquisition it can transition to the exact symmetric customer-managed key and poll until the table is `ACTIVE`, the requested key ARN is enabled, PITR is `ENABLED`, deletion protection is enabled, and resource-policy verification remains valid. The wait is bounded and fails closed on disappearance, key mismatch, policy uncertainty or timeout.
 
 Added regression coverage for transient SSE/PITR states followed by successful exact read-back. Physical AWS timing and behavior remain unqualified.
 
