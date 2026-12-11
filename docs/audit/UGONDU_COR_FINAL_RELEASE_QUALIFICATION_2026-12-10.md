@@ -1681,5 +1681,25 @@ Evaluated strictly against Ugondu's implemented operator CLI/API surfaces and ex
   - `bootstrapAuthorityTrustPolicySha256`: `f9127797ce42fffd89910c4e2ca433bde8b13e08490849d2eb6ef956f8190c8f` (`497` non-whitespace chars)
   - `rootKmsKeyPolicySha256`: `b36c6ac4115f110e5dd4c7cec0c678bc0e1aa0bd6c209872bce06aca23274379` (`901` non-whitespace chars)
   - `rootDynamoDbEncryptionKeyPolicySha256`: `c1132f12696496fb62753b0a6d2c4af78ecc15a3ac02c5a2eace0d73bf81fe37` (`1,157` non-whitespace chars)
+- **Hosted GitHub Actions Verification on `52b288e580eb3a5cc7199dd812ff0992d193ac92`:**
+  - `Ugondu Deployment Manifest Qualification` (`#48898000155`): `completed / success`
+  - `Ugondu CI/CD Pipeline` (`#48898000360`): `completed / success`
+  - `COR Certification` (`#48898000396`): `completed / success` (validation pass; `AWS Physical Qualification Gate` and final COR signing remain skipped)
+- **Live AWS IAM Pre-Provisioning & `verifyRootAuthority` Read-Back Proof (`Account 971671216490`, `eu-west-3`, 11–12 December 2026):**
+  - Provisioned in AWS IAM Console (`971671216490`):
+    1. `arn:aws:iam::971671216490:policy/ugondu-airroofers-ugondu-staging-aws-eu-west-3-aws-iam-managedpolicy-bootstrap-authority-policy-2ceb31236164af0a` (**unattached**, `0` attached entities)
+    2. `arn:aws:iam::971671216490:policy/UgonduRootBootstrapCallerActivation-staging-eu-west-3` (attached directly to `arn:aws:iam::971671216490:user/UgonduPhysicalTest`)
+    3. `arn:aws:iam::971671216490:policy/UgonduRootBootstrapCallerProvisioner-staging-eu-west-3` (attached directly to `arn:aws:iam::971671216490:user/UgonduPhysicalTest`)
+    4. `arn:aws:iam::971671216490:role/ar-airroofers-ugondu-staging-aws-eu-west-3-aws-4d29b37b64cc47d4` (`0` attached policies, `0` inline policies, custom trust policy pinned to `arn:aws:iam::971671216490:user/UgonduPhysicalTest`, tagged `UgonduManagedBy=UgonduRootBootstrapEngine`, `UgonduProduct=ugondu`, `UgonduIdentityDigest=014378e15d16835369ffac3cdb125e4e39dd8fbe0248575815d029b3040b3d4e`)
+  - Executed live read-only `AwsCliRootBootstrapTransport('eu-west-3').verifyRootAuthority(...)` plus pre-creation `describeRegistryTable`, `describeSigningKey`, and `describeEncryptionKey` probes via local AWS CLI authenticated as `arn:aws:iam::971671216490:user/UgonduPhysicalTest` (**Exit Code `0`**):
+    - `authorized`: **`true`**
+    - `missingActions`: **`[]`** (all **36** `REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS` and all **5** `REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS` = **`41 / 41`** live `iam:SimulatePrincipalPolicy` evaluations returned `allowed` across their target ARNs and ABAC/region/algorithm conditions)
+    - `roleOwnershipVerified`: **`true`**
+    - `trustPolicyVerified`: **`true`**
+    - `policyDigestVerified`: **`true`** (live IAM managed-policy SHA-256 read-back matched `bootstrapAuthorityPolicySha256`, `callerActivationPolicySha256`, and `callerProvisionerPolicySha256`)
+    - `policyAlreadyAttached`: **`false`**
+    - `noInlinePoliciesVerified`: **`true`**
+    - `noUnexpectedAttachedPoliciesVerified`: **`true`**
+    - `preCreationReadOnlyProbes`: `tableExists: false`, `signingKeyExists: false`, `encryptionKeyExists: false` (zero premature mutations performed; target remains clean and ready for authorized mutating `ROOT_BOOTSTRAP` execution with a trusted detached bundle signature).
 
 **Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.**
