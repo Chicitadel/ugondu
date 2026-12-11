@@ -1257,3 +1257,16 @@ The supplied prior local-state record established a clean local checkout at `f61
 6. Final COR evidence freshness and authority signature, Docker validation/release packaging, live AeroBill/Mandatag federation, Akpati staging/DNS/rollback, multi-provider physical qualification and independent security review.
 
 **Disposition: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.** Keep PR #86 Draft and unmerged. No production bootstrap or commercial release is authorized.
+
+
+### Current documentation-head refresh — 2026-12-11
+
+The source remediation candidate remains `085662c5aa9be84bc1bb8ea92a3a3ebc80d87cc5`. The branch has since advanced through documentation-only updates; the latest remote head before this record refresh was `a329e6b521d66e469fa2a0420b5e0272fd4ff338`.
+
+For exact head `a329e6b521d66e469fa2a0420b5e0272fd4ff338`:
+- Deployment Manifest Qualification: **PASS** (`48777783285`).
+- CI/CD Pipeline: **IN PROGRESS** (`48777783144`).
+- COR Certification: **PENDING** (`48777783213`).
+- The AWS Physical Qualification Gate is explicitly skipped by the COR workflow; no live AWS mutation was performed.
+
+The current local checkout remains last evidenced at `f61d3a4a1f660d882abf34310f52db8d14c365ed`; the remote branch is 13 commits ahead of that point. The local working tree has not been inspected in this execution. Do not claim local synchronization until the user-side fast-forward and clean-tree checks are completed.

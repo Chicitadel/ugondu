@@ -190,7 +190,7 @@ The Ugondu Universal Deployment Intelligence Platform candidate on branch `fix/g
 **Repository:** `Chicitadel/ugondu`  
 **Working branch:** `fix/root-bootstrap-lease-expiry-safety-2026-12-11`  
 **PR:** [#86](https://github.com/Chicitadel/ugondu/pull/86) — Draft, unmerged  
-**Last recorded remote head:** `bbfbbc070567fef57970dca0da33f263072eb27f`  
+**Last recorded remote head:** `a329e6b521d66e469fa2a0420b5e0272fd4ff338`  
 **Last supplied local baseline:** `f61d3a4a1f660d882abf34310f52db8d14c365ed`
 
 ### Implemented in source and pushed to PR #86
@@ -207,7 +207,7 @@ The Ugondu Universal Deployment Intelligence Platform candidate on branch `fix/g
 
 - [x] Deployment Manifest Qualification passed on intermediate code candidate `085662c5aa9be84bc1bb8ea92a3a3ebc80d87cc5`.
 - [x] CI/CD Release Integrity & Governance job completed its bootstrap fail-closed and related repository/security checks successfully on that intermediate candidate.
-- [ ] Final exact-head CI/CD, workspace builds, T04/governance stages and COR Certification on `bbfbbc070567fef57970dca0da33f263072eb27f`.
+- [ ] Final exact-head CI/CD, workspace builds, T04/governance stages and COR Certification on `a329e6b521d66e469fa2a0420b5e0272fd4ff338`.
 - [ ] Local Windows fast-forward and clean-tree verification; no local execution is claimed for the new remote commits.
 - [ ] Local rerun of build, typecheck, naming tests, bootstrap fail-closed tests, bundle validation and workspace tests.
 - [ ] Fresh detached bootstrap-bundle signature from the independently controlled production trust root.
