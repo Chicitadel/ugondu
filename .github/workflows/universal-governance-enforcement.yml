@@ -1,0 +1,42 @@
+name: Universal Governance Enforcement
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  governance-preflight:
+    name: governance-preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate local always-on adapter on pull requests
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import sys
+          p = Path(".agent/rules/airroofers-universal-execution-governance.md")
+          if not p.is_file():
+              raise SystemExit("BLOCKED: always-on governance adapter missing")
+          s = p.read_text(encoding="utf-8")
+          required = ["trigger: always_on", "AR-GOV-EXEC-001-Universal-Execution-Lifecycle-Policy.md", "AR-GOV-UX-001-Universal-UI-UX-Experience-Engineering-Standard.md", "--workspace", "STOP", "fail closed"]
+          missing = [x for x in required if x.lower() not in s.lower()]
+          if missing:
+              raise SystemExit("BLOCKED: adapter incomplete: " + ", ".join(missing))
+          print("PASS: local always-on adapter references mandatory central controls and fail-closed workspace check")
+          PY
+      - name: Validate live central policy and UX standard on default-branch updates
+        if: github.event_name != 'pull_request'
+        run: |
+          python3 -c "import urllib.request; u='https://raw.githubusercontent.com/Chicitadel/airroofers.eu/master/scripts/ci/verify_execution_governance.py'; exec(compile(urllib.request.urlopen(u, timeout=15).read(), u, 'exec'))" --workspace
