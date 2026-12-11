@@ -61,6 +61,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   const provisioner = read("policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json");
   const trust = read("policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json");
   const kmsKeyPolicy = read("policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json");
+  const dynamoEncryptionKeyPolicy = read("policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json");
   const actions = policy => policy.Statement.flatMap(statement => Array.isArray(statement.Action) ? statement.Action : [statement.Action]);
   const forbidden = ["iam:CreateRole", "iam:UpdateAssumeRolePolicy", "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:PassRole", "iam:CreatePolicy", "iam:CreatePolicyVersion"];
   for (const action of [...actions(rolePolicy), ...actions(activation), ...actions(provisioner), ...actions(trust)]) {
@@ -91,6 +92,8 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(exactTableCreate.Resource, "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/${ROOT_REGISTRY_TABLE_NAME}");
   const exactAliasCreate = provisioner.Statement.find(s => s.Sid === "CreateOnlyTargetRootAliasName");
   assert.equal(exactAliasCreate.Resource, "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:alias/${ROOT_KMS_ALIAS_NAME}");
+  const exactEncryptionAliasCreate = provisioner.Statement.find(s => s.Sid === "CreateOnlyTargetRootDynamoDbEncryptionAliasName");
+  assert.equal(exactEncryptionAliasCreate.Resource, "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:alias/${ROOT_DYNAMODB_ENCRYPTION_KMS_ALIAS_NAME}");
   for (const statement of rolePolicy.Statement.filter(s => Array.isArray(s.Resource) ? s.Resource.some(r => r.includes(":key/")) : s.Resource.includes(":key/"))) {
     assert.equal(statement.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
   }
@@ -137,6 +140,10 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(createKey.Condition.StringEquals["kms:KeyUsage"], "SIGN_VERIFY");
   assert.equal(createKey.Condition.StringEquals["kms:KeyOrigin"], "AWS_KMS");
   assert.equal(createKey.Condition.Bool["kms:MultiRegion"], "false");
+  const createEncryptionKey = provisioner.Statement.find(s => s.Sid === "CreateOnlyTaggedTargetRootDynamoDbEncryptionKey");
+  assert.equal(createEncryptionKey.Condition.StringEquals["kms:KeySpec"], "SYMMETRIC_DEFAULT");
+  assert.equal(createEncryptionKey.Condition.StringEquals["kms:KeyUsage"], "ENCRYPT_DECRYPT");
+  assert.equal(createEncryptionKey.Condition.StringEquals["kms:KeyOrigin"], "AWS_KMS");
   assert.ok(actions(provisioner).includes("kms:GetKeyPolicy"));
   assert.equal(sign.Condition.StringEquals["aws:ResourceTag/UgonduIdentityDigest"], "${ROOT_IDENTITY_DIGEST}");
   assert.equal(trust.Statement[0].Principal.AWS, "${CALLER_PRINCIPAL_ARN}");
@@ -147,6 +154,11 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(kmsSign.Action, "kms:Sign");
   assert.equal(kmsSign.Condition.StringEquals["kms:SigningAlgorithm"], "RSASSA_PSS_SHA_256");
   assert.ok(kmsKeyPolicy.Statement[0].Principal.AWS.endsWith(":root"));
+  const dynamoUse = dynamoEncryptionKeyPolicy.Statement.find(s => s.Sid === "AllowOnlyTargetCallerToUseKeyThroughDynamoDBForRootRegistry");
+  assert.equal(dynamoUse.Principal.AWS, "${CALLER_PRINCIPAL_ARN}");
+  assert.ok(dynamoUse.Action.includes("kms:CreateGrant"));
+  assert.equal(dynamoUse.Condition.StringEquals["kms:ViaService"], "dynamodb.${AWS_REGION}.amazonaws.com");
+  assert.equal(dynamoUse.Condition.StringEquals["kms:EncryptionContext:aws:dynamodb:tableName"], "${ROOT_REGISTRY_TABLE_NAME}");
   const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
   for (const file of [
     "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
@@ -154,6 +166,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
     "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
     "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
     "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
+    "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json",
   ]) assert.ok(bundle.required_package_contents.some(item => item.path === file && item.required), `bundle missing ${file}`);
   assert.equal(bundle.bundle_invariants.root_bootstrap_must_not_create_roles_or_write_inline_policies, true);
   assert.equal(bundle.bundle_invariants.root_bootstrap_requires_single_writer_registry_lease, true);
