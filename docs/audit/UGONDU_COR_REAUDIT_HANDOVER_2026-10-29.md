@@ -341,3 +341,44 @@ A second re-audit closed the explicit skip bypass as well: `UGONDU_SKIP_BUILD=tr
 - B09, B10, B12-B16 and C22 are not closed by this work. They require separate objective-level assessment; where static inspection is inherently appropriate, it must test the complete contract and meaningful negative cases.
 - AWS physical deployment remains intentionally deferred. The code must stay portable and must not require AWS runtime services for DirectAdmin execution.
 - Release posture remains `PARTIAL / RELEASE BLOCKED / NOT CERTIFIED`.
+
+---
+
+## 2026-12-11 Continuation Handover — Root Bootstrap, Naming & Bundle Closure
+
+### Canonical state
+
+- Product: Ugondu.
+- Repository: `Chicitadel/ugondu`.
+- Branch: `fix/root-bootstrap-lease-expiry-safety-2026-12-11`.
+- PR: [#86](https://github.com/Chicitadel/ugondu/pull/86), Draft and unmerged.
+- Baseline: `e5b1177eba322001658c49c6826573e7d91ca176`.
+- Last supplied synchronized local/remote point: `f61d3a4a1f660d882abf34310f52db8d14c365ed`.
+- Last recorded remote head after this execution's documentation update: `bbfbbc070567fef57970dca0da33f263072eb27f`.
+- Remote branch advanced 10 commits beyond the last supplied local point. The Windows working tree was not accessible to this execution; do not claim local synchronization.
+
+### Changes made during this continuation
+
+1. KMS orphan recovery, canonical ABAC tag alignment, monotonic DynamoDB lease fencing, lease renewal/recovery and pre-mutation fencing remain part of the PR source.
+2. `ResourceNamingStrategy.createWithCollisionRecovery` now preserves the reservation when a provider operation may have committed but ownership evidence is unavailable or mismatched. It tombstones only a confirmed provider-side name conflict with completed negative ownership read-back.
+3. The signed bundle manifest now includes `UniversalBootstrapTypes.ts` and `CanonicalPolicyRegistry.ts`; the required artifact count is 48.
+4. `UniversalBootstrapRuntime.loadUniversalBootstrapBundle` now checks manifest shape, duplicate artifact IDs/paths, safe path containment, required artifact existence, entrypoint membership and the critical bootstrap runtime dependency list.
+5. The standalone validator, bundle schema, regression tests, bootstrap guide, naming audit, master checklist and COR qualification record were updated.
+6. PR #86 title/body now describe the current changes and remaining release blockers.
+
+### Next required actions
+
+1. Fetch PR #86 and inspect the exact current head; never reset or overwrite local work.
+2. On the local Windows checkout, inspect `git status --short --branch`, fetch origin, compare local and remote history, then fast-forward only if the working tree is clean and histories permit it.
+3. Run the exact local build/typecheck/naming/bootstrap/bundle/workspace test sequence and record the actual commit and exit codes.
+4. Wait for exact-head GitHub Actions on the final candidate; review all jobs, skipped gates and artifacts, not just the overall workflow label.
+5. Recompute the detached bootstrap-bundle digest and obtain a fresh signature from the independently controlled production trust root.
+6. Perform controlled AWS physical qualification only after approval and production trust-root verification. Verify IAM/SCP/session/resource policy behavior, KMS signing/encryption, DynamoDB encryption/PITR/deletion protection, lease concurrency/recovery, owner read-back and temporary privilege revocation.
+7. Do not treat DynamoDB fencing as able to cancel an already in-flight KMS RPC. Expired-lease recovery requires independent proof that the prior worker and STS session cannot mutate.
+8. Complete candidate-bound evidence freshness, independent COR finalization and final authority signature.
+
+### Current disposition
+
+`PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.
+
+PR #86 must remain Draft and unmerged until exact-head source verification, local synchronization, signed bundle trust-root verification and physical qualification are complete.
