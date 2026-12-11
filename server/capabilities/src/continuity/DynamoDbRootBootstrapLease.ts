@@ -60,8 +60,16 @@ export class AwsCliDynamoDbRootBootstrapLeasePort implements DynamoDbRootBootstr
         '--region', this.region,
         '--table-name', this.tableName,
         '--item', item,
-        '--condition-expression', 'attribute_not_exists(scopeKey) OR leaseExpiresAt < :now',
-        '--expression-attribute-values', JSON.stringify({ ':now': { N: String(nowEpochSeconds) } }),
+        // An expired ACTIVE lease is not automatically stealable: the old
+        // process may still be alive and AWS KMS mutations cannot consume a
+        // DynamoDB fencing token atomically. Only an absent or explicitly
+        // RELEASED record can be acquired. Expired ACTIVE leases require
+        // operator-confirmed recovery after proving the previous worker stopped.
+        '--condition-expression', 'attribute_not_exists(scopeKey) OR (leaseState = :released AND leaseExpiresAt <= :now)',
+        '--expression-attribute-values', JSON.stringify({
+          ':released': { S: 'RELEASED' },
+          ':now': { N: String(nowEpochSeconds) },
+        }),
       ], { encoding: 'utf8', maxBuffer: 1024 * 1024 });
       return true;
     } catch (err: unknown) {
