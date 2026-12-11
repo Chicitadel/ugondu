@@ -47,6 +47,27 @@ On an `EMPTY_TARGET` cloud account where the DynamoDB naming registry and KMS si
 5. Under the lease, provision/verify two separate KMS keys: asymmetric `RSA_2048 / SIGN_VERIFY` for signed evidence, and symmetric `SYMMETRIC_DEFAULT / ENCRYPT_DECRYPT` for DynamoDB encryption. Update the registry to the symmetric customer-managed key and read back exact key ARN, `ACTIVE`, PITR and deletion protection.
 6. Configure minimum `bootstrap_authority`, record signed bootstrap evidence (`RSASSA_PSS_SHA_256`), revoke temporary root privileges and release the lease with read-back verification.
 
+### Standalone AWS ROOT_BOOTSTRAP CLI
+
+Build the workspaces, then invoke the explicit operator-controlled CLI:
+
+```bash
+npm run build
+npm run bootstrap:aws-root -- --account-id <12-digits> --region <region> \
+  --environment <environment> --organization-namespace <namespace> \
+  --caller-principal-arn <caller-arn> \
+  --bootstrap-authority-policy-arn <pre-provisioned-policy-arn> \
+  --transaction-id <unique-transaction-id> \
+  --bootstrap-authority-policy-sha256 <64-hex> \
+  --caller-activation-policy-sha256 <64-hex> \
+  --caller-provisioner-policy-sha256 <64-hex> \
+  --bootstrap-authority-trust-policy-sha256 <64-hex> \
+  --root-kms-key-policy-sha256 <64-hex> \
+  --root-dynamodb-encryption-key-policy-sha256 <64-hex>
+```
+
+All six digests must come from the approved, target-specific operator handoff. The CLI recomputes them from the checked-out bundle and refuses to call AWS if any digest differs. AWS credentials are sourced from the AWS CLI credential chain (for example, an approved `AWS_PROFILE` or OIDC session); credentials are never accepted as CLI arguments or printed. `--help` and missing/invalid-argument checks do not invoke AWS. This CLI does not make the physical qualification gate pass.
+
 ### Step 3: Resolve Target Parameters & Derive the Complete Operation Graph
 Never use wildcards or `{{...}}` placeholders at runtime. Resolve account ID, region, instance ID, SSM document ARN, command SHA-256 digest, and Route53 hosted-zone/record scopes first, then compile the operation graph:
 ```ts
