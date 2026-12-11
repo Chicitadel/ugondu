@@ -45,43 +45,85 @@ export interface UsageMeterEntry {
 
 export class UsageMeterLedger {
     private entries = new Map<string, UsageMeterEntry>();
-    private readonly ledgerPath: string | null;
+    private ledgerPath: string | null = null;
+    private initializationError: Error | null = null;
 
     constructor(dataDirectory?: string) {
         try {
-            const dir = resolveLicenseStoreDirectory(dataDirectory ?? process.env.DATA_DIR);
+            const configuredDirectory = dataDirectory || process.env.DATA_DIR;
+            if (process.env.NODE_ENV === 'production' && !configuredDirectory?.trim()) {
+                throw new Error('USAGE_LEDGER_DATA_DIR_REQUIRED');
+            }
+            const dir = resolveLicenseStoreDirectory(configuredDirectory);
             this.ledgerPath = path.join(dir, 'usage-ledger.json');
             this.load();
-        } catch {
-            this.ledgerPath = null;
+        } catch (error) {
+            this.initializationError = error instanceof Error ? error : new Error('USAGE_LEDGER_UNAVAILABLE');
+        }
+    }
+
+    isReady(): boolean {
+        return Boolean(this.ledgerPath && !this.initializationError);
+    }
+
+    private assertReady(): void {
+        if (!this.isReady()) {
+            throw new Error(this.initializationError?.message || 'USAGE_LEDGER_UNAVAILABLE');
         }
     }
 
     private load(): void {
-        if (!this.ledgerPath || !fs.existsSync(this.ledgerPath)) return;
-        try {
-            const raw = fs.readFileSync(this.ledgerPath, 'utf8');
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-                for (const item of parsed) {
-                    if (item && typeof item.eventId === 'string') {
-                        this.entries.set(item.eventId, item as UsageMeterEntry);
-                    }
-                }
+        this.assertPath();
+        if (!fs.existsSync(this.ledgerPath!)) return;
+        const raw = fs.readFileSync(this.ledgerPath!, 'utf8');
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error('USAGE_LEDGER_INVALID_DATA');
+        const normalized = new Map<string, UsageMeterEntry>();
+        for (const item of parsed) {
+            if (
+                !item || typeof item !== 'object' ||
+                typeof item.eventId !== 'string' || !item.eventId ||
+                typeof item.tenantId !== 'string' || !item.tenantId ||
+                typeof item.metric !== 'string' || !item.metric ||
+                typeof item.quantity !== 'number' || !Number.isFinite(item.quantity) || item.quantity <= 0 ||
+                typeof item.timestamp !== 'string' || Number.isNaN(Date.parse(item.timestamp)) ||
+                typeof item.payloadHash !== 'string' ||
+                !['RECONCILED', 'QUEUED_RETRY'].includes(item.status) ||
+                !Number.isInteger(item.attempts) || item.attempts < 0 ||
+                typeof item.lastAttemptAt !== 'string'
+            ) {
+                throw new Error('USAGE_LEDGER_INVALID_DATA');
             }
-        } catch {
-            // Preserve clean empty state if corrupt; fail-closed checks handle duplicates
+            normalized.set(item.eventId, item as UsageMeterEntry);
         }
+        this.entries = normalized;
+    }
+
+    private assertPath(): void {
+        if (!this.ledgerPath) throw new Error('USAGE_LEDGER_UNAVAILABLE');
     }
 
     private persist(): void {
-        if (!this.ledgerPath) return;
+        this.assertReady();
+        const tmp = `${this.ledgerPath}.tmp.${process.pid}.${Date.now()}`;
+        let fd: number | undefined;
         try {
-            const tmp = `${this.ledgerPath}.tmp.${process.pid}`;
-            fs.writeFileSync(tmp, JSON.stringify(Array.from(this.entries.values()), null, 2), { mode: 0o600 });
-            fs.renameSync(tmp, this.ledgerPath);
-        } catch {
-            // Best-effort persistence in sandboxed environments
+            fd = fs.openSync(tmp, 'wx', 0o600);
+            fs.writeFileSync(fd, JSON.stringify(Array.from(this.entries.values()), null, 2), 'utf8');
+            fs.fsyncSync(fd);
+            fs.closeSync(fd);
+            fd = undefined;
+            fs.renameSync(tmp, this.ledgerPath!);
+            fs.chmodSync(this.ledgerPath!, 0o600);
+            const dirFd = fs.openSync(path.dirname(this.ledgerPath!), 'r');
+            try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+        } catch (error) {
+            if (fd !== undefined) {
+                try { fs.closeSync(fd); } catch { /* best effort cleanup */ }
+            }
+            try { fs.unlinkSync(tmp); } catch { /* temporary file may not exist */ }
+            this.initializationError = error instanceof Error ? error : new Error('USAGE_LEDGER_PERSISTENCE_FAILED');
+            throw new Error('USAGE_LEDGER_PERSISTENCE_FAILED');
         }
     }
 
@@ -100,8 +142,15 @@ export class UsageMeterLedger {
     }
 
     clear(): void {
-        this.entries.clear();
-        this.persist();
+        this.assertReady();
+        const previous = this.entries;
+        this.entries = new Map();
+        try {
+            this.persist();
+        } catch (error) {
+            this.entries = previous;
+            throw error;
+        }
     }
 
     async recordAndDispatch(
@@ -109,6 +158,7 @@ export class UsageMeterLedger {
         client: AeroBillClient = defaultAeroBillClient,
         correlationId?: string
     ): Promise<{ outcome: 'RECONCILED' | 'QUEUED_RETRY' | 'IDEMPOTENT_REPLAY' | 'CONFLICT'; entry: UsageMeterEntry }> {
+        this.assertReady();
         const payloadHash = UsageMeterLedger.computePayloadHash(
             input.tenantId,
             input.metric,
@@ -141,6 +191,12 @@ export class UsageMeterLedger {
 
         entry.attempts += 1;
         entry.lastAttemptAt = nowIso;
+        entry.status = 'QUEUED_RETRY';
+        this.entries.set(entry.eventId, entry);
+
+        // Persist the retryable event before contacting AeroBill. If persistence
+        // fails, do not send a metering event that cannot be recovered locally.
+        this.persist();
 
         try {
             await client.reportUsageMeter({
@@ -152,15 +208,14 @@ export class UsageMeterLedger {
                 metadata: input.metadata,
                 correlationId,
             });
-            entry.status = 'RECONCILED';
-            entry.reconciledAt = new Date().toISOString();
         } catch {
-            entry.status = 'QUEUED_RETRY';
+            return { outcome: 'QUEUED_RETRY', entry };
         }
 
-        this.entries.set(entry.eventId, entry);
+        entry.status = 'RECONCILED';
+        entry.reconciledAt = new Date().toISOString();
         this.persist();
-        return { outcome: entry.status, entry };
+        return { outcome: 'RECONCILED', entry };
     }
 
     async flushPending(client: AeroBillClient = defaultAeroBillClient, correlationId?: string): Promise<{ reconciled: number; remaining: number }> {
