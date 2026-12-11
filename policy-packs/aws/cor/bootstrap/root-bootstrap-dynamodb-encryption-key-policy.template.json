@@ -21,8 +21,7 @@
         "kms:Decrypt",
         "kms:ReEncrypt*",
         "kms:GenerateDataKey*",
-        "kms:DescribeKey",
-        "kms:CreateGrant"
+        "kms:DescribeKey"
       ],
       "Resource": "*",
       "Condition": {
@@ -31,6 +30,24 @@
           "kms:ViaService": "dynamodb.${AWS_REGION}.amazonaws.com",
           "kms:EncryptionContext:aws:dynamodb:tableName": "${ROOT_REGISTRY_TABLE_NAME}",
           "kms:EncryptionContext:aws:dynamodb:subscriberId": "${ACCOUNT_ID}"
+        }
+      }
+    },
+    {
+      "Sid": "AllowDynamoDBOnlyToCreateAWSResourceGrantsForRootRegistry",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "${CALLER_PRINCIPAL_ARN}"
+      },
+      "Action": "kms:CreateGrant",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "${ACCOUNT_ID}",
+          "kms:ViaService": "dynamodb.${AWS_REGION}.amazonaws.com"
+        },
+        "Bool": {
+          "kms:GrantIsForAWSResource": "true"
         }
       }
     }
