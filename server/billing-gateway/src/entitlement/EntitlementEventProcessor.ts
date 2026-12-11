@@ -127,6 +127,7 @@ export function isNewerThanCurrentVersion(
 export class EntitlementEventProcessor {
   private readonly processedEvents = new Set<string>();
   private readonly processedPayments = new Map<string, PaymentSyncResult>();
+  private readonly processedLifecycleStatuses = new Map<string, LicenseStatus>();
   private readonly tenantVersions = new Map<string, { version: number; seq: number }>();
 
   constructor(
@@ -243,7 +244,7 @@ export class EntitlementEventProcessor {
   ): Promise<{ processed: boolean; status: LicenseStatus; deduplicated?: boolean }> {
     const lifecycleKey = `${input.eventType}:${input.eventId}`;
     if (this.processedEvents.has(lifecycleKey)) {
-      const current = tenantLifecycleOverrides.get(input.tenantId)?.status ?? 'suspended';
+      const current = this.processedLifecycleStatuses.get(lifecycleKey) ?? tenantLifecycleOverrides.get(input.tenantId)?.status ?? 'suspended';
       return { processed: true, status: current, deduplicated: true };
     }
 
@@ -274,6 +275,7 @@ export class EntitlementEventProcessor {
     }
 
     this.processedEvents.add(lifecycleKey);
+    this.processedLifecycleStatuses.set(lifecycleKey, nextStatus);
     if (process.env.NODE_ENV !== 'production') {
       tenantLifecycleOverrides.set(input.tenantId, {
         status: nextStatus,
