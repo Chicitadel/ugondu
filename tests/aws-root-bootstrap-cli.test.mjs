@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cli = path.join(root, 'scripts/bootstrap/aws-root-bootstrap.mjs');
+
+test('mutating CLI forces detached bundle signature and external trust-anchor verification', () => {
+  const source = readFileSync(cli, 'utf8');
+  assert.match(source, /UGONDU_REQUIRE_BUNDLE_SIGNATURE = 'true'/);
+  assert.match(source, /UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM/);
+  assert.match(source, /UGONDU_BOOTSTRAP_SIGNATURE_BASE64/);
+});
 
 test('AWS root bootstrap CLI help is available without loading AWS runtime', () => {
   const result = spawnSync(process.execPath, [cli, '--help'], { cwd: root, encoding: 'utf8' });
