@@ -17,6 +17,11 @@ test("universal bootstrap manifest resolves every required package artifact", ()
     assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
     assert.ok(Array.isArray(schema.required) && schema.required.length > 0);
   }
+  const bundleSchema = read(".governance/platform/bootstrap/schemas/universal-bootstrap-bundle.schema.json");
+  for (const invariant of ["bootstrap_runtime_dependencies_must_be_manifested", "ambiguous_provider_create_must_preserve_reservation"]) {
+    assert.ok(bundleSchema.properties.bundle_invariants.required.includes(invariant), `schema must require ${invariant}`);
+    assert.equal(bundleSchema.properties.bundle_invariants.properties[invariant].const, true);
+  }
   for (const artifact of bundle.required_package_contents) {
     if (artifact.required) assert.ok(fs.existsSync(path.join(root, artifact.path)), `missing ${artifact.path}`);
   }
