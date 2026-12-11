@@ -11,7 +11,7 @@ class InMemoryLeasePort implements DynamoDbRootBootstrapLeasePort {
     return `${scopeKey}|${candidate}`;
   }
 
-  async putIfAbsentOrExpired(record: RootBootstrapLeaseRecord, nowEpochSeconds: number): Promise<boolean> {
+  async putIfAbsentOrReleased(record: RootBootstrapLeaseRecord, nowEpochSeconds: number): Promise<boolean> {
     const key = this.key(record.scopeKey, record.candidate);
     const existing = this.records.get(key);
     // Never steal an expired ACTIVE lease: the prior worker may still be alive.
