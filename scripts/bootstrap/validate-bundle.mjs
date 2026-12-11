@@ -109,6 +109,9 @@ if (namingCatalog) {
   if (new Set(profileIds).size !== profileIds.length) errors.push("RESOURCE_NAMING_DUPLICATE_PROFILE_ID");
   if (new Set(resourceKeys).size !== resourceKeys.length) errors.push("RESOURCE_NAMING_DUPLICATE_RESOURCE_CLASSIFICATION");
   for (const profile of profiles) {
+    if (profile.nameAuthority !== "DEPLOYER_ASSIGNED" || profile.immutableAfterCreate !== true) {
+      errors.push(`RESOURCE_NAMING_PROFILE_AUTHORITY_INVALID: ${profile.profileId ?? "unknown"}`);
+    }
     if (!profile.profileId || !profile.provider || !profile.resourceType || !profile.prefix ||
         !Number.isInteger(profile.maxLength) || profile.maxLength < 18 ||
         !["GLOBAL","ACCOUNT","ACCOUNT_REGION","SUBSCRIPTION","PROJECT","PARENT","CLUSTER","NAMESPACE"].includes(profile.uniquenessScope) ||
