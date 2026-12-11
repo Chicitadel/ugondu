@@ -413,7 +413,8 @@
     "Detached cryptographic signature verification (verifyDetachedBundleSignature) is implemented and enforced when UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM is configured; trusted production signing-key distribution and signed release bundle distribution are not yet provisioned.",
     "Generic provider naming requires a concrete provider adapter whose ownership read-back is strongly consistent or safely retried to a verified terminal result; this is not yet physically qualified for each provider.",
     "The generic resolver requires a fresh authorization callback for every provider create attempt; the production callback must regenerate the plan-bound policy pack and obtain a new effective-IAM authority receipt. That callback is not yet connected to each live provider apply adapter.",
-    "DynamoDB root table creation, configuration and lease management execute under the caller provisioner policy; the assumed root role is not used for DynamoDB operations."
+    "DynamoDB root table creation, configuration and lease management execute under the caller provisioner policy; the assumed root role is not used for DynamoDB operations.",
+    "The root registry uses a dedicated SYMMETRIC_DEFAULT customer-managed KMS key for DynamoDB encryption and a separate RSA_2048 SIGN_VERIFY key for evidence signatures; source tests do not prove the target account's KMS grants or DynamoDB key transition."
   ],
   "schema_uri": "https://json-schema.org/draft/2020-12/schema",
   "policy_digest_contract": {
@@ -423,9 +424,10 @@
       "rendered root-bootstrap-caller-activation-policy",
       "rendered root-bootstrap-caller-provisioner-policy",
       "rendered root-bootstrap-role-trust-policy",
-      "rendered root-bootstrap-kms-key-policy"
+      "rendered root-bootstrap-kms-key-policy",
+      "rendered root-bootstrap-dynamodb-encryption-key-policy"
     ],
-    "source": "RootBootstrapEngine loads the structurally validated bundle, renders all five policy templates for the exact target account, region, caller and root identity, canonicalizes JSON, and derives SHA-256. Caller-provided expected digests must match those computed values exactly. Detached cryptographic signature verification (verifyDetachedBundleSignature) is enforced when UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM is configured.",
+    "source": "RootBootstrapEngine loads the structurally validated bundle, renders all six policy templates for the exact target account, region, caller and root identity, canonicalizes JSON, and derives SHA-256. Caller-provided expected digests must match those computed values exactly. The sixth template is a dedicated symmetric DynamoDB registry encryption-key policy; the RSA signing-key policy remains separate. Detached cryptographic signature verification (verifyDetachedBundleSignature) is enforced when UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM is configured.",
     "aws_readback": "Decode IAM GetPolicyVersion and KMS GetKeyPolicy documents, canonicalize using the same algorithm, and compare exact digests before authority activation."
   }
 }
