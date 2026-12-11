@@ -36,6 +36,7 @@ export interface RootResourceNames {
   identityDigest: string;
   registryTableName: string;
   kmsAliasName: string;
+  registryEncryptionKmsAliasName: string;
   bootstrapAuthorityRoleName: string;
   bootstrapAuthorityPolicyName: string;
   temporaryGrantName: string;
@@ -48,6 +49,7 @@ export interface RootRegistryTableState {
   status?: 'ACTIVE' | 'CREATING' | 'UPDATING' | 'DELETING' | 'CORRUPT';
   keySchemaValid: boolean;
   kmsEncrypted: boolean;
+  atRestEncryptionVerified?: boolean;
   kmsKeyArn?: string;
   pitrEnabled: boolean;
   deletionProtectionEnabled: boolean;
@@ -67,6 +69,23 @@ export interface RootSigningKeyState {
   keySpec?: 'RSA_2048' | 'RSA_3072';
   keyUsage?: 'SIGN_VERIFY' | 'ENCRYPT_DECRYPT';
   keyOrigin?: 'AWS_KMS' | 'EXTERNAL' | 'EXTERNAL_KEY_STORE';
+  multiRegion?: boolean;
+  keyPolicyVerified?: boolean;
+  keyPolicySha256?: string;
+  ownerIdentityDigest?: string;
+  managedBy?: string;
+  product?: string;
+}
+
+export interface RootEncryptionKeyState {
+  exists: boolean;
+  keyId?: string;
+  keyArn?: string;
+  aliasName: string;
+  enabled: boolean;
+  keySpec?: 'SYMMETRIC_DEFAULT';
+  keyUsage?: 'ENCRYPT_DECRYPT';
+  keyOrigin?: 'AWS_KMS';
   multiRegion?: boolean;
   keyPolicyVerified?: boolean;
   keyPolicySha256?: string;
@@ -99,6 +118,18 @@ export interface RootBootstrapTransport {
   }>;
 
   describeSigningKey(aliasName: string): Promise<RootSigningKeyState>;
+  describeEncryptionKey(aliasName: string): Promise<RootEncryptionKeyState>;
+  provisionEncryptionKey(aliasName: string, ownership: {
+    ownerIdentityDigest: string;
+    managedBy: string;
+    keySpec: 'SYMMETRIC_DEFAULT';
+    keyUsage: 'ENCRYPT_DECRYPT';
+    keyOrigin: 'AWS_KMS';
+    multiRegion: false;
+    keyPolicySha256: string;
+    keyPolicyDocument: string;
+    product: 'ugondu';
+  }): Promise<RootEncryptionKeyState>;
   provisionSigningKey(aliasName: string, ownership: {
     ownerIdentityDigest: string;
     managedBy: string;
@@ -115,13 +146,13 @@ export interface RootBootstrapTransport {
   describeRegistryTable(tableName: string): Promise<RootRegistryTableState>;
   createRegistryTable(input: {
     tableName: string;
-    kmsKeyArn: string;
+    kmsKeyArn?: string;
     ownerIdentityDigest: string;
     managedBy: string;
     deletionProtectionEnabled: true;
     product: 'ugondu';
   }): Promise<RootRegistryTableState>;
-  enableRegistryEncryptionAndPitr(input: { tableName: string; kmsKeyArn: string; deletionProtectionEnabled: true }): Promise<RootRegistryTableState>;
+  enableRegistryEncryptionAndPitr(input: { tableName: string; kmsKeyArn?: string; deletionProtectionEnabled: true }): Promise<RootRegistryTableState>;
 
   /**
    * Activates only the administrator-preprovisioned role and exact hash-pinned
@@ -197,6 +228,7 @@ export interface RootBootstrapInput {
   bootstrapAuthorityTrustPolicySha256: string;
   /** Canonical SHA-256 of the target-rendered KMS key-policy template. */
   rootKmsKeyPolicySha256: string;
+  rootDynamoDbEncryptionKeyPolicySha256: string;
   transactionId: string;
   customRootDir?: string;
 }
@@ -227,6 +259,7 @@ export interface RootBootstrapResult {
   rootResourceNames: RootResourceNames;
   registryTable?: RootRegistryTableState;
   signingKey?: RootSigningKeyState;
+  encryptionKey?: RootEncryptionKeyState;
   bootstrapAuthorityRoleArn?: string;
   temporaryPrivilegesRevoked: boolean;
   signedEvidence?: {
@@ -307,6 +340,7 @@ export class RootBootstrapEngine {
     callerProvisionerPolicySha256: string;
     bootstrapAuthorityTrustPolicySha256: string;
     rootKmsKeyPolicySha256: string;
+    rootDynamoDbEncryptionKeyPolicySha256: string;
   } {
     const loaded = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
     const bundlePath = path.join(loaded.rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json');
@@ -322,6 +356,7 @@ export class RootBootstrapEngine {
       ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
       ROOT_REGISTRY_TABLE_NAME: names.registryTableName,
       ROOT_KMS_ALIAS_NAME: names.kmsAliasName.replace(/^alias\//, ''),
+      ROOT_DYNAMODB_ENCRYPTION_KMS_ALIAS_NAME: names.registryEncryptionKmsAliasName.replace(/^alias\//, ''),
       CALLER_PRINCIPAL_ARN: input.callerPrincipalArn,
     };
     const canonicalize = (value: unknown): unknown => {
@@ -352,6 +387,7 @@ export class RootBootstrapEngine {
       callerProvisionerPolicySha256: digestEntrypoint('root_bootstrap_caller_provisioner_policy'),
       bootstrapAuthorityTrustPolicySha256: digestEntrypoint('root_bootstrap_role_trust_policy'),
       rootKmsKeyPolicySha256: digestEntrypoint('root_bootstrap_kms_key_policy'),
+      rootDynamoDbEncryptionKeyPolicySha256: digestEntrypoint('root_bootstrap_dynamodb_encryption_key_policy'),
     };
   }
 
@@ -388,6 +424,43 @@ export class RootBootstrapEngine {
       return variables[name];
     });
     if (/\$\{[A-Z0-9_]+\}/.test(rendered)) throw new Error('ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNRESOLVED:root_bootstrap_kms_key_policy');
+    return JSON.stringify(JSON.parse(rendered));
+  }
+
+  public static renderRootDynamoDbEncryptionKeyPolicyDocument(input: {
+    accountId: string;
+    region: string;
+    environment: string;
+    organizationNamespace: string;
+    callerPrincipalArn: string;
+    transactionId: string;
+    customRootDir?: string;
+  }): string {
+    const loaded = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
+    const bundlePath = path.join(loaded.rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json');
+    const manifest = JSON.parse(fs.readFileSync(bundlePath, 'utf8')) as { entrypoints: Record<string, string> };
+    const relativePath = manifest.entrypoints.root_bootstrap_dynamodb_encryption_key_policy;
+    if (!relativePath || path.isAbsolute(relativePath) || relativePath.split(/[\\/]/).includes('..')) {
+      throw new Error('ROOT_BOOTSTRAP_POLICY_ENTRYPOINT_INVALID:root_bootstrap_dynamodb_encryption_key_policy');
+    }
+    const names = this.deriveRootResourceNames(input);
+    const variables: Record<string, string> = {
+      ACCOUNT_ID: input.accountId,
+      AWS_REGION: input.region,
+      ROOT_IDENTITY_DIGEST: names.identityDigest,
+      ROOT_BOOTSTRAP_ROLE_NAME: names.bootstrapAuthorityRoleName,
+      ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
+      ROOT_REGISTRY_TABLE_NAME: names.registryTableName,
+      ROOT_KMS_ALIAS_NAME: names.kmsAliasName.replace(/^alias\//, ''),
+      ROOT_DYNAMODB_ENCRYPTION_KMS_ALIAS_NAME: names.registryEncryptionKmsAliasName.replace(/^alias\//, ''),
+      CALLER_PRINCIPAL_ARN: input.callerPrincipalArn,
+    };
+    const template = fs.readFileSync(path.join(loaded.rootDir, relativePath), 'utf8');
+    const rendered = template.replace(/\$\{([A-Z0-9_]+)\}/g, (_match, name: string) => {
+      if (!(name in variables)) throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNSUPPORTED:${name}`);
+      return variables[name];
+    });
+    if (/\$\{[A-Z0-9_]+\}/.test(rendered)) throw new Error('ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNRESOLVED:root_bootstrap_dynamodb_encryption_key_policy');
     return JSON.stringify(JSON.parse(rendered));
   }
 
@@ -465,6 +538,7 @@ export class RootBootstrapEngine {
       identityDigest,
       registryTableName: derive('aws-dynamodb-table-root', 'AWS::DynamoDB::Table', 'root-name-registry', rootDeploymentKey),
       kmsAliasName: `alias/${derive('aws-kms-alias-root', 'AWS::KMS::Alias', 'root-signing-key-alias', rootDeploymentKey)}`,
+      registryEncryptionKmsAliasName: `alias/${derive('aws-kms-alias-root', 'AWS::KMS::Alias', 'root-registry-encryption-key-alias', rootDeploymentKey)}`,
       bootstrapAuthorityRoleName: derive('aws-iam-role', 'AWS::IAM::Role', 'bootstrap-authority-role', rootDeploymentKey),
       bootstrapAuthorityPolicyName: derive('aws-iam-managed-policy-root', 'AWS::IAM::ManagedPolicy', 'bootstrap-authority-policy', rootDeploymentKey),
       temporaryGrantName: derive(
@@ -523,11 +597,14 @@ export class RootBootstrapEngine {
       input.bootstrapAuthorityTrustPolicySha256 === renderedPolicyDigests.bootstrapAuthorityTrustPolicySha256;
     const kmsKeyPolicyDigestValid = /^[a-f0-9]{64}$/.test(input.rootKmsKeyPolicySha256) &&
       input.rootKmsKeyPolicySha256 === renderedPolicyDigests.rootKmsKeyPolicySha256;
-    if (!policyArnValid || !policyDigestValid || !callerPolicyDigestsValid || !kmsKeyPolicyDigestValid) {
+    const dynamoEncryptionKeyPolicyDigestValid = /^[a-f0-9]{64}$/.test(input.rootDynamoDbEncryptionKeyPolicySha256) &&
+      input.rootDynamoDbEncryptionKeyPolicySha256 === renderedPolicyDigests.rootDynamoDbEncryptionKeyPolicySha256;
+    if (!policyArnValid || !policyDigestValid || !callerPolicyDigestsValid || !kmsKeyPolicyDigestValid ||
+        !dynamoEncryptionKeyPolicyDigestValid) {
       return {
         status: 'AUTHORITY_GAP', exitCode: 1, errorCode: 'ROOT_AUTHORITY_INSUFFICIENT',
         rootResourceNames, temporaryPrivilegesRevoked: true, steps,
-        recoveryGuidance: 'Use the canonical SHA-256 digests derived from all five validated bootstrap policy templates rendered for this exact account, region, caller and root identity. Do not supply free-form hashes.',
+        recoveryGuidance: 'Use the canonical SHA-256 digests derived from all six validated bootstrap policy templates rendered for this exact account, region, caller and root identity. Do not supply free-form hashes.',
       };
     }
     const authCheck = await transport.verifyRootAuthority({
