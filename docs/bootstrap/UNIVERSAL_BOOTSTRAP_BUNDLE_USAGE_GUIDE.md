@@ -42,7 +42,10 @@ The concrete AWS CLI transport is exported at `server/capabilities/src/continuit
 On an `EMPTY_TARGET` cloud account where the DynamoDB naming registry and KMS signing key do not yet exist, run `RootBootstrapEngine.execute(...)` **before** `NORMAL_DEPLOYER_NAME_RESERVATION`:
 1. `BUNDLE_AND_TARGET_PREFLIGHT` -> validate canonical bundle and target parameters.
 2. `ROOT_AUTHORITY_VERIFICATION` -> verify narrowly scoped root bootstrap permissions (no unrestricted `*` / `AdministratorAccess`).
-3. `ROOT_BOOTSTRAP` -> provision or verify KMS asymmetric signing key, create or verify deterministic DynamoDB naming registry table, enable/verify KMS encryption & PITR, configure minimum `bootstrap_authority`, record signed bootstrap evidence (`RSASSA_PSS_SHA_256`), and revoke temporary root privileges with read-back verification.
+3. Create or verify the deterministic DynamoDB registry using DynamoDB's AWS-owned default at-rest encryption; enable PITR and deletion protection and verify owner tags/schema/resource-policy absence.
+4. Acquire the registry's conditional single-writer bootstrap lease **before creating any KMS key or alias**.
+5. Under the lease, provision/verify two separate KMS keys: asymmetric `RSA_2048 / SIGN_VERIFY` for signed evidence, and symmetric `SYMMETRIC_DEFAULT / ENCRYPT_DECRYPT` for DynamoDB encryption. Update the registry to the symmetric customer-managed key and read back exact key ARN, `ACTIVE`, PITR and deletion protection.
+6. Configure minimum `bootstrap_authority`, record signed bootstrap evidence (`RSASSA_PSS_SHA_256`), revoke temporary root privileges and release the lease with read-back verification.
 
 ### Step 3: Resolve Target Parameters & Derive the Complete Operation Graph
 Never use wildcards or `{{...}}` placeholders at runtime. Resolve account ID, region, instance ID, SSM document ARN, command SHA-256 digest, and Route53 hosted-zone/record scopes first, then compile the operation graph:
