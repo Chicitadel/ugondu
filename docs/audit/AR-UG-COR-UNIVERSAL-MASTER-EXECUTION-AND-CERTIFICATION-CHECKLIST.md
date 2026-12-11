@@ -219,3 +219,17 @@ The Ugondu Universal Deployment Intelligence Platform candidate on branch `fix/g
 `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.
 
 Keep PR #86 Draft and unmerged. Do not execute live AWS bootstrap or publish a commercial release from this source/CI evidence alone.
+
+
+### Scoped bootstrap dependency closure and CLI isolation — 2026-12-11
+
+- [x] Add `PermissionClosureEngine.ts` to the signed runtime dependency set.
+- [x] Replace the CLI `@ugondu/capabilities` barrel import with direct compiled bootstrap entrypoints.
+- [x] Replace the shared package-root import with `@ugondu/shared/i18n`.
+- [x] Add scoped shared/capabilities bootstrap TypeScript configurations and root `npm run bootstrap:build`.
+- [x] Bind root package lock, workspace manifests/configurations, i18n source and 12 locale dictionaries in the signed bundle; total **69 required artifacts**.
+- [x] Add CI coverage for the scoped bootstrap build and static CLI import isolation.
+- [ ] Complete exact-head CI and COR Certification on the resulting candidate.
+- [ ] Fast-forward local Windows checkout and run scoped bootstrap build, bundle validation and full regression suite.
+- [ ] Generate and verify a fresh detached bundle signature from the independent production trust root.
+- [ ] Complete controlled AWS physical qualification and final COR authority signature.

@@ -133,3 +133,17 @@ The first-use gate now requires a complete role pack set, assigned trust targets
 - The bootstrap manifest now contains 48 required artifacts. The runtime/compiler dependencies `UniversalBootstrapTypes.ts` and `CanonicalPolicyRegistry.ts` were added after dependency-closure inspection found they were imported but not integrity-manifested.
 - Runtime bundle loading now validates manifest shape, duplicate artifact IDs/paths, safe path containment, required artifact existence, entrypoint membership and critical runtime dependency coverage. The bundle schema requires both dependency-closure and ambiguous-create reservation invariants.
 - The updated source and tests remain subject to exact-head CI completion, local fast-forward/test verification, fresh detached bundle signing and controlled AWS physical qualification.
+
+
+## Scoped bootstrap entrypoint and transitive dependency closure — 2026-12-11
+
+The second import-graph pass identified that the AWS live attestation adapter imports `PermissionClosureEngine.ts`, that the root bootstrap CLI imported the broad `@ugondu/capabilities` package barrel, and that `UniversalBootstrapRuntime.ts` imported the broad `@ugondu/shared` barrel. The bootstrap path has been narrowed and the signed scope expanded:
+
+- `PermissionClosureEngine.ts` is now a required signed artifact.
+- `aws-root-bootstrap.mjs` loads only the compiled `RootBootstrapEngine.js` and `AwsCliRootBootstrapTransport.js` modules through Node `createRequire`; it no longer imports the `@ugondu/capabilities` barrel.
+- `UniversalBootstrapRuntime.ts` imports the narrow `@ugondu/shared/i18n` subpath rather than the shared package root.
+- Dedicated `tsconfig.bootstrap.json` files and `build:bootstrap` workspace scripts compile the shared i18n module first and then the explicit bootstrap continuity dependency set. The root command is `npm run bootstrap:build`.
+- The signed manifest binds the root lockfile, both workspace package manifests and TypeScript configs, scoped build configs, i18n source and all 12 locale dictionaries.
+- The bundle now has 69 required artifacts and mandatory direct-entrypoint/scoped-build invariants. CI runs the scoped build as a separate Release Integrity step.
+
+This closes the identified source/module-loading dependency gap. It does not replace exact-head CI, local fast-forward/testing, fresh detached production signing or live AWS physical qualification.

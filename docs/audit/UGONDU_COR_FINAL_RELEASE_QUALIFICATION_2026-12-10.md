@@ -1270,3 +1270,37 @@ For exact head `a329e6b521d66e469fa2a0420b5e0272fd4ff338`:
 - The AWS Physical Qualification Gate is explicitly skipped by the COR workflow; no live AWS mutation was performed.
 
 The current local checkout remains last evidenced at `f61d3a4a1f660d882abf34310f52db8d14c365ed`; the remote branch is 13 commits ahead of that point. The local working tree has not been inspected in this execution. Do not claim local synchronization until the user-side fast-forward and clean-tree checks are completed.
+
+
+---
+
+## 48. Bootstrap Dependency Closure & CLI Self-Isolation — 2026-12-11
+
+**Finding:** `UG-COR-BOOTSTRAP-BUNDLE-CLOSURE-002`  
+**Status:** SOURCE REMEDIATION IMPLEMENTED; EXACT-HEAD CI AND PHYSICAL QUALIFICATION PENDING
+
+A deeper import-graph review found four additional scope gaps:
+
+1. `AwsLiveIamAttestationAdapter.ts` imports `PermissionClosureEngine.ts`, which was absent from the 48-artifact manifest.
+2. `aws-root-bootstrap.mjs` imported the entire `@ugondu/capabilities` package barrel to load only two bootstrap classes, expanding the runtime import surface to unrelated capability modules.
+3. `UniversalBootstrapRuntime.ts` imported the `@ugondu/shared` package root even though bootstrap only needs the i18n `__t` helper.
+4. The bootstrap CLI depended on a full workspace build without a scoped build contract binding the relevant workspace configuration and lockfile.
+
+**Remediation pushed to PR #86:**
+- Add `PermissionClosureEngine.ts` to the required signed artifact set.
+- Replace the CLI package-barrel import with direct `createRequire` loading of `RootBootstrapEngine.js` and `AwsCliRootBootstrapTransport.js` from the compiled continuity directory.
+- Replace `@ugondu/shared` root import with the narrow `@ugondu/shared/i18n` subpath.
+- Add scoped `tsconfig.bootstrap.json` files and `build:bootstrap` workspace scripts; add root `npm run bootstrap:build` (shared i18n first, capabilities second).
+- Add the root `package-lock.json`, capabilities/shared package manifests and TypeScript configurations, i18n source and all 12 locale dictionaries to the signed manifest.
+- Add mandatory `bootstrap_cli_uses_direct_bootstrap_entrypoints` and `bootstrap_build_uses_scoped_workspace_configs` invariants to the manifest and JSON Schema.
+- Extend runtime manifest validation, standalone validator, bundle tests, CLI tests and the CI Release Integrity job to run the scoped build.
+
+The signed manifest now contains **69 required artifacts**. This supersedes the earlier 48-artifact intermediate candidate.
+
+### Qualification status
+
+The source changes and static regression updates are pushed to PR #86. Exact-head GitHub Actions for the new candidate are pending/in progress. The previous `f61d3a4a` local test results and intermediate `085662c5`/`a329e6b5` workflow results do not certify this new candidate. The local Windows checkout remains last evidenced at `f61d3a4a`; local fast-forward and scoped build verification are outstanding.
+
+The updated manifest, runtime source, CLI and build configuration change the detached bundle digest. A fresh production-trust-root signature is required. No live AWS mutation or physical qualification was performed.
+
+**Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.**

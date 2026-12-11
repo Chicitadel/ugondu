@@ -86,3 +86,12 @@ The AWS CLI `RootBootstrapTransport` is implemented in source. It still requires
 - The signed manifest now contains 48 required artifacts, including the runtime lifecycle/type constants and canonical policy serializer. The runtime rejects unsafe manifest paths, duplicate artifact identifiers/paths, missing required dependencies and entrypoints not included in the required signed artifact set.
 - The new manifest and source artifacts change the signed digest. The existing signature must not be reused; obtain a fresh signature from the independently controlled production trust root.
 - Lease acquisition, renewal and release are generation-bound. Expired ACTIVE leases require explicit operator recovery; the operator must independently establish that the previous worker and STS session cannot mutate. Physical AWS qualification is still outstanding.
+
+
+## Scoped bootstrap build and entrypoint isolation — 2026-12-11
+
+The CLI no longer imports the `@ugondu/capabilities` package barrel. It uses `createRequire` to load only the compiled continuity entrypoints `RootBootstrapEngine.js` and `AwsCliRootBootstrapTransport.js`. The runtime uses the narrow `@ugondu/shared/i18n` subpath.
+
+Run `npm run bootstrap:build` to compile the shared i18n module first and then the explicit bootstrap continuity dependency set using dedicated scoped TypeScript configurations. The CI Release Integrity job runs this command. The signed manifest binds the workspace package/TypeScript configs, root lockfile, i18n source, all 12 locale dictionaries and `PermissionClosureEngine.ts`; the required artifact count is 69.
+
+The bundle digest has changed again. Do not reuse a previous detached signature. Re-sign with the independently distributed production trust root and verify it before any AWS mutation.

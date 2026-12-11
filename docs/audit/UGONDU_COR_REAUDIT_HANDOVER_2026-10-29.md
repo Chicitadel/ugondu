@@ -382,3 +382,17 @@ A second re-audit closed the explicit skip bypass as well: `UGONDU_SKIP_BUILD=tr
 `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.
 
 PR #86 must remain Draft and unmerged until exact-head source verification, local synchronization, signed bundle trust-root verification and physical qualification are complete.
+
+
+## 2026-12-11 Additional self-bootstrap closure follow-up
+
+A second import-graph pass found the transitive `PermissionClosureEngine.ts` dependency, the CLI's broad `@ugondu/capabilities` barrel import and the runtime's broad `@ugondu/shared` barrel import.
+
+PR #86 now:
+- Adds `PermissionClosureEngine.ts` and the scoped build/runtime dependencies to the signed bundle. Required artifact count: **69**.
+- Loads only direct compiled `RootBootstrapEngine.js` and `AwsCliRootBootstrapTransport.js` modules from the CLI.
+- Imports localization through `@ugondu/shared/i18n`.
+- Adds scoped TypeScript configs, workspace build scripts and root `npm run bootstrap:build`.
+- Adds bundle invariants and regression/CI checks for direct entrypoints and scoped builds.
+
+The source candidate before this handover update was `ade1f6b388110a6de145198bf772b6b279bc6ac1`. It has not been locally built or physically qualified. Exact-head CI, local fast-forward, a fresh detached production bundle signature and controlled AWS qualification remain mandatory. Keep PR #86 Draft and unmerged.
