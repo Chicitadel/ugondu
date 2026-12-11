@@ -125,6 +125,10 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
     meterEvents: [],
     refreshCalls: 0,
     revokeCalls: 0,
+    verifyCalls: 0,
+    verifyStatus: 'active',
+    verifyUnavailable: false,
+    verifyTenantIdOverride: undefined,
     lastIssuedToken: '',
   };
 
@@ -187,6 +191,27 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
 
     mandatagServer = http.createServer(async (req, res) => {
       const body = await readJsonBody(req);
+      if (req.method === 'POST' && req.url === '/api/v1/verify') {
+        state.verifyCalls++;
+        if (state.verifyUnavailable) {
+          res.writeHead(503, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'MANDATAG_UNAVAILABLE' }));
+          return;
+        }
+        let claims = {};
+        try {
+          claims = JSON.parse(Buffer.from(String(body.token || '').split('.')[1] || '', 'base64url').toString('utf8'));
+        } catch { /* malformed tokens are rejected by the authority response below */ }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          valid: true,
+          tenantId: state.verifyTenantIdOverride || claims.sub || claims.tenantId,
+          subscriptionTier: claims.edition || claims.tier || 'enterprise',
+          status: state.verifyStatus,
+          ...(claims.exp ? { expiresAt: new Date(claims.exp * 1000).toISOString() } : {}),
+        }));
+        return;
+      }
       if (req.method === 'GET' && req.url === '/api/v1/keys/jwks') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
@@ -422,6 +447,46 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
 
     const restored = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token: state.lastIssuedToken }, svcAuthHeader());
     assert.equal(restored.status, 200);
+  });
+
+  test('FED-008: Production authorization revalidates signed tokens with Mandatag and fails closed after local state loss', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousStatus = state.verifyStatus;
+    const previousUnavailable = state.verifyUnavailable;
+    const previousTenantOverride = state.verifyTenantIdOverride;
+    const previousCalls = state.verifyCalls;
+    const token = state.lastIssuedToken;
+    assert.ok(token, 'FED-003 must issue a signed Mandatag entitlement token');
+
+    tenantLifecycleOverrides.clear();
+    process.env.NODE_ENV = 'production';
+    state.verifyStatus = 'revoked';
+    state.verifyUnavailable = false;
+    state.verifyTenantIdOverride = undefined;
+    try {
+      const revoked = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(revoked.status, 403);
+      assert.equal(revoked.body.code, 'LICENSE_REVOKED');
+      assert.equal(state.verifyCalls, previousCalls + 1, 'production must consult Mandatag even for a locally valid JWT');
+
+      state.verifyStatus = 'active';
+      state.verifyUnavailable = true;
+      const unavailable = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(unavailable.status, 503);
+      assert.equal(unavailable.body.code, 'UPSTREAM_UNAVAILABLE');
+
+      state.verifyUnavailable = false;
+      state.verifyTenantIdOverride = 'tenant_other_999';
+      const mismatch = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(mismatch.status, 402);
+      assert.equal(mismatch.body.code, 'LICENSE_INVALID');
+    } finally {
+      process.env.NODE_ENV = previousNodeEnv;
+      state.verifyStatus = previousStatus;
+      state.verifyUnavailable = previousUnavailable;
+      state.verifyTenantIdOverride = previousTenantOverride;
+      tenantLifecycleOverrides.clear();
+    }
   });
 
   test('FED-006: Durable tenant-bound usage metering reconciles to AeroBill and queues retries on outage', async () => {
