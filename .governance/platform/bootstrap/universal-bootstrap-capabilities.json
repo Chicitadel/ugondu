@@ -166,10 +166,11 @@
           ],
           "transport_status": "AwsCliRootBootstrapTransport is a concrete AWS CLI adapter exported by the capabilities package and required by the bootstrap bundle. RootBootstrapEngine.execute invokes it programmatically. No standalone root-bootstrap CLI wrapper is included. Live target-account execution, full effective-IAM evidence, detached whole-bundle signature verification and physical qualification remain outstanding.",
           "required_next": [
+            "exercise concurrent empty-target initializers to prove registry creation and conditional lease occur before either KMS CreateKey/CreateAlias operation",
             "execute the concrete AWS CLI transport against a controlled empty AWS account using the approved operator handoff and candidate-bound evidence",
             "complete effective IAM inspection including SCP, session policy, resource policy and KMS key policy semantics; unsupported constructs must remain fail-closed",
             "verify caller activation/provisioner policies, pre-provisioned role ownership/trust and exact policy digests in the target account",
-            "physically qualify KMS key creation/signing, DynamoDB table schema, ownership tags, encryption, PITR, deletion protection, resource policy, ACTIVE-state convergence, concurrent lease and cleanup",
+            "physically qualify separate RSA signing and SYMMETRIC_DEFAULT DynamoDB encryption keys, key-policy read-back, registry encryption transition, PITR, deletion protection, resource policy, ACTIVE-state convergence, concurrent lease and cleanup",
             "verify temporary bootstrap grant revocation and absence by consistent read-back on success and every failure path",
             "implement detached cryptographic signature verification for the complete bootstrap bundle and independently distribute the production trust root"
           ],
@@ -181,18 +182,20 @@
             "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
             "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
             "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
-            "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json"
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
+            "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json"
           ],
-          "registry_protection": "ACTIVE table; exact scopeKey HASH + candidate RANGE; target KMS key binding; PITR; deletion protection; target identity tags",
-          "bootstrap_lease": "single-writer conditional lease item in the root registry table, 30-minute expiry, opaque owner token, consistent readback on release",
-          "kms_key_profile": "RSA_2048 / SIGN_VERIFY / AWS_KMS / single-region; canonical key-policy digest pinned; target-role-only Sign with RSASSA_PSS_SHA_256",
+          "registry_protection": "Bootstrap registry starts with DynamoDB's AWS-owned default at-rest encryption, PITR and deletion protection so a first-use lease can be acquired before any KMS key creation. After lease acquisition, the table is bound to a dedicated symmetric customer-managed KMS encryption key and read back as ACTIVE.",
+          "bootstrap_lease": "single-writer conditional lease on the AWS-owned-default-encrypted, PITR-enabled, deletion-protected root registry; acquire before creating either KMS key or alias; 30-minute expiry, opaque owner token, strongly consistent owner read-back and token-bound release",
+          "kms_key_profile": "RSA_2048 / SIGN_VERIFY / AWS_KMS / single-region; separate deployer-assigned alias; canonical signing-policy digest; target-role-only Sign with RSASSA_PSS_SHA_256; must never be used for DynamoDB encryption",
           "registry_resource_policy": "Read-only GetResourcePolicy verification required; no public/cross-account policy accepted for the root registry table.",
           "assumed_role_scope": "KMS signer only; no DynamoDB permissions and no root infrastructure create/update permissions",
           "caller_provisioner_scope": "Caller owns target DynamoDB table creation/configuration, resource-policy inspection and conditional first-use lease; caller activation policy only inspects and attaches/detaches the exact pinned managed policy",
-          "policy_digest_source": "RootBootstrapEngine.deriveRootBootstrapPolicyDigests renders all five target templates for exact account, region, caller and root identity, canonicalizes JSON and computes SHA-256; caller-supplied values must match. Detached whole-bundle signature verification remains unimplemented.",
+          "policy_digest_source": "RootBootstrapEngine renders all six policy templates for the exact account, region, caller, registry and root identity, canonicalizes JSON and computes SHA-256. The six inputs are caller activation, caller provisioner, role trust, role execution, asymmetric signing-key policy and symmetric DynamoDB-encryption-key policy. Caller-supplied values must match. Detached whole-bundle signature verification remains a separate release blocker.",
           "resource_arn_scope": "Exact deterministic DynamoDB table ARN and KMS alias ARN; KMS key ARNs use target identity/manager/product resource-tag conditions.",
           "invocation_mode": "programmatic-exported-transport",
-          "standalone_cli_wrapper": false
+          "standalone_cli_wrapper": false,
+          "registry_encryption_key_profile": "SYMMETRIC_DEFAULT / ENCRYPT_DECRYPT / AWS_KMS / single-region; separate deployer-assigned alias and target-table-scoped key policy; must never be reused as the asymmetric evidence signer"
         }
       },
       "regional_rules": {
