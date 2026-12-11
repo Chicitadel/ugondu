@@ -71,7 +71,8 @@
         "bootstrap_build_uses_scoped_workspace_configs",
         "bootstrap_cli_verifies_bundle_before_loading_runtime",
         "bootstrap_build_runs_only_after_signature_verification",
-        "bundle_artifact_sort_is_locale_independent"
+        "bundle_artifact_sort_is_locale_independent",
+        "bootstrap_cli_enforces_required_runtime_dependency_set"
       ],
       "properties": {
         "fail_closed": {
@@ -102,6 +103,9 @@
           "const": true
         },
         "bundle_artifact_sort_is_locale_independent": {
+          "const": true
+        },
+        "bootstrap_cli_enforces_required_runtime_dependency_set": {
           "const": true
         }
       }

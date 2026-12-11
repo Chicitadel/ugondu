@@ -97,7 +97,8 @@ export class UniversalBootstrapRuntime {
       bundle.bundle_invariants?.bootstrap_build_uses_scoped_workspace_configs !== true ||
       bundle.bundle_invariants?.bootstrap_cli_verifies_bundle_before_loading_runtime !== true ||
       bundle.bundle_invariants?.bootstrap_build_runs_only_after_signature_verification !== true ||
-      bundle.bundle_invariants?.bundle_artifact_sort_is_locale_independent !== true
+      bundle.bundle_invariants?.bundle_artifact_sort_is_locale_independent !== true ||
+      bundle.bundle_invariants?.bootstrap_cli_enforces_required_runtime_dependency_set !== true
     ) {
       throw new Error('BUNDLE_INVARIANT_VIOLATION');
     }

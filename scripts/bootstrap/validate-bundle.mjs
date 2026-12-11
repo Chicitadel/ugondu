@@ -141,6 +141,7 @@ if (bundle) {
   if (bundle.bundle_invariants?.bootstrap_cli_verifies_bundle_before_loading_runtime !== true) errors.push("BOOTSTRAP_PRELOAD_SIGNATURE_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.bootstrap_build_runs_only_after_signature_verification !== true) errors.push("BOOTSTRAP_BUILD_SIGNATURE_ORDER_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.bundle_artifact_sort_is_locale_independent !== true) errors.push("BUNDLE_DIGEST_SORT_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bootstrap_cli_enforces_required_runtime_dependency_set !== true) errors.push("BOOTSTRAP_REQUIRED_RUNTIME_SET_INVARIANT_MISSING");
   const manifestPaths = new Set((bundle.required_package_contents ?? []).filter(item => item.required).map(item => item.path));
   for (const [entrypointId, entrypointPath] of Object.entries(bundle.entrypoints ?? {})) {
     if (!manifestPaths.has(entrypointPath)) errors.push(`BUNDLE_ENTRYPOINT_NOT_MANIFESTED: ${entrypointId}`);

@@ -109,3 +109,11 @@ test('AWS root bootstrap verifies the detached signature before scoped build and
   const loadCall = source.indexOf('= loadBootstrapClasses(rootDir);');
   assert.ok(verifyCall >= 0 && buildCall > verifyCall && loadCall > buildCall);
 });
+
+
+test('AWS root bootstrap preflight requires every critical runtime dependency in the signed manifest', () => {
+  const source = readFileSync(cli, 'utf8');
+  assert.ok(source.includes('BUNDLE_CRITICAL_RUNTIME_DEPENDENCY_UNMANIFESTED'));
+  assert.ok(source.includes('server/capabilities/src/continuity/PermissionClosureEngine.ts'));
+  assert.ok(source.includes('server/shared/locales/zh.json'));
+});
