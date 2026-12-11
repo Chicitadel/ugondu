@@ -25,7 +25,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { createHash } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { resolveLicenseStoreDirectory } from './db';
 import { AeroBillClient, defaultAeroBillClient } from './aerobill-client';
 
@@ -105,7 +105,7 @@ export class UsageMeterLedger {
 
     private persist(): void {
         this.assertReady();
-        const tmp = `${this.ledgerPath}.tmp.${process.pid}.${Date.now()}`;
+        const tmp = `${this.ledgerPath}.tmp.${process.pid}.${randomBytes(8).toString('hex')}`;
         let fd: number | undefined;
         try {
             fd = fs.openSync(tmp, 'wx', 0o600);
@@ -115,8 +115,10 @@ export class UsageMeterLedger {
             fd = undefined;
             fs.renameSync(tmp, this.ledgerPath!);
             fs.chmodSync(this.ledgerPath!, 0o600);
-            const dirFd = fs.openSync(path.dirname(this.ledgerPath!), 'r');
-            try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+            if (process.platform !== 'win32') {
+                const dirFd = fs.openSync(path.dirname(this.ledgerPath!), 'r');
+                try { fs.fsyncSync(dirFd); } finally { fs.closeSync(dirFd); }
+            }
         } catch (error) {
             if (fd !== undefined) {
                 try { fs.closeSync(fd); } catch { /* best effort cleanup */ }
