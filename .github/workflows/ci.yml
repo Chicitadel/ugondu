@@ -256,6 +256,9 @@ jobs:
       - name: Build workspace artifacts required by T04
         run: npm ci && npm run build
 
+      - name: Build isolated AWS root bootstrap entrypoints
+        run: npm run bootstrap:build
+
       - name: Verify T04 microservice workspace boundaries
         run: npm run verify:t04
 

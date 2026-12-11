@@ -17,7 +17,7 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { __t } from '@ugondu/shared';
+import { __t } from '@ugondu/shared/i18n';
 import { ResourceNamingStrategy, type ResourceNameProfile, type ResourceNameReservationReceipt } from './ResourceNamingStrategy';
 import {
   buildAuthorityGapDiagnosis,
@@ -92,7 +92,9 @@ export class UniversalBootstrapRuntime {
       bundle.bundle_invariants?.atomic_name_reservation_before_apply !== true ||
       bundle.bundle_invariants?.never_rename_existing_resources_automatically !== true ||
       bundle.bundle_invariants?.bootstrap_runtime_dependencies_must_be_manifested !== true ||
-      bundle.bundle_invariants?.ambiguous_provider_create_must_preserve_reservation !== true
+      bundle.bundle_invariants?.ambiguous_provider_create_must_preserve_reservation !== true ||
+      bundle.bundle_invariants?.bootstrap_cli_uses_direct_bootstrap_entrypoints !== true ||
+      bundle.bundle_invariants?.bootstrap_build_uses_scoped_workspace_configs !== true
     ) {
       throw new Error('BUNDLE_INVARIANT_VIOLATION');
     }
@@ -152,18 +154,41 @@ export class UniversalBootstrapRuntime {
     }
 
     const requiredRuntimeDependencies = [
-      'server/capabilities/src/continuity/UniversalBootstrapRuntime.ts',
-      'server/capabilities/src/continuity/UniversalBootstrapCompiler.ts',
-      'server/capabilities/src/continuity/UniversalBootstrapTypes.ts',
-      'server/capabilities/src/continuity/CanonicalPolicyRegistry.ts',
-      'server/capabilities/src/continuity/ResourceNamingStrategy.ts',
-      'server/capabilities/src/continuity/RootBootstrapEngine.ts',
-      'server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts',
-      'server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts',
-      'server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts',
-      '.governance/platform/bootstrap/resource-naming-profile-catalog.json',
-      'scripts/bootstrap/aws-root-bootstrap.mjs',
-    ];
+      "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts",
+      "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts",
+      "server/capabilities/src/continuity/UniversalBootstrapTypes.ts",
+      "server/capabilities/src/continuity/CanonicalPolicyRegistry.ts",
+      "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
+      "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+      "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
+      "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+      "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+      "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
+      "server/capabilities/src/continuity/PermissionClosureEngine.ts",
+      ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+      "scripts/bootstrap/aws-root-bootstrap.mjs",
+      "package.json",
+      "package-lock.json",
+      "server/capabilities/package.json",
+      "server/capabilities/tsconfig.json",
+      "server/capabilities/tsconfig.bootstrap.json",
+      "server/shared/package.json",
+      "server/shared/tsconfig.json",
+      "server/shared/tsconfig.bootstrap.json",
+      "server/shared/i18n.ts",
+      "server/shared/locales/ar.json",
+      "server/shared/locales/de.json",
+      "server/shared/locales/en.json",
+      "server/shared/locales/es.json",
+      "server/shared/locales/fr.json",
+      "server/shared/locales/hi.json",
+      "server/shared/locales/it.json",
+      "server/shared/locales/ja.json",
+      "server/shared/locales/ko.json",
+      "server/shared/locales/pt.json",
+      "server/shared/locales/ru.json",
+      "server/shared/locales/zh.json"
+];
     for (const dependencyPath of requiredRuntimeDependencies) {
       if (!manifestedRequiredPaths.has(dependencyPath)) {
         throw new Error(`BUNDLE_RUNTIME_DEPENDENCY_NOT_MANIFESTED:${dependencyPath}`);

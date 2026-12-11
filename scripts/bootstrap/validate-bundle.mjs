@@ -136,6 +136,8 @@ if (bundle) {
   if (bundle.bundle_invariants?.fail_closed !== true) errors.push("BUNDLE_FAIL_CLOSED_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.bootstrap_runtime_dependencies_must_be_manifested !== true) errors.push("BOOTSTRAP_RUNTIME_DEPENDENCY_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.ambiguous_provider_create_must_preserve_reservation !== true) errors.push("AMBIGUOUS_CREATE_RESERVATION_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bootstrap_cli_uses_direct_bootstrap_entrypoints !== true) errors.push("BOOTSTRAP_CLI_DIRECT_ENTRYPOINT_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bootstrap_build_uses_scoped_workspace_configs !== true) errors.push("BOOTSTRAP_SCOPED_BUILD_INVARIANT_MISSING");
   const manifestPaths = new Set((bundle.required_package_contents ?? []).filter(item => item.required).map(item => item.path));
   for (const [entrypointId, entrypointPath] of Object.entries(bundle.entrypoints ?? {})) {
     if (!manifestPaths.has(entrypointPath)) errors.push(`BUNDLE_ENTRYPOINT_NOT_MANIFESTED: ${entrypointId}`);
@@ -150,9 +152,32 @@ if (bundle) {
     "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
     "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
     "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+    "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
+    "server/capabilities/src/continuity/PermissionClosureEngine.ts",
     ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
-    "scripts/bootstrap/aws-root-bootstrap.mjs"
-  ]) if (!manifestPaths.has(dependencyPath)) errors.push(`BOOTSTRAP_RUNTIME_DEPENDENCY_NOT_MANIFESTED: ${dependencyPath}`);
+    "scripts/bootstrap/aws-root-bootstrap.mjs",
+    "package.json",
+    "package-lock.json",
+    "server/capabilities/package.json",
+    "server/capabilities/tsconfig.json",
+    "server/capabilities/tsconfig.bootstrap.json",
+    "server/shared/package.json",
+    "server/shared/tsconfig.json",
+    "server/shared/tsconfig.bootstrap.json",
+    "server/shared/i18n.ts",
+    "server/shared/locales/ar.json",
+    "server/shared/locales/de.json",
+    "server/shared/locales/en.json",
+    "server/shared/locales/es.json",
+    "server/shared/locales/fr.json",
+    "server/shared/locales/hi.json",
+    "server/shared/locales/it.json",
+    "server/shared/locales/ja.json",
+    "server/shared/locales/ko.json",
+    "server/shared/locales/pt.json",
+    "server/shared/locales/ru.json",
+    "server/shared/locales/zh.json"
+]  ]) if (!manifestPaths.has(dependencyPath)) errors.push(`BOOTSTRAP_RUNTIME_DEPENDENCY_NOT_MANIFESTED: ${dependencyPath}`);
   for (const item of bundle.required_package_contents ?? []) {
     if (item.required && !fs.existsSync(path.join(root, item.path))) errors.push(`MANIFEST_ARTIFACT_MISSING: ${item.path}`);
   }

@@ -63,7 +63,8 @@
     "test:recovery-transaction-failure": "node --test tests/recovery-transaction-failure.test.js",
     "test:deployment:compose": "node --test tests/deployment/compose-network-contract.test.mjs",
     "test:postgres-live": "node --test tests/postgres-passport-live-multiprocess.test.js",
-    "bootstrap:aws-root": "node scripts/bootstrap/aws-root-bootstrap.mjs"
+    "bootstrap:aws-root": "node scripts/bootstrap/aws-root-bootstrap.mjs",
+    "bootstrap:build": "npm run build:bootstrap --workspace=@ugondu/shared && npm run build:bootstrap --workspace=@ugondu/capabilities"
   },
   "engines": {
     "node": ">=20.0.0",

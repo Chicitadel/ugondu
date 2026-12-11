@@ -15,6 +15,15 @@ test('mutating CLI forces detached bundle signature and external trust-anchor ve
   assert.match(source, /UGONDU_BOOTSTRAP_SIGNATURE_BASE64/);
 });
 
+test('AWS root bootstrap CLI loads only the direct compiled bootstrap entrypoints', () => {
+  const source = readFileSync(cli, 'utf8');
+  assert.match(source, /createRequire\\(import\\.meta\\.url\\)/);
+  assert.match(source, /server\\/capabilities\\/dist\\/continuity/);
+  assert.match(source, /RootBootstrapEngine\\.js/);
+  assert.match(source, /AwsCliRootBootstrapTransport\\.js/);
+  assert.doesNotMatch(source, /import\\(['\"]@ugondu\\/capabilities['\"]\\)/);
+});
+
 test('AWS root bootstrap CLI help is available without loading AWS runtime', () => {
   const result = spawnSync(process.execPath, [cli, '--help'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);

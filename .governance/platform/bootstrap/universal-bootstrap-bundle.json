@@ -325,6 +325,132 @@
       "path": "server/capabilities/src/continuity/CanonicalPolicyRegistry.ts",
       "required": true,
       "purpose": "Canonical JSON serialization and policy digest implementation imported by the bootstrap compiler."
+    },
+    {
+      "id": "server-capabilities-src-continuity-permissionclosureengine-ts",
+      "path": "server/capabilities/src/continuity/PermissionClosureEngine.ts",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "package-lock-json",
+      "path": "package-lock.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-capabilities-package-json",
+      "path": "server/capabilities/package.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-capabilities-tsconfig-json",
+      "path": "server/capabilities/tsconfig.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-capabilities-tsconfig-bootstrap-json",
+      "path": "server/capabilities/tsconfig.bootstrap.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-package-json",
+      "path": "server/shared/package.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-tsconfig-json",
+      "path": "server/shared/tsconfig.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-tsconfig-bootstrap-json",
+      "path": "server/shared/tsconfig.bootstrap.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-i18n-ts",
+      "path": "server/shared/i18n.ts",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-ar-json",
+      "path": "server/shared/locales/ar.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-de-json",
+      "path": "server/shared/locales/de.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-en-json",
+      "path": "server/shared/locales/en.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-es-json",
+      "path": "server/shared/locales/es.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-fr-json",
+      "path": "server/shared/locales/fr.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-hi-json",
+      "path": "server/shared/locales/hi.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-it-json",
+      "path": "server/shared/locales/it.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-ja-json",
+      "path": "server/shared/locales/ja.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-ko-json",
+      "path": "server/shared/locales/ko.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-pt-json",
+      "path": "server/shared/locales/pt.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-ru-json",
+      "path": "server/shared/locales/ru.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-zh-json",
+      "path": "server/shared/locales/zh.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
     }
   ],
   "bundle_invariants": {
@@ -375,7 +501,9 @@
     "provider_collision_retry_must_recompile_plan_and_policy_before_retry": true,
     "assumed_root_bootstrap_role_is_kms_signer_only": true,
     "bootstrap_runtime_dependencies_must_be_manifested": true,
-    "ambiguous_provider_create_must_preserve_reservation": true
+    "ambiguous_provider_create_must_preserve_reservation": true,
+    "bootstrap_cli_uses_direct_bootstrap_entrypoints": true,
+    "bootstrap_build_uses_scoped_workspace_configs": true
   },
   "execution_order": [
     "verify-bundle-integrity",

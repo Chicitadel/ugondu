@@ -1,9 +1,27 @@
 #!/usr/bin/env node
 import path from 'node:path';
+import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDir, '../..');
+const require = createRequire(import.meta.url);
+
+function loadBootstrapClasses() {
+  const continuityDist = path.resolve(repositoryRoot, 'server/capabilities/dist/continuity');
+  const enginePath = path.join(continuityDist, 'RootBootstrapEngine.js');
+  const transportPath = path.join(continuityDist, 'AwsCliRootBootstrapTransport.js');
+  if (!existsSync(enginePath) || !existsSync(transportPath)) {
+    throw new Error('ROOT_BOOTSTRAP_SCOPED_BUILD_MISSING: run npm run bootstrap:build before invoking this CLI');
+  }
+  const { RootBootstrapEngine } = require(enginePath);
+  const { AwsCliRootBootstrapTransport } = require(transportPath);
+  if (typeof RootBootstrapEngine?.deriveRootBootstrapPolicyDigests !== 'function' || typeof AwsCliRootBootstrapTransport !== 'function') {
+    throw new Error('ROOT_BOOTSTRAP_MODULE_EXPORT_INVALID');
+  }
+  return { RootBootstrapEngine, AwsCliRootBootstrapTransport };
+}
 
 const specs = {
   'account-id': 'UGONDU_ROOT_BOOTSTRAP_ACCOUNT_ID',
@@ -146,7 +164,7 @@ async function main() {
     }
     process.env.UGONDU_REQUIRE_BUNDLE_SIGNATURE = 'true';
     try {
-      const { RootBootstrapEngine, AwsCliRootBootstrapTransport } = await import('@ugondu/capabilities');
+      const { RootBootstrapEngine, AwsCliRootBootstrapTransport } = loadBootstrapClasses();
       const recovered = await RootBootstrapEngine.recoverExpiredLease({
         accountId: values['account-id'],
         region: values.region,
@@ -205,7 +223,7 @@ async function main() {
   };
 
   try {
-    const { RootBootstrapEngine, AwsCliRootBootstrapTransport } = await import('@ugondu/capabilities');
+    const { RootBootstrapEngine, AwsCliRootBootstrapTransport } = loadBootstrapClasses();
     const derived = RootBootstrapEngine.deriveRootBootstrapPolicyDigests(target);
     for (const [cliKey, inputKey] of digestKeys) {
       if (values[cliKey] !== derived[inputKey]) {

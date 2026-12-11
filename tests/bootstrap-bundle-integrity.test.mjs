@@ -35,9 +35,32 @@ test("universal bootstrap manifest resolves every required package artifact", ()
     "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
     "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
     "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+    "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
+    "server/capabilities/src/continuity/PermissionClosureEngine.ts",
     ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
-    "scripts/bootstrap/aws-root-bootstrap.mjs"
-  ];
+    "scripts/bootstrap/aws-root-bootstrap.mjs",
+    "package.json",
+    "package-lock.json",
+    "server/capabilities/package.json",
+    "server/capabilities/tsconfig.json",
+    "server/capabilities/tsconfig.bootstrap.json",
+    "server/shared/package.json",
+    "server/shared/tsconfig.json",
+    "server/shared/tsconfig.bootstrap.json",
+    "server/shared/i18n.ts",
+    "server/shared/locales/ar.json",
+    "server/shared/locales/de.json",
+    "server/shared/locales/en.json",
+    "server/shared/locales/es.json",
+    "server/shared/locales/fr.json",
+    "server/shared/locales/hi.json",
+    "server/shared/locales/it.json",
+    "server/shared/locales/ja.json",
+    "server/shared/locales/ko.json",
+    "server/shared/locales/pt.json",
+    "server/shared/locales/ru.json",
+    "server/shared/locales/zh.json"
+];
   const requiredPaths = new Set(bundle.required_package_contents.filter(item => item.required).map(item => item.path));
   for (const dependencyPath of requiredRuntimeDependencies) {
     assert.ok(requiredPaths.has(dependencyPath), `bootstrap runtime dependency is not integrity-manifested: ${dependencyPath}`);
@@ -47,6 +70,11 @@ test("universal bootstrap manifest resolves every required package artifact", ()
   }
   assert.equal(bundle.bundle_invariants.bootstrap_runtime_dependencies_must_be_manifested, true);
   assert.equal(bundle.bundle_invariants.ambiguous_provider_create_must_preserve_reservation, true);
+  assert.equal(bundle.bundle_invariants.bootstrap_cli_uses_direct_bootstrap_entrypoints, true);
+  assert.equal(bundle.bundle_invariants.bootstrap_build_uses_scoped_workspace_configs, true);
+  const runtimeSource = read("server/capabilities/src/continuity/UniversalBootstrapRuntime.ts");
+  assert.match(runtimeSource, /@ugondu\\/shared\\/i18n/);
+  assert.doesNotMatch(runtimeSource, /from ['\"]@ugondu\\/shared['\"]/);
 });
 
 

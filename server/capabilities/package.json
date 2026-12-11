@@ -10,7 +10,8 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "build:bootstrap": "tsc -p tsconfig.bootstrap.json"
   },
   "dependencies": {
     "@ugondu/shared": "file:../shared",

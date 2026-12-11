@@ -20,6 +20,9 @@
 | [`profiles/akpati-staging-deployment-profile.json`](../../.governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json) | Target-bound Akpati `eu-west-3` (`i-09d077ebb3f9dfa83`) profile template |
 | [`UniversalBootstrapTypes.ts`](../../server/capabilities/src/continuity/UniversalBootstrapTypes.ts) | Runtime lifecycle constants and typed bootstrap contract consumed by the runtime/compiler |
 | [`CanonicalPolicyRegistry.ts`](../../server/capabilities/src/continuity/CanonicalPolicyRegistry.ts) | Canonical JSON serializer and policy digest implementation used by the bootstrap compiler |
+| [`PermissionClosureEngine.ts`](../../server/capabilities/src/continuity/PermissionClosureEngine.ts) | Effective-authority closure engine imported by the AWS live attestation adapter |
+| [`package-lock.json`](../../package-lock.json) and workspace package/TypeScript configs | Pin the build graph, package exports and scoped bootstrap compiler configuration |
+| [`server/shared/i18n.ts`](../../server/shared/i18n.ts) and `server/shared/locales/*.json` | Direct localization subpath used by bootstrap errors; all 12 locale dictionaries are integrity-manifested |
 | [`schemas/`](../../.governance/platform/bootstrap/schemas/) | JSON Schema Draft 2020-12 validators for bundle, role catalog, and policy packs |
 
 ---
@@ -27,8 +30,10 @@
 ## 2. Step-by-Step Usage Guide
 
 ### Step 1: Validate Bundle Structural Integrity
-Run the built-in bundle validator before any plan compilation:
+Build the scoped bootstrap runtime and run the built-in bundle validator before any plan compilation:
 ```bash
+npm ci
+npm run bootstrap:build
 npm run bootstrap:validate
 npm run test:bootstrap-fail-closed
 ```
@@ -51,10 +56,10 @@ On an `EMPTY_TARGET` cloud account where the DynamoDB naming registry and KMS si
 
 ### Standalone AWS ROOT_BOOTSTRAP CLI
 
-Build the workspaces, then invoke the explicit operator-controlled CLI:
+Build only the required shared-i18n and bootstrap continuity modules with the signed scoped TypeScript configurations, then invoke the explicit operator-controlled CLI:
 
 ```bash
-npm run build
+npm run bootstrap:build
 npm run bootstrap:aws-root -- --account-id <12-digits> --region <region> \
   --environment <environment> --organization-namespace <namespace> \
   --caller-principal-arn <caller-arn> \
@@ -169,3 +174,12 @@ The signed manifest must cover the runtime dependency closure that can affect bo
 At load time, the runtime now checks manifest artifact shape, duplicate IDs/paths, path containment, required-file existence, entrypoint membership and the critical bootstrap dependency list. The standalone validator and regression suite enforce the same dependency/entrypoint coverage. This is a source-integrity check; it does not replace full monorepo builds, detached production signature verification, provider adapter qualification or physical deployment receipts.
 
 The bootstrap execution environment is the full Ugondu monorepo checkout with its declared workspace dependencies built. This manifest is a signed integrity manifest for the bootstrap control-plane artifacts, not a standalone archive of every workspace and third-party dependency.
+
+
+### Scoped bootstrap build and module isolation (2026-12-11)
+
+The root bootstrap CLI must not import the `@ugondu/capabilities` package barrel: that barrel re-exports unrelated capability modules and expands the code loaded before bootstrap preflight. The CLI now loads only the compiled `RootBootstrapEngine.js` and `AwsCliRootBootstrapTransport.js` modules from `server/capabilities/dist/continuity`.
+
+The runtime imports localization through the narrow `@ugondu/shared/i18n` subpath rather than the shared package barrel. The scoped build compiles that one shared module first, then the explicit bootstrap continuity dependency set. Run `npm run bootstrap:build`; the release-integrity workflow also runs this command.
+
+The signed manifest now contains **69 required artifacts**, including `PermissionClosureEngine.ts`, workspace package/TypeScript configuration, the root lockfile, the i18n source and all 12 locale dictionaries. It remains a signed control-plane integrity manifest; npm packages are installed from the pinned lockfile and the full repository checkout remains the execution context.
