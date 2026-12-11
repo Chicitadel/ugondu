@@ -1065,3 +1065,30 @@ The real transport previously returned immediately after `UpdateTable` and `Upda
 Updated `enableRegistryEncryptionAndPitr` to poll the exact registry read-back until the table is `ACTIVE`, customer-managed KMS encryption is enabled with the exact requested key ARN, PITR is `ENABLED`, deletion protection is enabled, and resource-policy verification remains valid. The wait is bounded and fails closed on disappearance, key mismatch, policy uncertainty or timeout.
 
 Added regression coverage for transient SSE/PITR states followed by successful exact read-back. Physical AWS timing and behavior remain unqualified.
+
+
+---
+
+## 43. P0 KMS Key-Type Separation and First-Use Lease Ordering — Corrective Architecture (2026-12-11)
+
+### Findings
+- **UG-COR-BOOTSTRAP-KMS-KEYTYPE-001 — P0:** the previous engine passed its `RSA_2048 / SIGN_VERIFY` asymmetric evidence-signing key ARN to DynamoDB's server-side encryption configuration. AWS DynamoDB supports only symmetric KMS keys; asymmetric KMS keys are explicitly unsupported. The previous mock transport did not enforce AWS key-type constraints.
+- **UG-COR-BOOTSTRAP-KMS-CONCURRENCY-001 — HIGH:** the previous engine created the KMS key and alias before acquiring the DynamoDB registry lease, so concurrent empty-target initializers were not serialized at the first KMS mutation.
+
+### Implementation
+- Added a separate deployer-derived registry-encryption alias using the existing unique AWS KMS Alias naming profile and distinct logical resource ID.
+- Added a dedicated `SYMMETRIC_DEFAULT / ENCRYPT_DECRYPT` key state and AWS CLI describe/create/alias/read-back transport.
+- Added a dedicated target-rendered symmetric DynamoDB key policy. It permits the exact caller principal to use the key only through regional DynamoDB for the exact root registry table and account encryption context; account-root administration remains separate.
+- Added a sixth canonical policy digest input for the DynamoDB encryption key policy.
+- Changed first-use ordering: create the registry using DynamoDB's AWS-owned default at-rest encryption; verify ownership, schema, resource-policy absence, PITR and deletion protection; acquire the conditional single-writer lease; only then create/verify the asymmetric signing key and symmetric encryption key; update the registry to the symmetric customer-managed key and verify exact ARN, ACTIVE, PITR and deletion protection.
+- This avoids the previous impossible asymmetric-key/table-encryption pairing and moves both KMS key/alias mutations behind the durable first-use lease.
+
+### Research basis
+AWS documents that DynamoDB encrypts all table data at rest by default, that an AWS-owned key is used when no customer-managed key is specified, that table encryption can be changed through `UpdateTable`, and that DynamoDB supports only symmetric KMS keys. The symmetric key policy follows AWS's documented customer-managed-key pattern: `kms:Encrypt`, `Decrypt`, `ReEncrypt*`, `GenerateDataKey*`, `DescribeKey` and `CreateGrant`, constrained through DynamoDB's regional `kms:ViaService`, caller account and table encryption context.
+
+### Verification status
+- Implementation is committed in the current branch; exact-head build, typecheck, unit tests, bundle validation and exact-head GitHub Actions remain pending.
+- No live AWS key creation, DynamoDB encryption transition or concurrent physical bootstrap is claimed.
+- KMS create/alias crash recovery and stale-worker fencing still require adversarial tests and controlled-account qualification; the lease closes the ordinary concurrent initializer race but does not by itself prove crash-safe recovery after a process dies between CreateKey and CreateAlias.
+
+**Finding disposition: IMPLEMENTED IN SOURCE — EXACT-HEAD VERIFICATION PENDING.** Physical AWS qualification remains blocked.
