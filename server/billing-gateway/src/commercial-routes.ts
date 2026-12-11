@@ -78,7 +78,7 @@ commercialRouter.get('/health/ready', (_req: Request, res: Response) => {
     const aerobillConfigured = Boolean(
         (process.env.AEROBILL_URL || process.env.BILLING_AUTHORITY_URL || process.env.IDENTITY_AUTHORITY_URL || '').trim()
     );
-    const authorityConfigured = mandatagConfigured || aerobillConfigured;
+    const authorityConfigured = mandatagConfigured && aerobillConfigured;
 
     if ((production && (!authorityConfigured || !usageLedgerReady)) || (!production && !storeReady)) {
         return res.status(503).json({
