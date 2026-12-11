@@ -231,7 +231,9 @@ test("bundle validator passes structural integrity without claiming live qualifi
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /structural and cross-artifact integrity only/);
   assert.match(run.stdout, /Bundle and role catalogue JSON Schema validation: PASS/);
-  assert.match(run.stdout, /Required manifest artifacts checked: 43/);
+  const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
+  const requiredCount = bundle.required_package_contents.filter(item => item.required).length;
+  assert.match(run.stdout, new RegExp(`Required manifest artifacts checked: ${requiredCount}`));
   assert.match(run.stdout, /not runtime tests|not runtime, IAM-effective-permission, or physical deployment qualification|Qualification status remains specification-only/);
 });
 
