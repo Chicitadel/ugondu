@@ -263,7 +263,7 @@ app.post(
         // The local token store and webhook projection are never production
         // entitlement authorities.
         const locallyVerifiedRecord = record;
-        if (production && locallyVerifiedRecord && isRecordExpired(locallyVerifiedRecord)) {
+        if (production && locallyVerifiedRecord && (locallyVerifiedRecord.status !== 'active' || isRecordExpired(locallyVerifiedRecord))) {
             record = locallyVerifiedRecord;
         } else if (production || !record) {
             const upstreamResult = await resolveUpstreamMandatagToken(
