@@ -479,6 +479,17 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
       assert.equal(unavailable.body.code, 'UPSTREAM_UNAVAILABLE');
 
       state.verifyUnavailable = false;
+      state.verifyStatus = 'pending';
+      const unknownStatus = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(unknownStatus.status, 402);
+      assert.equal(unknownStatus.body.code, 'LICENSE_INVALID');
+
+      state.verifyStatus = undefined;
+      const missingStatus = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(missingStatus.status, 402);
+      assert.equal(missingStatus.body.code, 'LICENSE_INVALID');
+
+      state.verifyStatus = 'active';
       state.verifyTenantIdOverride = 'tenant_other_999';
       const mismatch = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
       assert.equal(mismatch.status, 402);
