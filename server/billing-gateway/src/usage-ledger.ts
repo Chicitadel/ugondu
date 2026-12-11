@@ -76,7 +76,12 @@ export class UsageMeterLedger {
         this.assertPath();
         if (!fs.existsSync(this.ledgerPath!)) return;
         const raw = fs.readFileSync(this.ledgerPath!, 'utf8');
-        const parsed: unknown = JSON.parse(raw);
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(raw);
+        } catch {
+            throw new Error('USAGE_LEDGER_INVALID_DATA');
+        }
         if (!Array.isArray(parsed)) throw new Error('USAGE_LEDGER_INVALID_DATA');
         const normalized = new Map<string, UsageMeterEntry>();
         for (const item of parsed) {
