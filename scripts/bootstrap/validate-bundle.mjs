@@ -134,6 +134,25 @@ if (bundle) {
   if (bundle.bundle_invariants?.never_rename_existing_resources_automatically !== true) errors.push("NO_AUTOMATIC_RENAME_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.policy_documents_must_be_partitioned_by_logical_role !== true) errors.push("ROLE_POLICY_ISOLATION_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.fail_closed !== true) errors.push("BUNDLE_FAIL_CLOSED_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bootstrap_runtime_dependencies_must_be_manifested !== true) errors.push("BOOTSTRAP_RUNTIME_DEPENDENCY_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.ambiguous_provider_create_must_preserve_reservation !== true) errors.push("AMBIGUOUS_CREATE_RESERVATION_INVARIANT_MISSING");
+  const manifestPaths = new Set((bundle.required_package_contents ?? []).filter(item => item.required).map(item => item.path));
+  for (const [entrypointId, entrypointPath] of Object.entries(bundle.entrypoints ?? {})) {
+    if (!manifestPaths.has(entrypointPath)) errors.push(`BUNDLE_ENTRYPOINT_NOT_MANIFESTED: ${entrypointId}`);
+  }
+  for (const dependencyPath of [
+    "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts",
+    "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts",
+    "server/capabilities/src/continuity/UniversalBootstrapTypes.ts",
+    "server/capabilities/src/continuity/CanonicalPolicyRegistry.ts",
+    "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
+    "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+    "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
+    "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+    "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+    ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+    "scripts/bootstrap/aws-root-bootstrap.mjs"
+  ]) if (!manifestPaths.has(dependencyPath)) errors.push(`BOOTSTRAP_RUNTIME_DEPENDENCY_NOT_MANIFESTED: ${dependencyPath}`);
   for (const item of bundle.required_package_contents ?? []) {
     if (item.required && !fs.existsSync(path.join(root, item.path))) errors.push(`MANIFEST_ARTIFACT_MISSING: ${item.path}`);
   }
