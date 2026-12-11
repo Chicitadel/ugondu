@@ -110,11 +110,11 @@ Ugondu is the authoritative naming allocator. A deterministic identity tuple (or
 
 ### False-positive closure controls
 
-The first implementation of the closure engine could mark Azure operations CLOSED without provider-native policy packs and could mark effective IAM as verified from static policy documents plus a Boolean. This is corrected: provider role-pack generation is required for every mutating role; AWS effective authority requires a current HMAC-attested provider read-back receipt bound to plan digest and role ARN; absent evidence is UNVERIFIED and blocks APPLY. The receipt key is held by the trusted provider adapter, not supplied by an application or user. Provider qualification remains unqualified until candidate-bound physical receipts exist; SSM managed-node discovery alone is not full AWS deployment qualification.
+The first implementation of the closure engine could mark Azure operations CLOSED without provider-native policy packs and could mark effective IAM as verified from static policy documents plus a Boolean. This is corrected: provider role-pack generation is required for every mutating role; AWS effective authority requires a current provider read-back receipt signed with the dedicated KMS asymmetric key using RSASSA_PSS_SHA_256 and bound to plan digest and role ARN; absent evidence is UNVERIFIED and blocks APPLY. The receipt key is held by the trusted provider adapter, not supplied by an application or user. Provider qualification remains unqualified until candidate-bound physical receipts exist; SSM managed-node discovery alone is not full AWS deployment qualification.
 
 The first-use gate now requires a complete role pack set, assigned trust targets, prerequisites, rollback and read-back commands. Missing closure proofs are denied by the UPM gate.
 
-**Qualification limitation:** the durable name-registry adapter and live provider attestation adapter must still be physically implemented, deployed and exercised. The naming engine exposes an atomic registry port contract; it does not pretend an in-memory or check-then-write implementation is production-safe.
+**Qualification limitation:** concrete source adapters now exist: `DynamoDbResourceNameRegistry.ts` implements conditional durable reservation/tombstone operations, and `AwsLiveIamAttestationAdapter.ts` implements AWS CLI role/policy inspection, policy simulation and KMS asymmetric receipt signing. They have not yet been deployed and physically qualified against the target account. The live inspector explicitly marks unavailable session-policy, resource-policy, KMS-key-policy, SCP or AssumeRole-canary evidence incomplete; the closure engine must return `AUTHORITY_GAP` rather than issue a complete attestation. Source presence and unit tests are not physical-provider evidence.
 
 
 ### Attestation and authorization hardening
@@ -124,3 +124,12 @@ The first-use gate now requires a complete role pack set, assigned trust targets
 - UPM authorization seals bind the permission-closure proof, resource-name bindings, authorization ID and expiry. Tests reject tampering with each.
 - The provider fabric applies the signed reserved name to the concrete provider config field before provisioning. Requested names are retained as logical evidence; unsupported config shapes fail closed.
 - Aborted DynamoDB reservations are tombstoned, never deleted/recycled.
+
+
+## 2026-12-11 root bootstrap and naming closure update
+
+- Ugondu remains the naming authority as `ugondu-deployer`; the canonical profile catalogue supplies provider/resource constraints and the DynamoDB registry is the durable atomic reservation implementation.
+- `ResourceNamingStrategy.createWithCollisionRecovery` preserves an owner-bound reservation after any provider outcome that may have committed. Only a confirmed provider name conflict with completed negative ownership read-back may tombstone and advance. Unavailable read-back or a successful create with unverified ownership fails closed without releasing the reservation.
+- The bootstrap manifest now contains 48 required artifacts. The runtime/compiler dependencies `UniversalBootstrapTypes.ts` and `CanonicalPolicyRegistry.ts` were added after dependency-closure inspection found they were imported but not integrity-manifested.
+- Runtime bundle loading now validates manifest shape, duplicate artifact IDs/paths, safe path containment, required artifact existence, entrypoint membership and critical runtime dependency coverage. The bundle schema requires both dependency-closure and ambiguous-create reservation invariants.
+- The updated source and tests remain subject to exact-head CI completion, local fast-forward/test verification, fresh detached bundle signing and controlled AWS physical qualification.

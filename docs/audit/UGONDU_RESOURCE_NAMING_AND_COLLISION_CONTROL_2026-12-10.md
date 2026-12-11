@@ -106,7 +106,7 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 ## Provider-side collision recovery (2026-12-10)
 
 - `ResourceNamingStrategy.createWithCollisionRecovery` now owns the full deployer-controlled create path: deterministic candidate generation, conditional registry reservation, provider create attempt, exact owner verification for `AlreadyExists`, permanent tombstoning of rejected reservations, and bounded deterministic retry.
-- A provider-existing resource is adopted only when the provider adapter proves the exact target identity digest. Unknown or foreign ownership is never adopted; the reservation is tombstoned and the next deterministic collision attempt is used.
+- A provider-existing resource is adopted only when the provider adapter proves the exact target identity digest. A completed negative read-back proving foreign ownership or absence may tombstone the reservation and advance; unavailable or ambiguous read-back preserves the same owner's reservation for reconciliation. Unknown/foreign resources are never adopted.
 - Confirmed provider name conflicts with a completed negative ownership read-back tombstone the reservation and advance to the next candidate. Non-conflict failures and ambiguous provider outcomes must preserve the reservation for same-owner reconciliation.
 - The default collision budget is eight attempts (hard maximum 32). Each retry changes the deterministic candidate suffix while preserving the target identity and provider-specific normalization profile.
 - The DynamoDB registry exposes `abortReservation` as a permanent ABORTED tombstone operation; legacy `releaseReservation` delegates to it and never deletes/recycles the name.
