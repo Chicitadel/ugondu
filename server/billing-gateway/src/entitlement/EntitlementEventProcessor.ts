@@ -313,7 +313,7 @@ export class EntitlementEventProcessor {
         if (process.env.NODE_ENV !== 'production' && tokenStore.isReady()) tokenStore.updateTenantStatus(event.tenantId, 'revoked');
         break;
       case 'ENTITLEMENT_SUSPENDED':
-        tenantLifecycleOverrides.set(event.tenantId, {
+        if (process.env.NODE_ENV !== 'production') tenantLifecycleOverrides.set(event.tenantId, {
           status: 'suspended',
           reason: String(p['reason'] ?? 'entitlement_suspended'),
           updatedAt: new Date().toISOString(),
@@ -321,7 +321,7 @@ export class EntitlementEventProcessor {
         if (process.env.NODE_ENV !== 'production' && tokenStore.isReady()) tokenStore.updateTenantStatus(event.tenantId, 'suspended', String(p['reason'] ?? 'entitlement_suspended'));
         break;
       case 'ENTITLEMENT_EXPIRED':
-        tenantLifecycleOverrides.set(event.tenantId, {
+        if (process.env.NODE_ENV !== 'production') tenantLifecycleOverrides.set(event.tenantId, {
           status: 'expired',
           updatedAt: new Date().toISOString(),
         });
