@@ -22,6 +22,9 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const http = require('node:http');
 const { createHmac, generateKeyPairSync, sign } = require('node:crypto');
 const { test, describe, before, after } = require('node:test');
@@ -486,6 +489,59 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
       state.verifyUnavailable = previousUnavailable;
       state.verifyTenantIdOverride = previousTenantOverride;
       tenantLifecycleOverrides.clear();
+    }
+  });
+
+  test('FED-009: Usage outbox requires explicit production storage and persists retries before dispatch', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousDataDir = process.env.DATA_DIR;
+    const tempDirs = [];
+    process.env.NODE_ENV = 'production';
+    delete process.env.DATA_DIR;
+    try {
+      const unconfigured = new UsageMeterLedger();
+      assert.equal(unconfigured.isReady(), false);
+      let unconfiguredDispatches = 0;
+      await assert.rejects(
+        unconfigured.recordAndDispatch(
+          { eventId: 'evt_no_data_dir', tenantId: 'tenant_outbox', metric: 'jobs', quantity: 1, timestamp: new Date().toISOString() },
+          { reportUsageMeter: async () => { unconfiguredDispatches++; } }
+        ),
+        /USAGE_LEDGER_DATA_DIR_REQUIRED/
+      );
+      assert.equal(unconfiguredDispatches, 0, 'must not dispatch an event without a recoverable outbox');
+
+      const durableDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-meter-outbox-'));
+      tempDirs.push(durableDir);
+      const ledger = new UsageMeterLedger(durableDir);
+      assert.equal(ledger.isReady(), true);
+      const queued = await ledger.recordAndDispatch(
+        { eventId: 'evt_retry_persisted', tenantId: 'tenant_outbox', metric: 'jobs', quantity: 2, timestamp: new Date().toISOString() },
+        { reportUsageMeter: async () => { throw new Error('AEROBILL_UNAVAILABLE'); } }
+      );
+      assert.equal(queued.outcome, 'QUEUED_RETRY');
+      const persisted = JSON.parse(fs.readFileSync(path.join(durableDir, 'usage-ledger.json'), 'utf8'));
+      assert.equal(persisted[0].eventId, 'evt_retry_persisted');
+      assert.equal(persisted[0].status, 'QUEUED_RETRY');
+
+      const corruptDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-meter-corrupt-'));
+      tempDirs.push(corruptDir);
+      fs.writeFileSync(path.join(corruptDir, 'usage-ledger.json'), '{corrupt');
+      const corrupt = new UsageMeterLedger(corruptDir);
+      assert.equal(corrupt.isReady(), false);
+      await assert.rejects(
+        corrupt.recordAndDispatch(
+          { eventId: 'evt_corrupt_store', tenantId: 'tenant_outbox', metric: 'jobs', quantity: 1, timestamp: new Date().toISOString() },
+          { reportUsageMeter: async () => { throw new Error('must not dispatch'); } }
+        ),
+        /USAGE_LEDGER_INVALID_DATA/
+      );
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+      if (previousDataDir === undefined) delete process.env.DATA_DIR;
+      else process.env.DATA_DIR = previousDataDir;
+      for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
