@@ -168,6 +168,9 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
     "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
     "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json",
   ]) assert.ok(bundle.required_package_contents.some(item => item.path === file && item.required), `bundle missing ${file}`);
+  assert.equal(bundle.entrypoints.aws_root_bootstrap_cli, "scripts/bootstrap/aws-root-bootstrap.mjs");
+  assert.ok(bundle.required_package_contents.some(item => item.path === "scripts/bootstrap/aws-root-bootstrap.mjs" && item.required));
+  assert.ok(bundle.required_package_contents.some(item => item.path === "tests/aws-root-bootstrap-cli.test.mjs" && item.required));
   assert.equal(bundle.bundle_invariants.root_bootstrap_must_not_create_roles_or_write_inline_policies, true);
   assert.equal(bundle.bundle_invariants.root_bootstrap_requires_single_writer_registry_lease, true);
   assert.equal(bundle.bundle_invariants.assumed_root_bootstrap_role_is_kms_signer_only, true);
