@@ -1414,3 +1414,40 @@ Reconciling runtime-derived root bootstrap resource names at `b5ce5a1e` against 
 **Qualification caveat:** The CI fix must pass on the latest exact branch head before closure. A successful package-render test does not qualify live AWS mutation. The standalone operator package still requires Node.js 20+, the independently distributed trust anchor and both detached signatures; actual AWS provisioning additionally requires AWS CLI, authorized AWS credentials and network access to the target AWS APIs. "Zero dependency" means zero third-party Node runtime packages in the packaged bootstrap module graph, not zero host/runtime/cloud prerequisites.
 
 **Disposition:** REMEDIATION IMPLEMENTED — EXACT-HEAD CI REQUALIFICATION PENDING.
+
+
+---
+
+## 54. Exact-Head Requalification & Local/Remote Synchronization — 2026-12-11 16:56Z
+
+**Candidate:** `0085fd8e2dbd6545558d388302cf3712fe5fec63`.
+
+**Synchronization evidence (operator execution record):**
+- The local Windows checkout was fast-forwarded from `523ec2a8b9c358d252a158ff840822df9a7d3a5a` to `0085fd8e2dbd6545558d388302cf3712fe5fec63`.
+- Operator reports `HEAD` and `origin/fix/root-bootstrap-lease-expiry-safety-2026-12-11` match exactly and `git status --porcelain` returns zero entries.
+- The three commits `c3b16533`, `a2ffbf2d` and `0085fd8e` were reviewed; no additional defects were reported in those diffs.
+- This Windows synchronization and local test execution are operator-provided evidence; the remote branch and hosted CI state are independently visible through GitHub. This assistant session did not execute commands on the operator's Windows host.
+
+**Local exact-head results (operator execution record):**
+- `npm run build`, `npm run typecheck`, `npm run bootstrap:build`, `npm run bootstrap:validate`: PASS; 70 required bundle artifacts.
+- `npm run test:policy-pack-boundary`: 3/3 PASS.
+- `npm run test:bootstrap-fail-closed`: 14/14 PASS; standalone CLI/clean-machine suite 12/12 PASS.
+- `npm run test:aws-physical-opt-in` and permission-closure apply gate: PASS.
+- Release-integrity and repository governance validators: PASS; 4,800 tracked files, zero reported violations.
+- Attribution, T03 and T04 conformance: PASS; 12 locales and 5/5 microservice boundary gates.
+- Governance verifier suite: 22/22 PASS, including the CI ordering regression.
+- COR runtime, recovery, locale objective verifiers, deployment Compose and AWS template safety suites: PASS; locale objective verifier 31/31.
+- `npm test --workspaces`: PASS across all 9 workspaces; reported examples include Uppie 281/281, capabilities 237/237 and E2E 7/7.
+- The aggregate COR stream-objective suite returned 22/23 locally because C22 failed closed with `C22_GO_TOOLCHAIN_MISSING`; Go is not installed on this Windows host. The equivalent Linux-hosted release-integrity gate passed, including the Go toolchain-dependent check. Do not describe the local C22 result as a pass.
+
+**Read-only AWS observation (operator execution record):**
+- `aws iam list-attached-user-policies --user-name UgonduPhysicalTest` returned the five existing managed policies: `UgonduCORPolicyValidation`, `UgonduPhysicalTestPolicy`, `iam-pilot-deployer-policy`, `UgonduPhysicalTestDiscoveryReadOnly`, and `UgonduPhysicalTest-ECS-ECR-Discovery`.
+- `iam:ListUserPolicies` returned AccessDenied. No caller activation/provisioner policies were attached and no AWS mutation was executed.
+
+**Hosted GitHub evidence on the same exact candidate:**
+- [Ugondu CI/CD Pipeline — PASS](https://github.com/Chicitadel/ugondu/actions/runs/48822209654). Workspace builds/tests, release-integrity/governance gate, Docker validation and integration tests passed. Live AeroBill/Mandatag federation was skipped; Build & Publish Release was skipped.
+- [Deployment Manifest Qualification — PASS](https://github.com/Chicitadel/ugondu/actions/runs/48822209678).
+- [COR Certification — qualification PASS](https://github.com/Chicitadel/ugondu/actions/runs/48822209740). The COR engine reported 40/40 streams; independent finalization passed; signed evidence bundle verification passed (21 evidence files); COR evidence artifact uploaded (artifact ID `16543047467`).
+- The COR workflow skipped candidate-bound evidence freshness, COR signing-trust-root verification, final COR authority signing and the AWS Physical Qualification Gate. The downstream COR Final Release Gate explicitly reported validation only and `NOT RELEASE CERTIFIED`.
+
+**Disposition:** `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`. The source/software qualification and 40-stream objective assessment pass at this candidate. This is not a signed COR certificate or production release. The remaining trust-root, signature, authorized AWS physical qualification, live federation, Akpati cutover/rollback, additional-provider physical evidence, commit-signing/branch protection and independent security-review gates remain open.
