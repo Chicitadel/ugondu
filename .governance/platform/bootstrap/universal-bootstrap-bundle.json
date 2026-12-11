@@ -34,7 +34,8 @@
     "dynamodb_root_bootstrap_lease": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
     "root_bootstrap_kms_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
     "aws_cli_root_bootstrap_transport": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
-    "root_bootstrap_dynamodb_encryption_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json"
+    "root_bootstrap_dynamodb_encryption_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json",
+    "aws_root_bootstrap_cli": "scripts/bootstrap/aws-root-bootstrap.mjs"
   },
   "required_package_contents": [
     {
@@ -300,6 +301,18 @@
       "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json",
       "required": true,
       "purpose": "Separate symmetric KMS customer-managed key policy for DynamoDB registry encryption, scoped to the exact table, caller account and regional DynamoDB service path."
+    },
+    {
+      "id": "aws-root-bootstrap-cli",
+      "path": "scripts/bootstrap/aws-root-bootstrap.mjs",
+      "required": true,
+      "purpose": "Explicit operator-invoked AWS root-bootstrap CLI that validates all six independently supplied policy digests before calling the canonical engine; uses AWS CLI credential chain and never accepts credentials as arguments."
+    },
+    {
+      "id": "aws-root-bootstrap-cli-regression",
+      "path": "tests/aws-root-bootstrap-cli.test.mjs",
+      "required": true,
+      "purpose": "Regression coverage for CLI help, required target/digest inputs, unknown options and rejection of credential-bearing arguments without invoking AWS."
     }
   ],
   "bundle_invariants": {
