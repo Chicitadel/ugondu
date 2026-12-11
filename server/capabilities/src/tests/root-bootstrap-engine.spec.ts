@@ -25,6 +25,7 @@ import {
   type RootBootstrapTransport,
   type RootRegistryTableState,
   type RootSigningKeyState,
+  type RootEncryptionKeyState,
 } from '../continuity';
 
 describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER_NAME_RESERVATION)', () => {
@@ -53,7 +54,9 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     authorized?: boolean;
     missingActions?: string[];
     key?: Partial<RootSigningKeyState>;
+    encryptionKey?: Partial<RootEncryptionKeyState>;
     table?: Partial<RootRegistryTableState>;
+    onEvent?: (event: string) => void;
     concurrentCreate?: boolean;
     revocationFails?: boolean;
     failSigning?: boolean;
@@ -93,6 +96,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       tableName: 'ugondu-root-name-registry-airroofers-staging-971671216490-eu-west-3',
       keySchemaValid: false,
       kmsEncrypted: false,
+      atRestEncryptionVerified: true,
       pitrEnabled: false,
       deletionProtectionEnabled: false,
       resourcePolicyVerified: true,
@@ -102,6 +106,21 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       ...initial?.table,
     };
     let tempAttached = false;
+    let encryptionKeyState: RootEncryptionKeyState = {
+      exists: false,
+      aliasName: ownership.registryEncryptionKmsAliasName,
+      enabled: false,
+      keySpec: 'SYMMETRIC_DEFAULT',
+      keyUsage: 'ENCRYPT_DECRYPT',
+      keyOrigin: 'AWS_KMS',
+      multiRegion: false,
+      keyPolicyVerified: true,
+      keyPolicySha256: baseInput.rootDynamoDbEncryptionKeyPolicySha256,
+      ownerIdentityDigest: ownership.identityDigest,
+      managedBy: 'UgonduRootBootstrapEngine',
+      product: 'ugondu',
+      ...initial?.encryptionKey,
+    };
 
     return {
       async verifyRootAuthority() {
@@ -119,7 +138,31 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       async describeSigningKey(aliasName) {
         return { ...keyState, aliasName };
       },
+      async describeEncryptionKey(aliasName) {
+        return { ...encryptionKeyState, aliasName };
+      },
+      async provisionEncryptionKey(aliasName, owner) {
+        initial?.onEvent?.('encryption-key-provisioned');
+        encryptionKeyState = {
+          exists: true,
+          aliasName,
+          keyId: 'key-registry-encryption-001',
+          keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-registry-encryption-001',
+          enabled: true,
+          keySpec: owner.keySpec,
+          keyUsage: owner.keyUsage,
+          keyOrigin: owner.keyOrigin,
+          multiRegion: owner.multiRegion,
+          keyPolicyVerified: !initial?.keyPolicyFails,
+          keyPolicySha256: owner.keyPolicySha256,
+          ownerIdentityDigest: owner.ownerIdentityDigest,
+          managedBy: owner.managedBy,
+          product: owner.product,
+        };
+        return { ...encryptionKeyState };
+      },
       async provisionSigningKey(aliasName, owner) {
+        initial?.onEvent?.('signing-key-provisioned');
         keyState = {
           exists: true,
           aliasName,
@@ -152,6 +195,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
         return { ...tableState, tableName };
       },
       async createRegistryTable({ tableName, kmsKeyArn, ownerIdentityDigest, managedBy, deletionProtectionEnabled, product }) {
+        initial?.onEvent?.('registry-created');
         if (initial?.concurrentCreate) {
           // Simulate concurrent initializer winning creation; read-back returns the active table
           tableState = {
@@ -160,7 +204,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
             tableArn: `arn:aws:dynamodb:eu-west-3:971671216490:table/${tableName}`,
             status: 'ACTIVE',
             keySchemaValid: true,
-            kmsEncrypted: true,
+            kmsEncrypted: Boolean(kmsKeyArn),
+            atRestEncryptionVerified: true,
             kmsKeyArn,
             pitrEnabled: true,
             deletionProtectionEnabled: initial?.deletionProtectionFails ? false : deletionProtectionEnabled,
@@ -177,7 +222,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
           tableArn: `arn:aws:dynamodb:eu-west-3:971671216490:table/${tableName}`,
           status: 'ACTIVE',
           keySchemaValid: true,
-          kmsEncrypted: true,
+          kmsEncrypted: Boolean(kmsKeyArn),
+          atRestEncryptionVerified: true,
           kmsKeyArn,
           pitrEnabled: false,
           deletionProtectionEnabled,
@@ -189,12 +235,14 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
         return { ...tableState };
       },
       async enableRegistryEncryptionAndPitr({ tableName, kmsKeyArn, deletionProtectionEnabled }) {
+        initial?.onEvent?.(kmsKeyArn ? 'registry-cmk-bound' : 'registry-pitr-ready');
         tableState = {
           ...tableState,
           tableName,
           tableArn: tableState.tableArn ?? `arn:aws:dynamodb:eu-west-3:971671216490:table/${tableName}`,
-          kmsEncrypted: true,
-          kmsKeyArn,
+          kmsEncrypted: kmsKeyArn ? true : tableState.kmsEncrypted,
+          atRestEncryptionVerified: true,
+          kmsKeyArn: kmsKeyArn ?? tableState.kmsKeyArn,
           pitrEnabled: true,
           deletionProtectionEnabled: initial?.deletionProtectionFails ? false : deletionProtectionEnabled,
           resourcePolicyVerified: !initial?.resourcePolicyFails,
@@ -215,6 +263,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
         };
       },
       async acquireRootBootstrapLease() {
+        initial?.onEvent?.('lease-acquired');
         if (initial?.leaseUnavailable) return { acquired: false, detail: 'lease already owned' };
         return { acquired: true, leaseToken: 'lease-token-001', expiresAt: '2026-12-10T14:30:00.000Z' };
       },
@@ -233,6 +282,24 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     };
   }
 
+  it('serializes first-use KMS creation behind the registry lease and keeps signer/encryption key types separate', async () => {
+    const events: string[] = [];
+    const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      onEvent: (event) => events.push(event),
+    }));
+    expect(res.status).toBe('READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION');
+    expect(events.indexOf('registry-created')).toBeLessThan(events.indexOf('lease-acquired'));
+    expect(events.indexOf('lease-acquired')).toBeLessThan(events.indexOf('signing-key-provisioned'));
+    expect(events.indexOf('lease-acquired')).toBeLessThan(events.indexOf('encryption-key-provisioned'));
+    expect(events.indexOf('encryption-key-provisioned')).toBeLessThan(events.indexOf('registry-cmk-bound'));
+    expect(res.signingKey?.keySpec).toBe('RSA_2048');
+    expect(res.signingKey?.keyUsage).toBe('SIGN_VERIFY');
+    expect(res.encryptionKey?.keySpec).toBe('SYMMETRIC_DEFAULT');
+    expect(res.encryptionKey?.keyUsage).toBe('ENCRYPT_DECRYPT');
+    expect(res.registryTable?.kmsKeyArn).toBe(res.encryptionKey?.keyArn);
+    expect(res.registryTable?.kmsKeyArn).not.toBe(res.signingKey?.keyArn);
+  });
+
   it('1. bootstraps a completely empty cloud account and revokes temporary privileges', async () => {
     const res = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport());
     expect(res.status).toBe('READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION');
@@ -247,7 +314,14 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
   it('2. idempotently verifies an existing qualified registry and signing key', async () => {
     const transport = createInMemoryRootTransport({
       key: { exists: true, enabled: true, keyId: 'key-existing', keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-existing', publicKeyPem },
-      table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/existing', keySchemaValid: true, kmsEncrypted: true, kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-existing', pitrEnabled: true },
+      encryptionKey: {
+        exists: true, enabled: true, keyId: 'key-encryption-existing',
+        keyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-encryption-existing',
+        keySpec: 'SYMMETRIC_DEFAULT', keyUsage: 'ENCRYPT_DECRYPT', keyOrigin: 'AWS_KMS',
+        multiRegion: false, keyPolicyVerified: true,
+        keyPolicySha256: baseInput.rootDynamoDbEncryptionKeyPolicySha256,
+      },
+      table: { exists: true, status: 'ACTIVE', tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/existing', keySchemaValid: true, kmsEncrypted: true, atRestEncryptionVerified: true, kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/key-encryption-existing', pitrEnabled: true, deletionProtectionEnabled: true, resourcePolicyVerified: true },
     });
     const res = await RootBootstrapEngine.execute(baseInput, transport);
     expect(res.status).toBe('READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION');
