@@ -1092,3 +1092,10 @@ AWS documents that DynamoDB encrypts all table data at rest by default, that an 
 - KMS create/alias crash recovery and stale-worker fencing still require adversarial tests and controlled-account qualification; the lease closes the ordinary concurrent initializer race but does not by itself prove crash-safe recovery after a process dies between CreateKey and CreateAlias.
 
 **Finding disposition: IMPLEMENTED IN SOURCE — EXACT-HEAD VERIFICATION PENDING.** Physical AWS qualification remains blocked.
+
+
+### Standalone AWS root-bootstrap CLI entrypoint
+
+Added `scripts/bootstrap/aws-root-bootstrap.mjs` and the root npm command `npm run bootstrap:aws-root`. The CLI accepts explicit target identity, the pre-provisioned policy ARN, transaction ID and all six approved policy digests. It independently derives the six digests from the checked-out bundle and refuses to invoke the engine if any supplied digest differs. AWS credentials are obtained only through the AWS CLI credential chain; the CLI rejects unknown options, does not accept credential flags, and emits no credential material. Help and missing-input validation return before importing the provider runtime or invoking AWS.
+
+The CLI is a concrete invocation entrypoint, not physical AWS qualification. The controlled-account execution and detached bundle-signature/trust-root gates remain open.
