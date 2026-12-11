@@ -18,6 +18,8 @@
 | [`aws-ecs-ecr-discovery-policy.json`](../../.governance/platform/bootstrap/aws-ecs-ecr-discovery-policy.json) | Minimal read-only ECS/ECR discovery policy |
 | [`gcp-bootstrap-profile.json`](../../.governance/platform/bootstrap/gcp-bootstrap-profile.json) | Plan-bound GCP Workload Identity Federation bootstrap contract |
 | [`profiles/akpati-staging-deployment-profile.json`](../../.governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json) | Target-bound Akpati `eu-west-3` (`i-09d077ebb3f9dfa83`) profile template |
+| [`UniversalBootstrapTypes.ts`](../../server/capabilities/src/continuity/UniversalBootstrapTypes.ts) | Runtime lifecycle constants and typed bootstrap contract consumed by the runtime/compiler |
+| [`CanonicalPolicyRegistry.ts`](../../server/capabilities/src/continuity/CanonicalPolicyRegistry.ts) | Canonical JSON serializer and policy digest implementation used by the bootstrap compiler |
 | [`schemas/`](../../.governance/platform/bootstrap/schemas/) | JSON Schema Draft 2020-12 validators for bundle, role catalog, and policy packs |
 
 ---
@@ -158,3 +160,12 @@ If a worker crashes and leaves an expired `ACTIVE` lease:
 - **Monotonic `fencingGeneration` & pre-mutation checkpoints:** Every lease acquisition and operator recovery atomically increments `fencingGeneration` in DynamoDB (`UpdateItem`). `RootBootstrapEngine` renews and verifies `(leaseToken, fencingGeneration, leaseState=ACTIVE, leaseExpiresAt > now)` immediately before each mutating or privileged step (signing key creation, DynamoDB encryption key creation, registry CMK binding, temporary IAM grant attachment, and receipt signing). A delayed stale worker fails closed (`ROOT_BOOTSTRAP_LEASE_FENCING_LOST`), detaches any temporary IAM grant it initiated, and skips overwriting newer lease generations.
 - **KMS `CreateKey` / `CreateAlias` orphan recovery:** Before calling `kms:CreateKey`, `AwsCliRootBootstrapTransport` enumerates regional aliases and keys (`kms:ListAliases`, `kms:ListKeys`), inspects unaliased candidates (`UgonduIdentityDigest`, `UgonduManagedBy`, `UgonduProduct`, key spec/usage/origin/single-region, `Enabled` state, and canonical key-policy SHA-256), binds `kms:CreateAlias` to a single verified orphan without creating a duplicate key, and fails closed (`ROOT_BOOTSTRAP_KMS_ORPHAN_AMBIGUOUS`) if multiple unaliased keys match.
 - **Physical boundary note:** AWS KMS APIs do not natively consume external DynamoDB fencing tokens inside the KMS RPC itself; pre-mutation fencing bounds stale-worker exposure to an already in-flight single RPC, so operator expired-lease recovery still requires proving prior worker and STS session termination before running `--mode recover-expired-lease`.
+
+
+### Bundle integrity boundary (2026-12-11)
+
+The signed manifest must cover the runtime dependency closure that can affect bootstrap decisions, not only the top-level engine files. The lifecycle/type constants in `UniversalBootstrapTypes.ts` and canonical policy serializer in `CanonicalPolicyRegistry.ts` are mandatory signed artifacts because they are imported by the runtime/compiler path.
+
+At load time, the runtime now checks manifest artifact shape, duplicate IDs/paths, path containment, required-file existence, entrypoint membership and the critical bootstrap dependency list. The standalone validator and regression suite enforce the same dependency/entrypoint coverage. This is a source-integrity check; it does not replace full monorepo builds, detached production signature verification, provider adapter qualification or physical deployment receipts.
+
+The bootstrap execution environment is the full Ugondu monorepo checkout with its declared workspace dependencies built. This manifest is a signed integrity manifest for the bootstrap control-plane artifacts, not a standalone archive of every workspace and third-party dependency.
