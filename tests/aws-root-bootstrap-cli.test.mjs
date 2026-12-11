@@ -5,6 +5,7 @@ import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmS
 import { tmpdir } from 'node:os';
 import { constants as cryptoConstants, createHash, generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import { verifyDetachedBundleSignatureBeforeLoad } from '../scripts/bootstrap/aws-root-bootstrap.mjs';
+import { packStandaloneBootstrapBundle } from '../scripts/bootstrap/pack-standalone-bundle.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -202,4 +203,134 @@ test('CLI preflight rejects a manifest that omits a critical runtime dependency'
   withSignatureEnvironment(fixture, () => {
     assert.throws(() => verifyDetachedBundleSignatureBeforeLoad(fixture.fixtureRoot), /BUNDLE_CRITICAL_RUNTIME_DEPENDENCY_UNMANIFESTED/);
   });
+});
+
+test('clean-environment offline standalone bootstrap package validates, renders deterministic handoff without npm/tsc/monorepo, and fails closed on tampered or extra JS', (t) => {
+  const cleanRoot = mkdtempSync(path.join(tmpdir(), 'ugondu-clean-machine-'));
+  const standaloneDir = path.join(cleanRoot, 'bundle');
+  const handoffDir = path.join(cleanRoot, 'handoff');
+  const isolatedWorkDir = path.join(cleanRoot, 'operator-workdir');
+  mkdirSync(isolatedWorkDir, { recursive: true });
+  t.after(() => rmSync(cleanRoot, { recursive: true, force: true }));
+
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' });
+  const privateKeyPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+
+  const packed = packStandaloneBootstrapBundle({
+    rootDir: root,
+    outDir: standaloneDir,
+    cleanOutDir: true,
+    privateKeyPem,
+  });
+  assert.equal(packed.requiredArtifactCount, 70);
+  assert.equal(packed.runtimeArtifactCount, 14);
+
+  // Clean machine environment: no npm/tsc on PATH, unrelated cwd, no other monorepo workspaces
+  const cleanEnv = {
+    PATH: path.dirname(process.execPath),
+    Path: path.dirname(process.execPath),
+    UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM: publicKeyPem,
+  };
+
+  const standaloneValidator = path.join(standaloneDir, 'scripts/bootstrap/validate-bundle.mjs');
+  const valRes = spawnSync(process.execPath, [standaloneValidator], {
+    cwd: standaloneDir,
+    encoding: 'utf8',
+    env: cleanEnv,
+  });
+  assert.equal(valRes.status, 0, valRes.stderr || valRes.stdout);
+  assert.match(valRes.stdout, /Required manifest artifacts checked: 70/);
+
+  const standaloneCli = path.join(standaloneDir, 'scripts/bootstrap/aws-root-bootstrap.mjs');
+  const handoffRes = spawnSync(process.execPath, [
+    standaloneCli,
+    '--mode', 'render-operator-handoff',
+    '--account-id', '971671216490',
+    '--region', 'eu-west-3',
+    '--environment', 'staging',
+    '--organization-namespace', 'airroofers',
+    '--caller-principal-arn', 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+    '--custom-root-dir', standaloneDir,
+    '--handoff-out-dir', handoffDir,
+  ], {
+    cwd: isolatedWorkDir,
+    encoding: 'utf8',
+    env: cleanEnv,
+  });
+  assert.equal(handoffRes.status, 0, handoffRes.stderr || handoffRes.stdout);
+  const handoffSummary = JSON.parse(handoffRes.stdout);
+  assert.equal(
+    handoffSummary.rootResourceNames.registryTableName,
+    'ugondu-airroofers-ugondu-staging-aws-eu-west-3-aws-dynamodb-table-root-name-registry-7cc3d4b22db8e00a',
+  );
+  assert.equal(handoffSummary.renderedFiles.length, 6);
+
+  // UG-COR-BOOTSTRAP-CLI-003: default bootstrap mode reaches digest verification cleanly (no ReferenceError on rootDir)
+  const wrongDigestRes = spawnSync(process.execPath, [
+    standaloneCli,
+    '--account-id', '971671216490',
+    '--region', 'eu-west-3',
+    '--environment', 'staging',
+    '--organization-namespace', 'airroofers',
+    '--caller-principal-arn', 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+    '--bootstrap-authority-policy-arn', `arn:aws:iam::971671216490:policy/${handoffSummary.rootResourceNames.bootstrapAuthorityPolicyName}`,
+    '--transaction-id', 'tx-clean-machine-001',
+    '--bootstrap-authority-policy-sha256', '0'.repeat(64),
+    '--caller-activation-policy-sha256', handoffSummary.policyDigests.callerActivationPolicySha256,
+    '--caller-provisioner-policy-sha256', handoffSummary.policyDigests.callerProvisionerPolicySha256,
+    '--bootstrap-authority-trust-policy-sha256', handoffSummary.policyDigests.bootstrapAuthorityTrustPolicySha256,
+    '--root-kms-key-policy-sha256', handoffSummary.policyDigests.rootKmsKeyPolicySha256,
+    '--root-dynamodb-encryption-key-policy-sha256', handoffSummary.policyDigests.rootDynamoDbEncryptionKeyPolicySha256,
+    '--custom-root-dir', standaloneDir,
+  ], {
+    cwd: isolatedWorkDir,
+    encoding: 'utf8',
+    env: cleanEnv,
+  });
+  assert.equal(wrongDigestRes.status, 1);
+  assert.match(wrongDigestRes.stderr, /APPROVED_POLICY_DIGEST_MISMATCH:bootstrapAuthorityPolicySha256/);
+  assert.doesNotMatch(wrongDigestRes.stderr, /ReferenceError/);
+
+  // Negative check 1: extra unmanifested .js file in runtime dir fails closed before require()
+  const extraJs = path.join(standaloneDir, 'server/capabilities/dist/continuity/unmanifested.js');
+  writeFileSync(extraJs, 'throw new Error("SHOULD_NEVER_EXECUTE");\n', 'utf8');
+  const extraRes = spawnSync(process.execPath, [
+    standaloneCli,
+    '--mode', 'render-operator-handoff',
+    '--account-id', '971671216490',
+    '--region', 'eu-west-3',
+    '--environment', 'staging',
+    '--organization-namespace', 'airroofers',
+    '--caller-principal-arn', 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+    '--custom-root-dir', standaloneDir,
+    '--handoff-out-dir', handoffDir,
+  ], {
+    cwd: isolatedWorkDir,
+    encoding: 'utf8',
+    env: cleanEnv,
+  });
+  assert.equal(extraRes.status, 1);
+  assert.match(extraRes.stderr, /STANDALONE_RUNTIME_UNEXPECTED_FILE/);
+  rmSync(extraJs, { force: true });
+
+  // Negative check 2: tampering with a compiled runtime .js file fails closed before require()
+  appendFileSync(path.join(standaloneDir, 'server/capabilities/dist/continuity/RootBootstrapEngine.js'), '\n// tampered\n', 'utf8');
+  const tamperedRes = spawnSync(process.execPath, [
+    standaloneCli,
+    '--mode', 'render-operator-handoff',
+    '--account-id', '971671216490',
+    '--region', 'eu-west-3',
+    '--environment', 'staging',
+    '--organization-namespace', 'airroofers',
+    '--caller-principal-arn', 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+    '--custom-root-dir', standaloneDir,
+    '--handoff-out-dir', handoffDir,
+  ], {
+    cwd: isolatedWorkDir,
+    encoding: 'utf8',
+    env: cleanEnv,
+  });
+  assert.equal(tamperedRes.status, 1);
+  assert.match(tamperedRes.stderr, /STANDALONE_RUNTIME_ARTIFACT_DIGEST_MISMATCH/);
 });

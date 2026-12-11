@@ -1,0 +1,261 @@
+#!/usr/bin/env node
+/******************************************************************************
+ * Project        : Ugondu — Universal Delivery Operating System
+ * Module         : Bootstrap / Standalone Clean-Environment Bundle Packer
+ * File           : pack-standalone-bundle.mjs
+ * Version        : 1.0.0
+ * Author         : Ignatus Chika UJOMOR / Ujomor Systems Engineering & Governance Authority
+ * Organization   : Air Roofers SASU (RCS Paris 943 432 534)
+ * Created Date   : 2026-12-11
+ * Classification : ENTERPRISE
+ *
+ * Governance     : Corporate Policy Governed (https://policies.airroofers.eu)
+ * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+ ******************************************************************************/
+
+import path from 'node:path';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { constants as cryptoConstants, createHash, sign as cryptoSign } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const defaultRepositoryRoot = path.resolve(scriptDir, '../..');
+
+export const STANDALONE_COMPILED_CONTINUITY_MODULES = Object.freeze([
+  'AwsCliRootBootstrapTransport.js',
+  'AwsLiveIamAttestationAdapter.js',
+  'CanonicalPolicyRegistry.js',
+  'DynamoDbResourceNameRegistry.js',
+  'DynamoDbRootBootstrapLease.js',
+  'PermissionClosureEngine.js',
+  'ResourceNamingStrategy.js',
+  'RootBootstrapEngine.js',
+  'UniversalBootstrapCompiler.js',
+  'UniversalBootstrapRuntime.js',
+  'UniversalBootstrapTypes.js',
+]);
+
+export const STANDALONE_RUNTIME_ALLOWLIST = Object.freeze([
+  'node_modules/@ugondu/shared/i18n.js',
+  'node_modules/@ugondu/shared/package.json',
+  'server/shared/dist/i18n.js',
+  ...STANDALONE_COMPILED_CONTINUITY_MODULES.map(file => `server/capabilities/dist/continuity/${file}`),
+].slice().sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+
+function canonicalJson(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonicalJson(value[key])).join(',') + '}';
+}
+
+function sha256File(filePath) {
+  return createHash('sha256').update(readFileSync(filePath)).digest('hex');
+}
+
+function isSameOrSubpath(parentDir, childDir) {
+  const rel = path.relative(parentDir, childDir);
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+export function packStandaloneBootstrapBundle(options) {
+  if (!options || !options.outDir) {
+    throw new Error('BOOTSTRAP_PACK_OUT_DIR_UNSAFE');
+  }
+  const rootDir = path.resolve(options.rootDir ?? defaultRepositoryRoot);
+  const outDir = path.resolve(options.outDir);
+  if (
+    outDir === path.parse(outDir).root ||
+    isSameOrSubpath(outDir, rootDir) ||
+    isSameOrSubpath(rootDir, outDir)
+  ) {
+    throw new Error('BOOTSTRAP_PACK_OUT_DIR_UNSAFE');
+  }
+
+  if (!options.skipBuild) {
+    const buildCmd = process.platform === 'win32' ? (process.env.ComSpec || 'cmd.exe') : 'npm';
+    const buildArgs = process.platform === 'win32'
+      ? ['/d', '/s', '/c', 'npm.cmd run bootstrap:build']
+      : ['run', 'bootstrap:build'];
+    const buildRes = spawnSync(buildCmd, buildArgs, {
+      cwd: rootDir,
+      stdio: 'pipe',
+      encoding: 'utf8',
+      shell: false,
+    });
+    if (buildRes.error || buildRes.status !== 0) {
+      throw new Error(`BOOTSTRAP_PACK_BUILD_FAILED:${buildRes.stderr || buildRes.error?.message || buildRes.status}`);
+    }
+  }
+
+  const validateRes = spawnSync(process.execPath, ['scripts/bootstrap/validate-bundle.mjs'], {
+    cwd: rootDir,
+    encoding: 'utf8',
+  });
+  if (validateRes.status !== 0) {
+    throw new Error(`BOOTSTRAP_PACK_SOURCE_INVALID:${validateRes.stderr || validateRes.stdout}`);
+  }
+
+  if (options.cleanOutDir && existsSync(outDir)) {
+    rmSync(outDir, { recursive: true, force: true });
+  }
+  mkdirSync(outDir, { recursive: true });
+
+  const bundleRelPath = '.governance/platform/bootstrap/universal-bootstrap-bundle.json';
+  const bundleRaw = readFileSync(path.join(rootDir, bundleRelPath), 'utf8');
+  const bundle = JSON.parse(bundleRaw);
+  const targetBundlePath = path.join(outDir, bundleRelPath);
+  mkdirSync(path.dirname(targetBundlePath), { recursive: true });
+  writeFileSync(targetBundlePath, bundleRaw, 'utf8');
+
+  const artifactDigests = [];
+  for (const item of bundle.required_package_contents.filter(entry => entry.required)) {
+    const src = path.join(rootDir, item.path);
+    if (!existsSync(src)) throw new Error(`BOOTSTRAP_PACK_MISSING_SOURCE_ARTIFACT:${item.path}`);
+    const dst = path.join(outDir, item.path);
+    mkdirSync(path.dirname(dst), { recursive: true });
+    copyFileSync(src, dst);
+    artifactDigests.push({ path: item.path, sha256: sha256File(dst) });
+  }
+  artifactDigests.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+
+  const sharedI18nSrc = path.join(rootDir, 'server/shared/dist/i18n.js');
+  if (!existsSync(sharedI18nSrc)) throw new Error('BOOTSTRAP_PACK_MISSING_COMPILED_SHARED_I18N');
+  const sharedI18nDst = path.join(outDir, 'server/shared/dist/i18n.js');
+  mkdirSync(path.dirname(sharedI18nDst), { recursive: true });
+  copyFileSync(sharedI18nSrc, sharedI18nDst);
+
+  for (const moduleFile of STANDALONE_COMPILED_CONTINUITY_MODULES) {
+    const src = path.join(rootDir, 'server/capabilities/dist/continuity', moduleFile);
+    if (!existsSync(src)) throw new Error(`BOOTSTRAP_PACK_MISSING_COMPILED_MODULE:${moduleFile}`);
+    const dst = path.join(outDir, 'server/capabilities/dist/continuity', moduleFile);
+    mkdirSync(path.dirname(dst), { recursive: true });
+    copyFileSync(src, dst);
+  }
+
+  // Self-contained zero-dependency CommonJS resolution shim for @ugondu/shared/i18n.
+  // Keeps server/shared/dist/i18n.js as the executing module so __dirname/../locales resolves deterministically.
+  const shimDir = path.join(outDir, 'node_modules/@ugondu/shared');
+  mkdirSync(shimDir, { recursive: true });
+  writeFileSync(
+    path.join(shimDir, 'package.json'),
+    JSON.stringify({
+      name: '@ugondu/shared',
+      version: '1.1.0',
+      private: true,
+      exports: { './i18n': './i18n.js' },
+    }, null, 2) + '\n',
+    'utf8',
+  );
+  writeFileSync(
+    path.join(shimDir, 'i18n.js'),
+    "'use strict';\nmodule.exports = require('../../../server/shared/dist/i18n.js');\n",
+    'utf8',
+  );
+
+  const bundleSha256 = createHash('sha256').update(bundleRaw, 'utf8').digest('hex');
+  const sourceManifestDigest = createHash('sha256')
+    .update(canonicalJson({ bundleSha256, artifactDigests }), 'utf8')
+    .digest('hex');
+
+  const runtimeArtifacts = STANDALONE_RUNTIME_ALLOWLIST.map(relPath => {
+    const absPath = path.join(outDir, relPath);
+    if (!existsSync(absPath)) throw new Error(`BOOTSTRAP_PACK_MISSING_RUNTIME_FILE:${relPath}`);
+    return { path: relPath, sha256: sha256File(absPath) };
+  });
+  const runtimeManifestDigest = createHash('sha256')
+    .update(canonicalJson({ sourceManifestDigest, runtimeArtifacts }), 'utf8')
+    .digest('hex');
+
+  const runtimeManifestPath = path.join(outDir, '.governance/platform/bootstrap/standalone-runtime-manifest.json');
+  writeFileSync(
+    runtimeManifestPath,
+    JSON.stringify({
+      schema_version: '1.0.0',
+      sourceManifestDigest,
+      runtimeManifestDigest,
+      runtimeArtifacts,
+    }, null, 2) + '\n',
+    'utf8',
+  );
+
+  let bundleSignatureBase64;
+  let runtimeSignatureBase64;
+  if (options.privateKeyPem) {
+    bundleSignatureBase64 = cryptoSign('sha256', Buffer.from(sourceManifestDigest, 'utf8'), {
+      key: options.privateKeyPem,
+      padding: cryptoConstants.RSA_PKCS1_PSS_PADDING,
+      saltLength: 32,
+    }).toString('base64');
+    runtimeSignatureBase64 = cryptoSign('sha256', Buffer.from(runtimeManifestDigest, 'utf8'), {
+      key: options.privateKeyPem,
+      padding: cryptoConstants.RSA_PKCS1_PSS_PADDING,
+      saltLength: 32,
+    }).toString('base64');
+    writeFileSync(path.join(outDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.sig'), bundleSignatureBase64 + '\n', 'utf8');
+    writeFileSync(path.join(outDir, '.governance/platform/bootstrap/standalone-runtime-manifest.sig'), runtimeSignatureBase64 + '\n', 'utf8');
+  }
+
+  return {
+    outDir,
+    requiredArtifactCount: artifactDigests.length,
+    runtimeArtifactCount: runtimeArtifacts.length,
+    sourceManifestDigest,
+    runtimeManifestDigest,
+    bundleSignatureBase64,
+    runtimeSignatureBase64,
+  };
+}
+
+function parseCliArgs(argv) {
+  const opts = { cleanOutDir: false, skipBuild: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') return { help: true };
+    if (arg === '--clean') { opts.cleanOutDir = true; continue; }
+    if (arg === '--skip-build') { opts.skipBuild = true; continue; }
+    if (arg === '--out-dir') { opts.outDir = argv[++i]; continue; }
+    if (arg === '--custom-root-dir') { opts.rootDir = argv[++i]; continue; }
+    if (arg === '--sign-private-key-file') {
+      const keyFile = argv[++i];
+      if (!keyFile) throw new Error('Missing value for --sign-private-key-file');
+      opts.privateKeyPem = readFileSync(path.resolve(keyFile), 'utf8');
+      continue;
+    }
+    throw new Error(`Unsupported option: ${arg}`);
+  }
+  return { help: false, opts };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+  const usage = `Usage: npm run bootstrap:pack -- --out-dir <directory> [--clean] [--skip-build] [--sign-private-key-file <pem-path>]\n`;
+  try {
+    const parsed = parseCliArgs(process.argv.slice(2));
+    if (parsed.help) {
+      process.stdout.write(usage);
+    } else if (!parsed.opts.outDir) {
+      process.stderr.write(`BOOTSTRAP_PACK_ARGUMENT_ERROR: --out-dir is required\n${usage}`);
+      process.exitCode = 2;
+    } else {
+      const summary = packStandaloneBootstrapBundle(parsed.opts);
+      process.stdout.write(JSON.stringify({
+        outDir: summary.outDir,
+        requiredArtifactCount: summary.requiredArtifactCount,
+        runtimeArtifactCount: summary.runtimeArtifactCount,
+        sourceManifestDigest: summary.sourceManifestDigest,
+        runtimeManifestDigest: summary.runtimeManifestDigest,
+        signed: Boolean(summary.bundleSignatureBase64 && summary.runtimeSignatureBase64),
+      }, null, 2) + '\n');
+    }
+  } catch (err) {
+    process.stderr.write(`BOOTSTRAP_PACK_FAILED: ${err instanceof Error ? err.message : String(err)}\n`);
+    process.exitCode = 1;
+  }
+}

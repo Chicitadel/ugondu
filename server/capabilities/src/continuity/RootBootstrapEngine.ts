@@ -421,6 +421,71 @@ export class RootBootstrapEngine {
     };
   }
 
+  public static renderRootBootstrapOperatorHandoff(input: {
+    accountId: string;
+    region: string;
+    environment: string;
+    organizationNamespace: string;
+    callerPrincipalArn: string;
+    transactionId: string;
+    customRootDir?: string;
+  }): {
+    rootResourceNames: RootResourceNames;
+    policyDigests: ReturnType<typeof RootBootstrapEngine.deriveRootBootstrapPolicyDigests>;
+    renderedPolicies: {
+      bootstrapAuthorityExecutionRolePolicy: Record<string, unknown>;
+      callerActivationPolicy: Record<string, unknown>;
+      callerProvisionerPolicy: Record<string, unknown>;
+      bootstrapAuthorityTrustPolicy: Record<string, unknown>;
+      rootKmsSigningKeyPolicy: Record<string, unknown>;
+      rootDynamoDbEncryptionKeyPolicy: Record<string, unknown>;
+    };
+  } {
+    const loaded = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
+    const bundlePath = path.join(loaded.rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json');
+    const manifest = JSON.parse(fs.readFileSync(bundlePath, 'utf8')) as { entrypoints: Record<string, string> };
+    const rootResourceNames = this.deriveRootResourceNames(input);
+    const policyDigests = this.deriveRootBootstrapPolicyDigests(input);
+    const variables: Record<string, string> = {
+      ACCOUNT_ID: input.accountId,
+      AWS_REGION: input.region,
+      ROOT_IDENTITY_DIGEST: rootResourceNames.identityDigest,
+      ROOT_BOOTSTRAP_ROLE_NAME: rootResourceNames.bootstrapAuthorityRoleName,
+      ROOT_BOOTSTRAP_POLICY_NAME: rootResourceNames.bootstrapAuthorityPolicyName,
+      ROOT_REGISTRY_TABLE_NAME: rootResourceNames.registryTableName,
+      ROOT_KMS_ALIAS_NAME: rootResourceNames.kmsAliasName.replace(/^alias\//, ''),
+      ROOT_DYNAMODB_ENCRYPTION_KMS_ALIAS_NAME: rootResourceNames.registryEncryptionKmsAliasName.replace(/^alias\//, ''),
+      CALLER_PRINCIPAL_ARN: input.callerPrincipalArn,
+    };
+    const renderEntrypoint = (entrypoint: string): Record<string, unknown> => {
+      const relativePath = manifest.entrypoints[entrypoint];
+      if (!relativePath || path.isAbsolute(relativePath) || relativePath.split(/[\\/]/).includes('..')) {
+        throw new Error(`ROOT_BOOTSTRAP_POLICY_ENTRYPOINT_INVALID:${entrypoint}`);
+      }
+      const template = fs.readFileSync(path.join(loaded.rootDir, relativePath), 'utf8');
+      const rendered = template.replace(/\$\{([A-Z0-9_]+)\}/g, (_match, name: string) => {
+        if (!(name in variables)) throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNSUPPORTED:${name}`);
+        return variables[name];
+      });
+      if (/\$\{[A-Z0-9_]+\}/.test(rendered)) {
+        throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNRESOLVED:${entrypoint}`);
+      }
+      return JSON.parse(rendered) as Record<string, unknown>;
+    };
+    return {
+      rootResourceNames,
+      policyDigests,
+      renderedPolicies: {
+        bootstrapAuthorityExecutionRolePolicy: renderEntrypoint('root_bootstrap_execution_role_policy'),
+        callerActivationPolicy: renderEntrypoint('root_bootstrap_caller_activation_policy'),
+        callerProvisionerPolicy: renderEntrypoint('root_bootstrap_caller_provisioner_policy'),
+        bootstrapAuthorityTrustPolicy: renderEntrypoint('root_bootstrap_role_trust_policy'),
+        rootKmsSigningKeyPolicy: renderEntrypoint('root_bootstrap_kms_key_policy'),
+        rootDynamoDbEncryptionKeyPolicy: renderEntrypoint('root_bootstrap_dynamodb_encryption_key_policy'),
+      },
+    };
+  }
+
   public static renderRootKmsKeyPolicyDocument(input: {
     accountId: string;
     region: string;

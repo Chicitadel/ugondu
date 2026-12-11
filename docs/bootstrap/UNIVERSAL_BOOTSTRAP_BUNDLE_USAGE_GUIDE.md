@@ -193,3 +193,27 @@ The artifact-path digest sort is code-point lexical and locale-independent. This
 
 
 The CLI preflight also checks a fixed reviewed set of 34 critical runtime/build/localization paths against the manifest before verifying the signature. A signed manifest that omits any of these paths is rejected before the scoped build or module loading. The CLI source itself is part of the signed artifact set and must be executed from the immutable reviewed commit.
+
+
+### Clean-environment standalone bootstrap package & deterministic handoff renderer (2026-12-11)
+
+To run Ugondu bootstrap on a clean client/operator workstation **without** a full monorepo checkout, `npm`, `tsc`, third-party `node_modules`, or internet access during bootstrap:
+
+1. **Export the self-contained standalone bootstrap package** from an audited release build:
+   ```bash
+   npm run bootstrap:pack -- --out-dir <portable-bundle-dir> --clean
+   ```
+   This exports all **70 required signed manifest artifacts** plus the **14 allowlisted zero-dependency compiled runtime files** (`server/shared/dist/i18n.js`, `node_modules/@ugondu/shared/{package.json,i18n.js}`, and the 11 `server/capabilities/dist/continuity/*.js` modules) and `.governance/platform/bootstrap/standalone-runtime-manifest.json` (cryptographically binding `sourceManifestDigest` to every compiled `.js` SHA-256). No unrelated monorepo services or third-party npm packages are included.
+2. **Sign both detached manifests** (`universal-bootstrap-bundle.sig` and `standalone-runtime-manifest.sig`) using the independently governed production signing authority, and distribute the public trust anchor (`UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM`) out-of-band.
+3. **Render the exact target IAM/KMS handoff offline on the clean machine** (requires only `node >= 20`, zero manual name or digest transcription):
+   ```bash
+   node <portable-bundle-dir>/scripts/bootstrap/aws-root-bootstrap.mjs \
+     --mode render-operator-handoff \
+     --account-id <12-digits> --region <region> \
+     --environment <name> --organization-namespace <slug> \
+     --caller-principal-arn <arn> \
+     --custom-root-dir <portable-bundle-dir> \
+     --handoff-out-dir <handoff-dir>
+   ```
+   The CLI verifies both detached RSA-PSS/SHA-256 signatures and all 14 runtime `.js` file hashes (rejecting any unexpected or modified file) **before** loading any runtime module, then writes all 6 rendered IAM/KMS JSON policy documents and `handoff-manifest.json` (containing exact `rootResourceNames` and all 6 canonical SHA-256 policy digests).
+4. **Execute `ROOT_BOOTSTRAP` from the standalone package** after administrator IAM pre-provisioning using only `node` and the `aws` CLI default credential chain.

@@ -35,7 +35,8 @@
     "root_bootstrap_kms_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
     "aws_cli_root_bootstrap_transport": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
     "root_bootstrap_dynamodb_encryption_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json",
-    "aws_root_bootstrap_cli": "scripts/bootstrap/aws-root-bootstrap.mjs"
+    "aws_root_bootstrap_cli": "scripts/bootstrap/aws-root-bootstrap.mjs",
+    "standalone_bootstrap_packer": "scripts/bootstrap/pack-standalone-bundle.mjs"
   },
   "required_package_contents": [
     {
@@ -451,6 +452,12 @@
       "path": "server/shared/locales/zh.json",
       "required": true,
       "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "standalone-bootstrap-packer",
+      "path": "scripts/bootstrap/pack-standalone-bundle.mjs",
+      "required": true,
+      "purpose": "Exports a self-contained zero-dependency clean-machine bootstrap package with cryptographically bound runtime artifacts."
     }
   ],
   "bundle_invariants": {
