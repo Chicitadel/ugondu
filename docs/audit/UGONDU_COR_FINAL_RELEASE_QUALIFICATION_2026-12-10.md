@@ -1451,3 +1451,43 @@ Reconciling runtime-derived root bootstrap resource names at `b5ce5a1e` against 
 - The COR workflow skipped candidate-bound evidence freshness, COR signing-trust-root verification, final COR authority signing and the AWS Physical Qualification Gate. The downstream COR Final Release Gate explicitly reported validation only and `NOT RELEASE CERTIFIED`.
 
 **Disposition:** `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`. The source/software qualification and 40-stream objective assessment pass at this candidate. This is not a signed COR certificate or production release. The remaining trust-root, signature, authorized AWS physical qualification, live federation, Akpati cutover/rollback, additional-provider physical evidence, commit-signing/branch protection and independent security-review gates remain open.
+
+
+---
+
+## 55. Central Commercial Authority & Metering Outbox Remediation — 2026-12-11
+
+**Finding UG-COR-BILLING-ENTITLEMENT-001 — production stale-token revocation:**
+The production `/v1/authorize` path accepted a locally valid, unexpired Mandatag Ed25519 JWT without consulting Mandatag's current entitlement state. Webhook revocation was projected into a process-local map and local token store. After a process restart or on another replica, a still-valid signed token could be accepted without current revocation/suspension state. A signature establishes token integrity; it does not prove that the entitlement remains active.
+
+**Remediation implemented in source:**
+- Production authorization now revalidates otherwise-valid signed JWTs against Mandatag on every authorization decision.
+- A signed terminal state (invalid/revoked/suspended/expired) remains denied.
+- The authoritative tenant must match the signed token's tenant.
+- Upstream responses must include a recognized status, explicit `valid: true` for active state, a non-empty tenant and a non-empty edition. Missing/unknown status, false validity, missing identity, tenant mismatch and upstream outage fail closed.
+- Production no longer writes entitlement tokens or lifecycle state into the local token store/process-local lifecycle projection. Mandatag remains the production entitlement authority.
+- Duplicate lifecycle webhooks retain their processed status for accurate idempotent responses within the process.
+
+**Regression coverage added:**
+- `FED-008`: revalidation after local state loss, revoked response, upstream outage, false validity, unknown/missing status and tenant mismatch.
+- Exact source candidate before this documentation update: `d3f3854e054d1b89164c2ed3b271bb0ee9b56eac`.
+
+**Finding UG-COR-BILLING-METERING-001 — usage outbox persistence could silently lose billable events:**
+The previous outbox swallowed corrupt-file and write errors and persisted the event only after the AeroBill request. A process failure or storage error could therefore leave an accepted usage event without a recoverable retry record.
+
+**Remediation implemented in source:**
+- Production requires an explicit `DATA_DIR`; missing or invalid outbox storage is not treated as ready.
+- The retryable event is written before dispatch to AeroBill.
+- Persistence uses exclusive temporary files, file flush, atomic rename, restrictive file mode and directory flush where supported (directory flush is omitted on Windows, where it is not supported).
+- Corrupt state and persistence failures fail closed. The API returns 503 rather than acknowledging an event that cannot be recovered.
+- Readiness requires both AeroBill and Mandatag configuration and a ready usage outbox.
+- `FED-009` covers missing production storage, corruption and persisted retry before an upstream outage; `FED-010` covers missing central authorities.
+
+**Deployment qualification limitation:** An explicit `DATA_DIR` is necessary but does not prove that the target path is backed by persistent storage or that multi-replica writers are coordinated. Production must demonstrate persistent-volume semantics and cross-process concurrency/locking, or replace this file outbox with an approved durable shared queue/database. This remains a physical deployment blocker.
+
+**Hosted verification status at documentation time:**
+- On source candidate `d3f3854e054d1b89164c2ed3b271bb0ee9b56eac`, Deployment Manifest Qualification passed; CI/CD Release Integrity & Governance Gates passed.
+- CI/CD workspace tests and COR Certification were still running. FED-008/FED-009/FED-010 have not yet been marked verified. Re-run all hosted workflows on the documentation commit that appends this section; evidence from `d3f3854e` does not certify a later SHA.
+- Local Windows checkout last reported by the operator was `0085fd8e`; it is behind the current remote branch and must be fast-forwarded after the final candidate is established.
+
+**Disposition:** `IMPLEMENTED — EXACT-HEAD HOSTED REQUALIFICATION PENDING`. Central billing and entitlement authority remain AeroBill and Mandatag respectively; this product gateway is an adapter and metering outbox, not an invoice issuer or subscription/entitlement authority.
