@@ -20,9 +20,32 @@ const specs = {
   'root-kms-key-policy-sha256': 'UGONDU_ROOT_BOOTSTRAP_SIGNING_KEY_POLICY_SHA256',
   'root-dynamodb-encryption-key-policy-sha256': 'UGONDU_ROOT_BOOTSTRAP_DYNAMODB_ENCRYPTION_KEY_POLICY_SHA256',
   'custom-root-dir': 'UGONDU_ROOT_DIR',
+  mode: 'UGONDU_ROOT_BOOTSTRAP_MODE',
+  'expected-stale-lease-token': 'UGONDU_ROOT_BOOTSTRAP_EXPECTED_STALE_LEASE_TOKEN',
+  'expected-fencing-generation': 'UGONDU_ROOT_BOOTSTRAP_EXPECTED_FENCING_GENERATION',
+  'operator-attestation': 'UGONDU_ROOT_BOOTSTRAP_OPERATOR_ATTESTATION',
+  'recovery-reason': 'UGONDU_ROOT_BOOTSTRAP_RECOVERY_REASON',
 };
 
-const required = Object.keys(specs).filter(key => key !== 'custom-root-dir');
+const optionalBootstrapSpecs = new Set([
+  'custom-root-dir',
+  'mode',
+  'expected-stale-lease-token',
+  'expected-fencing-generation',
+  'operator-attestation',
+  'recovery-reason',
+]);
+const required = Object.keys(specs).filter(key => !optionalBootstrapSpecs.has(key));
+const recoveryRequired = [
+  'account-id',
+  'region',
+  'environment',
+  'organization-namespace',
+  'expected-stale-lease-token',
+  'expected-fencing-generation',
+  'operator-attestation',
+  'recovery-reason',
+];
 const usage = `Ugondu AWS ROOT_BOOTSTRAP — explicit operator-invoked entrypoint
 
 Usage:
@@ -47,6 +70,11 @@ an approved AWS_PROFILE, OIDC or assumed role). Credentials are never accepted a
 arguments or written to the output. This command does not bypass the physical qualification gate.
 
 Optional:
+  --mode <bootstrap|recover-expired-lease>
+  --expected-stale-lease-token <64-hex>  (required for recover-expired-lease)
+  --expected-fencing-generation <int>    (required for recover-expired-lease)
+  --operator-attestation <statement>     (required for recover-expired-lease)
+  --recovery-reason <incident-or-reason> (required for recover-expired-lease)
   --custom-root-dir <repository-root>
   --help
 
@@ -91,6 +119,54 @@ async function main() {
   for (const [key, envName] of Object.entries(specs)) {
     values[key] = parsed.values[key] ?? process.env[envName];
   }
+  const mode = values.mode ?? 'bootstrap';
+  if (mode !== 'bootstrap' && mode !== 'recover-expired-lease') {
+    process.stderr.write(`ROOT_BOOTSTRAP_CLI_ARGUMENT_ERROR: Unsupported --mode ${mode}\n\n${usage}`);
+    process.exitCode = 2;
+    return;
+  }
+
+  if (mode === 'recover-expired-lease') {
+    const missingRecovery = recoveryRequired.filter(key => !values[key]);
+    if (missingRecovery.length) {
+      process.stderr.write(`ROOT_BOOTSTRAP_CLI_REQUIRED_INPUTS_MISSING: ${missingRecovery.map(k => `--${k}`).join(', ')}\n\n${usage}`);
+      process.exitCode = 2;
+      return;
+    }
+    if (!/^[a-f0-9]{64}$/.test(values['expected-stale-lease-token'])) {
+      process.stderr.write('ROOT_BOOTSTRAP_CLI_DIGEST_INVALID: --expected-stale-lease-token must be 64 lowercase hexadecimal characters\n');
+      process.exitCode = 2;
+      return;
+    }
+    const expectedGeneration = Number(values['expected-fencing-generation']);
+    if (!Number.isInteger(expectedGeneration) || expectedGeneration < 1) {
+      process.stderr.write('ROOT_BOOTSTRAP_CLI_ARGUMENT_ERROR: --expected-fencing-generation must be a positive integer\n');
+      process.exitCode = 2;
+      return;
+    }
+    process.env.UGONDU_REQUIRE_BUNDLE_SIGNATURE = 'true';
+    try {
+      const { RootBootstrapEngine, AwsCliRootBootstrapTransport } = await import('@ugondu/capabilities');
+      const recovered = await RootBootstrapEngine.recoverExpiredLease({
+        accountId: values['account-id'],
+        region: values.region,
+        environment: values.environment,
+        organizationNamespace: values['organization-namespace'],
+        expectedStaleOwnerToken: values['expected-stale-lease-token'],
+        expectedFencingGeneration: expectedGeneration,
+        operatorAttestation: values['operator-attestation'],
+        recoveryReason: values['recovery-reason'],
+        customRootDir: values['custom-root-dir'] ?? repositoryRoot,
+      }, new AwsCliRootBootstrapTransport(values.region));
+      process.stdout.write(JSON.stringify(recovered, null, 2) + '\n');
+      process.exitCode = recovered.recovered ? 0 : 1;
+    } catch (error) {
+      process.stderr.write(`ROOT_BOOTSTRAP_CLI_FAILED: ${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 1;
+    }
+    return;
+  }
+
   const missing = required.filter(key => !values[key]);
   if (missing.length) {
     process.stderr.write(`ROOT_BOOTSTRAP_CLI_REQUIRED_INPUTS_MISSING: ${missing.map(k => `--${k}`).join(', ')}\n\n${usage}`);

@@ -61,3 +61,31 @@ test('AWS root bootstrap CLI rejects credential-bearing and unknown arguments be
     assert.match(result.stderr, /Unsupported option/);
   }
 });
+
+test('AWS root bootstrap CLI recover-expired-lease mode enforces required attestation and positive fencing generation', () => {
+  const missingRes = spawnSync(process.execPath, [cli, '--mode', 'recover-expired-lease'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  assert.equal(missingRes.status, 2);
+  assert.match(missingRes.stderr, /ROOT_BOOTSTRAP_CLI_REQUIRED_INPUTS_MISSING/);
+  assert.match(missingRes.stderr, /--operator-attestation/);
+
+  const badGenRes = spawnSync(process.execPath, [
+    cli,
+    '--mode', 'recover-expired-lease',
+    '--account-id', '971671216490',
+    '--region', 'eu-west-3',
+    '--environment', 'staging',
+    '--organization-namespace', 'airroofers',
+    '--expected-stale-lease-token', 'a'.repeat(64),
+    '--expected-fencing-generation', '0',
+    '--operator-attestation', 'Confirmed prior worker PID and STS session terminated',
+    '--recovery-reason', 'INC-2026-12-11',
+  ], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  assert.equal(badGenRes.status, 2);
+  assert.match(badGenRes.stderr, /--expected-fencing-generation must be a positive integer/);
+});

@@ -154,6 +154,20 @@
           "aws:ResourceTag/UgonduProduct": "ugondu"
         }
       }
+    },
+    {
+      "Sid": "ListRegionalKmsKeysAndAliasesForOrphanRecovery",
+      "Effect": "Allow",
+      "Action": [
+        "kms:ListKeys",
+        "kms:ListAliases"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}"
+        }
+      }
     }
   ]
 }

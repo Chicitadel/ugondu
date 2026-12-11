@@ -1175,3 +1175,28 @@ The source change is not yet locally built or tested in this execution. A fresh 
 The GitHub API reports `main` branch metadata with `protected: false`, and the repository rulesets endpoint returned an empty list. The branch-protection detail endpoint returned HTTP 403 (not accessible to this integration). The current `e5b1177e` commit is unsigned. Therefore branch protection and commit-signing enforcement are not verified; main metadata indicates protection is disabled, but the inaccessible endpoint prevents inspecting any additional hidden policy.
 
 **Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.**
+
+---
+
+## 46. KMS Orphan Recovery, ABAC Tag Alignment, Lease Fencing & Audited Expired-Lease Recovery — 2026-12-11
+
+**Branch:** `fix/root-bootstrap-lease-expiry-safety-2026-12-11` (`PR #86`)
+
+### Findings & Source Remediations
+1. **UG-COR-BOOTSTRAP-TAGKEY-001 (P0 — ABAC tag-key mismatch fixed):**
+   - `policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json` requires `aws:TagKeys` / `aws:RequestTag/*` / `aws:ResourceTag/*` with `UgonduIdentityDigest`, `UgonduManagedBy`, and `UgonduProduct`, whereas `AwsCliRootBootstrapTransport.ts` previously emitted `ManagedBy` and `Product` on `kms:CreateKey` and `dynamodb:CreateTable` and read only `ManagedBy` / `Product`.
+   - Updated `AwsCliRootBootstrapTransport.ts` (`provisionSigningKey`, `provisionEncryptionKey`, `createRegistryTable`, `describeSigningKey`, `describeEncryptionKey`, `describeRegistryTable`, `verifyRootAuthority`) to emit canonical `UgonduManagedBy` and `UgonduProduct` tags and accept canonical tags on read-back (retaining backward-compatible fallback for legacy unit-test fixtures).
+2. **UG-COR-BOOTSTRAP-KMS-ORPHAN-001 (KMS `CreateKey` / `CreateAlias` crash recovery implemented):**
+   - Added regional `kms:ListKeys` and `kms:ListAliases` (`aws:RequestedRegion` condition) to `root-bootstrap-caller-provisioner-policy.template.json` and `REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS` (`RootBootstrapEngine.ts`).
+   - Added `resolveExistingOrOrphanedKmsKeyId` in `AwsCliRootBootstrapTransport.ts`: enumerates regional aliases and unaliased keys before `kms:CreateKey`, skips ABAC-denied foreign keys, verifies exact `UgonduIdentityDigest` + `UgonduManagedBy` + `UgonduProduct` + `KeySpec` + `KeyUsage` + `Origin=AWS_KMS` + `MultiRegion=false` + `Enabled` + canonical key-policy SHA-256, binds `kms:CreateAlias` when exactly one matching orphan exists (avoiding duplicate key creation), and fails closed (`ROOT_BOOTSTRAP_KMS_ORPHAN_AMBIGUOUS`) when multiple matching orphans exist.
+3. **UG-COR-BOOTSTRAP-LEASE-FENCING-002 (Monotonic `fencingGeneration`, pre-mutation fencing checkpoints & audited expired-lease recovery CLI):**
+   - Updated `DynamoDbRootBootstrapLease.ts` to atomically increment `fencingGeneration` via conditional `dynamodb:UpdateItem` on every acquisition and expired-lease recovery, added `renewAndVerifyRootBootstrapLease` conditional renewal/fencing verification, bound `releaseRootBootstrapLease` to `expectedFencingGeneration`, and implemented `recoverExpiredRootBootstrapLease` (requiring `leaseState=ACTIVE`, `leaseExpiresAt <= now`, exact stale token & fencing generation match, operator termination attestation, and incident reason).
+   - Updated `RootBootstrapEngine.execute` to run `assertLeaseFence` immediately before every mutating/privileged provider step (`provisionSigningKey`, `provisionEncryptionKey`, `enableRegistryEncryptionAndPitr`, `ensureMinimumBootstrapAuthority`, `signDigest`), aborting with `ROOT_BOOTSTRAP_LEASE_FENCING_LOST`, revoking any attached temporary grant, and avoiding overwriting newer lease generations.
+   - Added `RootBootstrapEngine.recoverExpiredLease` and `scripts/bootstrap/aws-root-bootstrap.mjs --mode recover-expired-lease` (requiring detached bundle signature verification and target identity derivation).
+   - **Residual provider boundary:** AWS KMS APIs do not natively consume external DynamoDB fencing integers inside a KMS RPC; pre-mutation fencing bounds exposure to an already in-flight single RPC, and `--mode recover-expired-lease` still requires operator verification that the stale process and STS session have terminated. Live AWS execution remains unqualified.
+
+### Regression & Governance Verification (Local)
+- Added adversarial unit tests in `dynamodb-root-bootstrap-lease.spec.ts`, `root-bootstrap-engine.spec.ts`, and `tests/aws-root-bootstrap-cli.test.mjs` covering monotonic `fencingGeneration`, premature recovery rejection, single-orphan alias binding without `create-key`, multi-orphan `ROOT_BOOTSTRAP_KMS_ORPHAN_AMBIGUOUS`, pre-attach and pre-sign stale-worker fencing with temporary grant cleanup, and CLI recovery input validation.
+- Full monorepo `npm run build`, `npm run typecheck`, `npm run test:bootstrap-fail-closed` (`14/14` + `5/5` CLI), `node --test tests/qualification/permission-closure-apply-gate.test.mjs` (`1/1`), `npm run bootstrap:validate` (`46` artifacts), `npm test --workspaces`, `node scripts/governance/validate-repository.mjs`, `npm run verify:attribution`, `npm run verify:t03`, and `npm run verify:t04`: **PASS**.
+
+**Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.** Physical AWS target-account qualification, production detached bundle signature & trust root, final COR authority signature, live AeroBill/Mandatag federation, Akpati staging/rollback, multi-provider physical qualification, Docker validation, `main` branch protection, commit-signing enforcement, and independent security review remain open.

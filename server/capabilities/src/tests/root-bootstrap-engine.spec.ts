@@ -72,6 +72,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     resourcePolicyFails?: boolean;
     leaseUnavailable?: boolean;
     leaseReleaseFails?: boolean;
+    loseLeaseAtCallIndex?: number;
     tamperSignature?: boolean;
     onRevoke?: () => void;
   }): RootBootstrapTransport {
@@ -106,6 +107,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       ...initial?.table,
     };
     let tempAttached = false;
+    let fencingCheckCount = 0;
+    let leaseSuperseded = false;
     let encryptionKeyState: RootEncryptionKeyState = {
       exists: false,
       aliasName: ownership.registryEncryptionKmsAliasName,
@@ -265,11 +268,33 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       async acquireRootBootstrapLease() {
         initial?.onEvent?.('lease-acquired');
         if (initial?.leaseUnavailable) return { acquired: false, detail: 'lease already owned' };
-        return { acquired: true, leaseToken: 'lease-token-001', expiresAt: '2026-12-10T14:30:00.000Z' };
+        return { acquired: true, leaseToken: 'e'.repeat(64), fencingGeneration: 1, expiresAt: '2026-12-10T14:30:00.000Z' };
+      },
+      async renewAndVerifyRootBootstrapLease({ expectedFencingGeneration }) {
+        fencingCheckCount += 1;
+        initial?.onEvent?.(`lease-fenced-${fencingCheckCount}`);
+        if (initial?.loseLeaseAtCallIndex !== undefined && fencingCheckCount >= initial.loseLeaseAtCallIndex) {
+          leaseSuperseded = true;
+          return {
+            held: false,
+            fencingGeneration: expectedFencingGeneration + 1,
+            detail: 'lease expired and recovered by newer generation',
+          };
+        }
+        return { held: true, fencingGeneration: expectedFencingGeneration, expiresAt: '2026-12-10T15:00:00.000Z' };
       },
       async releaseRootBootstrapLease() {
+        if (leaseSuperseded) return { released: false, readBackStillOwned: false, detail: 'lease superseded by newer generation' };
         if (initial?.leaseReleaseFails) return { released: false, readBackStillOwned: true, detail: 'lease token still owned' };
         return { released: true, readBackStillOwned: false };
+      },
+      async recoverExpiredRootBootstrapLease({ expectedFencingGeneration }) {
+        return {
+          recovered: true,
+          previousFencingGeneration: expectedFencingGeneration,
+          newFencingGeneration: expectedFencingGeneration + 1,
+          recoveredAt: '2026-12-10T15:05:00.000Z',
+        };
       },
       async revokeTemporaryBootstrapGrant() {
         initial?.onRevoke?.();
@@ -627,6 +652,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const policySha256 = crypto.createHash('sha256').update(policyJson, 'utf8').digest('hex');
     const runner: AwsCliJsonRunner = async (args) => {
       calls.push(args);
+      if (args[1] === 'list-aliases') return { Aliases: [] };
+      if (args[1] === 'list-keys') return { Keys: [] };
       if (args[1] === 'create-key') return { KeyMetadata: { KeyId: 'key-root-created' } };
       if (args[1] === 'create-alias') return {};
       if (args[1] === 'describe-key') return {
@@ -667,6 +694,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     expect(state.keyPolicyVerified).toBe(true);
     expect(state.keyPolicySha256).toBe(policySha256);
     expect(calls.find((args) => args[1] === 'create-key')).toContain('--policy');
+    expect(JSON.stringify(calls.find((args) => args[1] === 'create-key'))).toContain('UgonduManagedBy');
+    expect(JSON.stringify(calls.find((args) => args[1] === 'create-key'))).toContain('UgonduProduct');
     expect(calls.some((args) => args[1] === 'put-key-policy')).toBe(false);
   });
 
@@ -922,6 +951,8 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const policySha = crypto.createHash('sha256').update(JSON.stringify(canonicalize(policy)), 'utf8').digest('hex');
     const runner: AwsCliJsonRunner = async (args) => {
       calls.push(args);
+      if (args[1] === 'list-aliases') return { Aliases: [] };
+      if (args[1] === 'list-keys') return { Keys: [] };
       if (args[1] === 'create-key') return { KeyMetadata: { KeyId: 'symmetric-key-001' } };
       if (args[1] === 'create-alias') return {};
       if (args[1] === 'describe-key') return {
@@ -1029,6 +1060,170 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const transport = new AwsCliRootBootstrapTransport('eu-west-3', runner);
     await expect(transport.describeRegistryTable('ugondu-root-registry'))
       .rejects.toThrow('AccessDeniedException');
+  });
+
+  it('recovers an unaliased tagged KMS orphan after CreateKey/CreateAlias interruption without creating a duplicate key, and ignores foreign/wrong-spec keys', async () => {
+    const calls: string[][] = [];
+    const policy = { Statement: [], Version: '2012-10-17' };
+    const policyJson = JSON.stringify(policy);
+    const policySha = crypto.createHash('sha256').update(policyJson, 'utf8').digest('hex');
+    const runner: AwsCliJsonRunner = async (args) => {
+      calls.push(args);
+      if (args[1] === 'list-aliases') {
+        return { Aliases: [{ AliasName: 'alias/unrelated-app', TargetKeyId: 'key-already-aliased' }] };
+      }
+      if (args[1] === 'list-keys') {
+        return {
+          Keys: [
+            { KeyId: 'key-already-aliased' },
+            { KeyId: 'key-foreign-abac-denied' },
+            { KeyId: 'key-symmetric-wrong-spec' },
+            { KeyId: 'key-signing-orphan-001' },
+          ],
+        };
+      }
+      if (args[1] === 'list-resource-tags') {
+        const keyId = args[args.indexOf('--key-id') + 1];
+        if (keyId === 'key-foreign-abac-denied') throw new Error('AccessDeniedException: ABAC tag mismatch');
+        return {
+          Tags: [
+            { TagKey: 'UgonduIdentityDigest', TagValue: 'a'.repeat(64) },
+            { TagKey: 'UgonduManagedBy', TagValue: 'UgonduRootBootstrapEngine' },
+            { TagKey: 'UgonduProduct', TagValue: 'ugondu' },
+          ],
+        };
+      }
+      if (args[1] === 'describe-key') {
+        const keyId = args[args.indexOf('--key-id') + 1];
+        if (keyId === 'key-symmetric-wrong-spec') {
+          return {
+            KeyMetadata: {
+              KeyId: 'key-symmetric-wrong-spec',
+              Arn: 'arn:aws:kms:eu-west-3:971671216490:key/key-symmetric-wrong-spec',
+              Enabled: true,
+              KeyState: 'Enabled',
+              KeySpec: 'SYMMETRIC_DEFAULT',
+              KeyUsage: 'ENCRYPT_DECRYPT',
+              Origin: 'AWS_KMS',
+              MultiRegion: false,
+            },
+          };
+        }
+        return {
+          KeyMetadata: {
+            KeyId: 'key-signing-orphan-001',
+            Arn: 'arn:aws:kms:eu-west-3:971671216490:key/key-signing-orphan-001',
+            Enabled: true,
+            KeyState: 'Enabled',
+            KeySpec: 'RSA_2048',
+            KeyUsage: 'SIGN_VERIFY',
+            Origin: 'AWS_KMS',
+            MultiRegion: false,
+          },
+        };
+      }
+      if (args[1] === 'get-key-policy') return { Policy: policyJson };
+      if (args[1] === 'create-alias') return {};
+      if (args[1] === 'get-public-key') return { PublicKey: 'AQID' };
+      throw new Error(`UNEXPECTED_AWS_COMMAND:${args.join(' ')}`);
+    };
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', runner);
+    const recovered = await transport.provisionSigningKey('alias/ugondu-root-key', {
+      ownerIdentityDigest: 'a'.repeat(64),
+      managedBy: 'UgonduRootBootstrapEngine',
+      keySpec: 'RSA_2048',
+      keyUsage: 'SIGN_VERIFY',
+      keyOrigin: 'AWS_KMS',
+      multiRegion: false,
+      keyPolicySha256: policySha,
+      keyPolicyDocument: policyJson,
+      product: 'ugondu',
+    });
+    expect(recovered.exists).toBe(true);
+    expect(recovered.keyId).toBe('key-signing-orphan-001');
+    expect(calls.some((args) => args[1] === 'create-key')).toBe(false);
+    expect(calls.find((args) => args[1] === 'create-alias')).toContain('key-signing-orphan-001');
+  });
+
+  it('fails closed with ROOT_BOOTSTRAP_KMS_ORPHAN_AMBIGUOUS when multiple unaliased KMS orphans match the same target key profile', async () => {
+    const policy = { Statement: [], Version: '2012-10-17' };
+    const policyJson = JSON.stringify(policy);
+    const policySha = crypto.createHash('sha256').update(policyJson, 'utf8').digest('hex');
+    const runner: AwsCliJsonRunner = async (args) => {
+      if (args[1] === 'list-aliases') return { Aliases: [] };
+      if (args[1] === 'list-keys') return { Keys: [{ KeyId: 'key-orphan-1' }, { KeyId: 'key-orphan-2' }] };
+      if (args[1] === 'list-resource-tags') {
+        return {
+          Tags: [
+            { TagKey: 'UgonduIdentityDigest', TagValue: 'a'.repeat(64) },
+            { TagKey: 'UgonduManagedBy', TagValue: 'UgonduRootBootstrapEngine' },
+            { TagKey: 'UgonduProduct', TagValue: 'ugondu' },
+          ],
+        };
+      }
+      if (args[1] === 'describe-key') {
+        const keyId = args[args.indexOf('--key-id') + 1];
+        return {
+          KeyMetadata: {
+            KeyId: keyId,
+            Arn: `arn:aws:kms:eu-west-3:971671216490:key/${keyId}`,
+            Enabled: true,
+            KeyState: 'Enabled',
+            KeySpec: 'RSA_2048',
+            KeyUsage: 'SIGN_VERIFY',
+            Origin: 'AWS_KMS',
+            MultiRegion: false,
+          },
+        };
+      }
+      if (args[1] === 'get-key-policy') return { Policy: policyJson };
+      throw new Error(`UNEXPECTED_AWS_COMMAND:${args.join(' ')}`);
+    };
+    const awsTransport = new AwsCliRootBootstrapTransport('eu-west-3', runner);
+    await expect(awsTransport.provisionSigningKey('alias/ugondu-root-key', {
+      ownerIdentityDigest: 'a'.repeat(64),
+      managedBy: 'UgonduRootBootstrapEngine',
+      keySpec: 'RSA_2048',
+      keyUsage: 'SIGN_VERIFY',
+      keyOrigin: 'AWS_KMS',
+      multiRegion: false,
+      keyPolicySha256: policySha,
+      keyPolicyDocument: policyJson,
+      product: 'ugondu',
+    })).rejects.toThrow('KMS_ORPHAN_AMBIGUOUS');
+
+    // Verify RootBootstrapEngine maps KMS_ORPHAN_AMBIGUOUS to ROOT_BOOTSTRAP_KMS_ORPHAN_AMBIGUOUS and releases lease
+    const engineTransport = createInMemoryRootTransport();
+    engineTransport.provisionSigningKey = async () => {
+      throw new Error('KMS_ORPHAN_AMBIGUOUS:alias/ugondu-root:count=2:keyIds=k1,k2');
+    };
+    const res = await RootBootstrapEngine.execute(baseInput, engineTransport);
+    expect(res.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(res.errorCode).toBe('ROOT_BOOTSTRAP_KMS_ORPHAN_AMBIGUOUS');
+    expect(res.temporaryPrivilegesRevoked).toBe(true);
+  });
+
+  it('fences a delayed stale worker before IAM attachment or KMS signing if its lease is superseded, while still revoking any attached temporary grant', async () => {
+    const eventsBeforeAttach: string[] = [];
+    const fencedBeforeAttach = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      loseLeaseAtCallIndex: 4, // 1: signing key, 2: encryption key, 3: bind registry CMK, 4: before IAM attach
+      onEvent: (e) => eventsBeforeAttach.push(e),
+    }));
+    expect(fencedBeforeAttach.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(fencedBeforeAttach.errorCode).toBe('ROOT_BOOTSTRAP_LEASE_FENCING_LOST');
+    expect(fencedBeforeAttach.temporaryPrivilegesRevoked).toBe(true);
+    expect(fencedBeforeAttach.signedEvidence).toBeUndefined();
+
+    let revokedAfterFence = false;
+    const fencedBeforeSign = await RootBootstrapEngine.execute(baseInput, createInMemoryRootTransport({
+      loseLeaseAtCallIndex: 5, // 5: after IAM attach, immediately before kms:Sign
+      onRevoke: () => { revokedAfterFence = true; },
+    }));
+    expect(fencedBeforeSign.status).toBe('ROOT_BOOTSTRAP_FAILED');
+    expect(fencedBeforeSign.errorCode).toBe('ROOT_BOOTSTRAP_LEASE_FENCING_LOST');
+    expect(revokedAfterFence).toBe(true);
+    expect(fencedBeforeSign.temporaryPrivilegesRevoked).toBe(true);
+    expect(fencedBeforeSign.signedEvidence).toBeUndefined();
   });
 
 });

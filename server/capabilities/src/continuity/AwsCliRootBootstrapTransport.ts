@@ -79,6 +79,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     callerActivationPolicySha256: string;
     callerProvisionerPolicySha256: string;
     bootstrapAuthorityTrustPolicySha256: string;
+    expectedIdentityDigest?: string;
     requiredCallerActions: string[];
     requiredRoleActions: string[];
   }): Promise<{
@@ -129,7 +130,14 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         Tags?: Array<{ Key: string; Value: string }>;
       };
       const roleTags = new Map((tagsData.Tags ?? []).map((t) => [t.Key, t.Value]));
-      const roleOwnershipVerified = roleTags.get('ManagedBy') === 'ugondu' && roleTags.get('Product') === 'ugondu';
+      const roleManagedBy = roleTags.get('UgonduManagedBy') ?? roleTags.get('ManagedBy');
+      const roleProduct = roleTags.get('UgonduProduct') ?? roleTags.get('Product');
+      const roleIdentityOk = !roleTags.has('UgonduIdentityDigest') || !input.expectedIdentityDigest ||
+        roleTags.get('UgonduIdentityDigest') === input.expectedIdentityDigest;
+      const roleOwnershipVerified =
+        (roleManagedBy === 'UgonduRootBootstrapEngine' || roleManagedBy === 'ugondu') &&
+        roleProduct === 'ugondu' &&
+        roleIdentityOk;
 
       const attached = (await this.runner(['iam', 'list-attached-role-policies', '--role-name', roleName])) as {
         AttachedPolicies?: Array<{ PolicyArn: string }>;
@@ -292,8 +300,8 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         keyPolicyVerified: Boolean(kpSha),
         keyPolicySha256: kpSha,
         ownerIdentityDigest: tagMap.get('UgonduIdentityDigest'),
-        managedBy: tagMap.get('ManagedBy'),
-        product: tagMap.get('Product'),
+        managedBy: tagMap.get('UgonduManagedBy') ?? tagMap.get('ManagedBy'),
+        product: tagMap.get('UgonduProduct') ?? tagMap.get('Product'),
       };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -330,14 +338,130 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         keyPolicyVerified: Boolean(kpSha),
         keyPolicySha256: kpSha,
         ownerIdentityDigest: tagMap.get('UgonduIdentityDigest'),
-        managedBy: tagMap.get('ManagedBy'),
-        product: tagMap.get('Product'),
+        managedBy: tagMap.get('UgonduManagedBy') ?? tagMap.get('ManagedBy'),
+        product: tagMap.get('UgonduProduct') ?? tagMap.get('Product'),
       };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       if (/NotFoundException/i.test(msg)) return { exists: false, aliasName, enabled: false };
       throw err;
     }
+  }
+
+  private async resolveExistingOrOrphanedKmsKeyId(
+    aliasName: string,
+    ownership: {
+      ownerIdentityDigest: string;
+      managedBy: string;
+      keySpec: 'RSA_2048' | 'SYMMETRIC_DEFAULT';
+      keyUsage: 'SIGN_VERIFY' | 'ENCRYPT_DECRYPT';
+      keyOrigin: 'AWS_KMS';
+      multiRegion: false;
+      keyPolicySha256: string;
+      product: 'ugondu';
+    },
+  ): Promise<{ mode: 'ALREADY_ALIASED' } | { mode: 'RECOVER_ORPHAN'; keyId: string } | { mode: 'CREATE_NEW' }> {
+    const aliasedKeyIds = new Set<string>();
+    let aliasMarker: string | undefined;
+    for (let page = 0; page < 50; page += 1) {
+      const args = ['kms', 'list-aliases', '--region', this.region];
+      if (aliasMarker) args.push('--marker', aliasMarker);
+      const res = (await this.runner(args)) as {
+        Aliases?: Array<{ AliasName?: string; TargetKeyId?: string }>;
+        Truncated?: boolean;
+        NextMarker?: string;
+      };
+      for (const entry of res.Aliases ?? []) {
+        if (entry.AliasName === aliasName && entry.TargetKeyId) {
+          return { mode: 'ALREADY_ALIASED' };
+        }
+        if (entry.TargetKeyId) aliasedKeyIds.add(entry.TargetKeyId);
+      }
+      if (!res.Truncated || !res.NextMarker) break;
+      aliasMarker = res.NextMarker;
+    }
+
+    const unaliasedKeyIds: string[] = [];
+    let keyMarker: string | undefined;
+    for (let page = 0; page < 50; page += 1) {
+      const args = ['kms', 'list-keys', '--region', this.region];
+      if (keyMarker) args.push('--marker', keyMarker);
+      const res = (await this.runner(args)) as {
+        Keys?: Array<{ KeyId?: string }>;
+        Truncated?: boolean;
+        NextMarker?: string;
+      };
+      for (const entry of res.Keys ?? []) {
+        if (entry.KeyId && !aliasedKeyIds.has(entry.KeyId)) unaliasedKeyIds.push(entry.KeyId);
+      }
+      if (!res.Truncated || !res.NextMarker) break;
+      keyMarker = res.NextMarker;
+    }
+
+    const matchingOrphanKeyIds: string[] = [];
+    for (const candidateKeyId of unaliasedKeyIds) {
+      try {
+        const tagsRes = (await this.runner([
+          'kms', 'list-resource-tags', '--region', this.region, '--key-id', candidateKeyId,
+        ])) as { Tags?: Array<{ TagKey: string; TagValue: string }> };
+        const tagMap = new Map((tagsRes.Tags ?? []).map((t) => [t.TagKey, t.TagValue]));
+        const managedByTag = tagMap.get('UgonduManagedBy') ?? tagMap.get('ManagedBy');
+        const productTag = tagMap.get('UgonduProduct') ?? tagMap.get('Product');
+        if (tagMap.get('UgonduIdentityDigest') !== ownership.ownerIdentityDigest ||
+            managedByTag !== ownership.managedBy ||
+            productTag !== ownership.product) {
+          continue;
+        }
+
+        const desc = (await this.runner([
+          'kms', 'describe-key', '--region', this.region, '--key-id', candidateKeyId,
+        ])) as {
+          KeyMetadata?: {
+            KeyId?: string;
+            Arn?: string;
+            Enabled?: boolean;
+            KeyState?: string;
+            KeyManager?: string;
+            KeySpec?: string;
+            KeyUsage?: string;
+            Origin?: string;
+            MultiRegion?: boolean;
+          };
+        };
+        const meta = desc.KeyMetadata;
+        if (!meta || meta.KeyId !== candidateKeyId || !meta.Arn ||
+            meta.Enabled !== true || (meta.KeyState ?? 'Enabled') !== 'Enabled' ||
+            (meta.KeyManager ?? 'CUSTOMER') !== 'CUSTOMER' ||
+            meta.KeySpec !== ownership.keySpec || meta.KeyUsage !== ownership.keyUsage ||
+            meta.Origin !== ownership.keyOrigin || meta.MultiRegion !== ownership.multiRegion) {
+          continue;
+        }
+
+        const kpRes = (await this.runner([
+          'kms', 'get-key-policy', '--region', this.region, '--key-id', candidateKeyId, '--policy-name', 'default',
+        ])) as { Policy?: string };
+        if (!kpRes.Policy || sha256Canonical(JSON.parse(kpRes.Policy)) !== ownership.keyPolicySha256) {
+          continue;
+        }
+        matchingOrphanKeyIds.push(candidateKeyId);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        // ABAC denies ListResourceTags/DescribeKey on untagged or foreign keys in the account;
+        // skip only AccessDenied/NotFound and fail closed on any transport/service error.
+        if (/AccessDeniedException|AccessDenied|NotFoundException/i.test(msg)) continue;
+        throw err;
+      }
+    }
+
+    if (matchingOrphanKeyIds.length > 1) {
+      throw new Error(
+        `KMS_ORPHAN_AMBIGUOUS:${aliasName}:count=${matchingOrphanKeyIds.length}:keyIds=${matchingOrphanKeyIds.sort().join(',')}`,
+      );
+    }
+    if (matchingOrphanKeyIds.length === 1) {
+      return { mode: 'RECOVER_ORPHAN', keyId: matchingOrphanKeyIds[0] };
+    }
+    return { mode: 'CREATE_NEW' };
   }
 
   public async provisionSigningKey(
@@ -354,23 +478,31 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       product: 'ugondu';
     },
   ): Promise<RootSigningKeyState> {
-    const tags = JSON.stringify([
-      { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
-      { TagKey: 'ManagedBy', TagValue: ownership.managedBy },
-      { TagKey: 'Product', TagValue: ownership.product },
-    ]);
-    const createArgs = [
-      'kms', 'create-key', '--region', this.region,
-      '--key-spec', ownership.keySpec,
-      '--key-usage', ownership.keyUsage,
-      '--origin', ownership.keyOrigin,
-      '--policy', ownership.keyPolicyDocument,
-      '--tags', tags,
-    ];
-    const created = (await this.runner(createArgs)) as { KeyMetadata?: { KeyId?: string } };
-    const keyId = created.KeyMetadata?.KeyId;
-    if (!keyId) throw new Error('KMS_CREATE_KEY_NO_ID');
-    await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
+    const resolution = await this.resolveExistingOrOrphanedKmsKeyId(aliasName, ownership);
+    if (resolution.mode !== 'ALREADY_ALIASED') {
+      let keyId: string | undefined;
+      if (resolution.mode === 'RECOVER_ORPHAN') {
+        keyId = resolution.keyId;
+      } else {
+        const tags = JSON.stringify([
+          { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
+          { TagKey: 'UgonduManagedBy', TagValue: ownership.managedBy },
+          { TagKey: 'UgonduProduct', TagValue: ownership.product },
+        ]);
+        const createArgs = [
+          'kms', 'create-key', '--region', this.region,
+          '--key-spec', ownership.keySpec,
+          '--key-usage', ownership.keyUsage,
+          '--origin', ownership.keyOrigin,
+          '--policy', ownership.keyPolicyDocument,
+          '--tags', tags,
+        ];
+        const created = (await this.runner(createArgs)) as { KeyMetadata?: { KeyId?: string } };
+        keyId = created.KeyMetadata?.KeyId;
+        if (!keyId) throw new Error('KMS_CREATE_KEY_NO_ID');
+      }
+      await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
+    }
     const state = await this.describeSigningKey(aliasName);
     if (state.keyPolicySha256 !== ownership.keyPolicySha256) {
       return { ...state, keyPolicyVerified: false };
@@ -392,22 +524,30 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       product: 'ugondu';
     },
   ): Promise<RootEncryptionKeyState> {
-    const tags = JSON.stringify([
-      { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
-      { TagKey: 'ManagedBy', TagValue: ownership.managedBy },
-      { TagKey: 'Product', TagValue: ownership.product },
-    ]);
-    const created = (await this.runner([
-      'kms', 'create-key', '--region', this.region,
-      '--key-spec', ownership.keySpec,
-      '--key-usage', ownership.keyUsage,
-      '--origin', ownership.keyOrigin,
-      '--policy', ownership.keyPolicyDocument,
-      '--tags', tags,
-    ])) as { KeyMetadata?: { KeyId?: string } };
-    const keyId = created.KeyMetadata?.KeyId;
-    if (!keyId) throw new Error('KMS_CREATE_ENCRYPTION_KEY_NO_ID');
-    await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
+    const resolution = await this.resolveExistingOrOrphanedKmsKeyId(aliasName, ownership);
+    if (resolution.mode !== 'ALREADY_ALIASED') {
+      let keyId: string | undefined;
+      if (resolution.mode === 'RECOVER_ORPHAN') {
+        keyId = resolution.keyId;
+      } else {
+        const tags = JSON.stringify([
+          { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
+          { TagKey: 'UgonduManagedBy', TagValue: ownership.managedBy },
+          { TagKey: 'UgonduProduct', TagValue: ownership.product },
+        ]);
+        const created = (await this.runner([
+          'kms', 'create-key', '--region', this.region,
+          '--key-spec', ownership.keySpec,
+          '--key-usage', ownership.keyUsage,
+          '--origin', ownership.keyOrigin,
+          '--policy', ownership.keyPolicyDocument,
+          '--tags', tags,
+        ])) as { KeyMetadata?: { KeyId?: string } };
+        keyId = created.KeyMetadata?.KeyId;
+        if (!keyId) throw new Error('KMS_CREATE_ENCRYPTION_KEY_NO_ID');
+      }
+      await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
+    }
     const state = await this.describeEncryptionKey(aliasName);
     if (state.keyPolicySha256 !== ownership.keyPolicySha256) {
       return { ...state, keyPolicyVerified: false };
@@ -506,8 +646,8 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         deletionProtectionEnabled: t.DeletionProtectionEnabled === true,
         resourcePolicyVerified,
         ownerIdentityDigest: tagMap.get('UgonduIdentityDigest'),
-        managedBy: tagMap.get('ManagedBy'),
-        product: tagMap.get('Product'),
+        managedBy: tagMap.get('UgonduManagedBy') ?? tagMap.get('ManagedBy'),
+        product: tagMap.get('UgonduProduct') ?? tagMap.get('Product'),
       };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -537,7 +677,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       createArgs.push(
         '--deletion-protection-enabled',
         '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`,
-        `Key=ManagedBy,Value=${input.managedBy}`, `Key=Product,Value=${input.product}`,
+        `Key=UgonduManagedBy,Value=${input.managedBy}`, `Key=UgonduProduct,Value=${input.product}`,
       );
       await this.runner(createArgs);
     } catch (err: unknown) {
@@ -707,7 +847,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     ownerIdentityDigest: string;
     transactionId: string;
     leaseTtlSeconds: number;
-  }): Promise<{ acquired: boolean; leaseToken?: string; expiresAt?: string; detail?: string }> {
+  }): Promise<{ acquired: boolean; leaseToken?: string; fencingGeneration?: number; expiresAt?: string; detail?: string }> {
     const adapter = new DynamoDbRootBootstrapLeaseAdapter(
       input.tableName,
       new AwsCliDynamoDbRootBootstrapLeasePort(input.tableName, this.region),
@@ -715,16 +855,54 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     return adapter.acquireRootBootstrapLease(input);
   }
 
+  public async renewAndVerifyRootBootstrapLease(input: {
+    tableName: string;
+    ownerIdentityDigest: string;
+    transactionId: string;
+    leaseToken: string;
+    expectedFencingGeneration: number;
+    leaseTtlSeconds: number;
+  }): Promise<{ held: boolean; fencingGeneration?: number; expiresAt?: string; detail?: string }> {
+    const adapter = new DynamoDbRootBootstrapLeaseAdapter(
+      input.tableName,
+      new AwsCliDynamoDbRootBootstrapLeasePort(input.tableName, this.region),
+    );
+    return adapter.renewAndVerifyRootBootstrapLease(input);
+  }
+
   public async releaseRootBootstrapLease(input: {
     tableName: string;
     ownerIdentityDigest: string;
     transactionId: string;
     leaseToken: string;
+    expectedFencingGeneration?: number;
   }): Promise<{ released: boolean; readBackStillOwned: boolean; detail?: string }> {
     const adapter = new DynamoDbRootBootstrapLeaseAdapter(
       input.tableName,
       new AwsCliDynamoDbRootBootstrapLeasePort(input.tableName, this.region),
     );
     return adapter.releaseRootBootstrapLease(input);
+  }
+
+  public async recoverExpiredRootBootstrapLease(input: {
+    tableName: string;
+    ownerIdentityDigest: string;
+    expectedStaleOwnerToken: string;
+    expectedFencingGeneration: number;
+    operatorAttestation: string;
+    recoveryReason: string;
+    nowEpochSeconds?: number;
+  }): Promise<{
+    recovered: boolean;
+    previousFencingGeneration?: number;
+    newFencingGeneration?: number;
+    recoveredAt?: string;
+    detail?: string;
+  }> {
+    const adapter = new DynamoDbRootBootstrapLeaseAdapter(
+      input.tableName,
+      new AwsCliDynamoDbRootBootstrapLeasePort(input.tableName, this.region),
+    );
+    return adapter.recoverExpiredRootBootstrapLease(input);
   }
 }

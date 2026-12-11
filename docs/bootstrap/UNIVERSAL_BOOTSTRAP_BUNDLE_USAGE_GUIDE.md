@@ -142,7 +142,19 @@ If a worker crashes and leaves an expired `ACTIVE` lease:
 2. Establish that the original process and any AWS STS session it used can no longer perform mutations. Do not rely on the lease timestamp alone.
 3. Preserve the lease item, CloudTrail evidence and KMS/DynamoDB resource inventory for the incident record.
 4. Obtain an authorized operator's recovery approval.
-5. Use a separately reviewed, conditional recovery procedure to mark the lease `RELEASED`; do not delete the record or overwrite it blindly.
-6. Read back the exact target key and state before allowing another bootstrap attempt.
+5. Use the audited conditional recovery mode to transition the expired lease to `RELEASED` and advance `fencingGeneration` (never delete the record or overwrite an unexpired lease):
+   ```bash
+   npm run bootstrap:aws-root -- --mode recover-expired-lease \
+     --account-id <12-digits> --region <region> \
+     --environment <name> --organization-namespace <slug> \
+     --expected-stale-lease-token <64-hex> \
+     --expected-fencing-generation <positive-int> \
+     --operator-attestation "Confirmed prior worker PID and STS session terminated" \
+     --recovery-reason "<incident-reference>"
+   ```
+6. Read back the exact target key, `RELEASED` state, and incremented `fencingGeneration` before allowing another bootstrap attempt.
 
-**Current limitation:** this release branch has no supported automated recovery command or complete stale-worker fencing generation enforced by every provider mutation. Manual recovery must therefore remain an explicit controlled operational action. If worker termination, credential expiry, ownership or lease state cannot be proven, stop and escalate; do not retry bootstrap.
+### Pre-mutation lease fencing & KMS orphan recovery (2026-12-11)
+- **Monotonic `fencingGeneration` & pre-mutation checkpoints:** Every lease acquisition and operator recovery atomically increments `fencingGeneration` in DynamoDB (`UpdateItem`). `RootBootstrapEngine` renews and verifies `(leaseToken, fencingGeneration, leaseState=ACTIVE, leaseExpiresAt > now)` immediately before each mutating or privileged step (signing key creation, DynamoDB encryption key creation, registry CMK binding, temporary IAM grant attachment, and receipt signing). A delayed stale worker fails closed (`ROOT_BOOTSTRAP_LEASE_FENCING_LOST`), detaches any temporary IAM grant it initiated, and skips overwriting newer lease generations.
+- **KMS `CreateKey` / `CreateAlias` orphan recovery:** Before calling `kms:CreateKey`, `AwsCliRootBootstrapTransport` enumerates regional aliases and keys (`kms:ListAliases`, `kms:ListKeys`), inspects unaliased candidates (`UgonduIdentityDigest`, `UgonduManagedBy`, `UgonduProduct`, key spec/usage/origin/single-region, `Enabled` state, and canonical key-policy SHA-256), binds `kms:CreateAlias` to a single verified orphan without creating a duplicate key, and fails closed (`ROOT_BOOTSTRAP_KMS_ORPHAN_AMBIGUOUS`) if multiple unaliased keys match.
+- **Physical boundary note:** AWS KMS APIs do not natively consume external DynamoDB fencing tokens inside the KMS RPC itself; pre-mutation fencing bounds stale-worker exposure to an already in-flight single RPC, so operator expired-lease recovery still requires proving prior worker and STS session termination before running `--mode recover-expired-lease`.
