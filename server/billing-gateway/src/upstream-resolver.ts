@@ -91,7 +91,8 @@ export async function resolveUpstreamMandatagToken(
         const data = identityRes?.data || {};
         const upstreamStatus = String(data.status || 'active').toLowerCase();
 
-        if (data.valid === false || upstreamStatus === 'invalid') {
+        const authorityTerminalStatus = ['expired', 'revoked', 'suspended'].includes(upstreamStatus);
+        if ((data.valid === false && !authorityTerminalStatus) || upstreamStatus === 'invalid') {
             emitAuditDecision('WARN', 'invalid', UpstreamErrorCode.LICENSE_INVALID, {
                 tokenFingerprint,
                 reason: 'upstream_rejected_invalid',
