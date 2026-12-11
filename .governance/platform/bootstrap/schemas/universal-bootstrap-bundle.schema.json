@@ -64,7 +64,9 @@
       "required": [
         "fail_closed",
         "unknown_or_missing_artifact_is_fatal",
-        "runtime_permissions_must_not_exceed_approved_plan"
+        "runtime_permissions_must_not_exceed_approved_plan",
+        "bootstrap_runtime_dependencies_must_be_manifested",
+        "ambiguous_provider_create_must_preserve_reservation"
       ],
       "properties": {
         "fail_closed": {
@@ -74,6 +76,12 @@
           "const": true
         },
         "runtime_permissions_must_not_exceed_approved_plan": {
+          "const": true
+        },
+        "bootstrap_runtime_dependencies_must_be_manifested": {
+          "const": true
+        },
+        "ambiguous_provider_create_must_preserve_reservation": {
           "const": true
         }
       }
