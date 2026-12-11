@@ -68,7 +68,10 @@
         "bootstrap_runtime_dependencies_must_be_manifested",
         "ambiguous_provider_create_must_preserve_reservation",
         "bootstrap_cli_uses_direct_bootstrap_entrypoints",
-        "bootstrap_build_uses_scoped_workspace_configs"
+        "bootstrap_build_uses_scoped_workspace_configs",
+        "bootstrap_cli_verifies_bundle_before_loading_runtime",
+        "bootstrap_build_runs_only_after_signature_verification",
+        "bundle_artifact_sort_is_locale_independent"
       ],
       "properties": {
         "fail_closed": {
@@ -90,6 +93,15 @@
           "const": true
         },
         "bootstrap_build_uses_scoped_workspace_configs": {
+          "const": true
+        },
+        "bootstrap_cli_verifies_bundle_before_loading_runtime": {
+          "const": true
+        },
+        "bootstrap_build_runs_only_after_signature_verification": {
+          "const": true
+        },
+        "bundle_artifact_sort_is_locale_independent": {
           "const": true
         }
       }

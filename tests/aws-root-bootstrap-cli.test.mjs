@@ -98,3 +98,14 @@ test('AWS root bootstrap CLI recover-expired-lease mode enforces required attest
   assert.equal(badGenRes.status, 2);
   assert.match(badGenRes.stderr, /--expected-fencing-generation must be a positive integer/);
 });
+
+
+test('AWS root bootstrap verifies the detached signature before scoped build and module loading', () => {
+  const source = readFileSync(cli, 'utf8');
+  assert.ok(source.includes('cryptoVerify('));
+  assert.ok(source.includes('ROOT_BOOTSTRAP_CLI_SOURCE_MISMATCH'));
+  const verifyCall = source.indexOf('verifyDetachedBundleSignatureBeforeLoad(rootDir);');
+  const buildCall = source.indexOf('runScopedBootstrapBuild(rootDir);');
+  const loadCall = source.indexOf('= loadBootstrapClasses(rootDir);');
+  assert.ok(verifyCall >= 0 && buildCall > verifyCall && loadCall > buildCall);
+});

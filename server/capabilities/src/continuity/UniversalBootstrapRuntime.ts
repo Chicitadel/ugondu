@@ -94,7 +94,10 @@ export class UniversalBootstrapRuntime {
       bundle.bundle_invariants?.bootstrap_runtime_dependencies_must_be_manifested !== true ||
       bundle.bundle_invariants?.ambiguous_provider_create_must_preserve_reservation !== true ||
       bundle.bundle_invariants?.bootstrap_cli_uses_direct_bootstrap_entrypoints !== true ||
-      bundle.bundle_invariants?.bootstrap_build_uses_scoped_workspace_configs !== true
+      bundle.bundle_invariants?.bootstrap_build_uses_scoped_workspace_configs !== true ||
+      bundle.bundle_invariants?.bootstrap_cli_verifies_bundle_before_loading_runtime !== true ||
+      bundle.bundle_invariants?.bootstrap_build_runs_only_after_signature_verification !== true ||
+      bundle.bundle_invariants?.bundle_artifact_sort_is_locale_independent !== true
     ) {
       throw new Error('BUNDLE_INVARIANT_VIOLATION');
     }
@@ -777,7 +780,7 @@ export class UniversalBootstrapRuntime {
         const content = fs.readFileSync(path.join(rootDir, item.path));
         return { path: item.path, sha256: crypto.createHash('sha256').update(content).digest('hex') };
       })
-      .sort((a, b) => a.path.localeCompare(b.path));
+      .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     const manifestDigest = computePlanDigest({ bundleSha256, artifactDigests });
     return { bundleSha256, artifactDigests, manifestDigest };
   }

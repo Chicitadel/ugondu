@@ -503,7 +503,10 @@
     "bootstrap_runtime_dependencies_must_be_manifested": true,
     "ambiguous_provider_create_must_preserve_reservation": true,
     "bootstrap_cli_uses_direct_bootstrap_entrypoints": true,
-    "bootstrap_build_uses_scoped_workspace_configs": true
+    "bootstrap_build_uses_scoped_workspace_configs": true,
+    "bootstrap_cli_verifies_bundle_before_loading_runtime": true,
+    "bootstrap_build_runs_only_after_signature_verification": true,
+    "bundle_artifact_sort_is_locale_independent": true
   },
   "execution_order": [
     "verify-bundle-integrity",

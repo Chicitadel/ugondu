@@ -1,19 +1,131 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { constants as cryptoConstants, createHash, verify as cryptoVerify } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDir, '../..');
 const require = createRequire(import.meta.url);
 
-function loadBootstrapClasses() {
-  const continuityDist = path.resolve(repositoryRoot, 'server/capabilities/dist/continuity');
+function canonicalJson(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(canonicalJson).join(',') + ']';
+  const record = value;
+  return '{' + Object.keys(record).sort().map(key => JSON.stringify(key) + ':' + canonicalJson(record[key])).join(',') + '}';
+}
+
+function resolveBundleArtifactPath(rootDir, relativePath) {
+  if (typeof relativePath !== 'string' || !relativePath.trim() || path.isAbsolute(relativePath) ||
+      relativePath.split(/[\\/]/).includes('..')) {
+    throw new Error('BUNDLE_MANIFEST_PATH_UNSAFE');
+  }
+  const fullPath = path.resolve(rootDir, relativePath);
+  const relative = path.relative(rootDir, fullPath);
+  if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
+    throw new Error('BUNDLE_MANIFEST_PATH_UNSAFE');
+  }
+  return fullPath;
+}
+
+function verifyDetachedBundleSignatureBeforeLoad(rootDir) {
+  const publicKeyPem = process.env.UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM || '';
+  if (!publicKeyPem.trim()) throw new Error('BUNDLE_TRUST_ANCHOR_MISSING');
+  const bundlePath = path.join(rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json');
+  const bundleRaw = readFileSync(bundlePath, 'utf8');
+  const bundle = JSON.parse(bundleRaw);
+  if (!Array.isArray(bundle.required_package_contents) || bundle.required_package_contents.length === 0) {
+    throw new Error('BUNDLE_MANIFEST_CONTENTS_INVALID');
+  }
+  const artifactIds = new Set();
+  const artifactPaths = new Set();
+  const artifactDigests = [];
+  for (const item of bundle.required_package_contents) {
+    if (!item || typeof item.id !== 'string' || !item.id.trim() ||
+        typeof item.path !== 'string' || typeof item.required !== 'boolean' ||
+        typeof item.purpose !== 'string' || !item.purpose.trim()) {
+      throw new Error('BUNDLE_MANIFEST_ARTIFACT_INVALID');
+    }
+    const normalizedPath = item.path.replace(/\\/g, '/');
+    if (artifactIds.has(item.id) || artifactPaths.has(normalizedPath)) {
+      throw new Error('BUNDLE_MANIFEST_DUPLICATE_ARTIFACT');
+    }
+    artifactIds.add(item.id);
+    artifactPaths.add(normalizedPath);
+    const artifactPath = resolveBundleArtifactPath(rootDir, item.path);
+    if (item.required) {
+      if (!existsSync(artifactPath)) throw new Error('BUNDLE_MANIFEST_ARTIFACT_MISSING:' + item.path);
+      const digest = createHash('sha256').update(readFileSync(artifactPath)).digest('hex');
+      artifactDigests.push({ path: item.path, sha256: digest });
+    }
+  }
+  artifactDigests.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const requiredPaths = new Set(artifactDigests.map(item => item.path));
+  if (!bundle.entrypoints || typeof bundle.entrypoints !== 'object' || Array.isArray(bundle.entrypoints)) {
+    throw new Error('BUNDLE_ENTRYPOINTS_INVALID');
+  }
+  for (const [entrypointId, entrypointPath] of Object.entries(bundle.entrypoints)) {
+    if (typeof entrypointPath !== 'string' || !requiredPaths.has(entrypointPath.replace(/\\/g, '/'))) {
+      throw new Error('BUNDLE_ENTRYPOINT_NOT_MANIFESTED:' + entrypointId);
+    }
+    resolveBundleArtifactPath(rootDir, entrypointPath);
+  }
+  const requiredInvariants = [
+    'bootstrap_runtime_dependencies_must_be_manifested',
+    'ambiguous_provider_create_must_preserve_reservation',
+    'bootstrap_cli_uses_direct_bootstrap_entrypoints',
+    'bootstrap_build_uses_scoped_workspace_configs',
+    'bootstrap_cli_verifies_bundle_before_loading_runtime',
+    'bootstrap_build_runs_only_after_signature_verification',
+    'bundle_artifact_sort_is_locale_independent',
+  ];
+  for (const invariant of requiredInvariants) {
+    if (bundle.bundle_invariants?.[invariant] !== true) throw new Error('BUNDLE_INVARIANT_VIOLATION:' + invariant);
+  }
+  const bundleSha256 = createHash('sha256').update(bundleRaw, 'utf8').digest('hex');
+  const manifestDigest = createHash('sha256')
+    .update(canonicalJson({ bundleSha256, artifactDigests }), 'utf8')
+    .digest('hex');
+  const executingCliSha256 = createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex');
+  const signedCliArtifact = artifactDigests.find(item => item.path === 'scripts/bootstrap/aws-root-bootstrap.mjs');
+  if (!signedCliArtifact || signedCliArtifact.sha256 !== executingCliSha256) {
+    throw new Error('ROOT_BOOTSTRAP_CLI_SOURCE_MISMATCH');
+  }
+  const signaturePath = path.join(rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.sig');
+  const signatureBase64 = process.env.UGONDU_BOOTSTRAP_SIGNATURE_BASE64?.trim() ||
+    (existsSync(signaturePath) ? readFileSync(signaturePath, 'utf8').trim() : '');
+  if (!signatureBase64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(signatureBase64)) {
+    throw new Error('BUNDLE_SIGNATURE_MISSING_OR_INVALID_ENCODING');
+  }
+  const valid = cryptoVerify(
+    'sha256',
+    Buffer.from(manifestDigest, 'utf8'),
+    { key: publicKeyPem, padding: cryptoConstants.RSA_PKCS1_PSS_PADDING, saltLength: 32 },
+    Buffer.from(signatureBase64, 'base64'),
+  );
+  if (!valid) throw new Error('BUNDLE_SIGNATURE_INVALID');
+  return manifestDigest;
+}
+
+function runScopedBootstrapBuild(rootDir) {
+  const command = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const result = spawnSync(command, ['run', 'bootstrap:build'], {
+    cwd: rootDir,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  });
+  if (result.error) throw new Error('ROOT_BOOTSTRAP_SCOPED_BUILD_FAILED:' + result.error.message);
+  if (result.status !== 0) throw new Error('ROOT_BOOTSTRAP_SCOPED_BUILD_FAILED:' + String(result.status));
+}
+
+function loadBootstrapClasses(rootDir) {
+  const continuityDist = path.resolve(rootDir, 'server/capabilities/dist/continuity');
   const enginePath = path.join(continuityDist, 'RootBootstrapEngine.js');
   const transportPath = path.join(continuityDist, 'AwsCliRootBootstrapTransport.js');
   if (!existsSync(enginePath) || !existsSync(transportPath)) {
-    throw new Error('ROOT_BOOTSTRAP_SCOPED_BUILD_MISSING: run npm run bootstrap:build before invoking this CLI');
+    throw new Error('ROOT_BOOTSTRAP_SCOPED_BUILD_MISSING');
   }
   const { RootBootstrapEngine } = require(enginePath);
   const { AwsCliRootBootstrapTransport } = require(transportPath);
@@ -164,7 +276,10 @@ async function main() {
     }
     process.env.UGONDU_REQUIRE_BUNDLE_SIGNATURE = 'true';
     try {
-      const { RootBootstrapEngine, AwsCliRootBootstrapTransport } = loadBootstrapClasses();
+      const rootDir = path.resolve(values['custom-root-dir'] ?? repositoryRoot);
+      verifyDetachedBundleSignatureBeforeLoad(rootDir);
+      runScopedBootstrapBuild(rootDir);
+      const { RootBootstrapEngine, AwsCliRootBootstrapTransport } = loadBootstrapClasses(rootDir);
       const recovered = await RootBootstrapEngine.recoverExpiredLease({
         accountId: values['account-id'],
         region: values.region,
@@ -174,7 +289,7 @@ async function main() {
         expectedFencingGeneration: expectedGeneration,
         operatorAttestation: values['operator-attestation'],
         recoveryReason: values['recovery-reason'],
-        customRootDir: values['custom-root-dir'] ?? repositoryRoot,
+        customRootDir: rootDir,
       }, new AwsCliRootBootstrapTransport(values.region));
       process.stdout.write(JSON.stringify(recovered, null, 2) + '\n');
       process.exitCode = recovered.recovered ? 0 : 1;
@@ -219,11 +334,14 @@ async function main() {
     organizationNamespace: values['organization-namespace'],
     callerPrincipalArn: values['caller-principal-arn'],
     transactionId: values['transaction-id'],
-    customRootDir: values['custom-root-dir'] ?? repositoryRoot,
+    customRootDir: rootDir,
   };
 
   try {
-    const { RootBootstrapEngine, AwsCliRootBootstrapTransport } = loadBootstrapClasses();
+    const rootDir = path.resolve(values['custom-root-dir'] ?? repositoryRoot);
+    verifyDetachedBundleSignatureBeforeLoad(rootDir);
+    runScopedBootstrapBuild(rootDir);
+    const { RootBootstrapEngine, AwsCliRootBootstrapTransport } = loadBootstrapClasses(rootDir);
     const derived = RootBootstrapEngine.deriveRootBootstrapPolicyDigests(target);
     for (const [cliKey, inputKey] of digestKeys) {
       if (values[cliKey] !== derived[inputKey]) {

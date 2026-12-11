@@ -183,3 +183,10 @@ The root bootstrap CLI must not import the `@ugondu/capabilities` package barrel
 The runtime imports localization through the narrow `@ugondu/shared/i18n` subpath rather than the shared package barrel. The scoped build compiles that one shared module first, then the explicit bootstrap continuity dependency set. Run `npm run bootstrap:build`; the release-integrity workflow also runs this command.
 
 The signed manifest now contains **69 required artifacts**, including `PermissionClosureEngine.ts`, workspace package/TypeScript configuration, the root lockfile, the i18n source and all 12 locale dictionaries. It remains a signed control-plane integrity manifest; npm packages are installed from the pinned lockfile and the full repository checkout remains the execution context.
+
+
+### Signature-before-load enforcement (2026-12-11)
+
+For mutating modes, the CLI now verifies the detached RSA-PSS/SHA-256 signature over the canonical bundle/artifact digest before it builds or imports the compiled bootstrap modules. It also confirms that the executing CLI source hash matches the signed `scripts/bootstrap/aws-root-bootstrap.mjs` artifact. Only after successful verification does it run `npm run bootstrap:build` from the signed bundle root and load the two direct continuity modules. The runtime verifies the signature again before provider operations.
+
+The artifact-path digest sort is code-point lexical and locale-independent. This avoids locale-dependent `localeCompare` ordering between the signing environment and a Windows/Linux deployment host. A fresh detached signature must be generated using this exact digest algorithm. The CLI itself is the minimal trusted bootstrap verifier: execute it from the immutable, reviewed commit and verify that commit independently; do not obtain it from a mutable branch.
