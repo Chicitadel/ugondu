@@ -268,7 +268,7 @@ commercialRouter.post('/v1/metering/usage', billingServiceIdentityGuard, async (
         return res.status(400).json({ error: __t('auth_rejected'), code: 'INVALID_USAGE_METER_EVENT' });
     }
 
-    let result;
+    let result: Awaited<ReturnType<typeof usageLedger.recordAndDispatch>>;
     try {
         result = await usageLedger.recordAndDispatch(
             { eventId, tenantId, metric, quantity, timestamp, metadata: body.metadata },
