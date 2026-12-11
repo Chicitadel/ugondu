@@ -257,7 +257,15 @@ app.post(
         }
 
         // Step B: Query upstream Mandatag Authority if token not verified by local Ed25519 signature
-        if (!record) {
+        // Production must consult Mandatag for every otherwise-valid signed
+        // entitlement token. A valid Ed25519 signature proves issuer integrity,
+        // not that the entitlement has not since been revoked or suspended.
+        // The local token store and webhook projection are never production
+        // entitlement authorities.
+        const locallyVerifiedRecord = record;
+        if (production && locallyVerifiedRecord && isRecordExpired(locallyVerifiedRecord)) {
+            record = locallyVerifiedRecord;
+        } else if (production || !record) {
             const upstreamResult = await resolveUpstreamMandatagToken(
                 req,
                 token,
@@ -273,8 +281,26 @@ app.post(
             }
 
             if (upstreamResult.record) {
+                if (
+                    locallyVerifiedRecord &&
+                    locallyVerifiedRecord.tenant_id !== upstreamResult.record.tenant_id
+                ) {
+                    emitAuditDecision('WARN', 'invalid', BillingErrorCode.LICENSE_INVALID, {
+                        tokenFingerprint,
+                        reason: 'mandatag_tenant_mismatch',
+                        signedTenantId: locallyVerifiedRecord.tenant_id,
+                        authorityTenantId: upstreamResult.record.tenant_id,
+                        correlationId,
+                    });
+                    return res.status(402).json({
+                        error: __t('payment_required'),
+                        code: BillingErrorCode.LICENSE_INVALID,
+                        outcome: 'invalid',
+                        correlationId,
+                    });
+                }
                 record = upstreamResult.record;
-            } else if (process.env.NODE_ENV === 'test' && tokenStore.isReady()) {
+            } else if (!production && process.env.NODE_ENV === 'test' && tokenStore.isReady()) {
                 record = tokenStore.verifyToken(token);
             }
         }
@@ -293,7 +319,7 @@ app.post(
             });
         }
 
-        const lifecycleOverride = tenantLifecycleOverrides.get(record.tenant_id);
+        const lifecycleOverride = production ? undefined : tenantLifecycleOverrides.get(record.tenant_id);
         if (lifecycleOverride) {
             record = {
                 ...record,
