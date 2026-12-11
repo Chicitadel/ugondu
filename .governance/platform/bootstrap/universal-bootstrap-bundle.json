@@ -313,6 +313,18 @@
       "path": "tests/aws-root-bootstrap-cli.test.mjs",
       "required": true,
       "purpose": "Regression coverage for CLI help, required target/digest inputs, unknown options and rejection of credential-bearing arguments without invoking AWS."
+    },
+    {
+      "id": "universal-bootstrap-types",
+      "path": "server/capabilities/src/continuity/UniversalBootstrapTypes.ts",
+      "required": true,
+      "purpose": "Runtime lifecycle constants and typed bootstrap contract imported by the runtime/compiler."
+    },
+    {
+      "id": "canonical-policy-registry",
+      "path": "server/capabilities/src/continuity/CanonicalPolicyRegistry.ts",
+      "required": true,
+      "purpose": "Canonical JSON serialization and policy digest implementation imported by the bootstrap compiler."
     }
   ],
   "bundle_invariants": {
@@ -361,7 +373,9 @@
     "ambiguous_provider_create_failure_requires_owner_readback_before_abort_or_retry": true,
     "every_provider_create_attempt_requires_fresh_plan_bound_authority": true,
     "provider_collision_retry_must_recompile_plan_and_policy_before_retry": true,
-    "assumed_root_bootstrap_role_is_kms_signer_only": true
+    "assumed_root_bootstrap_role_is_kms_signer_only": true,
+    "bootstrap_runtime_dependencies_must_be_manifested": true,
+    "ambiguous_provider_create_must_preserve_reservation": true
   },
   "execution_order": [
     "verify-bundle-integrity",
