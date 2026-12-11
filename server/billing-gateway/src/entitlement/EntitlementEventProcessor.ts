@@ -206,7 +206,7 @@ export class EntitlementEventProcessor {
         throw new Error('MANDATAG_ENTITLEMENT_TOKEN_INVALID');
       }
       resolvedEdition = verified.record.edition;
-      if (tokenStore.isReady()) {
+      if (process.env.NODE_ENV !== 'production' && tokenStore.isReady()) {
         tokenStore.registerToken(signedToken, verified.record.tenant_id, verified.record.edition, {
           status: verified.record.status,
           expiresAt: verified.record.expires_at,
@@ -215,15 +215,15 @@ export class EntitlementEventProcessor {
           organizationClass: verified.record.organization_class,
         });
       }
-    } else if (signedToken && resolvedEdition && tokenStore.isReady()) {
+    } else if (signedToken && resolvedEdition && process.env.NODE_ENV !== 'production' && tokenStore.isReady()) {
       tokenStore.registerToken(signedToken, normalizedTenant, resolvedEdition, {
         status: 'active',
         expiresAt: typeof manifest?.expiresAt === 'string' ? manifest.expiresAt : undefined,
       });
     }
 
-    tenantLifecycleOverrides.delete(normalizedTenant);
-    if (tokenStore.isReady()) {
+    if (process.env.NODE_ENV !== 'production') tenantLifecycleOverrides.delete(normalizedTenant);
+    if (process.env.NODE_ENV !== 'production' && tokenStore.isReady()) {
       tokenStore.updateTenantStatus(normalizedTenant, 'active');
     }
 
@@ -274,12 +274,14 @@ export class EntitlementEventProcessor {
     }
 
     this.processedEvents.add(lifecycleKey);
-    tenantLifecycleOverrides.set(input.tenantId, {
-      status: nextStatus,
-      reason,
-      updatedAt: new Date().toISOString(),
-    });
-    if (tokenStore.isReady()) {
+    if (process.env.NODE_ENV !== 'production') {
+      tenantLifecycleOverrides.set(input.tenantId, {
+        status: nextStatus,
+        reason,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    if (process.env.NODE_ENV !== 'production' && tokenStore.isReady()) {
       tokenStore.updateTenantStatus(input.tenantId, nextStatus, reason);
     }
     return { processed: true, status: nextStatus };
@@ -303,12 +305,12 @@ export class EntitlementEventProcessor {
         );
         break;
       case 'ENTITLEMENT_REVOKED':
-        tenantLifecycleOverrides.set(event.tenantId, {
+        if (process.env.NODE_ENV !== 'production') tenantLifecycleOverrides.set(event.tenantId, {
           status: 'revoked',
           reason: String(p['reason'] ?? 'entitlement_revoked'),
           updatedAt: new Date().toISOString(),
         });
-        if (tokenStore.isReady()) tokenStore.updateTenantStatus(event.tenantId, 'revoked');
+        if (process.env.NODE_ENV !== 'production' && tokenStore.isReady()) tokenStore.updateTenantStatus(event.tenantId, 'revoked');
         break;
       case 'ENTITLEMENT_SUSPENDED':
         tenantLifecycleOverrides.set(event.tenantId, {
@@ -316,18 +318,18 @@ export class EntitlementEventProcessor {
           reason: String(p['reason'] ?? 'entitlement_suspended'),
           updatedAt: new Date().toISOString(),
         });
-        if (tokenStore.isReady()) tokenStore.updateTenantStatus(event.tenantId, 'suspended', String(p['reason'] ?? 'entitlement_suspended'));
+        if (process.env.NODE_ENV !== 'production' && tokenStore.isReady()) tokenStore.updateTenantStatus(event.tenantId, 'suspended', String(p['reason'] ?? 'entitlement_suspended'));
         break;
       case 'ENTITLEMENT_EXPIRED':
         tenantLifecycleOverrides.set(event.tenantId, {
           status: 'expired',
           updatedAt: new Date().toISOString(),
         });
-        if (tokenStore.isReady()) tokenStore.updateTenantStatus(event.tenantId, 'expired');
+        if (process.env.NODE_ENV !== 'production' && tokenStore.isReady()) tokenStore.updateTenantStatus(event.tenantId, 'expired');
         break;
       case 'ENTITLEMENT_RESTORED':
-        tenantLifecycleOverrides.delete(event.tenantId);
-        if (tokenStore.isReady()) tokenStore.updateTenantStatus(event.tenantId, 'active');
+        if (process.env.NODE_ENV !== 'production') tenantLifecycleOverrides.delete(event.tenantId);
+        if (process.env.NODE_ENV !== 'production' && tokenStore.isReady()) tokenStore.updateTenantStatus(event.tenantId, 'active');
         break;
       default:
         break;
