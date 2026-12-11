@@ -1144,3 +1144,34 @@ Therefore the COR workflow's PASS is not a signed COR certificate. The mutating 
 7. Full commercial product COR must separately evidence the master prompt's centralized billing/entitlement/federation requirements; this requalification is specifically the bootstrap and deployment-readiness workstream.
 
 **Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.** No production deployment is authorized by these source-level and CI results.
+
+
+---
+
+## 45. Follow-up Lease Expiry Safety Remediation — 2026-12-11
+
+**Follow-up branch:** `fix/root-bootstrap-lease-expiry-safety-2026-12-11`  
+**Base candidate:** `e5b1177eba322001658c49c6826573e7d91ca176`
+
+### Finding UG-COR-BOOTSTRAP-LEASE-STALE-WORKER-001
+
+Source inspection found that the DynamoDB lease acquisition condition allowed a new initializer to overwrite any expired lease, including one still marked `ACTIVE`. A prior worker could still be executing KMS operations after the timestamp expired. KMS create/alias APIs do not accept the DynamoDB lease token as an atomic fencing condition, so automatic takeover was unsafe.
+
+### Code-level safety change
+
+- Changed lease acquisition to accept only an absent record or an explicitly `RELEASED` record whose release timestamp is eligible.
+- An expired `ACTIVE` lease is now retained and blocks a second initializer.
+- Renamed the port operation to `putIfAbsentOrReleased` to reflect its actual semantics.
+- Updated the in-memory regression port and test: expiry alone must not permit takeover; explicit owner-token release is required before a subsequent acquisition succeeds.
+
+### Residual limitation — not fully fenced
+
+This change deliberately prioritizes safety over automatic recovery. It does **not** implement a continuously renewed lease, a monotonic fencing generation enforced by every provider mutation, or a supported operator recovery command. A crashed worker can leave an expired `ACTIVE` lease requiring controlled manual recovery. Before changing such a record, an operator must independently establish that the previous process and its AWS session can no longer mutate resources, preserve the original record as audit evidence, and record the recovery approval. Do not treat timestamp expiry alone as proof that a worker is dead.
+
+The source change is not yet locally built or tested in this execution. A fresh exact-head CI run is required. No live AWS lease or KMS operation was performed.
+
+### Governance observation
+
+The GitHub API reports `main` branch metadata with `protected: false`, and the repository rulesets endpoint returned an empty list. The branch-protection detail endpoint returned HTTP 403 (not accessible to this integration). The current `e5b1177e` commit is unsigned. Therefore branch protection and commit-signing enforcement are not verified; main metadata indicates protection is disabled, but the inaccessible endpoint prevents inspecting any additional hidden policy.
+
+**Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.**
