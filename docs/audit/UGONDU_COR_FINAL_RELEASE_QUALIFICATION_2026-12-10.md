@@ -1016,7 +1016,7 @@ This prevents a malformed or duplicate catalogue from being accepted by root boo
 - No `kms:PutKeyPolicy` permission was added.
 - Added a transport regression test asserting that `CreateKey` receives the policy, read-back verifies its digest, and no `PutKeyPolicy` command is issued.
 
-**Finding status: IMPLEMENTED — EXACT-HEAD BUILD/TEST VERIFICATION PENDING.**
+**Finding status: IMPLEMENTED — EXACT-HEAD CI/REGRESSION VERIFICATION PASS AT `9525e0b0`; PHYSICAL AWS VERIFICATION PENDING.**
 
 
 ---
@@ -1064,7 +1064,7 @@ The real transport previously returned immediately after `UpdateTable` and `Upda
 
 Updated `enableRegistryEncryptionAndPitr` to support the two-stage bootstrap: before lease acquisition it can establish PITR/deletion protection while retaining DynamoDB's AWS-owned default encryption; after lease acquisition it can transition to the exact symmetric customer-managed key and poll until the table is `ACTIVE`, the requested key ARN is enabled, PITR is `ENABLED`, deletion protection is enabled, and resource-policy verification remains valid. The wait is bounded and fails closed on disappearance, key mismatch, policy uncertainty or timeout.
 
-Added regression coverage for transient SSE/PITR states followed by successful exact read-back. Physical AWS timing and behavior remain unqualified.
+Added regression coverage for transient SSE/PITR states followed by successful exact read-back. The exact-head GitHub CI, capabilities workspace build/typecheck/tests and bootstrap regression gates pass at `9525e0b0`. Physical AWS timing and behavior remain unqualified.
 
 
 ---
@@ -1106,3 +1106,41 @@ The CLI is a concrete invocation entrypoint, not physical AWS qualification. The
 The standalone mutating CLI now sets `UGONDU_REQUIRE_BUNDLE_SIGNATURE=true` before importing the provider runtime or deriving policy digests. Therefore it fails before AWS access unless both `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` and a valid `UGONDU_BOOTSTRAP_SIGNATURE_BASE64` (or the detached bundle `.sig` file) are available. The public trust root must be distributed independently of the bundle. Added a CLI regression assertion for this mandatory fail-closed precondition.
 
 The verifier already exists in `UniversalBootstrapRuntime`; the remaining release blocker is provisioning and independently verifying the production trust root and detached signature for the exact candidate. Programmatic callers must also set `UGONDU_REQUIRE_BUNDLE_SIGNATURE=true` (or run with `NODE_ENV=production`).
+
+
+---
+
+## 44. Exact-Head Requalification Evidence — 2026-12-11
+
+**Candidate:** `9525e0b08849fd4dace0c40e191afe199320a5a5`  
+**PR:** `Chicitadel/ugondu#85`, Draft, open, unmerged.
+
+### Exact-head GitHub workflow results
+- `Ugondu CI`: **PASS** — monorepo build, T03, T04, all-workspace typecheck and workspace tests.
+- `Ugondu Deployment Manifest Qualification`: **PASS**.
+- `Ugondu CI/CD Pipeline`: **PASS** — all workspace/microservice builds, Go thin-client builds, release-integrity gates and integration-test job passed.
+- `COR Certification` workflow: **PASS as a qualification workflow**, including workspace tests, model lifecycle, COR remediation, fresh COR qualification, independent finalization, final integrity check and evidence upload.
+- Bootstrap fail-closed and bundle-integrity tests: **PASS**; CLI safety and mandatory signature-precondition regression tests included.
+- Capabilities workspace build, lint, typecheck and unit tests: **PASS**.
+- Required manifest artifact count: **46**; policy digest inputs: **6**; resource naming catalogue: 17 profiles, 19 exemptions, no duplicate provider/resource profile classifications.
+
+### Explicitly skipped gates — not passes
+- AWS Physical Qualification Gate: **SKIPPED**; no live target-account ROOT_BOOTSTRAP was executed.
+- Docker image validation: **SKIPPED**; release build/publish: **SKIPPED**.
+- Required live AeroBill/Mandatag federation gate: **SKIPPED**; the commercial federation contract tests passed, but live external federation is not proven.
+- COR signing trust-root verification: **SKIPPED**.
+- Candidate-bound evidence-freshness verification: **SKIPPED**.
+- Final COR authority signature: **SKIPPED**.
+
+Therefore the COR workflow's PASS is not a signed COR certificate. The mutating AWS CLI now enforces the detached bundle signature and external trust root; the production trust root/signature must be supplied and independently verified before it can proceed.
+
+### Remaining release blockers
+1. Controlled-account physical AWS verification of effective IAM/SCP/session policies, signing and symmetric KMS policies, DynamoDB encryption transition, ownership, leases, privilege revocation and cleanup.
+2. KMS orphan recovery after a crash between `CreateKey` and `CreateAlias`, and stale-worker fencing/lease-expiry adversarial qualification.
+3. Independently distributed production bundle trust root and detached signature; final COR authority signing.
+4. Docker image validation and release publication.
+5. Live AeroBill/Mandatag federation, Akpati `eu-west-3` staging parity, rollback rehearsal and multi-provider physical qualification (GCP/Azure/Kubernetes/VPS/shared hosting).
+6. Main-branch protection, commit-signing enforcement and independent security review.
+7. Full commercial product COR must separately evidence the master prompt's centralized billing/entitlement/federation requirements; this requalification is specifically the bootstrap and deployment-readiness workstream.
+
+**Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.** No production deployment is authorized by these source-level and CI results.
