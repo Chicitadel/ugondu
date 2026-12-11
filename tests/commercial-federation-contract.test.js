@@ -598,6 +598,39 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
     assert.equal(state.meterEvents.length, 2);
   });
 
+  test('FED-010: Production readiness requires both AeroBill and Mandatag authorities', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousAeroBill = process.env.AEROBILL_URL;
+    const previousMandatag = process.env.MANDATAG_AUTHORITY_URL;
+    const previousBilling = process.env.BILLING_AUTHORITY_URL;
+    const previousIdentity = process.env.IDENTITY_AUTHORITY_URL;
+    process.env.NODE_ENV = 'production';
+    try {
+      process.env.MANDATAG_AUTHORITY_URL = `http://127.0.0.1:${mandatagPort}/api/v1`;
+      delete process.env.AEROBILL_URL;
+      delete process.env.BILLING_AUTHORITY_URL;
+      delete process.env.IDENTITY_AUTHORITY_URL;
+      const noAeroBill = await httpJson(gatewayPort, 'GET', '/health/ready');
+      assert.equal(noAeroBill.status, 503);
+
+      process.env.AEROBILL_URL = `http://127.0.0.1:${aeroPort}`;
+      delete process.env.MANDATAG_AUTHORITY_URL;
+      const noMandatag = await httpJson(gatewayPort, 'GET', '/health/ready');
+      assert.equal(noMandatag.status, 503);
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+      if (previousAeroBill === undefined) delete process.env.AEROBILL_URL;
+      else process.env.AEROBILL_URL = previousAeroBill;
+      if (previousMandatag === undefined) delete process.env.MANDATAG_AUTHORITY_URL;
+      else process.env.MANDATAG_AUTHORITY_URL = previousMandatag;
+      if (previousBilling === undefined) delete process.env.BILLING_AUTHORITY_URL;
+      else process.env.BILLING_AUTHORITY_URL = previousBilling;
+      if (previousIdentity === undefined) delete process.env.IDENTITY_AUTHORITY_URL;
+      else process.env.IDENTITY_AUTHORITY_URL = previousIdentity;
+    }
+  });
+
   test('FED-007: Live staging federation acceptance gate (fails closed when UGONDU_REQUIRE_LIVE_FEDERATION=true)', async (t) => {
     const { runLiveStagingFederationAcceptance } = require('./commercial-federation-live-staging.test.js');
     await runLiveStagingFederationAcceptance(t);
