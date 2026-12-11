@@ -525,11 +525,20 @@ export class UniversalBootstrapRuntime {
       const namingCatalogPath = path.join(UniversalBootstrapRuntime.resolveRepositoryRoot(), '.governance/platform/bootstrap/resource-naming-profile-catalog.json');
       if (!fs.existsSync(namingCatalogPath)) throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_MISSING');
       const namingCatalog = JSON.parse(fs.readFileSync(namingCatalogPath, 'utf8')) as {
-        profiles?: ResourceNameProfile[];
+        authority?: string;
+        profiles?: Array<ResourceNameProfile & { nameAuthority?: string; immutableAfterCreate?: boolean }>;
         resourceNameExemptions?: Array<{ provider: string; resourceType: string; authority: 'PROVIDER_GENERATED' | 'CALLER_APPROVED_DOMAIN' | 'EXTERNAL_PREEXISTING_RESOURCE' | 'NON_RESOURCE_OPERATION'; reason: string }>;
       };
-      if (!Array.isArray(namingCatalog.profiles) || !Array.isArray(namingCatalog.resourceNameExemptions)) {
-        throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_INVALID');
+      if (
+        namingCatalog.authority !== 'ugondu-deployer' ||
+        !Array.isArray(namingCatalog.profiles) ||
+        namingCatalog.profiles.length === 0 ||
+        namingCatalog.profiles.some(profile =>
+          profile.nameAuthority !== 'DEPLOYER_ASSIGNED' || profile.immutableAfterCreate !== true
+        ) ||
+        !Array.isArray(namingCatalog.resourceNameExemptions)
+      ) {
+        throw new Error('RESOURCE_NAMING_AUTHORITY_INVALID');
       }
       for (const operation of operations) {
         const matches = namingCatalog.profiles.filter((item) => item.provider === provider && item.resourceType === operation.resourceType);
