@@ -130,6 +130,7 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
     revokeCalls: 0,
     verifyCalls: 0,
     verifyStatus: 'active',
+    verifyValid: true,
     verifyUnavailable: false,
     verifyTenantIdOverride: undefined,
     lastIssuedToken: '',
@@ -207,7 +208,7 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
         } catch { /* malformed tokens are rejected by the authority response below */ }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
-          valid: true,
+          valid: state.verifyValid,
           tenantId: state.verifyTenantIdOverride || claims.sub || claims.tenantId,
           subscriptionTier: claims.edition || claims.tier || 'enterprise',
           status: state.verifyStatus,
@@ -455,6 +456,7 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
   test('FED-008: Production authorization revalidates signed tokens with Mandatag and fails closed after local state loss', async () => {
     const previousNodeEnv = process.env.NODE_ENV;
     const previousStatus = state.verifyStatus;
+    const previousValid = state.verifyValid;
     const previousUnavailable = state.verifyUnavailable;
     const previousTenantOverride = state.verifyTenantIdOverride;
     const previousCalls = state.verifyCalls;
@@ -473,6 +475,12 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
       assert.equal(state.verifyCalls, previousCalls + 1, 'production must consult Mandatag even for a locally valid JWT');
 
       state.verifyStatus = 'active';
+      state.verifyValid = false;
+      const rejectedValidity = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(rejectedValidity.status, 402);
+      assert.equal(rejectedValidity.body.code, 'LICENSE_INVALID');
+
+      state.verifyValid = true;
       state.verifyUnavailable = true;
       const unavailable = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
       assert.equal(unavailable.status, 503);
@@ -497,6 +505,7 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
     } finally {
       process.env.NODE_ENV = previousNodeEnv;
       state.verifyStatus = previousStatus;
+      state.verifyValid = previousValid;
       state.verifyUnavailable = previousUnavailable;
       state.verifyTenantIdOverride = previousTenantOverride;
       tenantLifecycleOverrides.clear();
