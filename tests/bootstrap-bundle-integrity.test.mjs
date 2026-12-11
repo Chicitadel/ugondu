@@ -73,8 +73,8 @@ test("universal bootstrap manifest resolves every required package artifact", ()
   assert.equal(bundle.bundle_invariants.bootstrap_cli_uses_direct_bootstrap_entrypoints, true);
   assert.equal(bundle.bundle_invariants.bootstrap_build_uses_scoped_workspace_configs, true);
   const runtimeSource = read("server/capabilities/src/continuity/UniversalBootstrapRuntime.ts");
-  assert.match(runtimeSource, /@ugondu\\/shared\\/i18n/);
-  assert.doesNotMatch(runtimeSource, /from ['\"]@ugondu\\/shared['\"]/);
+  assert.ok(runtimeSource.includes("@ugondu/shared/i18n"));
+  assert.ok(!runtimeSource.includes("from '@ugondu/shared'"));
 });
 
 

@@ -177,7 +177,7 @@ if (bundle) {
     "server/shared/locales/pt.json",
     "server/shared/locales/ru.json",
     "server/shared/locales/zh.json"
-]  ]) if (!manifestPaths.has(dependencyPath)) errors.push(`BOOTSTRAP_RUNTIME_DEPENDENCY_NOT_MANIFESTED: ${dependencyPath}`);
+]) if (!manifestPaths.has(dependencyPath)) errors.push(`BOOTSTRAP_RUNTIME_DEPENDENCY_NOT_MANIFESTED: ${dependencyPath}`);
   for (const item of bundle.required_package_contents ?? []) {
     if (item.required && !fs.existsSync(path.join(root, item.path))) errors.push(`MANIFEST_ARTIFACT_MISSING: ${item.path}`);
   }
