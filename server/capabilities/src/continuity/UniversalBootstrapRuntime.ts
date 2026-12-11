@@ -90,14 +90,83 @@ export class UniversalBootstrapRuntime {
       bundle.bundle_invariants?.runtime_permissions_must_not_exceed_approved_plan !== true ||
       bundle.bundle_invariants?.deployer_owns_resource_naming !== true ||
       bundle.bundle_invariants?.atomic_name_reservation_before_apply !== true ||
-      bundle.bundle_invariants?.never_rename_existing_resources_automatically !== true
+      bundle.bundle_invariants?.never_rename_existing_resources_automatically !== true ||
+      bundle.bundle_invariants?.bootstrap_runtime_dependencies_must_be_manifested !== true ||
+      bundle.bundle_invariants?.ambiguous_provider_create_must_preserve_reservation !== true
     ) {
       throw new Error('BUNDLE_INVARIANT_VIOLATION');
     }
 
-    for (const item of bundle.required_package_contents) {
-      if (item.required && !fs.existsSync(path.join(rootDir, item.path))) {
-        throw new Error(__t('uplm.error.missing_pack_yaml', { path: item.path }));
+    const requiredContents = bundle.required_package_contents;
+    if (!Array.isArray(requiredContents) || requiredContents.length === 0) {
+      throw new Error('BUNDLE_MANIFEST_CONTENTS_INVALID');
+    }
+    const artifactIds = new Set<string>();
+    const artifactPaths = new Set<string>();
+    const manifestedRequiredPaths = new Set<string>();
+    const resolveManifestPath = (relativePath: string): string => {
+      if (typeof relativePath !== 'string' || !relativePath.trim() || path.isAbsolute(relativePath) ||
+          relativePath.split(/[\\/]/).includes('..')) {
+        throw new Error('BUNDLE_MANIFEST_PATH_UNSAFE');
+      }
+      const fullPath = path.resolve(rootDir, relativePath);
+      const relative = path.relative(rootDir, fullPath);
+      if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
+        throw new Error('BUNDLE_MANIFEST_PATH_UNSAFE');
+      }
+      return fullPath;
+    };
+    for (const item of requiredContents) {
+      if (!item || typeof item.id !== 'string' || !item.id.trim() ||
+          typeof item.path !== 'string' || typeof item.required !== 'boolean' ||
+          typeof item.purpose !== 'string' || !item.purpose.trim()) {
+        throw new Error('BUNDLE_MANIFEST_ARTIFACT_INVALID');
+      }
+      const normalizedPath = item.path.replace(/\\/g, '/');
+      if (artifactIds.has(item.id) || artifactPaths.has(normalizedPath)) {
+        throw new Error('BUNDLE_MANIFEST_DUPLICATE_ARTIFACT');
+      }
+      artifactIds.add(item.id);
+      artifactPaths.add(normalizedPath);
+      const fullPath = resolveManifestPath(item.path);
+      if (item.required) {
+        manifestedRequiredPaths.add(normalizedPath);
+        if (!fs.existsSync(fullPath)) throw new Error(__t('uplm.error.missing_pack_yaml', { path: item.path }));
+      }
+    }
+
+    const entrypoints = bundle.entrypoints;
+    if (!entrypoints || typeof entrypoints !== 'object' || Array.isArray(entrypoints) ||
+        Object.keys(entrypoints).length === 0) {
+      throw new Error('BUNDLE_ENTRYPOINTS_INVALID');
+    }
+    for (const [entrypointId, relativePath] of Object.entries(entrypoints)) {
+      if (typeof relativePath !== 'string') throw new Error(`BUNDLE_ENTRYPOINT_INVALID:${entrypointId}`);
+      const normalizedPath = relativePath.replace(/\\/g, '/');
+      if (!manifestedRequiredPaths.has(normalizedPath)) {
+        throw new Error(`BUNDLE_ENTRYPOINT_NOT_MANIFESTED:${entrypointId}`);
+      }
+      if (!fs.existsSync(resolveManifestPath(relativePath))) {
+        throw new Error(`BUNDLE_ENTRYPOINT_MISSING:${entrypointId}`);
+      }
+    }
+
+    const requiredRuntimeDependencies = [
+      'server/capabilities/src/continuity/UniversalBootstrapRuntime.ts',
+      'server/capabilities/src/continuity/UniversalBootstrapCompiler.ts',
+      'server/capabilities/src/continuity/UniversalBootstrapTypes.ts',
+      'server/capabilities/src/continuity/CanonicalPolicyRegistry.ts',
+      'server/capabilities/src/continuity/ResourceNamingStrategy.ts',
+      'server/capabilities/src/continuity/RootBootstrapEngine.ts',
+      'server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts',
+      'server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts',
+      'server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts',
+      '.governance/platform/bootstrap/resource-naming-profile-catalog.json',
+      'scripts/bootstrap/aws-root-bootstrap.mjs',
+    ];
+    for (const dependencyPath of requiredRuntimeDependencies) {
+      if (!manifestedRequiredPaths.has(dependencyPath)) {
+        throw new Error(`BUNDLE_RUNTIME_DEPENDENCY_NOT_MANIFESTED:${dependencyPath}`);
       }
     }
 
