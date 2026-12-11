@@ -76,7 +76,7 @@ async function main() {
   try {
     parsed = parseArgs(process.argv.slice(2));
   } catch (error) {
-    process.stderr.write(`ROOT_BOOTSTRAP_CLI_ARGUMENT_ERROR: ${error.message}\\n\\n${usage}`);
+    process.stderr.write(`ROOT_BOOTSTRAP_CLI_ARGUMENT_ERROR: ${error.message}\n\n${usage}`);
     process.exitCode = 2;
     return;
   }
@@ -91,7 +91,7 @@ async function main() {
   }
   const missing = required.filter(key => !values[key]);
   if (missing.length) {
-    process.stderr.write(`ROOT_BOOTSTRAP_CLI_REQUIRED_INPUTS_MISSING: ${missing.map(k => `--${k}`).join(', ')}\\n\\n${usage}`);
+    process.stderr.write(`ROOT_BOOTSTRAP_CLI_REQUIRED_INPUTS_MISSING: ${missing.map(k => `--${k}`).join(', ')}\n\n${usage}`);
     process.exitCode = 2;
     return;
   }
@@ -106,7 +106,7 @@ async function main() {
   ];
   for (const [cliKey] of digestKeys) {
     if (!/^[a-f0-9]{64}$/.test(values[cliKey])) {
-      process.stderr.write(`ROOT_BOOTSTRAP_CLI_DIGEST_INVALID: --${cliKey} must be 64 lowercase hexadecimal characters\\n`);
+      process.stderr.write(`ROOT_BOOTSTRAP_CLI_DIGEST_INVALID: --${cliKey} must be 64 lowercase hexadecimal characters\n`);
       process.exitCode = 2;
       return;
     }
@@ -155,10 +155,10 @@ async function main() {
       signedEvidence: result.signedEvidence,
       steps: result.steps,
       recoveryGuidance: result.recoveryGuidance,
-    }, null, 2) + '\\n');
+    }, null, 2) + '\n');
     process.exitCode = result.exitCode;
   } catch (error) {
-    process.stderr.write(`ROOT_BOOTSTRAP_CLI_FAILED: ${error instanceof Error ? error.message : String(error)}\\n`);
+    process.stderr.write(`ROOT_BOOTSTRAP_CLI_FAILED: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exitCode = 1;
   }
 }
