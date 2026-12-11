@@ -39,6 +39,10 @@ The root engine derives the deterministic role name and policy name from the tar
 
 Do not let the bootstrap caller create the role or modify its trust relationship.
 
+## Standalone CLI invocation
+
+After the exact-head build, invoke `npm run bootstrap:aws-root -- --help` to inspect the required inputs. For an approved run, provide the exact target identity, pre-provisioned policy ARN, transaction ID and all six independently approved SHA-256 digests using the documented flags. The CLI recomputes all six digests from the checked-out bundle before any AWS mutation and uses only the AWS CLI credential chain. It does not accept credentials as command-line options. The CLI is an invocation surface, not evidence of physical AWS qualification.
+
 ## Administrator attachment sequence
 
 1. Render the role-trust, root-execution, caller-activation and caller-provisioner templates with the exact account, region, role name, policy name and root identity digest.
