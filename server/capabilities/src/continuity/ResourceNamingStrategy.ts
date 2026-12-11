@@ -136,7 +136,7 @@ export class ResourceNamingStrategy {
     const parts = [profile.prefix, input.organizationNamespace, input.productSlug, input.environment,
       input.provider, input.regionOrLocation, input.resourceType, input.logicalResourceId]
       .map((value) => {
-        const decomposed = value.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '');
+        const decomposed = value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
         return profile.normalization === 'PRESERVE_CASE'
           ? decomposed.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x'
           : slug(decomposed);

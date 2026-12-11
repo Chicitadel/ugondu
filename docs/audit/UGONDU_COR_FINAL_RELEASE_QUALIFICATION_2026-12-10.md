@@ -1354,3 +1354,23 @@ This prevents a validly signed but incomplete manifest from silently omitting a 
 Source candidate: `2925e76b9a7dfc4c6586f540700266ba3789e390`. Exact-head GitHub Actions and local Windows execution remain pending. A fresh detached signature is required for the updated manifest/invariants and deterministic digest algorithm. No AWS physical qualification or live mutation was performed.
 
 **Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.**
+
+---
+
+## 51. P0 Resource-Name Character-Class Corruption Fix (`UG-NAME-003`) — 2026-12-11
+
+**Finding:** `UG-NAME-003` (P0 / RELEASE BLOCKER)  
+**Branch:** `fix/root-bootstrap-lease-expiry-safety-2026-12-11` (`PR #86`)
+
+### Root Cause
+Reconciling runtime-derived root bootstrap resource names at `b5ce5a1e` against the naming specification exposed a corrupted regex literal in [`ResourceNamingStrategy.ts:139`](../../server/capabilities/src/continuity/ResourceNamingStrategy.ts#L139):
+- Line 139 used `/[\\u0300-\\u036f]/g` (double backslash) instead of `/[\u0300-\u036f]/g` (single backslash, as used in `slug()` at line 84).
+- In JavaScript RegExp character classes, `[\\u0300-\\u036f]` matched literal `'u'`, `'f'`, and the ASCII range `'0'` (`0x30`) through `'\\'` (`0x5C`) — stripping `'u'`, `'f'`, all digits `'0'-'9'`, and all uppercase letters `'A'-'Z'` from every deployer-derived resource name (producing `gond-airrooers-gond-staging-aws-e-west-ynamoable-...` instead of `ugondu-airroofers-ugondu-staging-aws-eu-west-3-aws-dynamodb-table-...`) and altering all rendered root-bootstrap policy SHA-256 digests that embed those physical names.
+- A repository-wide scan (`git grep`) confirmed line 139 was the only double-escaped regex literal in `server/`, `scripts/`, and `tests/`.
+
+### Remediation & Verification
+1. Corrected `ResourceNamingStrategy.ts:139` from `/[\\u0300-\\u036f]/g` to `/[\u0300-\u036f]/g`.
+2. Added `UG-NAME-003` regression coverage in [`resource-naming-strategy.spec.ts`](../../server/capabilities/src/tests/resource-naming-strategy.spec.ts) verifying that combining diacritics (`\u0300-\u036f`) are stripped while ASCII `'u'`, `'f'`, digits `'0'-'9'`, and uppercase `'A'-'Z'` (in both `LOWER_DNS_LABEL` and `PRESERVE_CASE` modes) are preserved intact.
+3. Verified full monorepo `build`, `typecheck`, `bootstrap:build`, `bootstrap:validate` (`69` artifacts), `test:bootstrap-fail-closed`, `npm test --workspaces`, `validate-repository.mjs`, `verify:attribution`, `verify:t03`, and `verify:t04` locally.
+
+**Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.** Because `ResourceNamingStrategy.ts`, `resource-naming-strategy.spec.ts`, and this audit document are part of the 69-artifact signed bootstrap manifest, a fresh exact-head CI/COR run and a fresh detached production signature are mandatory on the resulting commit before any AWS IAM pre-provisioning or physical `ROOT_BOOTSTRAP` execution.

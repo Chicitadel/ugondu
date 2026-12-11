@@ -303,4 +303,29 @@ describe('ResourceNamingStrategy', () => {
     expect(aborted).toBe(true);
   });
 
+  it('UG-NAME-003: strips combining diacritics without stripping ASCII letters u/f, digits 0-9, or uppercase letters A-Z', () => {
+    const dnsCandidate = ResourceNamingStrategy.createCandidate(request);
+    expect(dnsCandidate.candidate).toMatch(
+      /^ar-airroofers-ugondu-staging-aws-eu-west-3-aws-[a-f0-9]{16}$/,
+    );
+    expect(dnsCandidate.candidate).toContain('airroofers-ugondu-staging-aws-eu-west-3');
+
+    const preserveCaseCandidate = ResourceNamingStrategy.createCandidate({
+      ...request,
+      organizationNamespace: 'AirRoofersCafé3',
+      resourceType: 'AWS::DynamoDB::Table',
+      logicalResourceId: 'RootNameRegistry',
+      profile: {
+        ...profile,
+        profileId: 'aws-dynamodb-preserve-test',
+        resourceType: 'AWS::DynamoDB::Table',
+        maxLength: 128,
+        allowedPattern: '^[A-Za-z0-9-]{3,128}$',
+        normalization: 'PRESERVE_CASE',
+        prefix: 'ugondu',
+      },
+    });
+    expect(preserveCaseCandidate.candidate).toContain('ugondu-AirRoofersCafe3-ugondu-staging-aws-eu-west-3-AWS-DynamoDB-Table-RootNameRegistry-');
+  });
+
 });
