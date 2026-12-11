@@ -95,6 +95,10 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
   assert.ok(runtimeSource.includes("namingCatalog.authority !== 'ugondu-deployer'"));
   assert.ok(runtimeSource.includes("profile.nameAuthority !== 'DEPLOYER_ASSIGNED'"));
   assert.ok(runtimeSource.includes("profile.immutableAfterCreate !== true"));
+  const validatorSource = fs.readFileSync(path.join(root, "scripts/bootstrap/validate-bundle.mjs"), "utf8");
+  assert.ok(validatorSource.includes('profile.nameAuthority !== "DEPLOYER_ASSIGNED"'));
+  assert.ok(validatorSource.includes("profile.immutableAfterCreate !== true"));
+  assert.ok(validatorSource.includes("RESOURCE_NAMING_PROFILE_AUTHORITY_INVALID"));
   assert.ok(Array.isArray(catalog.resourceNameExemptions));
   const compiler = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts"), "utf8");
   const compiledTypes = [...compiler.matchAll(/^  '(AWS::[^']+)': \{/gm)].map(match => match[1]);
