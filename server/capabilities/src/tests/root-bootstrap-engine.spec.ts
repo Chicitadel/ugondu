@@ -917,7 +917,9 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
     const calls: string[][] = [];
     const policy = { Version: '2012-10-17', Statement: [{ Effect: 'Allow', Action: 'kms:Encrypt', Resource: '*' }] };
     const policyJson = JSON.stringify(policy);
-    const policySha = crypto.createHash('sha256').update(JSON.stringify(policy, Object.keys(policy).sort()), 'utf8').digest('hex');
+    const canonicalize = (value: any): any => Array.isArray(value) ? value.map(canonicalize) :
+      value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalize(value[key])])) : value;
+    const policySha = crypto.createHash('sha256').update(JSON.stringify(canonicalize(policy)), 'utf8').digest('hex');
     const runner: AwsCliJsonRunner = async (args) => {
       calls.push(args);
       if (args[1] === 'create-key') return { KeyMetadata: { KeyId: 'symmetric-key-001' } };
@@ -936,7 +938,7 @@ describe('RootBootstrapEngine (EMPTY_TARGET -> ROOT_BOOTSTRAP -> NORMAL_DEPLOYER
       if (args[1] === 'list-resource-tags') return {
         Tags: [
           { TagKey: 'UgonduIdentityDigest', TagValue: 'a'.repeat(64) },
-          { TagKey: 'ManagedBy', Value: 'UgonduRootBootstrapEngine' },
+          { TagKey: 'ManagedBy', TagValue: 'UgonduRootBootstrapEngine' },
           { TagKey: 'Product', TagValue: 'ugondu' },
         ],
       };
