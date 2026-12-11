@@ -677,7 +677,7 @@ export class RootBootstrapEngine {
       return {
         status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_CORRUPT_REGISTRY',
         rootResourceNames, registryTable, temporaryPrivilegesRevoked: true, steps,
-        recoveryGuidance: `Inspect or restore DynamoDB table ${rootResourceNames.registryTableName}; required keys are scopeKey HASH and candidate RANGE. Never silently delete it.`,
+        recoveryGuidance: `Inspect or restore DynamoDB table ${rootResourceNames.registryTableName}; required keys are scopeKey HASH and candidate RANGE. Verify at-rest encryption, PITR, deletion protection, owner tags and resource-policy absence. Never silently delete it.`,
       };
     }
 
@@ -745,7 +745,8 @@ export class RootBootstrapEngine {
     let signedEvidence: RootBootstrapResult['signedEvidence'];
     let stageError: string | undefined;
     let stageErrorCode: 'ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE' | 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED' |
-      'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED' | 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED' | undefined;
+      'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT' | 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED' |
+      'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED' | undefined;
     let grantSetupAttempted = false;
 
     try {
@@ -753,6 +754,11 @@ export class RootBootstrapEngine {
       // symmetric encryption for DynamoDB. AWS DynamoDB rejects asymmetric keys.
       stageErrorCode = 'ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE';
       signingKey = await transport.describeSigningKey(rootResourceNames.kmsAliasName);
+      if (signingKey.exists && (signingKey.ownerIdentityDigest !== rootResourceNames.identityDigest ||
+          signingKey.managedBy !== 'UgonduRootBootstrapEngine' || signingKey.product !== 'ugondu')) {
+        stageErrorCode = 'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT';
+        throw new Error('ROOT_BOOTSTRAP_SIGNING_KEY_OWNERSHIP_CONFLICT');
+      }
       if (!signingKey.exists) {
         signingKey = await transport.provisionSigningKey(rootResourceNames.kmsAliasName, {
           ownerIdentityDigest: rootResourceNames.identityDigest,
@@ -770,14 +776,17 @@ export class RootBootstrapEngine {
           !signingKey.publicKeyPem || signingKey.keySpec !== 'RSA_2048' ||
           signingKey.keyUsage !== 'SIGN_VERIFY' || signingKey.keyOrigin !== 'AWS_KMS' ||
           signingKey.multiRegion !== false || !signingKey.keyPolicyVerified ||
-          signingKey.keyPolicySha256 !== input.rootKmsKeyPolicySha256 ||
-          signingKey.ownerIdentityDigest !== rootResourceNames.identityDigest ||
-          signingKey.managedBy !== 'UgonduRootBootstrapEngine' || signingKey.product !== 'ugondu') {
+          signingKey.keyPolicySha256 !== input.rootKmsKeyPolicySha256) {
         throw new Error('ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE');
       }
 
       stageErrorCode = 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED';
       encryptionKey = await transport.describeEncryptionKey(rootResourceNames.registryEncryptionKmsAliasName);
+      if (encryptionKey.exists && (encryptionKey.ownerIdentityDigest !== rootResourceNames.identityDigest ||
+          encryptionKey.managedBy !== 'UgonduRootBootstrapEngine' || encryptionKey.product !== 'ugondu')) {
+        stageErrorCode = 'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT';
+        throw new Error('ROOT_BOOTSTRAP_DYNAMODB_ENCRYPTION_KEY_OWNERSHIP_CONFLICT');
+      }
       if (!encryptionKey.exists) {
         encryptionKey = await transport.provisionEncryptionKey(rootResourceNames.registryEncryptionKmsAliasName, {
           ownerIdentityDigest: rootResourceNames.identityDigest,
@@ -794,9 +803,7 @@ export class RootBootstrapEngine {
       if (!encryptionKey.exists || !encryptionKey.enabled || !encryptionKey.keyId || !encryptionKey.keyArn ||
           encryptionKey.keySpec !== 'SYMMETRIC_DEFAULT' || encryptionKey.keyUsage !== 'ENCRYPT_DECRYPT' ||
           encryptionKey.keyOrigin !== 'AWS_KMS' || encryptionKey.multiRegion !== false ||
-          !encryptionKey.keyPolicyVerified || encryptionKey.keyPolicySha256 !== input.rootDynamoDbEncryptionKeyPolicySha256 ||
-          encryptionKey.ownerIdentityDigest !== rootResourceNames.identityDigest ||
-          encryptionKey.managedBy !== 'UgonduRootBootstrapEngine' || encryptionKey.product !== 'ugondu') {
+          !encryptionKey.keyPolicyVerified || encryptionKey.keyPolicySha256 !== input.rootDynamoDbEncryptionKeyPolicySha256) {
         throw new Error('ROOT_BOOTSTRAP_DYNAMODB_ENCRYPTION_KEY_UNAVAILABLE');
       }
 
@@ -864,6 +871,7 @@ export class RootBootstrapEngine {
         timestamp,
       });
       const receiptDigest = crypto.createHash('sha256').update(evidencePayload, 'utf8').digest('hex');
+      stageErrorCode = 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED';
       const signed = await transport.signDigest(signingKey.keyId, receiptDigest, rootResourceNames.temporaryGrantName);
       if (signed.algorithm !== 'RSASSA_PSS_SHA_256' || !signed.signatureBase64) {
         throw new Error('ROOT_BOOTSTRAP_SIGNATURE_ALGORITHM_OR_VALUE_INVALID');
