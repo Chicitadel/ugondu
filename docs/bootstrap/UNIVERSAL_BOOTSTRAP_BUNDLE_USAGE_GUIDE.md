@@ -130,3 +130,19 @@ Every Ugondu deployment adapter must pass `UpmExecutionGate.assertPermissionClos
 - Aborted DynamoDB reservations are tombstoned and never deleted/recycled. Re-provisioning after an abort receives the next deterministic collision suffix.
 - AWS authority receipts use an asymmetric AWS KMS `RSASSA_PSS_SHA_256` signature verified against a pinned public key and key ID. The signer is a dedicated KMS key; the private key is not placed in Ugondu.
 - Attestation is denied unless the read-back transport proves trust, identity policies, permissions boundary, Organizations SCPs, session policy, resource policies, KMS key policies, an AssumeRole canary and complete action/resource simulation. The current AWS CLI transport does not yet collect all these layers, so it deliberately returns `AUTHORITY_GAP`; no live authority receipt is issued from incomplete inspection.
+
+
+## Root bootstrap lease recovery safety (2026-12-11)
+
+The root bootstrap lease is single-writer and fail-closed. An expired record in `ACTIVE` state is **not automatically stealable**. Expiry is a diagnostic/recovery threshold, not proof that the original worker has stopped. A second initializer must remain blocked until the original lease is explicitly released.
+
+If a worker crashes and leaves an expired `ACTIVE` lease:
+
+1. Stop all Ugondu bootstrap processes for the exact target account, region and identity.
+2. Establish that the original process and any AWS STS session it used can no longer perform mutations. Do not rely on the lease timestamp alone.
+3. Preserve the lease item, CloudTrail evidence and KMS/DynamoDB resource inventory for the incident record.
+4. Obtain an authorized operator's recovery approval.
+5. Use a separately reviewed, conditional recovery procedure to mark the lease `RELEASED`; do not delete the record or overwrite it blindly.
+6. Read back the exact target key and state before allowing another bootstrap attempt.
+
+**Current limitation:** this release branch has no supported automated recovery command or complete stale-worker fencing generation enforced by every provider mutation. Manual recovery must therefore remain an explicit controlled operational action. If worker termination, credential expiry, ownership or lease state cannot be proven, stop and escalate; do not retry bootstrap.
