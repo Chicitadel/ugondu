@@ -109,6 +109,7 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
         ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
         ROOT_REGISTRY_TABLE_NAME: names.registryTableName,
         ROOT_KMS_ALIAS_NAME: names.kmsAliasName.replace(/^alias\//, ''),
+        ROOT_DYNAMODB_ENCRYPTION_KMS_ALIAS_NAME: names.registryEncryptionKmsAliasName.replace(/^alias\//, ''),
         CALLER_PRINCIPAL_ARN: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
       };
       for (const [k, v] of Object.entries(vars)) raw = raw.split(`\${${k}}`).join(v);
