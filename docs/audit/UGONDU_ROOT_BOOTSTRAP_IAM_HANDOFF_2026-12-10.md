@@ -62,7 +62,7 @@ The role/policy document hash, owner tags, trust principal, empty inline-policy 
 
 ## Remaining implementation/qualification gate
 
-The repository still lacks a concrete AWS `RootBootstrapTransport` implementation. It must implement policy-version hash readback, role tag/trust/inline-policy/attached-policy verification, policy attach/detach readback, DynamoDB conditional lease acquire/release with consistent read-back, KMS RSA_2048 SIGN_VERIFY single-region key policy and ownership/public-key verification, DynamoDB schema/KMS/PITR/deletion-protection verification, and failure-path cleanup. These templates and mock tests do not prove physical AWS execution. Keep PR #85 Draft and do not run a real deployment until that adapter and exact-head CI are qualified.
+The AWS CLI `RootBootstrapTransport` is implemented in source. It still requires physical qualification for policy-version hash readback, role tag/trust/inline-policy/attached-policy verification, policy attach/detach readback, DynamoDB conditional lease acquire/release with consistent read-back, separate RSA_2048 SIGN_VERIFY and SYMMETRIC_DEFAULT ENCRYPT_DECRYPT KMS keys, target-scoped key-policy verification, DynamoDB schema/default-encryption-to-CMK transition/PITR/deletion-protection verification, concurrent initialization, crash recovery and failure-path cleanup. These templates and mock tests do not prove physical AWS execution. Keep PR #85 Draft and do not run a real deployment until exact-head CI and controlled-account physical qualification are complete.
 
 
 ## Least-privilege and policy-digest closure update (2026-12-10)
