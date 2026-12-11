@@ -1571,3 +1571,87 @@ This establishes a testable software-package boundary, not a production deployme
 8. Signed-commit and protected-branch governance verification, plus independent security review.
 
 **Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.** PR #86 remains Draft and unmerged. Do not execute production bootstrap or publish a commercial release based on software CI alone.
+
+
+---
+
+## 58. Universal Execution Governance Alignment (`AR-GOV-EXEC-001` v1.3.1) & Universal UI/UX Operator-Interface Qualification (`AR-GOV-UX-001` v1.0.2) — 2026-12-11
+
+### 58.1 Governance Preflight & Invocation Chain (`AR-GOV-EXEC-001` v1.3.1 Section 6C)
+
+- **Execution ID:** `AR-EXEC-UGONDU-20261211-UX-02`
+- **Canonical Controls Loaded & Verified from `Chicitadel/airroofers.eu@master`:** `AR-GOV-EXEC-001` **v1.3.1**, `AR-GOV-UX-001` **v1.0.2**, and `AR-GOV-COR-001` **v1.0.0**.
+- **Baseline Remote Verification on `41b44611d423558e98882ec3ced647827686aeb6`:** Prior to new edits, all three hosted GitHub workflows on `41b44611` completed `success`: `Ugondu Deployment Manifest Qualification` (`#48843400285`), `Ugondu CI/CD Pipeline` (`#48843400400`, all 5 Go client targets, all 9 workspaces, `Release Integrity & Governance Gates` including clean-machine standalone bootstrap package test, `Integration Tests` including `FED-001..010`, and `Validate Docker Images` including `billing-gateway-data` readiness), and `COR Certification` (`#48843400265`, validation pass only; `AWS Physical Qualification Gate` and final COR signing skipped).
+- **Negative & Positive Governance Invocation Proof:**
+  - **Negative Test (Observed Live Block):** Prior to adapter synchronization, the machine-global `airroofers-governance-plugin` `PreInvocation` hook and `verify_execution_governance.py --workspace` exited with code `1` (`BLOCKED: Always-on adapter does not reference canonical master policy and UX URLs`), halting all state-changing operations.
+  - **Positive Test & Branch Alignment:** Synchronized [`.agent/rules/airroofers-universal-execution-governance.md`](../../.agent/rules/airroofers-universal-execution-governance.md) and [`.github/workflows/universal-governance-enforcement.yml`](../../.github/workflows/universal-governance-enforcement.yml) from `origin/main` (`11220f92`, PR `#88`) onto `fix/root-bootstrap-lease-expiry-safety-2026-12-11` (`PR #86`), and verified `verify_execution_governance.py --workspace` exits `0` (`LIVE_CHECK_PASS`).
+
+### 58.2 Complete User & Operator Interface Inventory (`AR-GOV-UX-001` v1.0.2 Section 4)
+
+A repository-wide file inventory (`git ls-files` across 4,801 tracked files) confirmed **zero** graphical web, desktop GUI, tablet, or mobile UI source files (`.html`, `.htm`, `.css`, `.scss`, `.tsx`, `.jsx`, `.vue`, `.svelte`, `.kt`, `.swift`, `.dart`) exist in `Chicitadel/ugondu`. (`https://console.airroofers.eu` is an external CORS allowlist origin, not implemented in this repository.) All implemented operator/developer interfaces in `Chicitadel/ugondu` fall into three inventoried classes:
+
+| Inventory ID | Interface Surface | Implemented Commands / Routes / States | Persistence, Recovery, Clipboard & Security Controls |
+|---|---|---|---|
+| `UG-UI-INV-01` | **Native Go Thin-Client CLI** ([`client/cmd/cli.go`](../../client/cmd/cli.go), [`uplm_cmd.go`](../../client/cmd/uplm_cmd.go), [`repair.go`](../../client/cmd/repair.go), [`locale_cmd.go`](../../client/cmd/locale_cmd.go)) | 23 top-level commands (`deploy`, `plan`, `status`, `resume`, `cancel`, `rollback`, `repair`, `operation` [5 subcommands], `policy` [19 subcommands], `access` [7 subcommands], `identity`, `capability` [3 subcommands], `environment` [2 subcommands], `provider`/`providers`, `models`, `plugins`, `locale`, `config`, `doctor`, `evidence` [2 subcommands], `auth` [4 subcommands], `version`, `help`); `--format table\|json\|yaml`, `--dry-run`, `--yes`, `--non-interactive`, `--output`, `--locale`. | `PromptDestructive` confirmation & non-interactive ExitCode `5` (`APPROVAL_REQUIRED`); Levenshtein typo suggestion (`SuggestCommand`); atomic transaction recipe/state persistence & crash resume (`~/.ugondu/transactions/<txId>/{recipe.json,state.json}`, `0700`/`0600`); native terminal text selection/copy; 12-locale i18n. |
+| `UG-UI-INV-02` | **Node.js Operator Bootstrap & Bundle CLIs** ([`aws-root-bootstrap.mjs`](../../scripts/bootstrap/aws-root-bootstrap.mjs), [`pack-standalone-bundle.mjs`](../../scripts/bootstrap/pack-standalone-bundle.mjs), [`validate-bundle.mjs`](../../scripts/bootstrap/validate-bundle.mjs), [`gcp-one-step-bootstrap.mjs`](../../scripts/bootstrap/gcp-one-step-bootstrap.mjs)) | `aws-root-bootstrap.mjs` (`--help`, `bootstrap`, `--mode render-operator-handoff`, `--mode recover-expired-lease`); `pack-standalone-bundle.mjs` (`--help`, `--out-dir`, `--clean`, `--skip-build`, `--sign-private-key-file`); `validate-bundle.mjs` (default & `--strict`); `gcp-one-step-bootstrap.mjs` (`--help`, `--plan`, `--apply --approve-plan-digest`). | Rejects CLI secret/credential flags (`--access-key`, `--secret-key`, `--session-token`) with ExitCode `2` so secrets never enter shell history/clipboard; deterministic copyable JSON envelopes & 6-file IAM/KMS handoff directory; DynamoDB lease fencing & attested expired-lease recovery. |
+| `UG-UI-INV-03` | **HTTP/JSON Operator & Commercial API Surfaces** (`server/billing-gateway`, `engine-core`, `plugin-manager`, `event-bus`, `repository-adapter`) | `/health`, `/health/live`, `/health/ready`, `/v1/metadata`, `/v1/checkout`, `/v1/checkout/session`, `/v1/upgrade`, `/v1/upgrade/session`, `/v1/subscriptions/:tenantId`, `/v1/invoices/:tenantId`, `/v1/authorize`, `/v1/metering/usage`, `/v1/metering/flush`, `/v1/webhooks/aerobill`, `/v1/webhooks/mandatag`, `/v1/keys/mandatag/sync`. | Central AeroBill APR checkout/upgrade delegation & Mandatag live entitlement revalidation; pre-dispatch `usage-ledger.json` atomic outbox (`0600`); W3C `traceparent` & `x-correlation-id`; Logger PEM/JWT/AWS secret redaction; 12-locale tokenized messages. |
+
+### 58.3 Physical Workstation Examination, Findings & Recursive Remediation (`AR-GOV-UX-001` Sections 3 & 22)
+
+- **Physical Examination Session (`EV-UX-UGONDU-WIN11-20261211-01`):** Executed live interactive CLI and local HTTP service tests on the connected physical Windows 11 x64 workstation (PowerShell 7.6, Node.js v22, standard keyboard/terminal stdin/stdout selection & copy/paste).
+- **Findings & Dispositions:**
+  1. **`UG-UX-CLI-001` (High / P1 — Broken Windows CLI entrypoint in [`scripts/bootstrap/gcp-one-step-bootstrap.mjs`](../../scripts/bootstrap/gcp-one-step-bootstrap.mjs) — REMEDIATED & PHYSICALLY RE-TESTED):**
+     - *Observed Defect:* Running `node scripts/bootstrap/gcp-one-step-bootstrap.mjs --help` on Windows produced zero output and exited silently because `import.meta.url === new URL('file://' + process.argv[1]).href` failed on Windows drive-letter paths (`D:\...`).
+     - *Remediation & Physical Re-Test:* Replaced the entrypoint guard with `path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))`, added spawned process tests (`--help`, `--plan`, and invalid-project JSON error output) in [`tests/gcp-one-step-bootstrap.test.mjs`](../../tests/gcp-one-step-bootstrap.test.mjs), and physically re-tested all three modes on Windows 11.
+  2. **`UG-UX-CLI-002` (Medium / P2 — Incomplete top-level help menu & ungrouped command ordering in [`client/cmd/cli.go:126-144`](../../client/cmd/cli.go#L126-L144) — OPEN / BLOCKED LOCALLY ON GO TOOLCHAIN):**
+     - *Observed Defect:* `PrintHelp()` displays only 8 of the 23 valid top-level commands (`deploy`, `resume`, `status`, `rollback`, `plugins`, `locale`, `version`, `help`), leaving 15 implemented UPLM/operator commands (`plan`, `cancel`, `repair`, `operation`, `policy`, `access`, `identity`, `capability`, `environment`, `provider`, `models`, `config`, `doctor`, `evidence`, `auth`) undiscoverable from `ugondu --help` and ungrouped by operational vs. governance task priority (`AR-GOV-UX-001` Sections 4, 7, 8, 20).
+     - *Disposition:* Recorded open without blind uncompiled Go edits because `go.exe` is not installed on this Windows workstation; requires task-grouped localized help tokens across all 12 locale dictionaries, `go test ./...` verification, and physical interactive verification of the compiled `ugondu` binary on Windows, macOS, and Linux terminals.
+  3. **`UG-UX-EXT-003` (Release Gate Blocker — Physical-device verification of compiled Go client binaries & external web console/AeroBill browser journeys — `BLOCKED / UNVERIFIED`):**
+     - Interactive physical testing of the compiled `ugondu` Go binary across Windows/macOS/Linux hosts (blocked locally by absent `go.exe`) and end-to-end physical desktop/tablet/mobile browser verification of external `https://console.airroofers.eu` / hosted AeroBill checkout redirect journeys remain `BLOCKED / UNVERIFIED`.
+
+### 58.4 Mandatory `AR-GOV-UX-001` Section 24 & Section 29 COR Gate Assessment
+
+**Section 24 — Mandatory UI/UX COR Acceptance Gates:**
+1. Complete UI inventory & requirement traceability: **PASS** (all 4,801 files scanned; `UG-UI-INV-01..03` inventoried).
+2. Physical-device examination of all applicable implemented features: **PARTIAL / BLOCKED** (Node.js bootstrap CLIs & local HTTP APIs physically exercised on Windows 11; compiled Go CLI binary & external console/AeroBill hosted browser flows `BLOCKED / UNVERIFIED`).
+3. Responsive layout & breakpoint/orientation coverage: **NOT_APPLICABLE** in-repo (zero graphical HTML/CSS/mobile views in `Chicitadel/ugondu`); **BLOCKED** for external `console.airroofers.eu` integration.
+4. Navigation, menu organization & item ordering: **PARTIAL** (Node bootstrap CLIs clear; Go CLI top-level `--help` incomplete per `UG-UX-CLI-002`).
+5. Button/command priority, visibility, dependency, permission & live functionality: **PASS** for Node CLIs (`UG-UX-CLI-001` fixed & re-tested; P3 mutating modes gated on 6 SHA-256 digests + detached signatures); **PARTIAL** for Go CLI (`UG-UX-CLI-002`).
+6. Field/argument semantics, type recognition, validation & input methods: **PASS** (strict regex/type validation on 12-digit AWS account IDs, regions, ARNs, 64-hex SHA-256 digests, positive integer fencing generations, GCP project IDs).
+7. Clipboard, selection, copy/paste & secure handling: **PASS** (standard terminal selection/copy enabled on non-sensitive output; CLI secret arguments actively rejected; Logger redacts PEMs/JWTs/AWS secrets).
+8. Save, autosave, exit, crash, resume & recovery: **PASS** (atomic pre-dispatch `usage-ledger.json` outbox, DynamoDB monotonic lease fencing + `recover-expired-lease`, Go client `~/.ugondu/transactions/<txId>` recipe/state crash resume).
+9. Visual design, contrast, typography & comfort: **NOT_APPLICABLE** in-repo (terminal/JSON surfaces inherit host terminal theme; no custom GUI stylesheets in `Chicitadel/ugondu`).
+10. Accessibility & assistive technology: **PARTIAL** (deterministic plain-text/JSON/YAML CLI output and `--non-interactive` support screen-reader/keyboard-only terminals; external web console `BLOCKED`).
+11. Loading, empty, success, error, offline & disabled states: **PASS** (explicit deterministic exit codes `0..10`, structured `CLIOutputEnvelope`, actionable error codes, `503` fail-closed readiness).
+12. Performance & responsiveness on physical devices: **PARTIAL** (CLI `--help`/validation/handoff sub-second on Windows 11; Core Web Vitals `NOT_APPLICABLE` in-repo / `BLOCKED` for external console).
+13. Security, privacy & role/entitlement enforcement: **PASS** in source (server-side Mandatag revalidation, detached RSA-PSS signature-before-load, zero standing admin defaults).
+14. Localization & internationalization: **PASS** (12 locales verified at key/leaf parity via `validate-locales.js`, `i18n_audit.js`, and T03).
+15. Design system & cross-surface consistency: **PARTIAL** (`CLIOutputEnvelope` and bootstrap error conventions consistent; Go `PrintHelp()` lags `SortedValidCommands()` per `UG-UX-CLI-002`).
+16. Regression testing & recursive remediation: **PASS** for `UG-UX-CLI-001` (spawned CLI regression test added & re-tested); **OPEN** for `UG-UX-CLI-002`.
+17. Evidence completeness & exact candidate/build traceability: **PASS** (bound to exact candidate commit in this record).
+
+**Section 29 — Visual-Integrity & Obstruction Gates (`29.1`–`29.10`):**
+Gates `29.1` (image/media), `29.3` (GUI hitboxes), `29.4` (pixel container overflow), `29.5` (scroll containers), `29.6` (sticky-element occlusion), `29.7` (z-index/overlay collisions), `29.8` (transparent layer interception), and `29.9` (CLS/layout shifts) are **`NOT_APPLICABLE`** to `Chicitadel/ugondu`'s non-graphical CLI/API codebase (and **`BLOCKED / UNVERIFIED`** for external `console.airroofers.eu` / hosted AeroBill web flows). Gate `29.2` (text/glyph/localization rendering across 12 locales including RTL Arabic and CJK dictionaries without corruption) is **`PASS`** at dictionary/CLI output level; Gate `29.10` (physical re-test of corrected findings) is **`PASS`** for `UG-UX-CLI-001` on Windows 11 and **`BLOCKED`** for `UG-UX-CLI-002`.
+
+### 58.5 Quantitative 100-Point UI/UX Acceptance Scorecard (`AR-GOV-UX-001` Section 30)
+
+Evaluated strictly against Ugondu's implemented operator CLI/API surfaces and external integration boundary (no unverified points awarded):
+
+| Category (Max) | Score | Evidence Basis & Deductions |
+|---|---:|---|
+| 1. Visual design & presentation (10) | **7 / 10** | Clean structured table/JSON/YAML CLI envelopes & status borders; `-3` no physical multi-platform Go terminal visual audit yet. |
+| 2. Responsive behaviour (12) | **9 / 12** | Line-oriented terminal/JSON output adapts cleanly across narrow/wide terminal columns without fixed-width clipping; `-3` external web console responsive physical matrix unverified. |
+| 3. Navigation & information architecture (8) | **5 / 8** | Bootstrap CLIs clear; `-3` `UG-UX-CLI-002` omits 15 UPLM commands from Go `PrintHelp()`. |
+| 4. Button/command priority & action dependencies (10) | **8 / 10** | `UG-UX-CLI-001` fixed; mutating operations require explicit `--yes`/6-digest approval & detached signatures; `-2` Go help priority grouping pending. |
+| 5. Usability & workflow efficiency (10) | **8 / 10** | Deterministic `--mode render-operator-handoff`, standalone zero-npm package, Levenshtein typo suggestions; `-2` physical AWS/Go end-to-end operator walkthrough pending. |
+| 6. Performance & responsiveness (12) | **10 / 12** | Sub-second `--help`, bundle validation (`~230 ms`), and handoff rendering on Windows 11; `-2` multi-device/live staging latency unmeasured. |
+| 7. Accessibility (10) | **8 / 10** | Keyboard-only, screen-reader-friendly plain text/JSON, `--non-interactive`, 12 locales; `-2` external web console WCAG physical audit pending. |
+| 8. Interaction feedback & micro-interactions (6) | **5 / 6** | Explicit exit codes `0..10`, structured progress/receipt logs, actionable error tokens; `-1` Go help discoverability gap. |
+| 9. Consistency & design system (6) | **5 / 6** | Unified `CLIOutputEnvelope`, i18n token architecture, and fail-closed JSON error schema; `-1` `PrintHelp()` drift. |
+| 10. Forms/inputs & state handling (5) | **5 / 5** | Strict argument validation, terminal copy/paste compatibility, secret-flag rejection, atomic outbox & transaction crash/resume recovery. |
+| 11. Security & trust experience (4) | **4 / 4** | Detached signature-before-load, live Mandatag revocation revalidation, destructive confirmation prompts, Logger secret redaction. |
+| 12. Cross-device & platform QA (5) | **2 / 5** | Windows 11 Node CLI & hosted Linux/macOS/Windows CI builds verified; `-3` physical interactive Go binary & connected external console device matrix pending. |
+| 13. Personalization & discoverability (2) | **1 / 2** | `--locale`, `--format`, `--profile`, and typo suggestions supported; `-1` `UG-UX-CLI-002` hidden commands in `--help`. |
+| **Total** | **77 / 100** | **Band: `70–79` (Basic usability — below `90+` commercial release target; release blocked)** |
+
+**Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.**

@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { buildPlan, executePlan, parseArgs, validateConfig } from "../scripts/bootstrap/gcp-one-step-bootstrap.mjs";
+
+const cliPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts/bootstrap/gcp-one-step-bootstrap.mjs");
 
 const base = { project: "ugondu-staging-512906", region: "europe-west1", githubRepo: "Chicitadel/ugondu", pool: "ugondu-github", provider: "github-oidc", serviceAccount: "ugondu-bootstrap", mode: "plan" };
 
@@ -98,4 +103,20 @@ test("mocked bootstrap succeeds only after API, pool, provider and IAM read-back
   assert.equal(receipt.status, "BOOTSTRAP_VERIFIED");
   assert.deepEqual(receipt.role_grants, []);
   assert.ok(calls.some(args => args.includes("add-iam-policy-binding")));
+});
+
+test("spawned GCP bootstrap CLI executes --help, --plan, and fail-closed error reporting across Windows and POSIX (UG-UX-CLI-001)", () => {
+  const helpRes = spawnSync(process.execPath, [cliPath, "--help"], { encoding: "utf8" });
+  assert.equal(helpRes.status, 0, helpRes.stderr);
+  assert.match(helpRes.stdout, /Ugondu GCP bootstrap/);
+
+  const planRes = spawnSync(process.execPath, [cliPath, "--project", base.project, "--github-repo", base.githubRepo, "--region", base.region], { encoding: "utf8" });
+  assert.equal(planRes.status, 0, planRes.stderr);
+  const planObj = JSON.parse(planRes.stdout);
+  assert.equal(planObj.project_id, base.project);
+  assert.match(planObj.plan_digest, /^[a-f0-9]{64}$/);
+
+  const badRes = spawnSync(process.execPath, [cliPath, "--project", "INVALID"], { encoding: "utf8" });
+  assert.equal(badRes.status, 1);
+  assert.match(badRes.stderr, /INVALID_GCP_PROJECT_ID/);
 });

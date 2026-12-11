@@ -6,8 +6,10 @@
  * It does NOT grant project Owner/Editor or workload deployment roles.
  */
 import crypto from "node:crypto";
+import path from "node:path";
 import { spawnSync } from "node:child_process";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 const REQUIRED_APIS = [
   "iam.googleapis.com",
@@ -172,6 +174,6 @@ function main() {
   const receipt = executePlan(c, plan);
   process.stdout.write(JSON.stringify(receipt, null, 2) + "\n");
 }
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   try { main(); } catch (error) { process.stderr.write(JSON.stringify({ status: "AUTHORITY_GAP", code: error.message, exit_code: 1 }) + "\n"); process.exitCode = 1; }
 }
