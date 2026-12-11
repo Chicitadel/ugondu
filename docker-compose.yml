@@ -37,9 +37,12 @@ services:
     networks:
       - ugondu-internal
       - ugondu-external
+    volumes:
+      - billing-gateway-data:/usr/src/app/server/data
     environment:
       - PORT=4002
       - GOVERNANCE_ROOT=/usr/src/app/.governance
+      - DATA_DIR=${BILLING_DATA_DIR:-/usr/src/app/server/data}
       - IDENTITY_AUTHORITY_URL=${IDENTITY_AUTHORITY_URL:-https://identity.airroofers.eu/api/v1}
       - BILLING_AUTHORITY_URL=${BILLING_AUTHORITY_URL:-https://billing.airroofers.eu/api/v1}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://console.airroofers.eu}
@@ -203,3 +206,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+volumes:
+  billing-gateway-data:

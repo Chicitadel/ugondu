@@ -64,7 +64,7 @@ import { commercialRouter } from './commercial-routes';
 import { billingServiceIdentityGuard } from './service-identity-guard';
 import { resolveUpstreamMandatagToken } from './upstream-resolver';
 import { tenantLifecycleOverrides } from './entitlement/EntitlementEventProcessor';
-import { usageLedger } from './usage-ledger';
+import { usageLedger, UsageMeterLedger } from './usage-ledger';
 import { defaultAeroBillClient } from './aerobill-client';
 import { defaultMandatagClient } from './mandatag-client';
 import { defaultEntitlementProcessor } from './webhook-verifier';
@@ -79,7 +79,7 @@ export {
     verifyMandatagEntitlementToken,
     LicenseOutcome,
     tenantLifecycleOverrides,
-    usageLedger,
+    usageLedger, UsageMeterLedger,
     defaultAeroBillClient,
     defaultMandatagClient,
     defaultEntitlementProcessor,

@@ -34,6 +34,7 @@ const {
   app,
   clearReplayCache,
   usageLedger,
+  UsageMeterLedger,
   tenantLifecycleOverrides,
 } = require('../server/billing-gateway/dist/index');
 
@@ -556,6 +557,23 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
         ),
         /USAGE_LEDGER_INVALID_DATA/
       );
+
+      const writeFailDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-meter-writefail-'));
+      tempDirs.push(writeFailDir);
+      const writeFailLedger = new UsageMeterLedger(writeFailDir);
+      assert.equal(writeFailLedger.isReady(), true);
+      fs.mkdirSync(path.join(writeFailDir, 'usage-ledger.json'));
+      let writeFailDispatches = 0;
+      await assert.rejects(
+        writeFailLedger.recordAndDispatch(
+          { eventId: 'evt_write_fail', tenantId: 'tenant_outbox', metric: 'jobs', quantity: 1, timestamp: new Date().toISOString() },
+          { reportUsageMeter: async () => { writeFailDispatches++; } }
+        ),
+        /USAGE_LEDGER_PERSISTENCE_FAILED/
+      );
+      assert.equal(writeFailDispatches, 0);
+      assert.equal(writeFailLedger.isReady(), false);
+      assert.equal(writeFailLedger.getEntry('evt_write_fail'), undefined, 'failed initial persistence must roll back in-memory entry');
     } finally {
       if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = previousNodeEnv;
@@ -637,6 +655,22 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
       delete process.env.MANDATAG_AUTHORITY_URL;
       const noMandatag = await httpJson(gatewayPort, 'GET', '/health/ready');
       assert.equal(noMandatag.status, 503);
+
+      delete process.env.AEROBILL_URL;
+      process.env.BILLING_AUTHORITY_URL = `http://127.0.0.1:${aeroPort}/api/v1`;
+      delete process.env.IDENTITY_AUTHORITY_URL;
+      const billingOnly = await httpJson(gatewayPort, 'GET', '/health/ready');
+      assert.equal(billingOnly.status, 503, 'BILLING_AUTHORITY_URL alone must not satisfy Mandatag readiness');
+
+      delete process.env.BILLING_AUTHORITY_URL;
+      process.env.IDENTITY_AUTHORITY_URL = `http://127.0.0.1:${mandatagPort}/api/v1`;
+      const identityOnly = await httpJson(gatewayPort, 'GET', '/health/ready');
+      assert.equal(identityOnly.status, 503, 'IDENTITY_AUTHORITY_URL alone must not satisfy AeroBill readiness');
+
+      process.env.BILLING_AUTHORITY_URL = `http://127.0.0.1:${aeroPort}/api/v1`;
+      const bothReady = await httpJson(gatewayPort, 'GET', '/health/ready');
+      assert.equal(bothReady.status, 200);
+      assert.equal(bothReady.body.status, 'ready');
     } finally {
       if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = previousNodeEnv;

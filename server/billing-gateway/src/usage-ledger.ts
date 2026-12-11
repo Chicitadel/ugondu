@@ -202,8 +202,15 @@ export class UsageMeterLedger {
         this.entries.set(entry.eventId, entry);
 
         // Persist the retryable event before contacting AeroBill. If persistence
-        // fails, do not send a metering event that cannot be recovered locally.
-        this.persist();
+        // fails, roll back any new in-memory entry and do not send an unrecoverable event.
+        try {
+            this.persist();
+        } catch (error) {
+            if (!existing) {
+                this.entries.delete(entry.eventId);
+            }
+            throw error;
+        }
 
         try {
             await client.reportUsageMeter({

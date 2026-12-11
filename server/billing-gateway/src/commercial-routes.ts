@@ -73,10 +73,10 @@ commercialRouter.get('/health/ready', (_req: Request, res: Response) => {
     const storeReady = tokenStore.isReady();
     const usageLedgerReady = usageLedger.isReady();
     const mandatagConfigured = Boolean(
-        (process.env.MANDATAG_AUTHORITY_URL || process.env.MANDATAG_URL || process.env.BILLING_AUTHORITY_URL || process.env.IDENTITY_AUTHORITY_URL || '').trim()
+        (process.env.MANDATAG_AUTHORITY_URL || process.env.MANDATAG_URL || process.env.IDENTITY_AUTHORITY_URL || '').trim()
     );
     const aerobillConfigured = Boolean(
-        (process.env.AEROBILL_URL || process.env.BILLING_AUTHORITY_URL || process.env.IDENTITY_AUTHORITY_URL || '').trim()
+        (process.env.AEROBILL_URL || process.env.BILLING_AUTHORITY_URL || '').trim()
     );
     const authorityConfigured = mandatagConfigured && aerobillConfigured;
 

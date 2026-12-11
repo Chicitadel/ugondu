@@ -1491,3 +1491,22 @@ The previous outbox swallowed corrupt-file and write errors and persisted the ev
 - Local Windows checkout last reported by the operator was `0085fd8e`; it is behind the current remote branch and must be fast-forwarded after the final candidate is established.
 
 **Disposition:** `IMPLEMENTED — EXACT-HEAD HOSTED REQUALIFICATION PENDING`. Central billing and entitlement authority remain AeroBill and Mandatag respectively; this product gateway is an adapter and metering outbox, not an invoice issuer or subscription/entitlement authority.
+
+
+---
+
+## 56. Follow-Up Remediation on Commercial Federation Tests, Compose Outbox Readiness & Distinct Authority Checks — 2026-12-11
+
+Fast-forwarding the Windows checkout from `0085fd8e` to `d4c00b6dc14b94c1d4b760d53dec035a97d49070` and auditing the 21 new commits uncovered three follow-up defects in the `UG-COR-BILLING-*` changes before hosted `Integration Tests` and `Validate Docker Images` completed:
+
+1. **`UG-COR-BILLING-TEST-001` (P0 — Missing `UsageMeterLedger` export/import breaking `FED-009`):**
+   - [`tests/commercial-federation-contract.test.js`](../../tests/commercial-federation-contract.test.js) instantiated `new UsageMeterLedger(...)` in `FED-009` without importing `UsageMeterLedger`, and [`server/billing-gateway/src/index.ts`](../../server/billing-gateway/src/index.ts) did not re-export `UsageMeterLedger`, causing `ReferenceError: UsageMeterLedger is not defined`.
+   - **Remediation:** Re-exported `UsageMeterLedger` from `server/billing-gateway/src/index.ts` and imported it in `tests/commercial-federation-contract.test.js`. Also hardened [`server/billing-gateway/src/usage-ledger.ts`](../../server/billing-gateway/src/usage-ledger.ts) so failed initial `persist()` rolls back any newly inserted in-memory entry (`evt_write_fail` regression added to `FED-009`).
+2. **`UG-COR-BILLING-COMPOSE-001` (P0 — Production Docker Compose `billing-gateway` missing `DATA_DIR` & persistent outbox volume):**
+   - [`server/billing-gateway/Dockerfile`](../../server/billing-gateway/Dockerfile) runs with `ENV NODE_ENV=production`, where `UsageMeterLedger` and `/health/ready` now fail closed (`503 USAGE_LEDGER_UNAVAILABLE`) unless `DATA_DIR` is explicitly configured. [`docker-compose.yml`](../../docker-compose.yml) lacked `DATA_DIR` and a persistent volume on `billing-gateway`, which prevents `billing-gateway` from passing its container healthcheck and blocks `engine-core` (`depends_on: service_healthy`).
+   - **Remediation:** Added named volume `billing-gateway-data` mounted at `/usr/src/app/server/data` and `DATA_DIR=${BILLING_DATA_DIR:-/usr/src/app/server/data}` on `billing-gateway` in `docker-compose.yml` (preserving raw-image fail-closed behavior when run without `DATA_DIR`), enforced by [`tests/deployment/compose-network-contract.test.mjs`](../../tests/deployment/compose-network-contract.test.mjs).
+3. **`UG-COR-BILLING-READINESS-002` (P1 — Conflated AeroBill vs. Mandatag fallback environment variables in `/health/ready`):**
+   - In [`server/billing-gateway/src/commercial-routes.ts`](../../server/billing-gateway/src/commercial-routes.ts), both `mandatagConfigured` and `aerobillConfigured` checked `BILLING_AUTHORITY_URL || IDENTITY_AUTHORITY_URL`, allowing a single `BILLING_AUTHORITY_URL` (or single `IDENTITY_AUTHORITY_URL`) to satisfy both authority readiness checks even though `AeroBillClient` ignores `IDENTITY_AUTHORITY_URL` and `MandatagClient` ignores `BILLING_AUTHORITY_URL`.
+   - **Remediation:** Aligned `mandatagConfigured` with `MandatagClient` (`MANDATAG_AUTHORITY_URL || MANDATAG_URL || IDENTITY_AUTHORITY_URL`) and `aerobillConfigured` with `AeroBillClient` (`AEROBILL_URL || BILLING_AUTHORITY_URL`), and extended `FED-010` to assert `503` for `BILLING_AUTHORITY_URL`-only and `IDENTITY_AUTHORITY_URL`-only configurations plus `200` when both authorities and the outbox are ready.
+
+**Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.** Exact-head GitHub Actions workflows on the resulting commit, production detached signatures over the 70-artifact bootstrap bundle and standalone runtime manifest, final COR authority signature, authorized physical AWS `ROOT_BOOTSTRAP` and lease-recovery qualification, multi-replica outbox durability/locking qualification, live AeroBill/Mandatag staging federation, Akpati staging cutover/rollback, multi-provider physical qualification, commit-signing/branch-protection governance, and independent security review remain open.
