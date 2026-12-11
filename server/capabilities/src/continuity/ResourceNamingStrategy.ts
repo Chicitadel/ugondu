@@ -239,14 +239,22 @@ export class ResourceNamingStrategy {
         try {
           ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
         } catch (verificationError: unknown) {
-          await abort(candidate);
+          // The create request may have committed even when ownership read-back
+          // is unavailable. Keep the reservation assigned to this owner so a
+          // retry resumes the same physical name instead of allocating an orphan.
           throw new Error(`RESOURCE_NAME_PROVIDER_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
         }
         if (ownership.owned) {
           return { ...receipt, providerStatus: 'ALREADY_EXISTS_SAME_OWNER', resourceId: ownership.resourceId };
         }
-        await abort(candidate);
-        if (isConflict) continue;
+        if (isConflict) {
+          // Only a confirmed provider-side name conflict with a completed
+          // negative ownership read-back is safe to tombstone and retry.
+          await abort(candidate);
+          continue;
+        }
+        // A non-conflict provider error can still hide an accepted mutation.
+        // Preserve the reservation; the same owner must reconcile this name.
         throw err;
       }
       if (created.status === 'CREATED') {
@@ -256,11 +264,13 @@ export class ResourceNamingStrategy {
         try {
           ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
         } catch (verificationError: unknown) {
-          await abort(candidate);
+          // Provider returned CREATED: never release the name while read-back
+          // is unavailable. Keep the reservation for same-owner reconciliation.
           throw new Error(`RESOURCE_NAME_CREATED_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
         }
         if (!ownership.owned) {
-          await abort(candidate);
+          // A resource may already exist under this name. Preserve the claim
+          // until an operator/provider reconciliation proves it is safe to abort.
           throw new Error(`RESOURCE_NAME_CREATED_OWNERSHIP_MISMATCH:${ownership.detail ?? candidate.candidate}`);
         }
         return { ...receipt, providerStatus: 'CREATED', resourceId: ownership.resourceId ?? created.resourceId };
@@ -269,7 +279,8 @@ export class ResourceNamingStrategy {
       try {
         ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
       } catch (verificationError: unknown) {
-        await abort(candidate);
+        // ALREADY_EXISTS proves the name is occupied, but unavailable ownership
+        // evidence is not permission to release or reassign the reservation.
         throw new Error(`RESOURCE_NAME_PROVIDER_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
       }
       if (ownership.owned) {
