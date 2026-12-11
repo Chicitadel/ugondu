@@ -86,6 +86,15 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
   const catalog = read(".governance/platform/bootstrap/resource-naming-profile-catalog.json");
   assert.equal(catalog.authority, "ugondu-deployer");
   assert.ok(Array.isArray(catalog.profiles));
+  assert.ok(catalog.profiles.length > 0);
+  for (const profile of catalog.profiles) {
+    assert.equal(profile.nameAuthority, "DEPLOYER_ASSIGNED", `profile must be controlled by Ugondu deployer: ${profile.profileId}`);
+    assert.equal(profile.immutableAfterCreate, true, `profile must prohibit automatic renaming: ${profile.profileId}`);
+  }
+  const runtimeSource = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts"), "utf8");
+  assert.ok(runtimeSource.includes("namingCatalog.authority !== 'ugondu-deployer'"));
+  assert.ok(runtimeSource.includes("profile.nameAuthority !== 'DEPLOYER_ASSIGNED'"));
+  assert.ok(runtimeSource.includes("profile.immutableAfterCreate !== true"));
   assert.ok(Array.isArray(catalog.resourceNameExemptions));
   const compiler = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts"), "utf8");
   const compiledTypes = [...compiler.matchAll(/^  '(AWS::[^']+)': \{/gm)].map(match => match[1]);
