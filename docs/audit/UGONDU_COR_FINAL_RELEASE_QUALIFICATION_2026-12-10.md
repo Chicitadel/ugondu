@@ -1099,3 +1099,10 @@ AWS documents that DynamoDB encrypts all table data at rest by default, that an 
 Added `scripts/bootstrap/aws-root-bootstrap.mjs` and the root npm command `npm run bootstrap:aws-root`. The CLI accepts explicit target identity, the pre-provisioned policy ARN, transaction ID and all six approved policy digests. It independently derives the six digests from the checked-out bundle and refuses to invoke the engine if any supplied digest differs. AWS credentials are obtained only through the AWS CLI credential chain; the CLI rejects unknown options, does not accept credential flags, and emits no credential material. Help and missing-input validation return before importing the provider runtime or invoking AWS.
 
 The CLI is a concrete invocation entrypoint, not physical AWS qualification. The controlled-account execution and detached bundle-signature/trust-root gates remain open.
+
+
+### Detached bundle signature is now a mandatory CLI precondition
+
+The standalone mutating CLI now sets `UGONDU_REQUIRE_BUNDLE_SIGNATURE=true` before importing the provider runtime or deriving policy digests. Therefore it fails before AWS access unless both `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` and a valid `UGONDU_BOOTSTRAP_SIGNATURE_BASE64` (or the detached bundle `.sig` file) are available. The public trust root must be distributed independently of the bundle. Added a CLI regression assertion for this mandatory fail-closed precondition.
+
+The verifier already exists in `UniversalBootstrapRuntime`; the remaining release blocker is provisioning and independently verifying the production trust root and detached signature for the exact candidate. Programmatic callers must also set `UGONDU_REQUIRE_BUNDLE_SIGNATURE=true` (or run with `NODE_ENV=production`).
