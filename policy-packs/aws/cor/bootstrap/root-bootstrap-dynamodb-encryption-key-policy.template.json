@@ -1,0 +1,38 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EnableTargetAccountRootKeyAdministration",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::${ACCOUNT_ID}:root"
+      },
+      "Action": "kms:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "AllowOnlyTargetCallerToUseKeyThroughDynamoDBForRootRegistry",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "${CALLER_PRINCIPAL_ARN}"
+      },
+      "Action": [
+        "kms:Encrypt",
+        "kms:Decrypt",
+        "kms:ReEncrypt*",
+        "kms:GenerateDataKey*",
+        "kms:DescribeKey",
+        "kms:CreateGrant"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:CallerAccount": "${ACCOUNT_ID}",
+          "kms:ViaService": "dynamodb.${AWS_REGION}.amazonaws.com",
+          "kms:EncryptionContext:aws:dynamodb:tableName": "${ROOT_REGISTRY_TABLE_NAME}",
+          "kms:EncryptionContext:aws:dynamodb:subscriberId": "${ACCOUNT_ID}"
+        }
+      }
+    }
+  ]
+}
