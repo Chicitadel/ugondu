@@ -22,6 +22,7 @@ import type {
   RootBootstrapTransport,
   RootRegistryTableState,
   RootSigningKeyState,
+  RootEncryptionKeyState,
 } from './RootBootstrapEngine';
 
 const execFileAsync = promisify(execFile);
@@ -301,6 +302,44 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     }
   }
 
+  public async describeEncryptionKey(aliasName: string): Promise<RootEncryptionKeyState> {
+    try {
+      const desc = (await this.runner(['kms', 'describe-key', '--region', this.region, '--key-id', aliasName])) as {
+        KeyMetadata?: { KeyId?: string; Arn?: string; Enabled?: boolean; KeySpec?: string; KeyUsage?: string; Origin?: string; MultiRegion?: boolean };
+      };
+      const meta = desc.KeyMetadata;
+      if (!meta?.KeyId || !meta?.Arn) return { exists: false, aliasName, enabled: false };
+      const tagsRes = (await this.runner(['kms', 'list-resource-tags', '--region', this.region, '--key-id', meta.KeyId])) as {
+        Tags?: Array<{ TagKey: string; TagValue: string }>;
+      };
+      const tagMap = new Map((tagsRes.Tags ?? []).map((t) => [t.TagKey, t.TagValue]));
+      const kpRes = (await this.runner([
+        'kms', 'get-key-policy', '--region', this.region, '--key-id', meta.KeyId, '--policy-name', 'default',
+      ])) as { Policy?: string };
+      const kpSha = kpRes.Policy ? sha256Canonical(JSON.parse(kpRes.Policy)) : undefined;
+      return {
+        exists: true,
+        keyId: meta.KeyId,
+        keyArn: meta.Arn,
+        aliasName,
+        enabled: meta.Enabled === true,
+        keySpec: meta.KeySpec as RootEncryptionKeyState['keySpec'],
+        keyUsage: meta.KeyUsage as RootEncryptionKeyState['keyUsage'],
+        keyOrigin: meta.Origin as RootEncryptionKeyState['keyOrigin'],
+        multiRegion: meta.MultiRegion,
+        keyPolicyVerified: Boolean(kpSha),
+        keyPolicySha256: kpSha,
+        ownerIdentityDigest: tagMap.get('UgonduIdentityDigest'),
+        managedBy: tagMap.get('ManagedBy'),
+        product: tagMap.get('Product'),
+      };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/NotFoundException/i.test(msg)) return { exists: false, aliasName, enabled: false };
+      throw err;
+    }
+  }
+
   public async provisionSigningKey(
     aliasName: string,
     ownership: {
@@ -333,6 +372,43 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     if (!keyId) throw new Error('KMS_CREATE_KEY_NO_ID');
     await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
     const state = await this.describeSigningKey(aliasName);
+    if (state.keyPolicySha256 !== ownership.keyPolicySha256) {
+      return { ...state, keyPolicyVerified: false };
+    }
+    return state;
+  }
+
+  public async provisionEncryptionKey(
+    aliasName: string,
+    ownership: {
+      ownerIdentityDigest: string;
+      managedBy: string;
+      keySpec: 'SYMMETRIC_DEFAULT';
+      keyUsage: 'ENCRYPT_DECRYPT';
+      keyOrigin: 'AWS_KMS';
+      multiRegion: false;
+      keyPolicySha256: string;
+      keyPolicyDocument: string;
+      product: 'ugondu';
+    },
+  ): Promise<RootEncryptionKeyState> {
+    const tags = JSON.stringify([
+      { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
+      { TagKey: 'ManagedBy', TagValue: ownership.managedBy },
+      { TagKey: 'Product', TagValue: ownership.product },
+    ]);
+    const created = (await this.runner([
+      'kms', 'create-key', '--region', this.region,
+      '--key-spec', ownership.keySpec,
+      '--key-usage', ownership.keyUsage,
+      '--origin', ownership.keyOrigin,
+      '--policy', ownership.keyPolicyDocument,
+      '--tags', tags,
+    ])) as { KeyMetadata?: { KeyId?: string } };
+    const keyId = created.KeyMetadata?.KeyId;
+    if (!keyId) throw new Error('KMS_CREATE_ENCRYPTION_KEY_NO_ID');
+    await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
+    const state = await this.describeEncryptionKey(aliasName);
     if (state.keyPolicySha256 !== ownership.keyPolicySha256) {
       return { ...state, keyPolicyVerified: false };
     }
@@ -397,6 +473,10 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         ContinuousBackupsDescription?: { PointInTimeRecoveryDescription?: { PointInTimeRecoveryStatus?: string } };
       };
       const pitrEnabled = backups.ContinuousBackupsDescription?.PointInTimeRecoveryDescription?.PointInTimeRecoveryStatus === 'ENABLED';
+      // DynamoDB encrypts every table at rest. No SSEDescription means the
+      // AWS-owned default key; a present SSEDescription must be ENABLED.
+      const atRestEncryptionVerified = !t.SSEDescription || t.SSEDescription.Status === 'ENABLED';
+      const kmsEncrypted = t.SSEDescription?.Status === 'ENABLED' && t.SSEDescription.SSEType === 'KMS';
       const tagsRes = (await this.runner([
         'dynamodb', 'list-tags-of-resource', '--region', this.region, '--resource-arn', tableArn,
       ])) as { Tags?: Array<{ Key: string; Value: string }> };
@@ -437,22 +517,28 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
 
   public async createRegistryTable(input: {
     tableName: string;
-    kmsKeyArn: string;
+    kmsKeyArn?: string;
     ownerIdentityDigest: string;
     managedBy: string;
     deletionProtectionEnabled: true;
     product: 'ugondu';
   }): Promise<RootRegistryTableState> {
     try {
-      await this.runner([
+      const createArgs = [
         'dynamodb', 'create-table', '--region', this.region, '--table-name', input.tableName,
         '--attribute-definitions', 'AttributeName=scopeKey,AttributeType=S', 'AttributeName=candidate,AttributeType=S',
         '--key-schema', 'AttributeName=scopeKey,KeyType=HASH', 'AttributeName=candidate,KeyType=RANGE',
         '--billing-mode', 'PAY_PER_REQUEST',
-        '--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`,
+      ];
+      if (input.kmsKeyArn) {
+        createArgs.push('--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`);
+      }
+      createArgs.push(
         '--deletion-protection-enabled',
-        '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`, `Key=ManagedBy,Value=${input.managedBy}`, `Key=Product,Value=${input.product}`,
-      ]);
+        '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`,
+        `Key=ManagedBy,Value=${input.managedBy}`, `Key=Product,Value=${input.product}`,
+      );
+      await this.runner(createArgs);
     } catch (err: unknown) {
       const message = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
       // A concurrent first-use initializer may have won CreateTable. Do not
@@ -480,14 +566,15 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
 
   public async enableRegistryEncryptionAndPitr(input: {
     tableName: string;
-    kmsKeyArn: string;
+    kmsKeyArn?: string;
     deletionProtectionEnabled: true;
   }): Promise<RootRegistryTableState> {
-    await this.runner([
-      'dynamodb', 'update-table', '--region', this.region, '--table-name', input.tableName,
-      '--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`,
-      '--deletion-protection-enabled',
-    ]);
+    const updateArgs = ['dynamodb', 'update-table', '--region', this.region, '--table-name', input.tableName];
+    if (input.kmsKeyArn) {
+      updateArgs.push('--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`);
+    }
+    updateArgs.push('--deletion-protection-enabled');
+    await this.runner(updateArgs);
     await this.runner([
       'dynamodb', 'update-continuous-backups', '--region', this.region, '--table-name', input.tableName,
       '--point-in-time-recovery-specification', 'PointInTimeRecoveryEnabled=true',
@@ -499,11 +586,13 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       lastState = await this.describeRegistryTable(input.tableName);
       if (!lastState.exists) throw new Error('DYNAMODB_ROOT_REGISTRY_DISAPPEARED_DURING_PROTECTION_UPDATE');
       if (!lastState.resourcePolicyVerified) throw new Error('DYNAMODB_ROOT_REGISTRY_RESOURCE_POLICY_NOT_VERIFIED');
-      if (lastState.kmsEncrypted && lastState.kmsKeyArn !== input.kmsKeyArn) {
+      if (input.kmsKeyArn && lastState.kmsEncrypted && lastState.kmsKeyArn !== input.kmsKeyArn) {
         throw new Error('DYNAMODB_ROOT_REGISTRY_KMS_KEY_MISMATCH');
       }
-      if (lastState.status === 'ACTIVE' && lastState.kmsEncrypted &&
-          lastState.kmsKeyArn === input.kmsKeyArn && lastState.pitrEnabled &&
+      const encryptionReady = input.kmsKeyArn
+        ? lastState.kmsEncrypted && lastState.kmsKeyArn === input.kmsKeyArn
+        : lastState.atRestEncryptionVerified === true;
+      if (lastState.status === 'ACTIVE' && encryptionReady && lastState.pitrEnabled &&
           lastState.deletionProtectionEnabled === input.deletionProtectionEnabled) {
         return lastState;
       }
