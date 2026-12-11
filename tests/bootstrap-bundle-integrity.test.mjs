@@ -156,9 +156,14 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.ok(kmsKeyPolicy.Statement[0].Principal.AWS.endsWith(":root"));
   const dynamoUse = dynamoEncryptionKeyPolicy.Statement.find(s => s.Sid === "AllowOnlyTargetCallerToUseKeyThroughDynamoDBForRootRegistry");
   assert.equal(dynamoUse.Principal.AWS, "${CALLER_PRINCIPAL_ARN}");
-  assert.ok(dynamoUse.Action.includes("kms:CreateGrant"));
+  assert.ok(dynamoUse.Action.includes("kms:Encrypt"));
+  assert.ok(!dynamoUse.Action.includes("kms:CreateGrant"));
   assert.equal(dynamoUse.Condition.StringEquals["kms:ViaService"], "dynamodb.${AWS_REGION}.amazonaws.com");
   assert.equal(dynamoUse.Condition.StringEquals["kms:EncryptionContext:aws:dynamodb:tableName"], "${ROOT_REGISTRY_TABLE_NAME}");
+  const dynamoGrant = dynamoEncryptionKeyPolicy.Statement.find(s => s.Sid === "AllowDynamoDBOnlyToCreateAWSResourceGrantsForRootRegistry");
+  assert.equal(dynamoGrant.Action, "kms:CreateGrant");
+  assert.equal(dynamoGrant.Condition.Bool["kms:GrantIsForAWSResource"], "true");
+  assert.equal(dynamoGrant.Condition.StringEquals["kms:ViaService"], "dynamodb.${AWS_REGION}.amazonaws.com");
   const bundle = read(".governance/platform/bootstrap/universal-bootstrap-bundle.json");
   for (const file of [
     "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
