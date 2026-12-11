@@ -1510,3 +1510,64 @@ Fast-forwarding the Windows checkout from `0085fd8e` to `d4c00b6dc14b94c1d4b760d
    - **Remediation:** Aligned `mandatagConfigured` with `MandatagClient` (`MANDATAG_AUTHORITY_URL || MANDATAG_URL || IDENTITY_AUTHORITY_URL`) and `aerobillConfigured` with `AeroBillClient` (`AEROBILL_URL || BILLING_AUTHORITY_URL`), and extended `FED-010` to assert `503` for `BILLING_AUTHORITY_URL`-only and `IDENTITY_AUTHORITY_URL`-only configurations plus `200` when both authorities and the outbox are ready.
 
 **Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.** Exact-head GitHub Actions workflows on the resulting commit, production detached signatures over the 70-artifact bootstrap bundle and standalone runtime manifest, final COR authority signature, authorized physical AWS `ROOT_BOOTSTRAP` and lease-recovery qualification, multi-replica outbox durability/locking qualification, live AeroBill/Mandatag staging federation, Akpati staging cutover/rollback, multi-provider physical qualification, commit-signing/branch-protection governance, and independent security review remain open.
+
+
+---
+
+## 57. Ugondu Deployer Naming Authority Closure & Bootstrap Bundle Self-Qualification Review — 2026-12-11
+
+**Finding:** `UG-NAME-004` — incomplete deployer-authority metadata across the resource naming catalogue (P1; release-gating because name ownership must be unambiguous before provisioning).
+
+### Root cause
+
+The catalogue declared `authority: ugondu-deployer`, and the first-use `RootBootstrapEngine` explicitly required that authority plus `nameAuthority: DEPLOYER_ASSIGNED` and `immutableAfterCreate: true` for its root profiles. The ordinary `UniversalBootstrapRuntime` plan-compilation path did not enforce the catalogue authority or those two profile attributes. Several of the 17 profiles lacked one or both attributes. The offline `validate-bundle.mjs` checked the catalogue-level authority and profile syntax, but did not reject missing per-profile ownership/immutability declarations.
+
+This left three inconsistent enforcement layers: root bootstrap, ordinary plan compilation and offline package validation.
+
+### Source remediation committed to this PR branch
+
+- Updated all 17 catalogue profiles to declare `nameAuthority: DEPLOYER_ASSIGNED` and `immutableAfterCreate: true`; catalogue authority remains `ugondu-deployer`.
+- Updated `UniversalBootstrapRuntime.derivePlanOperationGraph` to fail closed unless the catalogue authority is exactly `ugondu-deployer`, every profile is explicitly deployer-assigned and immutable after creation, and the exemption list is present.
+- Updated `scripts/bootstrap/validate-bundle.mjs` to reject any profile missing either declaration with `RESOURCE_NAMING_PROFILE_AUTHORITY_INVALID`.
+- Extended `tests/bootstrap-bundle-integrity.test.mjs` to check all 17 profiles and guard the runtime and offline validator enforcement.
+- Updated the canonical bootstrap usage guide to describe the identical offline and runtime enforcement boundary.
+
+The existing explicit exemption model remains intact for provider-generated names, caller-approved domains, external pre-existing resources and non-resource operations. No automatic rename or takeover of an existing resource is introduced.
+
+### Remote commits
+
+- `d20b4ef5c560b3cb017fd5a35ea9a200a130b021` — catalogue profile authority/immutability metadata.
+- `4588310c3655b3596789dc5996501f15a366048d` — runtime authority enforcement.
+- `717f6ce6218dcc001f54ca5b8d29b271e680b964` — catalogue/runtime regression assertions.
+- `a16581ad734c82c22bebb315ad364687b6ec70a4` — initial usage-guide update.
+- `b0977919227bdded598cfd9e880e3170d33b1163` — offline validator enforcement.
+- `a561da1f9e1156be6715ab0bf06d0a026f1053be` — offline validator regression assertions.
+- `f6915ab91fedc18575c80afcec587ab638e3869f` — final guide wording update for this remediation cycle.
+
+### Bootstrap bundle scope and self-hosting review
+
+The source contains a clean-environment offline qualification test in `tests/aws-root-bootstrap-cli.test.mjs`. It builds/uses the packed standalone bundle in an isolated work directory, validates the detached bundle and runtime signatures, renders a deterministic operator handoff without npm, tsc or a monorepo checkout, and rejects tampered runtime files or unexpected executable files. The test is invoked by the repository's `test:bootstrap-fail-closed` script.
+
+The packer explicitly includes 14 runtime allowlisted files: the 11 compiled continuity modules, the shared compiled i18n module, and the two `@ugondu/shared` shim files. The signed source manifest carries the governance/catalogue/source artifacts and locale dictionaries required by the runtime. Static dependency inspection found the bootstrap continuity modules use Node built-ins and their allowlisted local modules; AWS calls are executed through the AWS CLI transport rather than an undeclared third-party Node runtime package.
+
+This establishes a testable software-package boundary, not a production deployment claim. The operator environment still needs Node.js 20+, an independently distributed trust anchor and detached signatures; actual AWS mutation additionally requires AWS CLI, authorized credentials and network access. The clean-machine test must pass on the final candidate SHA before this package boundary is accepted as verified.
+
+### Exact-head evidence status
+
+- Previous exact candidate `4116bcb82b33d0598180d60b58a042fb6b7f3bf8`: all three hosted workflows completed successfully, but COR signing and AWS Physical Qualification were skipped.
+- Candidate `a16581ad734c82c22bebb315ad364687b6ec70a4`: Deployment Manifest Qualification passed. CI/CD was still running when this addendum was prepared; its run is not evidence for the later final candidate.
+- Current branch head at this addendum: `f6915ab91fedc18575c80afcec587ab638e3869f`. Exact-head CI/CD, Deployment Manifest Qualification and COR Certification results are pending. Earlier-SHA results must not be reused to certify this head.
+- The last supplied local checkout state was clean at `4116bcb82b33d0598180d60b58a042fb6b7f3bf8`. The remote branch has advanced seven commits beyond that reported local HEAD during this remediation. The Windows local path cannot be independently inspected from this GitHub connection; local/remote synchronization is therefore **not currently verified** and the operator must fetch and review the remote branch before treating the checkout as current.
+
+### Remaining release blockers
+
+1. Exact-head hosted CI/CD, deployment-manifest and COR qualification on `f6915ab9`, including the clean-environment offline bundle test.
+2. Production detached RSA-PSS/SHA-256 signatures for the source bundle and standalone runtime manifest under an independently governed trust root.
+3. Candidate-bound evidence freshness, trusted COR signing-root verification and final COR authority signature.
+4. Authorized physical AWS `ROOT_BOOTSTRAP`, IAM/KMS/DynamoDB read-back, and expired-lease recovery with independent prior-worker/STS-session termination proof.
+5. Durable outbox persistence and multi-replica concurrency/locking qualification.
+6. Live AeroBill and Mandatag staging federation; Akpati staging deployment, DNS cutover and rollback rehearsal.
+7. Physical qualification for any claimed GCP, Azure, Kubernetes, VPS/private-cloud or cPanel/DirectAdmin provider target.
+8. Signed-commit and protected-branch governance verification, plus independent security review.
+
+**Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.** PR #86 remains Draft and unmerged. Do not execute production bootstrap or publish a commercial release based on software CI alone.
