@@ -95,3 +95,10 @@ The CLI no longer imports the `@ugondu/capabilities` package barrel. It uses `cr
 Run `npm run bootstrap:build` to compile the shared i18n module first and then the explicit bootstrap continuity dependency set using dedicated scoped TypeScript configurations. The CI Release Integrity job runs this command. The signed manifest binds the workspace package/TypeScript configs, root lockfile, i18n source, all 12 locale dictionaries and `PermissionClosureEngine.ts`; the required artifact count is 69.
 
 The bundle digest has changed again. Do not reuse a previous detached signature. Re-sign with the independently distributed production trust root and verify it before any AWS mutation.
+
+
+## Pre-load detached signature verification — 2026-12-11
+
+The AWS root bootstrap CLI now verifies the detached RSA-PSS/SHA-256 bundle signature with Node built-ins before loading any compiled bootstrap module. It validates required artifact paths/IDs and entrypoints, confirms the executing CLI hash matches the signed artifact, then runs the scoped build from the signed root and imports only the direct continuity modules. The runtime repeats signature verification before provider mutation.
+
+The artifact digest uses code-point lexical path ordering to remain stable across locales and deployment hosts. The CLI itself is the minimal trusted verifier and must be obtained from the immutable reviewed commit. The current 69-artifact manifest has a new digest; all prior detached signatures must be discarded and regenerated from the independent production trust root.

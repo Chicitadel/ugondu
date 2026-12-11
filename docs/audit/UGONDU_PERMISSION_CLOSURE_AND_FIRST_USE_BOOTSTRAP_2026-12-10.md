@@ -147,3 +147,10 @@ The second import-graph pass identified that the AWS live attestation adapter im
 - The bundle now has 69 required artifacts and mandatory direct-entrypoint/scoped-build invariants. CI runs the scoped build as a separate Release Integrity step.
 
 This closes the identified source/module-loading dependency gap. It does not replace exact-head CI, local fast-forward/testing, fresh detached production signing or live AWS physical qualification.
+
+
+## Signature-before-load execution boundary — 2026-12-11
+
+The detached bundle signature is now verified by the small Node-only CLI preflight before any compiled bootstrap module is imported. The preflight checks required manifest artifacts, safe paths, unique IDs/paths, entrypoint membership, the executing CLI's hash against its signed artifact, and the RSA-PSS/SHA-256 signature over the canonical digest. Only after success does the CLI rebuild the scoped bootstrap modules from the signed source using `npm run bootstrap:build`; the runtime verifies the signature again before provider mutation.
+
+Artifact path ordering now uses code-point lexical ordering in both verifier implementations, avoiding locale-dependent digest differences between signing and deployment hosts. The CLI itself remains the minimal trusted bootstrap verifier: execute it from the immutable reviewed commit and verify that commit independently. A fresh detached signature must be generated for the new digest.

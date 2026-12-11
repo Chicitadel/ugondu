@@ -1304,3 +1304,29 @@ The source changes and static regression updates are pushed to PR #86. Exact-hea
 The updated manifest, runtime source, CLI and build configuration change the detached bundle digest. A fresh production-trust-root signature is required. No live AWS mutation or physical qualification was performed.
 
 **Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.**
+
+
+---
+
+## 49. Signature-Before-Load & Reproducible Bootstrap Build — 2026-12-11
+
+**Finding:** `UG-COR-BOOTSTRAP-PRELOAD-001`  
+**Status:** SOURCE REMEDIATION IMPLEMENTED; EXACT-HEAD CI, LOCAL VERIFICATION AND SIGNING PENDING
+
+A final execution-order review found that the detached bundle signature was previously checked inside `UniversalBootstrapRuntime.loadUniversalBootstrapBundle`, after the CLI had already imported compiled bootstrap modules. The CLI also loaded pre-existing `dist` output before proving that it was generated from the signed source. This left an avoidable pre-verification code-loading window.
+
+**Remediation pushed to PR #86:**
+- Add a built-in Node `crypto.verify` preflight in `aws-root-bootstrap.mjs` that validates the detached RSA-PSS/SHA-256 signature over the canonical bundle/artifact digest before importing compiled bootstrap modules.
+- Validate required manifest entries, unique artifact IDs/paths, safe path containment and entrypoint membership during preflight.
+- Verify that the executing CLI file hash matches the signed `scripts/bootstrap/aws-root-bootstrap.mjs` artifact in the selected bundle root.
+- Only after signature verification, run `npm run bootstrap:build` from that signed root, then load the two direct compiled continuity modules. The runtime verifies the signature again before provider operations.
+- Make artifact digest ordering code-point lexical and locale-independent in both CLI preflight and runtime verification.
+- Add mandatory bundle invariants for signature-before-load, build-after-signature and locale-independent digest ordering; extend schema, validator and CLI regression tests.
+
+The CLI itself is the minimal trusted bootstrap verifier and cannot cryptographically verify itself before execution. It must be obtained from the immutable, independently reviewed commit; its source hash is then checked against the signed bundle before any other bootstrap module is loaded.
+
+### Qualification status
+
+The new source candidate is `52daa681d42e4e57d359566f02548f05ccb88cdb`. Exact-head GitHub Actions have not yet completed. No local Windows execution, detached production signature generation or live AWS mutation was performed. The digest algorithm and signed artifact set changed; all previous detached signatures are invalid for this candidate.
+
+**Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.**

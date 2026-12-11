@@ -233,3 +233,16 @@ Keep PR #86 Draft and unmerged. Do not execute live AWS bootstrap or publish a c
 - [ ] Fast-forward local Windows checkout and run scoped bootstrap build, bundle validation and full regression suite.
 - [ ] Generate and verify a fresh detached bundle signature from the independent production trust root.
 - [ ] Complete controlled AWS physical qualification and final COR authority signature.
+
+
+### Signature-before-load and reproducible build gate — 2026-12-11
+
+- [x] Verify detached bundle signature with Node built-ins before loading compiled bootstrap modules.
+- [x] Validate required artifact paths/IDs, entrypoints and executing CLI hash before module loading.
+- [x] Rebuild scoped bootstrap modules from the signed source only after signature verification.
+- [x] Re-verify signature inside runtime before provider mutation.
+- [x] Use locale-independent code-point ordering for the artifact digest.
+- [ ] Obtain fresh detached signature for the updated 69-artifact manifest and verify it using the independently distributed trust root.
+- [ ] Complete exact-head GitHub Actions and COR Certification.
+- [ ] Fast-forward local checkout and rerun scoped build, validator and regression tests.
+- [ ] Complete controlled AWS physical qualification and final COR authority signature.

@@ -396,3 +396,10 @@ PR #86 now:
 - Adds bundle invariants and regression/CI checks for direct entrypoints and scoped builds.
 
 The source candidate before this handover update was `ade1f6b388110a6de145198bf772b6b279bc6ac1`. It has not been locally built or physically qualified. Exact-head CI, local fast-forward, a fresh detached production bundle signature and controlled AWS qualification remain mandatory. Keep PR #86 Draft and unmerged.
+
+
+## 2026-12-11 Signature-before-load follow-up
+
+A final order-of-execution review found that the runtime signature check occurred after the CLI imported compiled modules and could consume stale/tampered `dist` output. PR #86 now verifies the detached signature using Node built-ins before any compiled module import, checks the executing CLI hash against the signed artifact, rebuilds scoped modules from the signed source only after verification, then loads direct bootstrap entrypoints. Runtime performs a second signature verification before provider operations. Artifact sorting is now locale-independent.
+
+The new candidate is `52daa681d42e4e57d359566f02548f05ccb88cdb`. Previous signatures are invalid. Exact-head CI, local fast-forward/tests, fresh detached production signing and controlled AWS physical qualification remain mandatory. The CLI itself is the minimal trusted verifier and must be run from the immutable reviewed commit.
