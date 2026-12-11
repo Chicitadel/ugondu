@@ -644,64 +644,13 @@ export class RootBootstrapEngine {
       detail: `Verified pre-provisioned root role ${expectedRoleArn}, pinned managed policy and activation authority for ${input.callerPrincipalArn}`,
     });
 
-    // 3. Provision or verify KMS signing infrastructure first (needed for table SSE & signed evidence)
-    let signingKey = await transport.describeSigningKey(rootResourceNames.kmsAliasName);
-    if (!signingKey.exists) {
-      const keyPolicyDocument = RootBootstrapEngine.renderRootKmsKeyPolicyDocument(input);
-      signingKey = await transport.provisionSigningKey(rootResourceNames.kmsAliasName, {
-        ownerIdentityDigest: rootResourceNames.identityDigest,
-        managedBy: 'UgonduRootBootstrapEngine',
-        keySpec: 'RSA_2048',
-        keyUsage: 'SIGN_VERIFY',
-        keyOrigin: 'AWS_KMS',
-        multiRegion: false,
-        keyPolicySha256: input.rootKmsKeyPolicySha256,
-        keyPolicyDocument,
-        product: 'ugondu',
-      });
-    }
-    if (signingKey.exists && (signingKey.ownerIdentityDigest !== rootResourceNames.identityDigest ||
-        signingKey.managedBy !== 'UgonduRootBootstrapEngine' || signingKey.product !== 'ugondu')) {
-      return {
-        status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT',
-        rootResourceNames, signingKey, temporaryPrivilegesRevoked: true, steps,
-        recoveryGuidance: `KMS alias ${rootResourceNames.kmsAliasName} resolves to a key without the expected Ugondu ownership digest; do not adopt or overwrite it.`,
-      };
-    }
-    if (!signingKey.exists || !signingKey.enabled || !signingKey.keyId || !signingKey.keyArn || !signingKey.publicKeyPem ||
-        signingKey.keySpec !== 'RSA_2048' || signingKey.keyUsage !== 'SIGN_VERIFY' ||
-        signingKey.keyOrigin !== 'AWS_KMS' || signingKey.multiRegion !== false || !signingKey.keyPolicyVerified ||
-        signingKey.keyPolicySha256 !== input.rootKmsKeyPolicySha256) {
-      steps.push({
-        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
-        step: 'provision-signing-infrastructure',
-        status: 'FAIL',
-        detail: `Signing key ${rootResourceNames.kmsAliasName} unavailable or disabled`,
-      });
-      return {
-        status: 'ROOT_BOOTSTRAP_FAILED',
-        exitCode: 1,
-        errorCode: 'ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE',
-        rootResourceNames,
-        signingKey,
-        temporaryPrivilegesRevoked: true,
-        steps,
-        recoveryGuidance: `Ensure KMS signing key ${rootResourceNames.kmsAliasName} is enabled with a readable public key before retrying.`,
-      };
-    }
-    steps.push({
-      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
-      step: 'provision-signing-infrastructure',
-      status: 'PASS',
-      detail: `Verified KMS signing key ${signingKey.keyArn}`,
-    });
-
-    // 4. Create or verify naming registry (deterministic root name, no circular dependency)
+    // 3. Establish an encrypted-by-default coordination registry before creating
+    // either KMS key. DynamoDB encrypts all table data at rest with an AWS-owned
+    // key when no customer-managed key is specified.
     let registryTable = await transport.describeRegistryTable(rootResourceNames.registryTableName);
     if (!registryTable.exists) {
       registryTable = await transport.createRegistryTable({
         tableName: rootResourceNames.registryTableName,
-        kmsKeyArn: signingKey.keyArn,
         ownerIdentityDigest: rootResourceNames.identityDigest,
         managedBy: 'UgonduRootBootstrapEngine',
         deletionProtectionEnabled: true,
@@ -712,91 +661,48 @@ export class RootBootstrapEngine {
         registryTable.managedBy !== 'UgonduRootBootstrapEngine' || registryTable.product !== 'ugondu')) {
       return {
         status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT',
-        rootResourceNames, registryTable, signingKey, temporaryPrivilegesRevoked: true, steps,
+        rootResourceNames, registryTable, temporaryPrivilegesRevoked: true, steps,
         recoveryGuidance: `DynamoDB table ${rootResourceNames.registryTableName} lacks the expected Ugondu ownership digest; do not adopt, modify or delete it.`,
       };
     }
-    if (!registryTable.exists || registryTable.status !== 'ACTIVE' || !registryTable.keySchemaValid) {
+    if (!registryTable.exists || registryTable.status !== 'ACTIVE' || !registryTable.keySchemaValid ||
+        registryTable.atRestEncryptionVerified !== true) {
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
         step: 'create-or-verify-naming-registry',
         status: 'FAIL',
-        detail: `Naming registry ${rootResourceNames.registryTableName} is corrupt or invalid (status=${registryTable.status}, keySchemaValid=${registryTable.keySchemaValid})`,
+        detail: `Naming registry ${rootResourceNames.registryTableName} is not ACTIVE, encrypted at rest or schema-valid (status=${registryTable.status}, keySchemaValid=${registryTable.keySchemaValid}, atRestEncryptionVerified=${registryTable.atRestEncryptionVerified})`,
       });
       return {
-        status: 'ROOT_BOOTSTRAP_FAILED',
-        exitCode: 1,
-        errorCode: 'ROOT_BOOTSTRAP_CORRUPT_REGISTRY',
-        rootResourceNames,
-        registryTable,
-        signingKey,
-        temporaryPrivilegesRevoked: true,
-        steps,
-        recoveryGuidance: `Inspect or restore DynamoDB table ${rootResourceNames.registryTableName} (required keys: scopeKey HASH, candidate RANGE) from PITR backup; never silently delete.`,
+        status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_CORRUPT_REGISTRY',
+        rootResourceNames, registryTable, temporaryPrivilegesRevoked: true, steps,
+        recoveryGuidance: `Inspect or restore DynamoDB table ${rootResourceNames.registryTableName}; required keys are scopeKey HASH and candidate RANGE. Never silently delete it.`,
       };
     }
 
-    // 5. Verify encryption and recovery (PITR) settings; reconcile if partially provisioned
-    if (registryTable.kmsEncrypted && registryTable.kmsKeyArn && registryTable.kmsKeyArn !== signingKey.keyArn) {
-      steps.push({
-        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
-        step: 'verify-encryption-and-recovery',
-        status: 'FAIL',
-        detail: `Registry ${rootResourceNames.registryTableName} is encrypted with unexpected KMS key ${registryTable.kmsKeyArn} (expected ${signingKey.keyArn})`,
-      });
-      return {
-        status: 'ROOT_BOOTSTRAP_FAILED',
-        exitCode: 1,
-        errorCode: 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED',
-        rootResourceNames,
-        registryTable,
-        signingKey,
-        temporaryPrivilegesRevoked: true,
-        steps,
-      };
-    }
-    if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.deletionProtectionEnabled) {
+    if (!registryTable.pitrEnabled || !registryTable.deletionProtectionEnabled) {
       registryTable = await transport.enableRegistryEncryptionAndPitr({
         tableName: rootResourceNames.registryTableName,
-        kmsKeyArn: signingKey.keyArn,
         deletionProtectionEnabled: true,
       });
     }
     if (!registryTable.resourcePolicyVerified) {
       return {
         status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_RESOURCE_POLICY_UNVERIFIED',
-        rootResourceNames, registryTable, signingKey, temporaryPrivilegesRevoked: true, steps,
-        recoveryGuidance: 'Read the DynamoDB resource policy consistently and remove or explicitly approve any cross-account/public access before retrying.',
+        rootResourceNames, registryTable, temporaryPrivilegesRevoked: true, steps,
+        recoveryGuidance: 'The root registry must have no resource policy until a separately reviewed allowlist verifier exists.',
       };
     }
-    if (!registryTable.kmsEncrypted || !registryTable.pitrEnabled || !registryTable.deletionProtectionEnabled ||
-        !registryTable.tableArn || registryTable.kmsKeyArn !== signingKey.keyArn) {
-      steps.push({
-        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
-        step: 'verify-encryption-and-recovery',
-        status: 'FAIL',
-        detail: `Failed to verify ACTIVE status, KMS key binding (${registryTable.kmsKeyArn === signingKey.keyArn}), encryption (${registryTable.kmsEncrypted}), PITR (${registryTable.pitrEnabled}) and deletion protection (${registryTable.deletionProtectionEnabled}) on ${rootResourceNames.registryTableName}`,
-      });
+    if (registryTable.status !== 'ACTIVE' || registryTable.atRestEncryptionVerified !== true ||
+        !registryTable.pitrEnabled || !registryTable.deletionProtectionEnabled || !registryTable.tableArn) {
       return {
-        status: 'ROOT_BOOTSTRAP_FAILED',
-        exitCode: 1,
-        errorCode: 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED',
-        rootResourceNames,
-        registryTable,
-        signingKey,
-        temporaryPrivilegesRevoked: true,
-        steps,
+        status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED',
+        rootResourceNames, registryTable, temporaryPrivilegesRevoked: true, steps,
+        recoveryGuidance: 'Verify DynamoDB default at-rest encryption, ACTIVE status, PITR and deletion protection before acquiring the first-use lease.',
       };
     }
-    steps.push({
-      stage: 'ROOT_BOOTSTRAP_SUBSTEP',
-      step: 'verify-encryption-and-recovery',
-      status: 'PASS',
-      detail: `Verified ACTIVE registry ${registryTable.tableArn} with exact KMS key binding, SSE, PITR and deletion protection`,
-    });
 
-    // Serialize the temporary managed-policy attach/detach so concurrent first-use
-    // attempts cannot detach each other's authority grant.
+    // Serialize all KMS create/alias operations behind the already durable lease.
     let lease: { leaseToken: string; expiresAt: string };
     try {
       const acquired = await transport.acquireRootBootstrapLease({
@@ -808,15 +714,15 @@ export class RootBootstrapEngine {
       if (!acquired.acquired || !acquired.leaseToken || !acquired.expiresAt) {
         return {
           status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_CONCURRENT_EXECUTION',
-          rootResourceNames, registryTable, signingKey, temporaryPrivilegesRevoked: true, steps,
-          recoveryGuidance: `Another bootstrap transaction holds the target lease or lease read-back failed. Retry only after the 30-minute lease expires or an administrator verifies the owner. ${acquired.detail ?? ''}`,
+          rootResourceNames, registryTable, temporaryPrivilegesRevoked: true, steps,
+          recoveryGuidance: `Another bootstrap transaction holds the target lease or lease read-back failed. Retry only after the lease expires or an administrator verifies the owner. ${acquired.detail ?? ''}`,
         };
       }
       lease = { leaseToken: acquired.leaseToken, expiresAt: acquired.expiresAt };
     } catch (err: unknown) {
       return {
         status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_CONCURRENT_EXECUTION',
-        rootResourceNames, registryTable, signingKey, temporaryPrivilegesRevoked: true, steps,
+        rootResourceNames, registryTable, temporaryPrivilegesRevoked: true, steps,
         recoveryGuidance: `Could not acquire the target-bound bootstrap lease: ${err instanceof Error ? err.message : String(err)}`,
       };
     }
@@ -824,8 +730,11 @@ export class RootBootstrapEngine {
       stage: 'ROOT_BOOTSTRAP_SUBSTEP',
       step: 'acquire-root-bootstrap-lease',
       status: 'PASS',
-      detail: `Acquired target-bound first-use lease through ${lease.expiresAt}`,
+      detail: `Acquired target-bound first-use lease through ${lease.expiresAt}; all KMS key creation is serialized behind this lease`,
     });
+
+    let signingKey: RootSigningKeyState | undefined;
+    let encryptionKey: RootEncryptionKeyState | undefined;
 
     // 6–8. Configure temporary authority, sign evidence, and ALWAYS attempt cleanup.
     // The cleanup call is idempotent because an IAM mutation may succeed remotely
@@ -834,10 +743,86 @@ export class RootBootstrapEngine {
     let authorityConfigured = false;
     let signedEvidence: RootBootstrapResult['signedEvidence'];
     let stageError: string | undefined;
-    let stageErrorCode: 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED' | 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED' | undefined;
+    let stageErrorCode: 'ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE' | 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED' |
+      'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED' | 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED' | undefined;
     let grantSetupAttempted = false;
 
     try {
+      // 4. Use distinct KMS key types: asymmetric RSA for signatures and
+      // symmetric encryption for DynamoDB. AWS DynamoDB rejects asymmetric keys.
+      stageErrorCode = 'ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE';
+      signingKey = await transport.describeSigningKey(rootResourceNames.kmsAliasName);
+      if (!signingKey.exists) {
+        signingKey = await transport.provisionSigningKey(rootResourceNames.kmsAliasName, {
+          ownerIdentityDigest: rootResourceNames.identityDigest,
+          managedBy: 'UgonduRootBootstrapEngine',
+          keySpec: 'RSA_2048',
+          keyUsage: 'SIGN_VERIFY',
+          keyOrigin: 'AWS_KMS',
+          multiRegion: false,
+          keyPolicySha256: input.rootKmsKeyPolicySha256,
+          keyPolicyDocument: RootBootstrapEngine.renderRootKmsKeyPolicyDocument(input),
+          product: 'ugondu',
+        });
+      }
+      if (!signingKey.exists || !signingKey.enabled || !signingKey.keyId || !signingKey.keyArn ||
+          !signingKey.publicKeyPem || signingKey.keySpec !== 'RSA_2048' ||
+          signingKey.keyUsage !== 'SIGN_VERIFY' || signingKey.keyOrigin !== 'AWS_KMS' ||
+          signingKey.multiRegion !== false || !signingKey.keyPolicyVerified ||
+          signingKey.keyPolicySha256 !== input.rootKmsKeyPolicySha256 ||
+          signingKey.ownerIdentityDigest !== rootResourceNames.identityDigest ||
+          signingKey.managedBy !== 'UgonduRootBootstrapEngine' || signingKey.product !== 'ugondu') {
+        throw new Error('ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE');
+      }
+
+      stageErrorCode = 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED';
+      encryptionKey = await transport.describeEncryptionKey(rootResourceNames.registryEncryptionKmsAliasName);
+      if (!encryptionKey.exists) {
+        encryptionKey = await transport.provisionEncryptionKey(rootResourceNames.registryEncryptionKmsAliasName, {
+          ownerIdentityDigest: rootResourceNames.identityDigest,
+          managedBy: 'UgonduRootBootstrapEngine',
+          keySpec: 'SYMMETRIC_DEFAULT',
+          keyUsage: 'ENCRYPT_DECRYPT',
+          keyOrigin: 'AWS_KMS',
+          multiRegion: false,
+          keyPolicySha256: input.rootDynamoDbEncryptionKeyPolicySha256,
+          keyPolicyDocument: RootBootstrapEngine.renderRootDynamoDbEncryptionKeyPolicyDocument(input),
+          product: 'ugondu',
+        });
+      }
+      if (!encryptionKey.exists || !encryptionKey.enabled || !encryptionKey.keyId || !encryptionKey.keyArn ||
+          encryptionKey.keySpec !== 'SYMMETRIC_DEFAULT' || encryptionKey.keyUsage !== 'ENCRYPT_DECRYPT' ||
+          encryptionKey.keyOrigin !== 'AWS_KMS' || encryptionKey.multiRegion !== false ||
+          !encryptionKey.keyPolicyVerified || encryptionKey.keyPolicySha256 !== input.rootDynamoDbEncryptionKeyPolicySha256 ||
+          encryptionKey.ownerIdentityDigest !== rootResourceNames.identityDigest ||
+          encryptionKey.managedBy !== 'UgonduRootBootstrapEngine' || encryptionKey.product !== 'ugondu') {
+        throw new Error('ROOT_BOOTSTRAP_DYNAMODB_ENCRYPTION_KEY_UNAVAILABLE');
+      }
+
+      if (registryTable.kmsEncrypted && registryTable.kmsKeyArn !== encryptionKey.keyArn) {
+        throw new Error('ROOT_BOOTSTRAP_REGISTRY_ENCRYPTION_KEY_OWNERSHIP_CONFLICT');
+      }
+      if (!registryTable.kmsEncrypted || registryTable.kmsKeyArn !== encryptionKey.keyArn) {
+        registryTable = await transport.enableRegistryEncryptionAndPitr({
+          tableName: rootResourceNames.registryTableName,
+          kmsKeyArn: encryptionKey.keyArn,
+          deletionProtectionEnabled: true,
+        });
+      }
+      if (!registryTable.exists || registryTable.status !== 'ACTIVE' ||
+          registryTable.atRestEncryptionVerified !== true || !registryTable.kmsEncrypted ||
+          registryTable.kmsKeyArn !== encryptionKey.keyArn || !registryTable.pitrEnabled ||
+          !registryTable.deletionProtectionEnabled || !registryTable.resourcePolicyVerified || !registryTable.tableArn) {
+        throw new Error('ROOT_BOOTSTRAP_REGISTRY_ENCRYPTION_OR_PITR_READBACK_FAILED');
+      }
+      steps.push({
+        stage: 'ROOT_BOOTSTRAP_SUBSTEP',
+        step: 'provision-and-verify-separated-kms-keys',
+        status: 'PASS',
+        detail: `Verified asymmetric signer ${signingKey.keyArn} and symmetric DynamoDB encryption key ${encryptionKey.keyArn}; registry is bound to the symmetric key`,
+      });
+
+      stageErrorCode = 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED';
       grantSetupAttempted = true;
       authoritySetup = await transport.ensureMinimumBootstrapAuthority({
         roleArn: expectedRoleArn,
@@ -904,9 +889,11 @@ export class RootBootstrapEngine {
       });
     } catch (err: unknown) {
       stageError = err instanceof Error ? err.message : String(err);
-      stageErrorCode = authorityConfigured
-        ? 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED'
-        : 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED';
+      if (!stageErrorCode) {
+        stageErrorCode = authorityConfigured
+          ? 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED'
+          : 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED';
+      }
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
         step: authorityConfigured ? 'record-signed-bootstrap-evidence' : 'configure-minimum-bootstrap-authority',
@@ -948,6 +935,7 @@ export class RootBootstrapEngine {
         rootResourceNames,
         registryTable,
         signingKey,
+        encryptionKey,
         bootstrapAuthorityRoleArn: authoritySetup?.roleArn,
         temporaryPrivilegesRevoked: false,
         steps,
@@ -983,6 +971,7 @@ export class RootBootstrapEngine {
         rootResourceNames,
         registryTable,
         signingKey,
+        encryptionKey,
         bootstrapAuthorityRoleArn: authoritySetup?.roleArn,
         temporaryPrivilegesRevoked: true,
         steps,
@@ -998,6 +987,7 @@ export class RootBootstrapEngine {
         rootResourceNames,
         registryTable,
         signingKey,
+        encryptionKey,
         bootstrapAuthorityRoleArn: authoritySetup?.roleArn,
         temporaryPrivilegesRevoked: true,
         steps,
@@ -1011,6 +1001,7 @@ export class RootBootstrapEngine {
       rootResourceNames,
       registryTable,
       signingKey,
+      encryptionKey,
       bootstrapAuthorityRoleArn: authoritySetup?.roleArn,
       temporaryPrivilegesRevoked: true,
       signedEvidence,
