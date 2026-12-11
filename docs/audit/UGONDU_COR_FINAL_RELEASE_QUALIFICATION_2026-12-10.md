@@ -1393,3 +1393,24 @@ Reconciling runtime-derived root bootstrap resource names at `b5ce5a1e` against 
    - Added clean-environment offline qualification tests in [`tests/aws-root-bootstrap-cli.test.mjs`](../../tests/aws-root-bootstrap-cli.test.mjs) executing `validate-bundle.mjs`, `--mode render-operator-handoff`, default `bootstrap` mode, extra-file rejection (`STANDALONE_RUNTIME_UNEXPECTED_FILE`), and tampered-JS rejection (`STANDALONE_RUNTIME_ARTIFACT_DIGEST_MISMATCH`) from an isolated temp directory with `PATH` restricted solely to `node`.
 
 **Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.** Exact-head GitHub Actions on the resulting commit, production trust-root signing of the 70-artifact bundle (and standalone runtime manifest when distributing portable packages), final COR authority signature, authorized AWS physical qualification, live AeroBill/Mandatag federation, Akpati staging/rollback, multi-provider physical qualification, commit-signing/branch-protection governance, and independent security review remain open.
+
+
+---
+
+## 53. CI Clean-Environment Toolchain Ordering (UG-COR-BOOTSTRAP-CI-001) — 2026-12-11
+
+**Finding:** The first hosted CI run for standalone packaging failed because the Release Integrity & Governance Gates job invoked test:bootstrap-fail-closed before installing workspace development dependencies. The new packer correctly attempted its scoped TypeScript build, but the runner had no tsc executable (BOOTSTRAP_PACK_BUILD_FAILED: sh: 1: tsc: not found). The clean-machine test therefore failed 1 of 12 CLI tests; this was a CI job-precondition defect, not evidence that the standalone runtime itself required TypeScript on the operator host.
+
+**Remediation:**
+- Added an explicit npm ci step, Install workspace dependencies for bootstrap qualification, before test:bootstrap-fail-closed in .github/workflows/ci.yml.
+- Updated tests/governance-verifiers.test.mjs to assert the dependency-install step precedes the bootstrap packaging tests and that the later T04 build step remains ordered before T04 verification.
+- This preserves the clean-host assertion: after the package is built and signed, the isolated operator process runs with a PATH containing only Node and does not invoke npm, tsc, third-party Node modules or a monorepo checkout.
+
+**Evidence:**
+- Failing exact-head CI run on 523ec2a8b9c358d252a158ff840822df9a7d3a5a: https://github.com/Chicitadel/ugondu/actions/runs/48820302626. The bootstrap CLI tests passed 11/12; the clean-machine test failed because tsc was absent from the job environment.
+- CI ordering correction: https://github.com/Chicitadel/ugondu/commit/c3b16533841242063ca06b0d78df5c7833459dc2.
+- Governance regression assertion update: https://github.com/Chicitadel/ugondu/commit/a2ffbf2db61e3ad49a5bf483718de7c7dce6f373.
+
+**Qualification caveat:** The CI fix must pass on the latest exact branch head before closure. A successful package-render test does not qualify live AWS mutation. The standalone operator package still requires Node.js 20+, the independently distributed trust anchor and both detached signatures; actual AWS provisioning additionally requires AWS CLI, authorized AWS credentials and network access to the target AWS APIs. "Zero dependency" means zero third-party Node runtime packages in the packaged bootstrap module graph, not zero host/runtime/cloud prerequisites.
+
+**Disposition:** REMEDIATION IMPLEMENTED — EXACT-HEAD CI REQUALIFICATION PENDING.
