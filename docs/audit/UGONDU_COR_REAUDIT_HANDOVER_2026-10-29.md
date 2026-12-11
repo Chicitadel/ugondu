@@ -403,3 +403,8 @@ The source candidate before this handover update was `ade1f6b388110a6de145198bf7
 A final order-of-execution review found that the runtime signature check occurred after the CLI imported compiled modules and could consume stale/tampered `dist` output. PR #86 now verifies the detached signature using Node built-ins before any compiled module import, checks the executing CLI hash against the signed artifact, rebuilds scoped modules from the signed source only after verification, then loads direct bootstrap entrypoints. Runtime performs a second signature verification before provider operations. Artifact sorting is now locale-independent.
 
 The new candidate is `52daa681d42e4e57d359566f02548f05ccb88cdb`. Previous signatures are invalid. Exact-head CI, local fast-forward/tests, fresh detached production signing and controlled AWS physical qualification remain mandatory. The CLI itself is the minimal trusted verifier and must be run from the immutable reviewed commit.
+
+
+## 2026-12-11 Critical dependency-set enforcement follow-up
+
+The minimal CLI verifier now carries a hardcoded reviewed set of 34 critical bootstrap runtime/build/localization paths. It refuses to hash/verify/build/load if any required path is missing from the signed manifest. The new invariant `bootstrap_cli_enforces_required_runtime_dependency_set` is enforced by the manifest, schema, runtime, validator and tests. The 69-artifact manifest remains the candidate scope. Exact-head CI, local fast-forward/testing, fresh detached signing and physical AWS qualification remain outstanding.

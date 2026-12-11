@@ -102,3 +102,8 @@ The bundle digest has changed again. Do not reuse a previous detached signature.
 The AWS root bootstrap CLI now verifies the detached RSA-PSS/SHA-256 bundle signature with Node built-ins before loading any compiled bootstrap module. It validates required artifact paths/IDs and entrypoints, confirms the executing CLI hash matches the signed artifact, then runs the scoped build from the signed root and imports only the direct continuity modules. The runtime repeats signature verification before provider mutation.
 
 The artifact digest uses code-point lexical path ordering to remain stable across locales and deployment hosts. The CLI itself is the minimal trusted verifier and must be obtained from the immutable reviewed commit. The current 69-artifact manifest has a new digest; all prior detached signatures must be discarded and regenerated from the independent production trust root.
+
+
+## Critical dependency-set enforcement — 2026-12-11
+
+Before the detached signature is accepted, the CLI now requires every path in the reviewed critical bootstrap dependency set to appear in the signed manifest's required artifacts. This prevents a manifest omission from allowing an unsigned transitive dependency into the scoped build. The check is duplicated in the runtime, standalone validator and tests through the `bootstrap_cli_enforces_required_runtime_dependency_set` invariant.

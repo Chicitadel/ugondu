@@ -1330,3 +1330,27 @@ The CLI itself is the minimal trusted bootstrap verifier and cannot cryptographi
 The new source candidate is `52daa681d42e4e57d359566f02548f05ccb88cdb`. Exact-head GitHub Actions have not yet completed. No local Windows execution, detached production signature generation or live AWS mutation was performed. The digest algorithm and signed artifact set changed; all previous detached signatures are invalid for this candidate.
 
 **Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.**
+
+
+---
+
+## 50. Pre-Load Critical Dependency Set Enforcement — 2026-12-11
+
+**Finding:** `UG-COR-BOOTSTRAP-PRELOAD-002`  
+**Status:** SOURCE REMEDIATION IMPLEMENTED; EXACT-HEAD CI AND LOCAL VERIFICATION PENDING
+
+The signature-before-load verifier must not merely hash whichever paths happen to appear in a signed manifest. If the manifest accidentally omits a critical file that the scoped TypeScript build imports, that file could otherwise be compiled before the runtime's post-import dependency check.
+
+**Remediation pushed to PR #86:**
+- Add a hardcoded, reviewed `REQUIRED_BOOTSTRAP_ARTIFACTS` set to the minimal CLI verifier, covering the 34 critical runtime/build/localization paths.
+- Require every path in that set to be present in the signed manifest's required artifact set before signature verification, build or module loading.
+- Add the `bootstrap_cli_enforces_required_runtime_dependency_set` invariant to the manifest and schema; enforce it in CLI preflight, runtime, standalone validator and regression tests.
+- Retain the 69-artifact manifest, which also includes non-runtime documentation and qualification evidence required by the bootstrap package scope.
+
+This prevents a validly signed but incomplete manifest from silently omitting a known critical bootstrap dependency. The CLI itself remains the minimal trusted verifier and must be run from the immutable reviewed commit.
+
+### Qualification status
+
+Source candidate: `2925e76b9a7dfc4c6586f540700266ba3789e390`. Exact-head GitHub Actions and local Windows execution remain pending. A fresh detached signature is required for the updated manifest/invariants and deterministic digest algorithm. No AWS physical qualification or live mutation was performed.
+
+**Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.**

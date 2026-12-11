@@ -246,3 +246,13 @@ Keep PR #86 Draft and unmerged. Do not execute live AWS bootstrap or publish a c
 - [ ] Complete exact-head GitHub Actions and COR Certification.
 - [ ] Fast-forward local checkout and rerun scoped build, validator and regression tests.
 - [ ] Complete controlled AWS physical qualification and final COR authority signature.
+
+
+### Pre-load critical dependency-set enforcement — 2026-12-11
+
+- [x] Define the reviewed 34-path critical bootstrap dependency set in the minimal CLI verifier.
+- [x] Require all critical paths in the signed manifest before signature verification, scoped build or module import.
+- [x] Add and enforce `bootstrap_cli_enforces_required_runtime_dependency_set` in manifest, schema, runtime, validator and tests.
+- [ ] Complete exact-head CI and COR Certification.
+- [ ] Fast-forward local checkout and rerun scoped build, bundle validation and full regression suite.
+- [ ] Obtain fresh detached production signature and complete AWS physical qualification.

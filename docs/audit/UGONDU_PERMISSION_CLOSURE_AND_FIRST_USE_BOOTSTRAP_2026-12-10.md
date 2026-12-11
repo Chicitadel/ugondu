@@ -154,3 +154,8 @@ This closes the identified source/module-loading dependency gap. It does not rep
 The detached bundle signature is now verified by the small Node-only CLI preflight before any compiled bootstrap module is imported. The preflight checks required manifest artifacts, safe paths, unique IDs/paths, entrypoint membership, the executing CLI's hash against its signed artifact, and the RSA-PSS/SHA-256 signature over the canonical digest. Only after success does the CLI rebuild the scoped bootstrap modules from the signed source using `npm run bootstrap:build`; the runtime verifies the signature again before provider mutation.
 
 Artifact path ordering now uses code-point lexical ordering in both verifier implementations, avoiding locale-dependent digest differences between signing and deployment hosts. The CLI itself remains the minimal trusted bootstrap verifier: execute it from the immutable reviewed commit and verify that commit independently. A fresh detached signature must be generated for the new digest.
+
+
+## Critical dependency-set enforcement before signature/build — 2026-12-11
+
+The CLI preflight now carries an explicit reviewed set of 34 critical runtime/build/localization paths and refuses to proceed unless every one is present in the required signed artifact set. This check occurs before signature verification, scoped compilation or compiled-module loading. The same invariant is enforced by the bundle schema, runtime, standalone validator and regression tests. This prevents a signed but incomplete manifest from silently omitting a known required dependency.
