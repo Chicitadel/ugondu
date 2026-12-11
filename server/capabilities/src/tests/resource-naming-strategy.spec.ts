@@ -169,7 +169,7 @@ describe('ResourceNamingStrategy', () => {
     expect(receipt.collisionAttempt).toBe(1);
   });
 
-  it('tombstones a reservation before surfacing a non-conflict provider failure', async () => {
+  it('preserves the reservation when a non-conflict provider failure may have committed', async () => {
     let aborted = false;
     const registry: ResourceNameRegistryPort = {
       reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-error' }),
@@ -182,7 +182,7 @@ describe('ResourceNamingStrategy', () => {
     };
     await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization))
       .rejects.toThrow('AccessDeniedException');
-    expect(aborted).toBe(true);
+    expect(aborted).toBe(false);
   });
 
   it('fails closed if a provider collision cannot be tombstoned', async () => {
@@ -230,7 +230,7 @@ describe('ResourceNamingStrategy', () => {
     expect(receipt.resourceId).toBe('committed-before-timeout');
   });
 
-  it('rejects provider create success without post-mutation ownership readback', async () => {
+  it('preserves the reservation when provider create succeeds without ownership readback', async () => {
     let aborted = false;
     const registry: ResourceNameRegistryPort = {
       reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-unverified-create' }),
@@ -243,7 +243,41 @@ describe('ResourceNamingStrategy', () => {
     };
     await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization))
       .rejects.toThrow('RESOURCE_NAME_CREATED_OWNERSHIP_MISMATCH');
-    expect(aborted).toBe(true);
+    expect(aborted).toBe(false);
+  });
+
+  it('preserves the reservation when a create timeout has an unavailable ownership read-back', async () => {
+    let reserveCalls = 0;
+    let aborted = false;
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async () => { reserveCalls++; return { status: 'RESERVED', reservationId: 'reservation-ambiguous' }; },
+      abortReservation: async () => { aborted = true; return { released: true }; },
+    };
+    const provider = {
+      create: async () => { throw new Error('RequestTimeout: response may have been committed'); },
+      verifyOwnership: async () => { throw new Error('Describe unavailable'); },
+      isNameConflict: () => false,
+    };
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization))
+      .rejects.toThrow('RESOURCE_NAME_PROVIDER_OWNERSHIP_UNVERIFIED');
+    expect(reserveCalls).toBe(1);
+    expect(aborted).toBe(false);
+  });
+
+  it('preserves the reservation when a successful create cannot be reconciled by ownership read-back', async () => {
+    let aborted = false;
+    const registry: ResourceNameRegistryPort = {
+      reserveName: async () => ({ status: 'RESERVED', reservationId: 'reservation-created-unknown' }),
+      abortReservation: async () => { aborted = true; return { released: true }; },
+    };
+    const provider = {
+      create: async () => ({ status: 'CREATED' as const, resourceId: 'created-resource' }),
+      verifyOwnership: async () => { throw new Error('Eventually consistent read unavailable'); },
+      isNameConflict: () => false,
+    };
+    await expect(ResourceNamingStrategy.createWithCollisionRecovery(request, registry, provider, approvedNamingAuthorization))
+      .rejects.toThrow('RESOURCE_NAME_CREATED_OWNERSHIP_UNVERIFIED');
+    expect(aborted).toBe(false);
   });
 
   it('refuses to create or retry without fresh plan-bound authority approval', async () => {
