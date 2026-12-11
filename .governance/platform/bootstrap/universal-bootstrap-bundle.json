@@ -33,7 +33,8 @@
     "root_bootstrap_iam_handoff": "docs/audit/UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md",
     "dynamodb_root_bootstrap_lease": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
     "root_bootstrap_kms_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
-    "aws_cli_root_bootstrap_transport": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts"
+    "aws_cli_root_bootstrap_transport": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
+    "root_bootstrap_dynamodb_encryption_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json"
   },
   "required_package_contents": [
     {
@@ -293,6 +294,12 @@
       "path": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
       "required": true,
       "purpose": "Concrete AWS CLI RootBootstrapTransport implementation with SimulatePrincipalPolicy, KMS key policy application, and IAM read-back verification."
+    },
+    {
+      "id": "root-bootstrap-dynamodb-encryption-key-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json",
+      "required": true,
+      "purpose": "Separate symmetric KMS customer-managed key policy for DynamoDB registry encryption, scoped to the exact table, caller account and regional DynamoDB service path."
     }
   ],
   "bundle_invariants": {
