@@ -14,7 +14,9 @@ class InMemoryLeasePort implements DynamoDbRootBootstrapLeasePort {
   async putIfAbsentOrExpired(record: RootBootstrapLeaseRecord, nowEpochSeconds: number): Promise<boolean> {
     const key = this.key(record.scopeKey, record.candidate);
     const existing = this.records.get(key);
-    if (existing && existing.leaseExpiresAt >= nowEpochSeconds) return false;
+    // Never steal an expired ACTIVE lease: the prior worker may still be alive.
+    // Recovery requires an explicit RELEASED state after operator-confirmed stop.
+    if (existing && !(existing.leaseState === 'RELEASED' && existing.leaseExpiresAt <= nowEpochSeconds)) return false;
     this.records.set(key, { ...record });
     return true;
   }
@@ -92,7 +94,7 @@ describe('DynamoDbRootBootstrapLeaseAdapter', () => {
     expect(b.acquired).toBe(true);
   });
 
-  it('allows recovery only after the previous lease has expired', async () => {
+  it('does not steal an expired ACTIVE lease; recovery requires explicit release', async () => {
     const port = new InMemoryLeasePort();
     const adapter = new DynamoDbRootBootstrapLeaseAdapter('registry', port);
     const first = await adapter.acquireRootBootstrapLease({
@@ -101,10 +103,22 @@ describe('DynamoDbRootBootstrapLeaseAdapter', () => {
     const key = [...port.records.keys()][0];
     const record = port.records.get(key)!;
     port.records.set(key, { ...record, leaseExpiresAt: Math.floor(Date.now() / 1000) - 1 });
-    const recovered = await adapter.acquireRootBootstrapLease({
+
+    const blocked = await adapter.acquireRootBootstrapLease({
       tableName: 'registry', ownerIdentityDigest: digestA, transactionId: 'tx-new', leaseTtlSeconds: 1800,
     });
     expect(first.acquired).toBe(true);
+    expect(blocked.acquired).toBe(false);
+    expect(blocked.detail).toContain('tx-old');
+
+    const released = await adapter.releaseRootBootstrapLease({
+      tableName: 'registry', ownerIdentityDigest: digestA, transactionId: 'tx-old', leaseToken: first.leaseToken!,
+    });
+    expect(released.released).toBe(true);
+
+    const recovered = await adapter.acquireRootBootstrapLease({
+      tableName: 'registry', ownerIdentityDigest: digestA, transactionId: 'tx-new', leaseTtlSeconds: 1800,
+    });
     expect(recovered.acquired).toBe(true);
     expect(recovered.leaseToken).not.toBe(first.leaseToken);
   });
