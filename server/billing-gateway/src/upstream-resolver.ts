@@ -89,10 +89,15 @@ export async function resolveUpstreamMandatagToken(
             { headers: outboundHeaders, timeout: 3000 }
         );
         const data = identityRes?.data || {};
-        const upstreamStatus = String(data.status || 'active').toLowerCase();
+        const upstreamStatus = typeof data.status === 'string' ? data.status.trim().toLowerCase() : '';
 
+        const recognizedStatuses = ['active', 'expired', 'revoked', 'suspended', 'invalid'];
         const authorityTerminalStatus = ['expired', 'revoked', 'suspended'].includes(upstreamStatus);
-        if ((data.valid === false && !authorityTerminalStatus) || upstreamStatus === 'invalid') {
+        if (
+            !recognizedStatuses.includes(upstreamStatus) ||
+            (data.valid !== true && !authorityTerminalStatus) ||
+            upstreamStatus === 'invalid'
+        ) {
             emitAuditDecision('WARN', 'invalid', UpstreamErrorCode.LICENSE_INVALID, {
                 tokenFingerprint,
                 reason: 'upstream_rejected_invalid',
@@ -109,9 +114,11 @@ export async function resolveUpstreamMandatagToken(
             };
         }
 
-        const resolvedTenantId = String(data.tenantId || 'tenant_unknown');
-        const resolvedTier = String(data.subscriptionTier || data.edition || '');
-        if (!resolvedTier) {
+        const resolvedTenantId = typeof data.tenantId === 'string' ? data.tenantId.trim() : '';
+        const resolvedTier = typeof data.subscriptionTier === 'string'
+            ? data.subscriptionTier.trim()
+            : typeof data.edition === 'string' ? data.edition.trim() : '';
+        if (!resolvedTenantId || !resolvedTier) {
             emitAuditDecision('WARN', 'invalid', UpstreamErrorCode.LICENSE_INVALID, {
                 tokenFingerprint,
                 reason: 'upstream_missing_edition',
@@ -128,9 +135,7 @@ export async function resolveUpstreamMandatagToken(
             };
         }
 
-        const normalizedStatus = (['active', 'expired', 'revoked', 'suspended', 'invalid'].includes(
-            upstreamStatus
-        ) ? upstreamStatus : 'active') as TenantInfo['status'];
+        const normalizedStatus = upstreamStatus as TenantInfo['status'];
 
         const validOrgClasses = ['GOVERNMENT', 'EDUCATION', 'ENTERPRISE', 'COMMERCIAL', 'INDIVIDUAL'];
         const resolvedOrgId = typeof data.organizationId === 'string' ? data.organizationId :
