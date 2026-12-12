@@ -16,7 +16,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { generateKeyPairSync } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -68,7 +68,8 @@ test('clean-machine standalone package runs normal-deployer preview-plan, reserv
     rootDir: root,
     outDir: standaloneDir,
     cleanOutDir: true,
-    skipBuild: true,
+    skipBuild: existsSync(path.join(root, 'server/shared/dist/i18n.js')) &&
+      existsSync(path.join(root, 'server/capabilities/dist/continuity/UniversalBootstrapRuntime.js')),
     privateKeyPem,
   });
   assert.equal(packed.requiredArtifactCount, 74);
