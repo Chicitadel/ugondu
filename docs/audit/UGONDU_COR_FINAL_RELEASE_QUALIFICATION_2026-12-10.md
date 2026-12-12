@@ -1907,3 +1907,47 @@ Closing `UG-UX-CLI-002` and `UG-UX-CLI-004` with physical Windows 11 verificatio
 5. **Cross-Provider Physical Adapter Qualification & Protected-Branch / Signed-Commit Ruleset Attestation.**
 
 **Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.**
+
+
+---
+
+## 65. Second Windows PowerShell First-Use AWS Root-Bootstrap Receipt & Exact-Head Requalification (12 December 2026)
+
+- **Candidate before this evidence-only documentation update:** `ea580ac790b4602529b0abbb4d532d8d18e94739`
+- **Execution source:** operator-supplied Windows PowerShell transcript uploaded for this requalification; the transcript records the AWS responses and command output. This assistant did not independently authenticate to the AWS account.
+- **Target:** AWS account `971671216490`, region `eu-west-3`, environment `staging`, namespace `airroofers`, caller `arn:aws:iam::971671216490:user/UgonduPhysicalTest`.
+- **Transaction:** `tx-root-bootstrap-001`; receipt timestamp `2026-12-12T09:58:25.720Z`; receipt digest `d984ba89d06a23c06bcf3a12a942bd8eeac03ad38a833803f8372a016788f3d0`; algorithm `RSASSA_PSS_SHA_256`; KMS signing key `48dcf90f-a4a6-45d6-9498-07e5871bb75e`.
+
+### 65.1 Operator-run build, bundle and negative-path evidence
+
+1. Windows PowerShell reported Node `v24.17.0` and npm `11.21.3`; `npm ci` installed 627 packages. Its full dependency audit still reported 19 moderate development-tree package nodes, covered by the accepted-risk record in Section 64; this is not a zero-vulnerability full-tree result.
+2. `npm run bootstrap:build` completed successfully.
+3. `npm run bootstrap:validate` returned `PASS`: 11 baseline files, 71 required manifest artifacts, valid bundle and role schemas, unique manifest paths and resource naming catalogue checks, 7 providers, 8 logical roles and 10 policy lifecycle stages. The validator explicitly states that structural/cross-artifact integrity is not physical qualification.
+4. `npm run test:bootstrap-fail-closed` completed with 14/14 and 14/14 tests passing. The emitted simulated IAM policy-attachment throttling and unverified-attachment errors are expected negative-path fixtures; their assertions passed and verify that the CLI refuses to report bootstrap success when attachment/read-back fails.
+5. The standalone package was signed for this rehearsal using a temporary local RSA-4096 key. The private key was removed after packing; the public trust anchor was exported outside the bundle and loaded with PowerShell `Get-Content -Raw`. This is a local/staging bundle-signature rehearsal, **not** production release-signing custody.
+
+### 65.2 Reported live AWS ROOT_BOOTSTRAP result
+
+The supplied transcript records `exitCode: 0` and `READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION`, with the following read-back evidence:
+
+- DynamoDB root name-registry table: `ACTIVE`; expected key schema valid; KMS encryption and at-rest encryption verified against the separate symmetric encryption key; PITR and deletion protection enabled; owner identity digest and `UgonduRootBootstrapEngine` ownership metadata verified.
+- Registry resource-policy absence was explicitly checked twice; AWS returned `PolicyNotFoundException`, recorded as `ABSENT_POLICY_NOT_FOUND_CONFIRMED`. This is an absence check, not a resource-policy installation.
+- Separate AWS KMS keys were reported enabled and policy-verified: RSA-2048 `SIGN_VERIFY` key for signed bootstrap evidence and symmetric `ENCRYPT_DECRYPT` key for DynamoDB encryption.
+- Bootstrap authority IAM role and pinned policy were reported verified.
+- Temporary bootstrap grant was revoked and its absence read back; the first-use lease was released and ownership absence read back.
+- All seven reported execution stages passed: bundle/target preflight, root-authority verification, lease acquisition, separated KMS provisioning/verification, minimum bootstrap-authority configuration, signed receipt creation, and temporary-grant/lease cleanup.
+
+**Boundary:** this proves the reported first-use root-bootstrap path reached its documented ready state for this AWS staging target. It does not prove that the subsequent normal deployer resource reservations, Akpati deployment, production release signing, or any non-AWS provider deployment has completed.
+
+### 65.3 Exact-head GitHub Actions and release disposition
+
+The supplied execution record and GitHub Actions read-back show four workflows completed successfully on candidate `ea580ac790b4602529b0abbb4d532d8d18e94739`:
+
+- Universal Governance Enforcement — run `48941351715`, success.
+- Deployment Manifest Qualification — run `48941345397`, success.
+- COR Certification — run `48941345411`, success.
+- Ugondu CI/CD — run `48941345399`, attempt 2, success after the Docker image validation retry.
+
+Job-level inspection confirms that the AWS Physical Qualification Gate, COR signing trust-root verification, final COR authority signing, live AeroBill/Mandatag `FED-007` gate and release publishing were skipped by feature-branch conditions. Green feature-branch CI therefore does not equal final release qualification.
+
+**Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.** PR #86 remains Draft, open and unmerged. The first-use root-bootstrap finding is now supported by a second operator-reported live AWS receipt; remaining commercial blockers in Section 64.2 remain unwaived.
