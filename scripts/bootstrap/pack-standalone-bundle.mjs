@@ -332,6 +332,9 @@ function readOptionValue(argv, index, flagName) {
   if (typeof val !== 'string' || !val.trim() || val.startsWith('--')) {
     throw new Error(`Missing value for ${flagName}`);
   }
+  if (/^(?:YOUR_|REPLACE_)/i.test(val.trim()) || /^<[^>]+>$/.test(val.trim())) {
+    throw new Error(`BOOTSTRAP_PACK_PLACEHOLDER_NOT_REPLACED:${flagName} (replace placeholder "${val}" with a real target value)`);
+  }
   return val;
 }
 

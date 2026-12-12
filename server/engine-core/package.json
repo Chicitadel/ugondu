@@ -12,7 +12,6 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@types/keytar": "^4.4.2",
     "@ugondu/shared": "file:../shared",
     "axios": "^1.7.7",
     "canonicalize": "^5.1.0",

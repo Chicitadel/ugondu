@@ -73,13 +73,24 @@ On an `EMPTY_TARGET` cloud account where the DynamoDB naming registry and KMS ke
 
 Replace every `"YOUR_..."` string below with your actual target value (do **not** type unquoted `<...>` placeholders or Bash `\` continuations into Windows PowerShell). All six policy SHA-256 digests come directly from `handoff-manifest.json`; AWS credentials come strictly from the AWS CLI default credential chain (`AWS_PROFILE`, SSO, or OIDC — never CLI flags).
 
-#### 2A. Export & KMS-Sign the Standalone Package (Release/Build Authority)
-**Windows PowerShell:**
+#### 2A. Export & Sign the Standalone Package (Release Authority KMS CMK or Local Staging Rehearsal Key)
+*(Note: Passing an unreplaced `"YOUR_..."` placeholder fails fast with `BOOTSTRAP_PACK_PLACEHOLDER_NOT_REPLACED` before calling AWS. Do **not** pass a target account's `ROOT_BOOTSTRAP` evidence-signing KMS key here unless your packing principal holds `kms:Sign` on a dedicated release bundle-signing CMK.)*
+
+**Production Release Signing — Windows PowerShell (Dedicated Release KMS CMK):**
 ```powershell
 node scripts/bootstrap/pack-standalone-bundle.mjs --out-dir "D:\ugondu-bootstrap\bundle" --clean --sign-kms-key-id "YOUR_KMS_RSA_SIGN_KEY_ARN" --sign-kms-region "eu-west-3" --public-key-out "D:\ugondu-bootstrap\trust\outside-trust-root.pub.pem"
 ```
 
-**POSIX Bash:**
+**Local / Staging Rehearsal Signing — Windows PowerShell (Zero-Edit Ephemeral RSA-4096 Keypair, Private Key Shredded Immediately):**
+```powershell
+New-Item -ItemType Directory -Force -Path "D:\ugondu-bootstrap\trust" | Out-Null
+$ephemPriv = Join-Path ([System.IO.Path]::GetTempPath()) ("ugondu-ephem-" + [Guid]::NewGuid().ToString("N") + ".pem")
+node -e "const {generateKeyPairSync}=require('node:crypto'),fs=require('node:fs');const {privateKey}=generateKeyPairSync('rsa',{modulusLength:4096});fs.writeFileSync(process.argv[1],privateKey.export({type:'pkcs8',format:'pem'}));" "$ephemPriv"
+node scripts/bootstrap/pack-standalone-bundle.mjs --out-dir "D:\ugondu-bootstrap\bundle" --clean --sign-private-key-file "$ephemPriv" --public-key-out "D:\ugondu-bootstrap\trust\outside-trust-root.pub.pem"
+Remove-Item -LiteralPath "$ephemPriv" -Force
+```
+
+**Production Release Signing — POSIX Bash:**
 ```bash
 node scripts/bootstrap/pack-standalone-bundle.mjs \
   --out-dir "/opt/ugondu-bootstrap/bundle" \

@@ -1860,3 +1860,50 @@ Closing `UG-UX-CLI-002` and `UG-UX-CLI-004` with physical Windows 11 verificatio
 5. **Cross-Provider Physical Adapter Qualification & Protected-Branch / Signed-Commit Ruleset Attestation.**
 
 **Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.**
+
+---
+
+## 64. Clean `npm 11.21.3` Executable Reconciliation, Pinned `allowScripts` Lifecycle Policy, Formal `GHSA-c6wh-w8c3-cv3g` Risk Disposition & Placeholder Guard Hardening (12 December 2026)
+
+- **Execution ID:** `AR-EXEC-UGONDU-20261212-ALLOWSCRIPTS-11213-08`
+- **Canonical Governance Authorities Re-Verified Live (`Chicitadel/airroofers.eu`):** `AR-GOV-EXEC-001` **v1.3.1**, `AR-GOV-UX-001` **v1.0.2**, and `AR-GOV-COR-001` **v1.0.0** (`verify_execution_governance.py --workspace`: `PASS`, Exit Code `0`).
+
+### 64.1 Findings Remediated & Verified
+
+1. **Exact Workstation `node` / `npm` Executable & Clean-Build Version Reconciliation (`UG-ENV-002` Follow-Up):**
+   - Following the user-global `%APPDATA%\npm` upgrade, the canonical clean-build toolchain on this Windows 11 workstation is:
+     - **Node executable:** `C:\Program Files\nodejs\node.exe` (`v24.17.0`, satisfies `>=20.0.0`)
+     - **npm executable:** `C:\Users\Professional\AppData\Roaming\npm\npm.ps1` / `npm.cmd` (**`11.21.3`**, satisfies `>=10.0.0`, superseding the intermediate `11.13.0` bundled fallback used in Section 63 before `%APPDATA%\npm` was upgraded).
+   - Also discovered and fixed a latent `optionalDependencies` typo in [`server/uppie/package.json`](../../server/uppie/package.json), [`server/uppie/src/adapters/gcp-iam/GcpIamClient.ts`](../../server/uppie/src/adapters/gcp-iam/GcpIamClient.ts), and [`server/uppie/src/types/shims.d.ts`](../../server/uppie/src/types/shims.d.ts): `@google-cloud/policytroubleshooter` (`E404` nonexistent package on npm, which caused `npm 11.21.3` `npm ci` lockfile sync failure) -> **`@google-cloud/policy-troubleshooter@^5.3.0`** (exposing `IamCheckerClient`). Clean `npm ci` under `npm 11.21.3` now completes deterministically (`627` packages installed, `0` `EBADENGINE` warnings).
+
+2. **Least-Privilege `allowScripts` Policy & Runtime Feature Verification (`UG-SEC-005`):**
+   - Audited all four lifecycle scripts flagged by `npm 11.21.3` and configured an explicit, non-blanket `"allowScripts"` policy in root [`package.json`](../../package.json) (also removing deprecated `@types/keytar@4.4.2` from [`server/engine-core/package.json`](../../server/engine-core/package.json)):
+     - **`"keytar@7.9.0": true` (version-pinned approval):** Required by `UgonduCredentialStore` ([`server/engine-core/src/identity/credential-intake/store.ts`](../../server/engine-core/src/identity/credential-intake/store.ts)) to install the native `keytar.node` OS keychain binding (`prebuild-install || npm run build`). Pinning to `@7.9.0` ensures any version bump requires fresh security review.
+     - **`"cpu-features": false` (denied):** Optional C++ `node-gyp` CPUID helper for `ssh2`; not required at runtime.
+     - **`"protobufjs": false` (denied):** `scripts/postinstall` only checks `pkg.versionScheme` to emit a console warning and builds zero runtime artifacts.
+     - **`"ssh2": false` (denied):** `install.js` only attempts an optional `node-gyp` C++ crypto binding and falls back automatically to Node's built-in OpenSSL `node:crypto` in `node-ssh` / [`DirectAdminNativeClient`](../../server/engine-core/src/fabric/providers/directadmin-native-client.ts).
+   - **Clean `npm 11.21.3` `npm ci` & Runtime Feature Verification:** `npm ci` emitted **`0` `install-scripts` warnings**, `npm install-scripts ls` reported `No packages with unreviewed install scripts.`, and post-`npm ci` runtime execution verified `{"keytarRoundTrip":true,"sshClientLoaded":true,"protobufEncodedBytes":4,"gcpPolicyTroubleshooterLoaded":true}` (including a live Windows Credential Vault `setPassword` -> `getPassword` -> `deletePassword` round-trip via `keytar`).
+
+3. **Formal Accepted Risk Disposition & Reassessment Schedule for Dev-Only `GHSA-c6wh-w8c3-cv3g` (`RISK-DEP-GLOB-JEST29-2026-12-12`):**
+   - **Accurate Audit Summary (`npm 11.21.3`):**
+     - **Production / Runtime Dependency Tree (`npm audit --omit=dev`):** **`0` vulnerabilities** (`0` critical, `0` high, `0` moderate, `0` low).
+     - **Full Monorepo Dependency Tree (`npm audit`):** **`19` dev-only moderate package nodes** (`0` critical, `0` high, `19` moderate, `0` low), all propagating from **1 advisory (`GHSA-c6wh-w8c3-cv3g`)** on `glob@7.2.3` (`range: <=14.0.5`, reported `CVSS: 0.0`, *"Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces"*), pulled exclusively by `jest@29.7.0` / `ts-jest@29.1.2` (`devDependencies`).
+   - **Accepted Risk Disposition (`ACCEPTED_DEV_ONLY_NON_EXPLOITABLE_IN_RUNTIME`):**
+     - *Why not patched in-place:* `npm audit` proposes downgrading `jest` to `25.0.0`, while overriding `glob` to `15.x` breaks Jest 29's CommonJS `glob.sync` API.
+     - *Containment & Mitigations:* (a) `jest`, `ts-jest`, and `glob` are strictly `devDependencies` and are excluded from production runtime containers (`npm ci --omit=dev`) and from the 14-file zero-dependency standalone bootstrap bundle; (b) `GHSA-c6wh-w8c3-cv3g` requires `{...}` brace characters in `root`/`cwd` paths combined with absolute `ignore` globs, which do not exist in Ugondu CI runners or repository paths.
+     - *Owner & Periodic Reassessment Cadence:* Ujomor Systems Engineering & Security Governance Authority; reassess every **30 days** and upon any `jest` / `ts-jest` v30+ ecosystem release supporting `glob >= 14.0.6`, or immediately if CI runner workspace paths ever introduce brace characters.
+
+4. **Fail-Fast `"YOUR_..."` / `"<...>"` Documentation Placeholder Guards & Zero-Edit Rehearsal Guide (`UG-OPS-001` Hardening):**
+   - Added fail-fast placeholder validation in [`scripts/bootstrap/pack-standalone-bundle.mjs`](../../scripts/bootstrap/pack-standalone-bundle.mjs) (`BOOTSTRAP_PACK_PLACEHOLDER_NOT_REPLACED`) and [`scripts/bootstrap/aws-root-bootstrap.mjs`](../../scripts/bootstrap/aws-root-bootstrap.mjs) (`ROOT_BOOTSTRAP_CLI_PLACEHOLDER_NOT_REPLACED`) so unreplaced documentation placeholders (`YOUR_...`, `REPLACE_...`, `<...>`) fail immediately with an actionable message before calling AWS, covered by spawned CLI tests in [`tests/aws-root-bootstrap-cli.test.mjs`](../../tests/aws-root-bootstrap-cli.test.mjs).
+   - Added a zero-edit Windows PowerShell ephemeral RSA-4096 local/staging rehearsal block alongside the dedicated KMS release-signing block in [`UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md`](../bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md).
+   - **Updated 71-Artifact Standalone Bundle Digests (`npm 11.21.3`):** `requiredArtifactCount: 71`, `runtimeArtifactCount: 14`, `sourceManifestDigest: 05df995b13d8b677dee5b75f411d00e51e0c30094a13b32cb1c46b58120d8770`, `runtimeManifestDigest: eca1ec013c7c38f987627bb75fee8f9438f23b32da8fab13e69eb53c7c4a2244`, `handoffExitCode: 0`.
+
+### 64.2 Remaining Commercial Release Blockers (Unwaived)
+
+1. **Production HSM/KMS Release-Signing Custody, Out-of-Band Trust-Root Distribution & Candidate-Bound Signed COR Authority** (`AWS Physical Qualification Gate`, COR trust-root verification/signing, live federation, and release publishing remain skipped on feature-branch CI pushes).
+2. **Live Akpati `eu-west-3` Staging Cutover, Runtime Secret Injection & Verified Rollback Receipt.**
+3. **Upstream AeroBill Machine-to-Machine B2B Staging Deployment (`UG-FED-004` / `FED-007`) & Multi-Replica Durable Outbox Qualification.**
+4. **External Multi-Device Browser UX Matrix (`console.airroofers.eu` / hosted AeroBill) & Physical macOS/Linux CLI Verification (`85 / 100` vs. `90+` commercial release gate).**
+5. **Cross-Provider Physical Adapter Qualification & Protected-Branch / Signed-Commit Ruleset Attestation.**
+
+**Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.**

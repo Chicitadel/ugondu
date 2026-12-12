@@ -63,16 +63,16 @@ test('AWS root bootstrap CLI refuses to run without the complete target and six 
   assert.doesNotMatch(result.stderr, /ROOT_BOOTSTRAP_CLI_FAILED/);
 });
 
-test('AWS root bootstrap CLI rejects credential-bearing and unknown arguments before runtime import', () => {
+test('AWS root bootstrap CLI rejects credential-bearing, unknown, and unreplaced placeholder arguments before runtime import', () => {
   for (const arg of ['--access-key', '--secret-key', '--session-token', '--aws-secret-access-key']) {
-    const result = spawnSync(process.execPath, [cli, arg, 'not-a-secret'], {
-      cwd: root,
-      encoding: 'utf8',
-    });
+    const result = spawnSync(process.execPath, [cli, arg, 'not-a-secret'], { cwd: root, encoding: 'utf8' });
     assert.equal(result.status, 2, `${arg}: ${result.stderr}`);
     assert.match(result.stderr, /ROOT_BOOTSTRAP_CLI_ARGUMENT_ERROR/);
     assert.match(result.stderr, /Unsupported option/);
   }
+  const placeholderRes = spawnSync(process.execPath, [cli, '--account-id', 'YOUR_12_DIGIT_ACCOUNT_ID'], { cwd: root, encoding: 'utf8' });
+  assert.equal(placeholderRes.status, 2);
+  assert.match(placeholderRes.stderr, /ROOT_BOOTSTRAP_CLI_PLACEHOLDER_NOT_REPLACED:--account-id/);
 });
 
 test('AWS root bootstrap CLI recover-expired-lease mode enforces required attestation and positive fencing generation', () => {
@@ -434,12 +434,13 @@ test('pack-standalone-bundle CLI completes KMS --public-key-out trust-anchor han
   const preloadUrl = pathToFileURL(preloadPath).href;
   const packerCli = path.join(root, 'scripts/bootstrap/pack-standalone-bundle.mjs');
 
-  // 0. Reject unsupported legacy --output-dir flag fail-closed
-  const legacyFlagRes = spawnSync(process.execPath, [packerCli, '--output-dir', path.join(cleanRoot, 'bad')], {
-    cwd: root, encoding: 'utf8',
-  });
+  // 0. Reject unsupported legacy --output-dir flag and unreplaced YOUR_... placeholder fail-closed
+  const legacyFlagRes = spawnSync(process.execPath, [packerCli, '--output-dir', path.join(cleanRoot, 'bad')], { cwd: root, encoding: 'utf8' });
   assert.equal(legacyFlagRes.status, 1);
   assert.match(legacyFlagRes.stderr, /Unsupported option: --output-dir/);
+  const placeholderPackRes = spawnSync(process.execPath, [packerCli, '--out-dir', path.join(cleanRoot, 'bad2'), '--sign-kms-key-id', 'YOUR_KMS_RSA_SIGN_KEY_ARN'], { cwd: root, encoding: 'utf8' });
+  assert.equal(placeholderPackRes.status, 1);
+  assert.match(placeholderPackRes.stderr, /BOOTSTRAP_PACK_PLACEHOLDER_NOT_REPLACED:--sign-kms-key-id/);
 
   // 1. Reject inside-bundle --public-key-out fail-closed
   const insideBundleDir = path.join(cleanRoot, 'bundle-inside-reject');

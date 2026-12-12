@@ -32,7 +32,7 @@ declare module '@azure/identity' {
 
 declare module '@google-cloud/resource-manager';
 declare module '@google-cloud/iam';
-declare module '@google-cloud/policytroubleshooter';
+declare module '@google-cloud/policy-troubleshooter';
 
 declare module '@kubernetes/client-node' {
   export class KubeConfig {

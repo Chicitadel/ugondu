@@ -313,6 +313,9 @@ function parseArgs(argv) {
     if (typeof value !== 'string' || value.length === 0 || value.startsWith('--')) {
       throw new Error(`Missing value for --${key}`);
     }
+    if (/^(?:YOUR_|REPLACE_)/i.test(value.trim()) || /^<[^>]+>$/.test(value.trim())) {
+      throw new Error(`ROOT_BOOTSTRAP_CLI_PLACEHOLDER_NOT_REPLACED:--${key} (replace placeholder "${value}" with a real target value)`);
+    }
     values[key] = value;
   }
   return { help: false, values };
