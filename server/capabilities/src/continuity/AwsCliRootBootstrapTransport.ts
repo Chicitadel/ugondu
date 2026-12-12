@@ -464,7 +464,9 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         keyArn: meta.Arn,
         aliasName,
         enabled: meta.Enabled === true,
-        publicKeyPem: pub.PublicKey ? `-----BEGIN PUBLIC KEY-----\n${pub.PublicKey}\n-----END PUBLIC KEY-----` : undefined,
+        publicKeyPem: pub.PublicKey
+          ? `-----BEGIN PUBLIC KEY-----\n${(pub.PublicKey.replace(/\s+/g, '').match(/.{1,64}/g) ?? [pub.PublicKey]).join('\n')}\n-----END PUBLIC KEY-----`
+          : undefined,
         keySpec: meta.KeySpec as RootSigningKeyState['keySpec'],
         keyUsage: meta.KeyUsage as RootSigningKeyState['keyUsage'],
         keyOrigin: meta.Origin as RootSigningKeyState['keyOrigin'],
@@ -762,13 +764,28 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         throw new Error(`ROOT_BOOTSTRAP_SESSION_CREDENTIALS_MISSING:${sessionKey}`);
       }
     }
-    const res = (await this.runner([
+    const signArgs = [
       'kms', 'sign', '--region', this.region, '--key-id', keyId,
       '--message', Buffer.from(digestHex, 'utf8').toString('base64'),
       '--message-type', 'RAW',
       '--signing-algorithm', 'RSASSA_PSS_SHA_256',
-    ], sessionEnv)) as { Signature?: string };
-    if (!res.Signature) throw new Error('KMS_SIGN_NO_SIGNATURE');
+    ];
+    const maxAttempts = sessionEnv ? 6 : 1;
+    let res: { Signature?: string } | undefined;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        res = (await this.runner(signArgs, sessionEnv)) as { Signature?: string };
+        break;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
+        if (attempt < maxAttempts && /AccessDeniedException|AccessDenied/i.test(msg)) {
+          await new Promise((resolve) => setTimeout(resolve, Math.min(this.tableCreationPollIntervalMs * attempt, 3000)));
+          continue;
+        }
+        throw err;
+      }
+    }
+    if (!res?.Signature) throw new Error('KMS_SIGN_NO_SIGNATURE');
     return { signatureBase64: res.Signature, algorithm: 'RSASSA_PSS_SHA_256' };
   }
 
@@ -909,25 +926,55 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     kmsKeyArn?: string;
     deletionProtectionEnabled: true;
   }): Promise<RootRegistryTableState> {
-    const updateArgs = ['dynamodb', 'update-table', '--region', this.region, '--table-name', input.tableName];
+    const runIdempotentUpdateTable = async (extraArgs: string[]): Promise<void> => {
+      try {
+        await this.runner(['dynamodb', 'update-table', '--region', this.region, '--table-name', input.tableName, ...extraArgs]);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
+        if (!/Nothing to update|already enabled|unchanged|SSEStatus is already/i.test(msg)) {
+          throw err;
+        }
+      }
+    };
     if (input.kmsKeyArn) {
-      updateArgs.push('--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`);
+      await runIdempotentUpdateTable(['--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`]);
+    } else {
+      await runIdempotentUpdateTable(['--deletion-protection-enabled']);
     }
-    updateArgs.push('--deletion-protection-enabled');
-    await this.runner(updateArgs);
-    await this.runner([
-      'dynamodb', 'update-continuous-backups', '--region', this.region, '--table-name', input.tableName,
-      '--point-in-time-recovery-specification', 'PointInTimeRecoveryEnabled=true',
-    ]);
 
     const deadline = Date.now() + this.tableCreationTimeoutMs;
+    let pitrUpdated = false;
+    while (!pitrUpdated) {
+      try {
+        await this.runner([
+          'dynamodb', 'update-continuous-backups', '--region', this.region, '--table-name', input.tableName,
+          '--point-in-time-recovery-specification', 'PointInTimeRecoveryEnabled=true',
+        ]);
+        pitrUpdated = true;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
+        if (Date.now() < deadline && /TableInUseException|ContinuousBackupsUnavailableException/i.test(msg)) {
+          await new Promise((resolve) => setTimeout(resolve, this.tableCreationPollIntervalMs));
+          continue;
+        }
+        throw err;
+      }
+    }
+
     let lastState: RootRegistryTableState | undefined;
+    let deletionProtectionSent = !input.kmsKeyArn;
     while (Date.now() < deadline) {
       lastState = await this.describeRegistryTable(input.tableName);
       if (!lastState.exists) throw new Error('DYNAMODB_ROOT_REGISTRY_DISAPPEARED_DURING_PROTECTION_UPDATE');
       if (!lastState.resourcePolicyVerified) throw new Error('DYNAMODB_ROOT_REGISTRY_RESOURCE_POLICY_NOT_VERIFIED');
       if (input.kmsKeyArn && lastState.kmsEncrypted && lastState.kmsKeyArn !== input.kmsKeyArn) {
         throw new Error('DYNAMODB_ROOT_REGISTRY_KMS_KEY_MISMATCH');
+      }
+      if (lastState.status === 'ACTIVE' && input.deletionProtectionEnabled && !lastState.deletionProtectionEnabled && !deletionProtectionSent) {
+        await runIdempotentUpdateTable(['--deletion-protection-enabled']);
+        deletionProtectionSent = true;
+        await new Promise((resolve) => setTimeout(resolve, this.tableCreationPollIntervalMs));
+        continue;
       }
       const encryptionReady = input.kmsKeyArn
         ? lastState.kmsEncrypted && lastState.kmsKeyArn === input.kmsKeyArn

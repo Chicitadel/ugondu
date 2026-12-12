@@ -387,4 +387,83 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
     aliasExistsInList = true;
     await expect(transport.describeSigningKey(names.kmsAliasName)).rejects.toThrow('AccessDeniedException');
   });
+
+  it('UG-COR-BOOTSTRAP-TRANSPORT-006: retries transient IAM-to-KMS session AccessDenied on signDigest and separates DynamoDB SSE from DeletionProtection', async () => {
+    let signAttempts = 0;
+    const updateTableCalls: string[][] = [];
+    let pitrCalls = 0;
+    const transport = new AwsCliRootBootstrapTransport('eu-west-3', async (args) => {
+      const cmd = `${args[0]} ${args[1]}`;
+      if (cmd === 'iam attach-role-policy') return {};
+      if (cmd === 'iam list-attached-role-policies') return { AttachedPolicies: [{ PolicyArn: 'arn:aws:iam::971671216490:policy/p1' }] };
+      if (cmd === 'iam list-role-policies') return { PolicyNames: [] };
+      if (cmd === 'iam get-role') return { Role: { AssumeRolePolicyDocument: { Principal: { AWS: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest' } } } };
+      if (cmd === 'iam get-policy') return { Policy: { DefaultVersionId: 'v1' } };
+      if (cmd === 'iam get-policy-version') return { PolicyVersion: { Document: { Version: '2012-10-17' } } };
+      if (cmd === 'sts assume-role') return { Credentials: { AccessKeyId: 'ASIA3', SecretAccessKey: 'sec3', SessionToken: 'tok3' } };
+      if (cmd === 'kms sign') {
+        signAttempts += 1;
+        if (signAttempts < 3) throw new Error('AccessDeniedException: IAM attachment propagating to regional KMS');
+        return { Signature: Buffer.from('sig-propagated').toString('base64') };
+      }
+      if (cmd === 'dynamodb update-table') {
+        updateTableCalls.push(args);
+        if (args.includes('--deletion-protection-enabled')) {
+          throw new Error('ValidationException: Table DeletionProtection is already enabled; nothing to update');
+        }
+        return {};
+      }
+      if (cmd === 'dynamodb update-continuous-backups') {
+        pitrCalls += 1;
+        if (pitrCalls === 1) throw new Error('TableInUseException: Table is being updated');
+        return {};
+      }
+      if (cmd === 'dynamodb describe-table') {
+        return {
+          Table: {
+            TableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/t1',
+            TableStatus: 'ACTIVE',
+            KeySchema: [{ AttributeName: 'scopeKey', KeyType: 'HASH' }, { AttributeName: 'candidate', KeyType: 'RANGE' }],
+            SSEDescription: { Status: 'ENABLED', SSEType: 'KMS', KMSMasterKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/k-enc' },
+            DeletionProtectionEnabled: true,
+          },
+        };
+      }
+      if (cmd === 'dynamodb describe-continuous-backups') {
+        return { ContinuousBackupsDescription: { PointInTimeRecoveryDescription: { PointInTimeRecoveryStatus: 'ENABLED' } } };
+      }
+      if (cmd === 'dynamodb list-tags-of-resource') return { Tags: [] };
+      if (cmd === 'dynamodb get-resource-policy') throw new Error('PolicyNotFoundException');
+      return {};
+    }, 1, 2000);
+
+    const docSha = crypto.createHash('sha256').update(JSON.stringify({ Version: '2012-10-17' }), 'utf8').digest('hex');
+    await transport.ensureMinimumBootstrapAuthority({
+      roleArn: 'arn:aws:iam::971671216490:role/r1',
+      policyArn: 'arn:aws:iam::971671216490:policy/p1',
+      policySha256: docSha,
+      callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+      tableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/t1',
+      kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/k1',
+      temporaryGrantName: 'tx-prop-001',
+      ownerIdentityDigest: '0'.repeat(64),
+      managedBy: 'UgonduRootBootstrapEngine',
+    });
+
+    const sig = await transport.signDigest('k1', 'deadbeef', 'tx-prop-001');
+    expect(signAttempts).toBe(3);
+    expect(sig.algorithm).toBe('RSASSA_PSS_SHA_256');
+
+    await transport.enableRegistryEncryptionAndPitr({ tableName: 't1', deletionProtectionEnabled: true });
+    const encState = await transport.enableRegistryEncryptionAndPitr({
+      tableName: 't1',
+      kmsKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/k-enc',
+      deletionProtectionEnabled: true,
+    });
+    expect(encState.kmsEncrypted).toBe(true);
+    expect(pitrCalls).toBe(3);
+    const sseCall = updateTableCalls.find((c) => c.includes('--sse-specification'));
+    expect(sseCall).toBeDefined();
+    expect(sseCall).not.toContain('--deletion-protection-enabled');
+  });
 });
