@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@ugondu/shared": "file:../shared",
-    "zod": "^3.22.4"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^5.3.3",

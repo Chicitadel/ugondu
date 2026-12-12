@@ -31,15 +31,28 @@
 
 ## 2. Step-by-Step Usage Guide
 
-### Step 1: Validate Bundle Structural Integrity
-Build the scoped bootstrap runtime and run the built-in bundle validator before any plan compilation:
-```bash
+### Step 1: Verify Engine Compliance & Validate Bundle Structural Integrity
+Ensure `node >= 20.0.0` and `npm >= 10.0.0` before installing or building. *(On Windows workstations where a stale global `%APPDATA%\npm` `9.x` shim shadows Node's bundled `npm 10+/11+`, invoke Node's bundled `npm-cli.js` or upgrade the user-global shim with `& "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js" install --global npm@11`.)*
+
+**Windows PowerShell:**
+```powershell
+node --version
+npm --version
 npm ci
 npm run bootstrap:build
 npm run bootstrap:validate
 npm run test:bootstrap-fail-closed
 ```
-*(Note: `npm run bootstrap:validate:strict` intentionally exits with code `2` unless physical qualification receipts are present.)*
+
+**POSIX Bash (`bash` / `zsh`):**
+```bash
+node --version && npm --version
+npm ci
+npm run bootstrap:build
+npm run bootstrap:validate
+npm run test:bootstrap-fail-closed
+```
+*(Note: `npm run bootstrap:validate:strict` intentionally exits with code `2` unless target-bound physical qualification receipts are present.)*
 
 ### Canonical naming authority for bootstrap resources
 
@@ -49,35 +62,87 @@ The ordinary deployment runtime now enforces the same authority boundary as firs
 
 The concrete AWS CLI transport is exported at `server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts` and is invoked programmatically with `RootBootstrapEngine.execute(input, new AwsCliRootBootstrapTransport(region))`; it is not a standalone CLI command. The naming registry table cannot reserve its own name before it exists. This is the only bootstrap exception: Ugondu derives the table, KMS alias and pre-provisioned IAM role/policy names deterministically from the same catalogue, verifies exact owner metadata before adoption, and fails closed on a foreign-name collision. After the table is active, all ordinary deployment resources require durable atomic reservation before permission closure and `APPLY`. No second hard-coded root naming algorithm is permitted.
 
-### Step 2: Execute `ROOT_BOOTSTRAP` for Empty Targets (Resolves Registry Circular Dependency)
-On an `EMPTY_TARGET` cloud account where the DynamoDB naming registry and KMS signing key do not yet exist, run `RootBootstrapEngine.execute(...)` **before** `NORMAL_DEPLOYER_NAME_RESERVATION`:
-1. `BUNDLE_AND_TARGET_PREFLIGHT` -> validate canonical bundle and target parameters.
+### Step 2: Export, Sign & Execute First-Use `ROOT_BOOTSTRAP` (Resolves Registry Circular Dependency)
+On an `EMPTY_TARGET` cloud account where the DynamoDB naming registry and KMS keys do not yet exist, execute `ROOT_BOOTSTRAP` **before** `NORMAL_DEPLOYER_NAME_RESERVATION`:
+1. `BUNDLE_AND_TARGET_PREFLIGHT` -> verify detached RSA-PSS/SHA-256 signatures and canonical bundle/runtime digests before loading any runtime module.
 2. `ROOT_AUTHORITY_VERIFICATION` -> verify narrowly scoped root bootstrap permissions (no unrestricted `*` / `AdministratorAccess`).
-3. Create or verify the deterministic DynamoDB registry using DynamoDB's AWS-owned default at-rest encryption; enable PITR and deletion protection and verify owner tags/schema/resource-policy absence.
+3. Create or verify the deterministic DynamoDB registry using DynamoDB's AWS-owned default at-rest encryption; enable PITR and deletion protection and confirm owner tags, key schema, and two-read `GetResourcePolicy` `PolicyNotFoundException` absence.
 4. Acquire the registry's conditional single-writer bootstrap lease **before creating any KMS key or alias**.
-5. Under the lease, provision/verify two separate KMS keys: asymmetric `RSA_2048 / SIGN_VERIFY` for signed evidence, and symmetric `SYMMETRIC_DEFAULT / ENCRYPT_DECRYPT` for DynamoDB encryption. Update the registry to the symmetric customer-managed key and read back exact key ARN, `ACTIVE`, PITR and deletion protection.
-6. Configure minimum `bootstrap_authority`, record signed bootstrap evidence (`RSASSA_PSS_SHA_256`), revoke temporary root privileges and release the lease with read-back verification.
+5. Under the lease, provision/verify two separate KMS keys: asymmetric `RSA_2048 / SIGN_VERIFY` for signed evidence, and symmetric `SYMMETRIC_DEFAULT / ENCRYPT_DECRYPT` for DynamoDB encryption. Bind the registry to the symmetric CMK and read back exact key ARN, `ACTIVE`, PITR, and deletion protection.
+6. Record KMS-signed bootstrap evidence (`RSASSA_PSS_SHA_256`), revoke temporary root privileges (`AttachedPolicies: []` read-back), and release the lease.
 
-### Standalone AWS ROOT_BOOTSTRAP CLI
+Replace every `"YOUR_..."` string below with your actual target value (do **not** type unquoted `<...>` placeholders or Bash `\` continuations into Windows PowerShell). All six policy SHA-256 digests come directly from `handoff-manifest.json`; AWS credentials come strictly from the AWS CLI default credential chain (`AWS_PROFILE`, SSO, or OIDC — never CLI flags).
 
-Build only the required shared-i18n and bootstrap continuity modules with the signed scoped TypeScript configurations, then invoke the explicit operator-controlled CLI:
-
-```bash
-npm run bootstrap:build
-npm run bootstrap:aws-root -- --account-id <12-digits> --region <region> \
-  --environment <environment> --organization-namespace <namespace> \
-  --caller-principal-arn <caller-arn> \
-  --bootstrap-authority-policy-arn <pre-provisioned-policy-arn> \
-  --transaction-id <unique-transaction-id> \
-  --bootstrap-authority-policy-sha256 <64-hex> \
-  --caller-activation-policy-sha256 <64-hex> \
-  --caller-provisioner-policy-sha256 <64-hex> \
-  --bootstrap-authority-trust-policy-sha256 <64-hex> \
-  --root-kms-key-policy-sha256 <64-hex> \
-  --root-dynamodb-encryption-key-policy-sha256 <64-hex>
+#### 2A. Export & KMS-Sign the Standalone Package (Release/Build Authority)
+**Windows PowerShell:**
+```powershell
+node scripts/bootstrap/pack-standalone-bundle.mjs --out-dir "D:\ugondu-bootstrap\bundle" --clean --sign-kms-key-id "YOUR_KMS_RSA_SIGN_KEY_ARN" --sign-kms-region "eu-west-3" --public-key-out "D:\ugondu-bootstrap\trust\outside-trust-root.pub.pem"
 ```
 
-All six digests must come from the approved, target-specific operator handoff. The CLI recomputes them from the checked-out bundle and refuses to call AWS if any digest differs. The mutating CLI forces `UGONDU_REQUIRE_BUNDLE_SIGNATURE=true`; supply `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` and `UGONDU_BOOTSTRAP_SIGNATURE_BASE64` (or the detached `.sig` file). The public trust root must be distributed independently of the bundle. Missing trust roots or invalid signatures stop execution before AWS access. AWS credentials are sourced from the AWS CLI credential chain (for example, an approved `AWS_PROFILE` or OIDC session); credentials are never accepted as CLI arguments or printed. `--help` and missing/invalid-argument checks do not invoke AWS. This CLI does not make the physical qualification gate pass.
+**POSIX Bash:**
+```bash
+node scripts/bootstrap/pack-standalone-bundle.mjs \
+  --out-dir "/opt/ugondu-bootstrap/bundle" \
+  --clean \
+  --sign-kms-key-id "YOUR_KMS_RSA_SIGN_KEY_ARN" \
+  --sign-kms-region "eu-west-3" \
+  --public-key-out "/opt/ugondu-bootstrap/trust/outside-trust-root.pub.pem"
+```
+
+#### 2B. Load the Out-of-Band Trust Anchor & Render Target IAM/KMS Handoff Offline (Zero AWS Mutations)
+**Windows PowerShell:**
+```powershell
+$env:UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\trust\outside-trust-root.pub.pem"
+node "D:\ugondu-bootstrap\bundle\scripts\bootstrap\aws-root-bootstrap.mjs" --mode render-operator-handoff --account-id "YOUR_12_DIGIT_ACCOUNT_ID" --region "eu-west-3" --environment "staging" --organization-namespace "YOUR_ORG_SLUG" --caller-principal-arn "YOUR_CALLER_PRINCIPAL_ARN" --custom-root-dir "D:\ugondu-bootstrap\bundle" --handoff-out-dir "D:\ugondu-bootstrap\handoff"
+```
+
+**POSIX Bash:**
+```bash
+export UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM="$(cat "/opt/ugondu-bootstrap/trust/outside-trust-root.pub.pem")"
+node "/opt/ugondu-bootstrap/bundle/scripts/bootstrap/aws-root-bootstrap.mjs" \
+  --mode render-operator-handoff \
+  --account-id "YOUR_12_DIGIT_ACCOUNT_ID" \
+  --region "eu-west-3" \
+  --environment "staging" \
+  --organization-namespace "YOUR_ORG_SLUG" \
+  --caller-principal-arn "YOUR_CALLER_PRINCIPAL_ARN" \
+  --custom-root-dir "/opt/ugondu-bootstrap/bundle" \
+  --handoff-out-dir "/opt/ugondu-bootstrap/handoff"
+```
+
+#### 2C. Execute `ROOT_BOOTSTRAP` After Target IAM Pre-Provisioning
+**Windows PowerShell (binds all 6 SHA-256 digests directly from `handoff-manifest.json`):**
+```powershell
+$env:UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\trust\outside-trust-root.pub.pem"
+$handoff = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\handoff\handoff-manifest.json" | ConvertFrom-Json
+$policyArn = "arn:aws:iam::$($handoff.accountId):policy/$($handoff.rootResourceNames.bootstrapAuthorityPolicyName)"
+node "D:\ugondu-bootstrap\bundle\scripts\bootstrap\aws-root-bootstrap.mjs" --mode bootstrap --account-id $handoff.accountId --region $handoff.region --environment $handoff.environment --organization-namespace $handoff.organizationNamespace --caller-principal-arn $handoff.callerPrincipalArn --bootstrap-authority-policy-arn $policyArn --transaction-id "tx-root-bootstrap-001" --bootstrap-authority-policy-sha256 $handoff.policyDigests.bootstrapAuthorityPolicySha256 --caller-activation-policy-sha256 $handoff.policyDigests.callerActivationPolicySha256 --caller-provisioner-policy-sha256 $handoff.policyDigests.callerProvisionerPolicySha256 --bootstrap-authority-trust-policy-sha256 $handoff.policyDigests.bootstrapAuthorityTrustPolicySha256 --root-kms-key-policy-sha256 $handoff.policyDigests.rootKmsKeyPolicySha256 --root-dynamodb-encryption-key-policy-sha256 $handoff.policyDigests.rootDynamoDbEncryptionKeyPolicySha256 --custom-root-dir "D:\ugondu-bootstrap\bundle"
+```
+
+**POSIX Bash:**
+```bash
+export UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM="$(cat "/opt/ugondu-bootstrap/trust/outside-trust-root.pub.pem")"
+HANDOFF="/opt/ugondu-bootstrap/handoff/handoff-manifest.json"
+read_field() { node -e "const h=require(process.argv[1]); console.log(process.argv[2].split('.').reduce((o,k)=>o[k],h));" "$HANDOFF" "$1"; }
+ACCOUNT_ID="$(read_field accountId)"
+POLICY_NAME="$(read_field rootResourceNames.bootstrapAuthorityPolicyName)"
+node "/opt/ugondu-bootstrap/bundle/scripts/bootstrap/aws-root-bootstrap.mjs" \
+  --mode bootstrap \
+  --account-id "$ACCOUNT_ID" \
+  --region "$(read_field region)" \
+  --environment "$(read_field environment)" \
+  --organization-namespace "$(read_field organizationNamespace)" \
+  --caller-principal-arn "$(read_field callerPrincipalArn)" \
+  --bootstrap-authority-policy-arn "arn:aws:iam::${ACCOUNT_ID}:policy/${POLICY_NAME}" \
+  --transaction-id "tx-root-bootstrap-001" \
+  --bootstrap-authority-policy-sha256 "$(read_field policyDigests.bootstrapAuthorityPolicySha256)" \
+  --caller-activation-policy-sha256 "$(read_field policyDigests.callerActivationPolicySha256)" \
+  --caller-provisioner-policy-sha256 "$(read_field policyDigests.callerProvisionerPolicySha256)" \
+  --bootstrap-authority-trust-policy-sha256 "$(read_field policyDigests.bootstrapAuthorityTrustPolicySha256)" \
+  --root-kms-key-policy-sha256 "$(read_field policyDigests.rootKmsKeyPolicySha256)" \
+  --root-dynamodb-encryption-key-policy-sha256 "$(read_field policyDigests.rootDynamoDbEncryptionKeyPolicySha256)" \
+  --custom-root-dir "/opt/ugondu-bootstrap/bundle"
+```
 
 ### Step 3: Resolve Target Parameters & Derive the Complete Operation Graph
 Never use wildcards or `{{...}}` placeholders at runtime. Resolve account ID, region, instance ID, SSM document ARN, command SHA-256 digest, and Route53 hosted-zone/record scopes first, then compile the operation graph:
@@ -112,21 +177,21 @@ If any operation is unmapped or any scope contains `{{...}}` or `*`, `graph.stat
 ### Step 4: Resolve Ugondu-Owned Names Before Permission Closure
 `derivePlanOperationGraph` emits provider/resource-specific `resourceNameIntents` from the canonical naming profile catalogue (`.governance/platform/bootstrap/resource-naming-profile-catalog.json`, cross-checked 1:1 against `.governance/platform/bootstrap/resource-naming-coverage-matrix.json`). Reserve each intent through `DynamoDbResourceNameRegistry` (`server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts`) using `ResourceNamingStrategy.reserve(...)`, then call `UniversalBootstrapRuntime.applyNameReservationsToPlan(graph, receipts)` before generating policy packs. This binds collision-resolved names into a new plan digest. `PermissionClosureEngine` rejects `APPLY` if any required reservation is absent or mismatched. If a global or cross-account provider create conflict occurs at `APPLY` time after negative ownership read-back, call `UniversalBootstrapRuntime.recompilePlanAfterProviderNameConflict(...)` to tombstone (`ABORTED`) the rejected candidate, reserve the next deterministic suffix, and recompile the plan digest and role-isolated policy packs before retrying. `DynamoDbResourceNameRegistry` has been physically verified against the CMK-encrypted AWS staging registry in `971671216490/eu-west-3`; other AWS targets and non-AWS registry/provider adapters require target-specific physical receipts.
 
-### Step 4: Prove Permission Closure & Generate Role-Partitioned Policy Packs
+### Step 5: Prove Permission Closure & Generate Role-Partitioned Policy Packs
 Run `PermissionClosureEngine.provePermissionClosure(...)` to:
 1. Verify 100% operation-to-permission and lifecycle-stage coverage.
 2. Generate strictly isolated policy packs per logical role (`execution_role`, `dns_certificate_role`, `iac_service_role`, `state_artifact_role`) — never mixing roles and never granting mutations to `runner_base` or `observer_verifier`.
 3. Evaluate effective IAM authority across **identity policies**, **trust policy**, **permissions boundary**, **SCPs**, and **session policies**.
 4. Produce either a **Delegated First-Use Bootstrap** transaction or a **Complete Operator Handoff** package (`noIncrementalAdjustment: true`).
 
-### Step 5: First-Use Bootstrap or Complete Operator Handoff
+### Step 6: First-Use Bootstrap or Complete Operator Handoff
 - **Option A — Delegated Bootstrap (`professional` / `enterprise`)**: `bootstrap_authority` attaches the generated per-role policy packs, verifies effective read-back (`aws iam list-attached-role-policies` + `get-policy-version`), and revokes temporary bootstrap grants before workload `APPLY`.
 - **Option B — Complete Operator Handoff (`community` or restricted environments)**: The operator applies all policy packs, trust prerequisites, and runtime prerequisites from `report.firstUseBootstrap` in a single pass. Client execution remains blocked until read-back verification succeeds.
 
-### Step 6: Mandatory Pre-`APPLY` Gate
+### Step 7: Mandatory Pre-`APPLY` Gate
 Every Ugondu deployment adapter must pass `UpmExecutionGate.assertPermissionClosureBeforeApply(proof, planDigest)` before entering `APPLY`. Any missing, unclosed, or digest-mismatched closure proof fails closed.
 
-### Step 7: Provider Qualification Matrix
+### Step 8: Provider Qualification Matrix
 | Provider | Naming Coverage (`43` Profiles + `39` Exemptions = `82`) | Current Qualification Boundary |
 |---|---|---|
 | `aws` | `15` profiles + `25` exemptions (`40`) | Staging `971671216490/eu-west-3` root registry, separate KMS CMKs, 2-read `GetResourcePolicy` absence confirmation, and 6-process concurrent reservations verified; live workload `APPLY` adapter, effective-IAM workload role attestation (`AwsLiveIamAttestationAdapter`), and Akpati cutover/rollback remain pending |
@@ -158,15 +223,26 @@ If a worker crashes and leaves an expired `ACTIVE` lease:
 3. Preserve the lease item, CloudTrail evidence and KMS/DynamoDB resource inventory for the incident record.
 4. Obtain an authorized operator's recovery approval.
 5. Use the audited conditional recovery mode to transition the expired lease to `RELEASED` and advance `fencingGeneration` (never delete the record or overwrite an unexpired lease):
-   ```bash
-   npm run bootstrap:aws-root -- --mode recover-expired-lease \
-     --account-id <12-digits> --region <region> \
-     --environment <name> --organization-namespace <slug> \
-     --expected-stale-lease-token <64-hex> \
-     --expected-fencing-generation <positive-int> \
-     --operator-attestation "Confirmed prior worker PID and STS session terminated" \
-     --recovery-reason "<incident-reference>"
-   ```
+   - **Windows PowerShell:**
+     ```powershell
+     $env:UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\trust\outside-trust-root.pub.pem"
+     node "D:\ugondu-bootstrap\bundle\scripts\bootstrap\aws-root-bootstrap.mjs" --mode recover-expired-lease --account-id "YOUR_12_DIGIT_ACCOUNT_ID" --region "eu-west-3" --environment "staging" --organization-namespace "YOUR_ORG_SLUG" --expected-stale-lease-token "YOUR_64_HEX_STALE_LEASE_TOKEN" --expected-fencing-generation "1" --operator-attestation "Confirmed prior worker PID and STS session terminated" --recovery-reason "INC-2026-12-12" --custom-root-dir "D:\ugondu-bootstrap\bundle"
+     ```
+   - **POSIX Bash:**
+     ```bash
+     export UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM="$(cat "/opt/ugondu-bootstrap/trust/outside-trust-root.pub.pem")"
+     node "/opt/ugondu-bootstrap/bundle/scripts/bootstrap/aws-root-bootstrap.mjs" \
+       --mode recover-expired-lease \
+       --account-id "YOUR_12_DIGIT_ACCOUNT_ID" \
+       --region "eu-west-3" \
+       --environment "staging" \
+       --organization-namespace "YOUR_ORG_SLUG" \
+       --expected-stale-lease-token "YOUR_64_HEX_STALE_LEASE_TOKEN" \
+       --expected-fencing-generation "1" \
+       --operator-attestation "Confirmed prior worker PID and STS session terminated" \
+       --recovery-reason "INC-2026-12-12" \
+       --custom-root-dir "/opt/ugondu-bootstrap/bundle"
+     ```
 6. Read back the exact target key, `RELEASED` state, and incremented `fencingGeneration` before allowing another bootstrap attempt.
 
 ### Pre-mutation lease fencing & KMS orphan recovery (2026-12-11)
@@ -203,47 +279,6 @@ The artifact-path digest sort is code-point lexical and locale-independent. This
 The CLI preflight also checks a fixed reviewed set of 35 critical runtime/build/localization paths against the manifest before verifying the signature. A signed manifest that omits any of these paths is rejected before the scoped build or module loading. The CLI source itself is part of the signed artifact set and must be executed from the immutable reviewed commit.
 
 
-### Clean-environment standalone bootstrap package & deterministic handoff renderer (2026-12-12)
+### Clean-environment standalone bootstrap package architecture (2026-12-12)
 
-To run Ugondu bootstrap on a clean client/operator workstation **without** a full monorepo checkout, `npm`, `tsc`, third-party `node_modules`, or internet access during bootstrap:
-
-1. **Export and KMS-sign the self-contained standalone bootstrap package** from an audited release build, writing the public trust anchor to an out-of-band path **outside** `--out-dir`:
-   ```bash
-   node scripts/bootstrap/pack-standalone-bundle.mjs \
-     --out-dir <portable-bundle-dir> \
-     --clean \
-     --sign-kms-key-id <kms-rsa-sign-key-id-or-arn> \
-     --sign-kms-region <aws-region> \
-     --public-key-out <outside-trust-root.pub.pem>
-   ```
-   This exports all **71 required signed manifest artifacts** plus the **14 allowlisted zero-dependency compiled runtime files** (`server/shared/dist/i18n.js`, `node_modules/@ugondu/shared/{package.json,i18n.js}`, and the 11 `server/capabilities/dist/continuity/*.js` modules) and `.governance/platform/bootstrap/standalone-runtime-manifest.json` (cryptographically binding `sourceManifestDigest` to every compiled `.js` SHA-256). The packer retrieves and validates the KMS SPKI public key (`kms get-public-key`), signs both detached manifests (`universal-bootstrap-bundle.sig` and `standalone-runtime-manifest.sig`) via `RSASSA_PSS_SHA_256` without exporting private key material, self-verifies both signatures before writing `.sig` files, rejects any `--public-key-out` inside `--out-dir`, and writes `<outside-trust-root.pub.pem>` plus `signingPublicKeySha256` in its JSON output.
-2. **Distribute `<outside-trust-root.pub.pem>` out-of-band** to the operator workstation and export `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` in the operator shell before invoking `aws-root-bootstrap.mjs`.
-3. **Render the exact target IAM/KMS handoff offline on the clean machine** (requires only `node >= 20`, zero manual name or digest transcription):
-   ```bash
-   export UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM="$(cat <outside-trust-root.pub.pem>)"
-   node <portable-bundle-dir>/scripts/bootstrap/aws-root-bootstrap.mjs \
-     --mode render-operator-handoff \
-     --account-id <12-digits> --region <region> \
-     --environment <name> --organization-namespace <slug> \
-     --caller-principal-arn <arn> \
-     --custom-root-dir <portable-bundle-dir> \
-     --handoff-out-dir <handoff-dir>
-   ```
-   The CLI verifies both detached RSA-PSS/SHA-256 signatures and all 14 runtime `.js` file hashes (rejecting any unexpected or modified file) **before** loading any runtime module, then writes all 6 rendered IAM/KMS JSON policy documents and `handoff-manifest.json` (containing exact `rootResourceNames` and all 6 canonical SHA-256 policy digests).
-4. **Execute `ROOT_BOOTSTRAP` from the standalone package** after administrator IAM pre-provisioning using only `node`, `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM`, and the `aws` CLI default credential chain:
-   ```bash
-   node <portable-bundle-dir>/scripts/bootstrap/aws-root-bootstrap.mjs \
-     --mode bootstrap \
-     --account-id <12-digits> --region <region> \
-     --environment <name> --organization-namespace <slug> \
-     --caller-principal-arn <arn> \
-     --bootstrap-authority-policy-arn <pre-provisioned-policy-arn> \
-     --transaction-id <unique-transaction-id> \
-     --bootstrap-authority-policy-sha256 <64-hex-from-handoff-manifest> \
-     --caller-activation-policy-sha256 <64-hex-from-handoff-manifest> \
-     --caller-provisioner-policy-sha256 <64-hex-from-handoff-manifest> \
-     --bootstrap-authority-trust-policy-sha256 <64-hex-from-handoff-manifest> \
-     --root-kms-key-policy-sha256 <64-hex-from-handoff-manifest> \
-     --root-dynamodb-encryption-key-policy-sha256 <64-hex-from-handoff-manifest> \
-     --custom-root-dir <portable-bundle-dir>
-   ```
+`scripts/bootstrap/pack-standalone-bundle.mjs` exports all **71 required signed manifest artifacts** plus the **14 allowlisted zero-dependency compiled runtime files** (`server/shared/dist/i18n.js`, `node_modules/@ugondu/shared/{package.json,i18n.js}`, and the 11 `server/capabilities/dist/continuity/*.js` modules) and `.governance/platform/bootstrap/standalone-runtime-manifest.json` (cryptographically binding `sourceManifestDigest` to every compiled `.js` SHA-256). No unrelated monorepo services or third-party npm packages are included. When signed via `--sign-kms-key-id` / `--sign-kms-region`, the packer retrieves and SPKI-validates the KMS public key before signing, signs both detached manifests (`universal-bootstrap-bundle.sig` and `standalone-runtime-manifest.sig`) via `RSASSA_PSS_SHA_256` without exporting private key material, self-verifies both signatures before writing `.sig` files, rejects any `--public-key-out` inside `--out-dir`, and writes the validated SPKI PEM public key + `signingPublicKeySha256` for out-of-band operator distribution (see **Steps 2A–2C** above for the canonical Windows PowerShell and POSIX Bash command sequences).

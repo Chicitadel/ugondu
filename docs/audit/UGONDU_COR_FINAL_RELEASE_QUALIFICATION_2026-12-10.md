@@ -1821,3 +1821,42 @@ Closing `UG-UX-CLI-002` and `UG-UX-CLI-004` with physical Windows 11 verificatio
 5. **Cross-Provider Physical Adapter Qualification & Protected-Branch / Signed-Commit Ruleset Attestation** (commits from this workstation checkout are currently unsigned because local GPG/SSH commit-signing custody is not provisioned).
 
 **Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.**
+
+---
+
+## 63. Windows PowerShell Operator Workflow Qualification, Bundled `npm 11.13.0` Engine Compliance & Production Dependency Vulnerability Elimination (12 December 2026)
+
+- **Execution ID:** `AR-EXEC-UGONDU-20261212-PWSH-NPM-AUDIT-07`
+- **Canonical Governance Authorities Re-Verified Live (`Chicitadel/airroofers.eu`):** `AR-GOV-EXEC-001` **v1.3.1**, `AR-GOV-UX-001` **v1.0.2**, and `AR-GOV-COR-001` **v1.0.0** (`verify_execution_governance.py --workspace`: `PASS`, Exit Code `0`).
+
+### 63.1 Findings Remediated & Verified
+
+1. **`UG-OPS-001` (Windows PowerShell operator command usability & guide deduplication — REMEDIATED & LIVE-VERIFIED IN `pwsh`):**
+   - Reconciled [`docs/bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md`](../bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md) into a single non-duplicated `Steps 1–8` flow providing **first-class Windows PowerShell (`pwsh` / Windows PowerShell)** alongside **POSIX Bash (`bash` / `zsh`)** commands for `pack-standalone-bundle.mjs`, `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` loading (`Get-Content -Raw -LiteralPath`), `--mode render-operator-handoff`, `--mode bootstrap` (binding all 6 SHA-256 policy digests directly from `handoff-manifest.json` via `ConvertFrom-Json`), and `--mode recover-expired-lease` — eliminating Bash `\` continuations, `export`, and unquoted `<...>` placeholders that caused PowerShell `ParserError`s.
+   - **Physical Windows 11 PowerShell End-to-End Receipt (`tx-pwsh-operator-20261212` against live AWS `eu-west-3` / `971671216490`):**
+     - Executed the documented PowerShell command sequence verbatim in `pwsh`: exported and signed the **71-artifact** standalone bundle (`requiredArtifactCount: 71`, `runtimeArtifactCount: 14`, `sourceManifestDigest: f8c69b92e1ef75d95a5371da60b2d05d9da4fe1909da8e27812cbe8c08527d40`, `runtimeManifestDigest: 72456c600fa8e82ddc4636bc9fc6e324a2d7358631251c2ed2ebcf9b612ee750`, `publicKeyOutExists: true`), loaded `$env:UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` via `Get-Content -Raw -LiteralPath`, rendered all `6` IAM/KMS handoff files offline (`--mode render-operator-handoff`), bound `$handoff.policyDigests.*` via `ConvertFrom-Json`, and executed live idempotent `--mode bootstrap` (`bootstrapStatus: "READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION"`, `bootstrapExitCode: 0`, `resourcePolicyState: "ABSENT_POLICY_NOT_FOUND_CONFIRMED"`, `resourcePolicyCheckAttempts: 2`, `temporaryPrivilegesRevoked: true`, KMS-signed `receiptDigest: 14429c1fcefaaca600871e0fb1eceeaa881a229126471cb09334a55f5e0c6a8c`, `signingKeyId: 48dcf90f-a4a6-45d6-9498-07e5871bb75e`).
+
+2. **`UG-ENV-002` (Workstation `node v24.17.0` / `npm 9.8.0` engine warning diagnosis & `npm 11.13.0` build compliance — VERIFIED):**
+   - Diagnosed `where.exe npm` on the Windows 11 workstation: Node `v24.17.0` bundles **`npm 11.13.0`** at `C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js` (satisfying `"engines": { "node": ">=20.0.0", "npm": ">=10.0.0" }`), while a stale user-global `%APPDATA%\npm` (`9.8.0`) shim preceded `C:\Program Files\nodejs` in `PATH`.
+   - Executed lockfile regeneration, 9-workspace TypeScript builds, typechecks, and Jest suites using Node `v24.17.0` + bundled `npm 11.13.0` (`0` `EBADENGINE` warnings) and documented the exact Windows `%APPDATA%\npm` shadow remediation in Step 1 of [`UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md`](../bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md).
+
+3. **`UG-SEC-003` (Dependency vulnerability audit & elimination of 100% of Critical, High, and Production/Runtime vulnerabilities — REMEDIATED & VERIFIED):**
+   - Extracted and analyzed full `npm audit --json` dependency graphs (`32` initial findings: `1` critical, `7` high, `24` moderate) without blind `npm audit fix --force`.
+   - Applied targeted SemVer-compatible upgrades in [`package.json`](../../package.json), [`server/capabilities/package.json`](../../server/capabilities/package.json), [`server/uppie/package.json`](../../server/uppie/package.json), [`KubernetesRbacClient.ts`](../../server/uppie/src/adapters/kubernetes-rbac/KubernetesRbacClient.ts), [`kubernetes-adapter.ts`](../../server/engine-core/src/discovery/providers/adapters/kubernetes-adapter.ts), [`shims.d.ts`](../../server/uppie/src/types/shims.d.ts), and [`package-lock.json`](../../package-lock.json):
+     - **Critical (`1 -> 0`):** `cross-spawn` `7.0.6 -> 7.1.2` (fixes Windows command/argument injection advisories while retaining CommonJS compatibility).
+     - **High (`7 -> 0`):** `@azure/identity` `4.13.3 -> 4.14.1`, `@azure/msal-node` `-> 7.2.4`, `body-parser` `1.20.8 -> 1.20.9` (Express 4 compatible), `follow-redirects` `1.16.1 -> 1.16.3`, `tar` `-> 8.1.7`, `ws` `8.22.0 -> 8.23.2`, and `zod` `3.22.4 / 4.6.5 -> 4.6.7` across all workspaces.
+     - **Runtime Moderate (`6 -> 0`):** `@kubernetes/client-node` `0.22.3 -> 2.0.2` (eliminating deprecated `request@2.88.2`, `tough-cookie <4.1.3`, `uuid@3.4.0`, and `har-validator@5.1.5`) and `qs` `6.16.0 -> 6.17.2`; removed deprecated stub `@types/uuid`.
+   - **Verified Post-Remediation `npm audit` Posture (`npm 11.13.0`):**
+     - **Production / Runtime (`npm audit --omit=dev --json`):** **`0` critical, `0` high, `0` moderate, `0` low (`0` total vulnerabilities)**.
+     - **Full Monorepo (`npm audit --json`):** **`0` critical, `0` high**, and `19` dev-only moderate package nodes all tracing to a single `devDependencies` advisory (`GHSA-c6wh-w8c3-cv3g`, `CVSS 0.0`, `glob <= 14.0.5` brace-path `ignore` bypass) inside `jest@29.7.0` / `ts-jest@29.1.2` (`fixAvailable` proposes downgrading to `jest@25.0.0`; risk disposition: dev/test runner only, never packaged in production containers or standalone bootstrap bundles, and repository workspace paths contain zero `{...}` brace segments).
+   - Verified 9-workspace TypeScript build & typecheck (`PASS`), `@ugondu/uppie` Jest (`18/18` suites, `281/281` tests `PASS`), `@ugondu/capabilities` Jest (`18/18` suites, `241/241` tests `PASS`), and `test:bootstrap-fail-closed` (`28/28` `PASS`).
+
+### 63.2 Remaining Commercial Release Blockers (Unwaived)
+
+1. **Production HSM/KMS Release-Signing Custody, Out-of-Band Trust-Root Distribution & Candidate-Bound Signed COR Evidence** (with `AWS Physical Qualification Gate`, COR trust-root signing, live federation, and release publishing remaining skipped on feature-branch CI pushes).
+2. **Live Akpati `eu-west-3` Staging Cutover, Runtime Secret Injection & Rollback Receipt.**
+3. **Upstream AeroBill Machine-to-Machine B2B Staging Deployment (`UG-FED-004` / `FED-007`) & Multi-Replica Durable Outbox Qualification.**
+4. **External Multi-Device Browser UX Matrix (`console.airroofers.eu` / hosted AeroBill) & Physical macOS/Linux CLI Verification (`85 / 100` vs. `90+` commercial release gate).**
+5. **Cross-Provider Physical Adapter Qualification & Protected-Branch / Signed-Commit Ruleset Attestation.**
+
+**Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.**

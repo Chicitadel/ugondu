@@ -40,13 +40,17 @@ declare module '@kubernetes/client-node' {
     makeApiClient<T>(apiClientClass: new () => T): T;
   }
   export class RbacAuthorizationV1Api {
-    createClusterRole(role: any): Promise<any>;
-    deleteClusterRole(name: any): Promise<any>;
-    listClusterRole(): Promise<any>;
-    readClusterRole(name: any): Promise<any>;
-    replaceClusterRole(name: any, role: any): Promise<any>;
-    createClusterRoleBinding(binding: any): Promise<any>;
-    deleteClusterRoleBinding(name: any): Promise<any>;
+    createClusterRole(param: any): Promise<any>;
+    deleteClusterRole(param: any): Promise<any>;
+    listClusterRole(param?: any): Promise<any>;
+    readClusterRole(param: any): Promise<any>;
+    replaceClusterRole(param: any, body?: any): Promise<any>;
+    listClusterRoleBinding(param?: any): Promise<any>;
+    createClusterRoleBinding(param: any): Promise<any>;
+    deleteClusterRoleBinding(param: any): Promise<any>;
+  }
+  export class AuthorizationV1Api {
+    createSubjectAccessReview(param: any): Promise<any>;
   }
   export interface V1ClusterRole {
     apiVersion?: string;

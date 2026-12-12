@@ -56,10 +56,14 @@ export class KubernetesAdapter implements IProviderAdapter {
       }
 
       // Live capability probing
-      const client = new sdk.KubeConfig({ region: this.credentials.region ?? 'us-east-1' });
+      const client = new sdk.KubeConfig();
+      if (typeof client.loadFromDefault === 'function') {
+        client.loadFromDefault();
+      }
       Logger.info(__t('messages.discovery.probing_provider', { provider: this.id, targetId }));
 
-      const response = await client.makeApiClient(sdk.CoreV1Api).listNode()();
+      const rawResponse = await client.makeApiClient(sdk.CoreV1Api).listNode();
+      const response = rawResponse && typeof rawResponse === 'object' && 'body' in rawResponse ? rawResponse.body : rawResponse;
 
       facts.push({
         id: crypto.randomUUID(),

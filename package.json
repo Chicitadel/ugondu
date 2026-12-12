@@ -78,9 +78,15 @@
     "pg": "^8.13.1",
     "ssh2": "^1.17.0",
     "uuid": "^14.0.2",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
-  "devDependencies": {
-    "@types/uuid": "^11.0.0"
+  "overrides": {
+    "@azure/msal-node": "^7.2.4",
+    "body-parser": "^1.20.9",
+    "cross-spawn": "^7.1.1",
+    "follow-redirects": "^1.16.3",
+    "qs": "^6.16.1",
+    "tar": "^8.1.7",
+    "ws": "^8.23.2"
   }
 }
