@@ -22,6 +22,9 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const http = require('node:http');
 const { createHmac, generateKeyPairSync, sign } = require('node:crypto');
 const { test, describe, before, after } = require('node:test');
@@ -31,6 +34,7 @@ const {
   app,
   clearReplayCache,
   usageLedger,
+  UsageMeterLedger,
   tenantLifecycleOverrides,
 } = require('../server/billing-gateway/dist/index');
 
@@ -125,6 +129,11 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
     meterEvents: [],
     refreshCalls: 0,
     revokeCalls: 0,
+    verifyCalls: 0,
+    verifyStatus: 'active',
+    verifyValid: true,
+    verifyUnavailable: false,
+    verifyTenantIdOverride: undefined,
     lastIssuedToken: '',
   };
 
@@ -187,6 +196,27 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
 
     mandatagServer = http.createServer(async (req, res) => {
       const body = await readJsonBody(req);
+      if (req.method === 'POST' && req.url === '/api/v1/verify') {
+        state.verifyCalls++;
+        if (state.verifyUnavailable) {
+          res.writeHead(503, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'MANDATAG_UNAVAILABLE' }));
+          return;
+        }
+        let claims = {};
+        try {
+          claims = JSON.parse(Buffer.from(String(body.token || '').split('.')[1] || '', 'base64url').toString('utf8'));
+        } catch { /* malformed tokens are rejected by the authority response below */ }
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          valid: state.verifyValid,
+          tenantId: state.verifyTenantIdOverride || claims.sub || claims.tenantId,
+          subscriptionTier: claims.edition || claims.tier || 'enterprise',
+          status: state.verifyStatus,
+          ...(claims.exp ? { expiresAt: new Date(claims.exp * 1000).toISOString() } : {}),
+        }));
+        return;
+      }
       if (req.method === 'GET' && req.url === '/api/v1/keys/jwks') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
@@ -424,6 +454,135 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
     assert.equal(restored.status, 200);
   });
 
+  test('FED-008: Production authorization revalidates signed tokens with Mandatag and fails closed after local state loss', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousStatus = state.verifyStatus;
+    const previousValid = state.verifyValid;
+    const previousUnavailable = state.verifyUnavailable;
+    const previousTenantOverride = state.verifyTenantIdOverride;
+    const previousCalls = state.verifyCalls;
+    const token = state.lastIssuedToken;
+    assert.ok(token, 'FED-003 must issue a signed Mandatag entitlement token');
+
+    tenantLifecycleOverrides.clear();
+    process.env.NODE_ENV = 'production';
+    state.verifyStatus = 'revoked';
+    state.verifyUnavailable = false;
+    state.verifyTenantIdOverride = undefined;
+    try {
+      const revoked = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(revoked.status, 403);
+      assert.equal(revoked.body.code, 'LICENSE_REVOKED');
+      assert.equal(state.verifyCalls, previousCalls + 1, 'production must consult Mandatag even for a locally valid JWT');
+
+      state.verifyStatus = 'active';
+      state.verifyValid = false;
+      const rejectedValidity = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(rejectedValidity.status, 402);
+      assert.equal(rejectedValidity.body.code, 'LICENSE_INVALID');
+
+      state.verifyValid = true;
+      state.verifyUnavailable = true;
+      const unavailable = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(unavailable.status, 503);
+      assert.equal(unavailable.body.code, 'UPSTREAM_UNAVAILABLE');
+
+      state.verifyUnavailable = false;
+      state.verifyStatus = 'pending';
+      const unknownStatus = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(unknownStatus.status, 402);
+      assert.equal(unknownStatus.body.code, 'LICENSE_INVALID');
+
+      state.verifyStatus = undefined;
+      const missingStatus = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(missingStatus.status, 402);
+      assert.equal(missingStatus.body.code, 'LICENSE_INVALID');
+
+      state.verifyStatus = 'active';
+      state.verifyTenantIdOverride = 'tenant_other_999';
+      const mismatch = await httpJson(gatewayPort, 'POST', '/v1/authorize', { token }, svcAuthHeader());
+      assert.equal(mismatch.status, 402);
+      assert.equal(mismatch.body.code, 'LICENSE_INVALID');
+    } finally {
+      process.env.NODE_ENV = previousNodeEnv;
+      state.verifyStatus = previousStatus;
+      state.verifyValid = previousValid;
+      state.verifyUnavailable = previousUnavailable;
+      state.verifyTenantIdOverride = previousTenantOverride;
+      tenantLifecycleOverrides.clear();
+    }
+  });
+
+  test('FED-009: Usage outbox requires explicit production storage and persists retries before dispatch', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousDataDir = process.env.DATA_DIR;
+    const tempDirs = [];
+    process.env.NODE_ENV = 'production';
+    delete process.env.DATA_DIR;
+    try {
+      const unconfigured = new UsageMeterLedger();
+      assert.equal(unconfigured.isReady(), false);
+      let unconfiguredDispatches = 0;
+      await assert.rejects(
+        unconfigured.recordAndDispatch(
+          { eventId: 'evt_no_data_dir', tenantId: 'tenant_outbox', metric: 'jobs', quantity: 1, timestamp: new Date().toISOString() },
+          { reportUsageMeter: async () => { unconfiguredDispatches++; } }
+        ),
+        /USAGE_LEDGER_DATA_DIR_REQUIRED/
+      );
+      assert.equal(unconfiguredDispatches, 0, 'must not dispatch an event without a recoverable outbox');
+
+      const durableDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-meter-outbox-'));
+      tempDirs.push(durableDir);
+      const ledger = new UsageMeterLedger(durableDir);
+      assert.equal(ledger.isReady(), true);
+      const queued = await ledger.recordAndDispatch(
+        { eventId: 'evt_retry_persisted', tenantId: 'tenant_outbox', metric: 'jobs', quantity: 2, timestamp: new Date().toISOString() },
+        { reportUsageMeter: async () => { throw new Error('AEROBILL_UNAVAILABLE'); } }
+      );
+      assert.equal(queued.outcome, 'QUEUED_RETRY');
+      const persisted = JSON.parse(fs.readFileSync(path.join(durableDir, 'usage-ledger.json'), 'utf8'));
+      assert.equal(persisted[0].eventId, 'evt_retry_persisted');
+      assert.equal(persisted[0].status, 'QUEUED_RETRY');
+
+      const corruptDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-meter-corrupt-'));
+      tempDirs.push(corruptDir);
+      fs.writeFileSync(path.join(corruptDir, 'usage-ledger.json'), '{corrupt');
+      const corrupt = new UsageMeterLedger(corruptDir);
+      assert.equal(corrupt.isReady(), false);
+      await assert.rejects(
+        corrupt.recordAndDispatch(
+          { eventId: 'evt_corrupt_store', tenantId: 'tenant_outbox', metric: 'jobs', quantity: 1, timestamp: new Date().toISOString() },
+          { reportUsageMeter: async () => { throw new Error('must not dispatch'); } }
+        ),
+        /USAGE_LEDGER_INVALID_DATA/
+      );
+
+      const writeFailDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-meter-writefail-'));
+      tempDirs.push(writeFailDir);
+      const writeFailLedger = new UsageMeterLedger(writeFailDir);
+      assert.equal(writeFailLedger.isReady(), true);
+      fs.mkdirSync(path.join(writeFailDir, 'usage-ledger.json'));
+      let writeFailDispatches = 0;
+      await assert.rejects(
+        writeFailLedger.recordAndDispatch(
+          { eventId: 'evt_write_fail', tenantId: 'tenant_outbox', metric: 'jobs', quantity: 1, timestamp: new Date().toISOString() },
+          { reportUsageMeter: async () => { writeFailDispatches++; } }
+        ),
+        /USAGE_LEDGER_PERSISTENCE_FAILED/
+      );
+      assert.equal(writeFailDispatches, 0);
+      assert.equal(writeFailLedger.isReady(), false);
+      assert.equal(writeFailLedger.getEntry('evt_write_fail'), undefined, 'failed initial persistence must roll back in-memory entry');
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+      if (previousDataDir === undefined) delete process.env.DATA_DIR;
+      else process.env.DATA_DIR = previousDataDir;
+      for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('FED-006: Durable tenant-bound usage metering reconciles to AeroBill and queues retries on outage', async () => {
     const ts = new Date().toISOString();
     const meter1 = await httpJson(
@@ -475,6 +634,64 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
     assert.equal(flushRes.body.reconciled, 1);
     assert.equal(flushRes.body.remaining, 0);
     assert.equal(state.meterEvents.length, 2);
+  });
+
+  test('FED-010: Production readiness requires both AeroBill and Mandatag authorities', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    const previousAeroBill = process.env.AEROBILL_URL;
+    const previousMandatag = process.env.MANDATAG_AUTHORITY_URL;
+    const previousBilling = process.env.BILLING_AUTHORITY_URL;
+    const previousIdentity = process.env.IDENTITY_AUTHORITY_URL;
+    process.env.NODE_ENV = 'production';
+    try {
+      process.env.MANDATAG_AUTHORITY_URL = `http://127.0.0.1:${mandatagPort}/api/v1`;
+      delete process.env.AEROBILL_URL;
+      delete process.env.BILLING_AUTHORITY_URL;
+      delete process.env.IDENTITY_AUTHORITY_URL;
+      const noAeroBill = await httpJson(gatewayPort, 'GET', '/health/ready');
+      assert.equal(noAeroBill.status, 503);
+
+      process.env.AEROBILL_URL = `http://127.0.0.1:${aeroPort}`;
+      delete process.env.MANDATAG_AUTHORITY_URL;
+      const noMandatag = await httpJson(gatewayPort, 'GET', '/health/ready');
+      assert.equal(noMandatag.status, 503);
+
+      delete process.env.AEROBILL_URL;
+      process.env.BILLING_AUTHORITY_URL = `http://127.0.0.1:${aeroPort}/api/v1`;
+      delete process.env.IDENTITY_AUTHORITY_URL;
+      const billingOnly = await httpJson(gatewayPort, 'GET', '/health/ready');
+      assert.equal(billingOnly.status, 503, 'BILLING_AUTHORITY_URL alone must not satisfy Mandatag readiness');
+
+      delete process.env.BILLING_AUTHORITY_URL;
+      process.env.IDENTITY_AUTHORITY_URL = `http://127.0.0.1:${mandatagPort}/api/v1`;
+      const identityOnly = await httpJson(gatewayPort, 'GET', '/health/ready');
+      assert.equal(identityOnly.status, 503, 'IDENTITY_AUTHORITY_URL alone must not satisfy AeroBill readiness');
+
+      process.env.BILLING_AUTHORITY_URL = `http://127.0.0.1:${aeroPort}/api/v1`;
+      const bothReady = await httpJson(gatewayPort, 'GET', '/health/ready');
+      assert.equal(bothReady.status, 200);
+      assert.equal(bothReady.body.status, 'ready');
+
+      const csViaBillingUrl = await httpJson(
+        gatewayPort,
+        'POST',
+        '/v1/checkout/session',
+        { tenantId: 'tenant_fed_baseurl', edition: 'professional' },
+        svcAuthHeader(),
+      );
+      assert.equal(csViaBillingUrl.status, 200, 'BILLING_AUTHORITY_URL with /api/v1 suffix must not double-append /api/v1');
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+      if (previousAeroBill === undefined) delete process.env.AEROBILL_URL;
+      else process.env.AEROBILL_URL = previousAeroBill;
+      if (previousMandatag === undefined) delete process.env.MANDATAG_AUTHORITY_URL;
+      else process.env.MANDATAG_AUTHORITY_URL = previousMandatag;
+      if (previousBilling === undefined) delete process.env.BILLING_AUTHORITY_URL;
+      else process.env.BILLING_AUTHORITY_URL = previousBilling;
+      if (previousIdentity === undefined) delete process.env.IDENTITY_AUTHORITY_URL;
+      else process.env.IDENTITY_AUTHORITY_URL = previousIdentity;
+    }
   });
 
   test('FED-007: Live staging federation acceptance gate (fails closed when UGONDU_REQUIRE_LIVE_FEDERATION=true)', async (t) => {

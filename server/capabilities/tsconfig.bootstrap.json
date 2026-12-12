@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "files": [
+    "src/continuity/RootBootstrapEngine.ts",
+    "src/continuity/AwsCliRootBootstrapTransport.ts",
+    "src/continuity/DynamoDbRootBootstrapLease.ts",
+    "src/continuity/UniversalBootstrapRuntime.ts",
+    "src/continuity/UniversalBootstrapCompiler.ts",
+    "src/continuity/UniversalBootstrapTypes.ts",
+    "src/continuity/CanonicalPolicyRegistry.ts",
+    "src/continuity/ResourceNamingStrategy.ts",
+    "src/continuity/PermissionClosureEngine.ts",
+    "src/continuity/DynamoDbResourceNameRegistry.ts",
+    "src/continuity/AwsLiveIamAttestationAdapter.ts"
+  ],
+  "include": []
+}

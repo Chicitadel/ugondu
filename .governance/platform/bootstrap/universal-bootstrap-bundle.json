@@ -21,6 +21,7 @@
     "akpati_staging_profile": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json",
     "resource_naming_strategy": "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
     "resource_naming_profile_catalog": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+    "resource_naming_coverage_matrix": ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
     "aws_physical_test_readonly_discovery_policy": "policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json",
     "durable_resource_name_registry_adapter": "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
     "root_bootstrap_engine": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
@@ -35,7 +36,8 @@
     "root_bootstrap_kms_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
     "aws_cli_root_bootstrap_transport": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
     "root_bootstrap_dynamodb_encryption_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json",
-    "aws_root_bootstrap_cli": "scripts/bootstrap/aws-root-bootstrap.mjs"
+    "aws_root_bootstrap_cli": "scripts/bootstrap/aws-root-bootstrap.mjs",
+    "standalone_bootstrap_packer": "scripts/bootstrap/pack-standalone-bundle.mjs"
   },
   "required_package_contents": [
     {
@@ -195,6 +197,12 @@
       "purpose": "Versioned resource-specific naming rules and uniqueness scopes."
     },
     {
+      "id": "resource-naming-coverage-matrix",
+      "path": ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
+      "required": true,
+      "purpose": "Complete 7-provider resource-type naming coverage matrix mapping every planned or fabric resource 1:1 to a deployer profile or explicit justified exemption."
+    },
+    {
       "id": "root-bootstrap-engine",
       "path": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
       "required": true,
@@ -313,6 +321,150 @@
       "path": "tests/aws-root-bootstrap-cli.test.mjs",
       "required": true,
       "purpose": "Regression coverage for CLI help, required target/digest inputs, unknown options and rejection of credential-bearing arguments without invoking AWS."
+    },
+    {
+      "id": "universal-bootstrap-types",
+      "path": "server/capabilities/src/continuity/UniversalBootstrapTypes.ts",
+      "required": true,
+      "purpose": "Runtime lifecycle constants and typed bootstrap contract imported by the runtime/compiler."
+    },
+    {
+      "id": "canonical-policy-registry",
+      "path": "server/capabilities/src/continuity/CanonicalPolicyRegistry.ts",
+      "required": true,
+      "purpose": "Canonical JSON serialization and policy digest implementation imported by the bootstrap compiler."
+    },
+    {
+      "id": "server-capabilities-src-continuity-permissionclosureengine-ts",
+      "path": "server/capabilities/src/continuity/PermissionClosureEngine.ts",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "package-lock-json",
+      "path": "package-lock.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-capabilities-package-json",
+      "path": "server/capabilities/package.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-capabilities-tsconfig-json",
+      "path": "server/capabilities/tsconfig.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-capabilities-tsconfig-bootstrap-json",
+      "path": "server/capabilities/tsconfig.bootstrap.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-package-json",
+      "path": "server/shared/package.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-tsconfig-json",
+      "path": "server/shared/tsconfig.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-tsconfig-bootstrap-json",
+      "path": "server/shared/tsconfig.bootstrap.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-i18n-ts",
+      "path": "server/shared/i18n.ts",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-ar-json",
+      "path": "server/shared/locales/ar.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-de-json",
+      "path": "server/shared/locales/de.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-en-json",
+      "path": "server/shared/locales/en.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-es-json",
+      "path": "server/shared/locales/es.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-fr-json",
+      "path": "server/shared/locales/fr.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-hi-json",
+      "path": "server/shared/locales/hi.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-it-json",
+      "path": "server/shared/locales/it.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-ja-json",
+      "path": "server/shared/locales/ja.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-ko-json",
+      "path": "server/shared/locales/ko.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-pt-json",
+      "path": "server/shared/locales/pt.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-ru-json",
+      "path": "server/shared/locales/ru.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "server-shared-locales-zh-json",
+      "path": "server/shared/locales/zh.json",
+      "required": true,
+      "purpose": "Required bootstrap runtime, scoped build configuration, workspace resolution or localized runtime dependency; covered by the detached bundle digest."
+    },
+    {
+      "id": "standalone-bootstrap-packer",
+      "path": "scripts/bootstrap/pack-standalone-bundle.mjs",
+      "required": true,
+      "purpose": "Exports a self-contained zero-dependency clean-machine bootstrap package with cryptographically bound runtime artifacts."
     }
   ],
   "bundle_invariants": {
@@ -361,7 +513,15 @@
     "ambiguous_provider_create_failure_requires_owner_readback_before_abort_or_retry": true,
     "every_provider_create_attempt_requires_fresh_plan_bound_authority": true,
     "provider_collision_retry_must_recompile_plan_and_policy_before_retry": true,
-    "assumed_root_bootstrap_role_is_kms_signer_only": true
+    "assumed_root_bootstrap_role_is_kms_signer_only": true,
+    "bootstrap_runtime_dependencies_must_be_manifested": true,
+    "ambiguous_provider_create_must_preserve_reservation": true,
+    "bootstrap_cli_uses_direct_bootstrap_entrypoints": true,
+    "bootstrap_build_uses_scoped_workspace_configs": true,
+    "bootstrap_cli_verifies_bundle_before_loading_runtime": true,
+    "bootstrap_build_runs_only_after_signature_verification": true,
+    "bundle_artifact_sort_is_locale_independent": true,
+    "bootstrap_cli_enforces_required_runtime_dependency_set": true
   },
   "execution_order": [
     "verify-bundle-integrity",
@@ -409,25 +569,19 @@
   ],
   "non_claims": [
     "This specification bundle does not contain live credentials.",
-    "This manifest alone does not prove each provider adapter exists.",
-    "A policy document is not proof that it is attached or effective.",
-    "Physical qualification requires fresh evidence for the exact candidate and target.",
-    "Root bootstrap mocks and unit tests do not prove AWS KMS/DynamoDB/IAM provisioning, resource ownership readback, policy effectiveness, or temporary-grant cleanup in a real account.",
-    "The resource-name registry's in-memory regression transport does not prove DynamoDB table schema, KMS encryption, PITR, cross-account/global collision handling, or concurrent physical reservations.",
-    "Provider-generated physical IDs and caller-approved DNS identifiers are explicit exemptions, not deployer-assigned names; all other planned resource types require a profile.",
-    "The root IAM templates are handoff artifacts only; they have not been rendered, attached or physically tested in the AWS account.",
-    "The RootBootstrapEngine requires a pre-provisioned role and pinned managed policy. It must not be granted iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy or iam:PassRole.",
-    "DynamoDbRootBootstrapLeaseAdapter and AwsCliDynamoDbRootBootstrapLeasePort are implemented in source and unit-tested; live concurrent DynamoDB lease execution has not yet been physically qualified.",
-    "The role policy, caller activation policy and caller provisioner policy are templates only and have not been rendered, attached or physically qualified.",
-    "The lease adapter is AWS CLI-backed source with in-memory port tests; no live DynamoDB concurrent lease test has been executed.",
-    "DynamoDB resource-policy absence/allowlist verification is an orchestration contract; no live GetResourcePolicy response has been qualified.",
-    "Generic provider collision recovery is implemented and unit-tested; provider-specific create/error/ownership adapters are not physically qualified.",
-    "AwsCliRootBootstrapTransport is implemented in source and unit-tested with mocked CLI runners; live AWS execution against an empty account has not yet been physically qualified.",
-    "Detached cryptographic signature verification (verifyDetachedBundleSignature) is implemented and enforced when UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM is configured; trusted production signing-key distribution and signed release bundle distribution are not yet provisioned.",
-    "Generic provider naming requires a concrete provider adapter whose ownership read-back is strongly consistent or safely retried to a verified terminal result; this is not yet physically qualified for each provider.",
-    "The generic resolver requires a fresh authorization callback for every provider create attempt; the production callback must regenerate the plan-bound policy pack and obtain a new effective-IAM authority receipt. That callback is not yet connected to each live provider apply adapter.",
-    "DynamoDB root table creation, configuration and lease management execute under the caller provisioner policy; the assumed root role is not used for DynamoDB operations.",
-    "The root registry uses a dedicated SYMMETRIC_DEFAULT customer-managed KMS key for DynamoDB encryption and a separate RSA_2048 SIGN_VERIFY key for evidence signatures; source tests do not prove the target account's KMS grants or DynamoDB key transition."
+    "This manifest alone does not prove each provider adapter is physically qualified on every target.",
+    "A policy document or template is not proof that it is attached or effective on an arbitrary account without fresh target-bound read-back.",
+    "Physical qualification requires fresh candidate-bound and target-bound evidence; target-specific qualification in one staging account does not certify other accounts, regions, or cloud providers.",
+    "Unit tests, mocked AWS CLI runners, and in-memory registry/lease transports verify deterministic control logic only and never substitute for real cloud target receipts.",
+    "Target-specific AWS staging ROOT_BOOTSTRAP qualification has been executed in AWS account 971671216490, region eu-west-3, environment staging, namespace airroofers (first-use registry/KMS creation, CMK SSE re-encryption, PITR, deletion protection, confirmed GetResourcePolicy PolicyNotFoundException absence across retry reads establishing same-account identity-policy and CMK key-policy access control, offline RSASSA_PSS_SHA_256 KMS receipt verification, temporary bootstrap grant revocation read-back, idempotent re-run adoption, expired-lease concurrent rejection, attested lease recovery, and live single-process plus multi-process concurrent DynamoDB name reservations) using an ephemeral staging bundle-signing keypair rather than production HSM/KMS release custody.",
+    "The target-specific 971671216490/eu-west-3 staging ROOT_BOOTSTRAP receipt does not qualify other AWS accounts or regions, cross-account or global S3/GCS live create-conflict loops, live workload deployment cutover/rollback (including Akpati staging deployment), or live AwsLiveIamAttestationAdapter workload-role receipts.",
+    "Provider-generated physical IDs, caller-approved DNS identifiers, externally pre-existing state/secret boundaries, and non-resource operations are explicit exemptions in resource-naming-profile-catalog.json and resource-naming-coverage-matrix.json; all other planned resource types require a DEPLOYER_ASSIGNED profile.",
+    "The RootBootstrapEngine requires an administrator-preprovisioned role and hash-pinned customer-managed policy. It must never be granted iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy, iam:UpdateAssumeRolePolicy, or iam:PassRole.",
+    "Detached cryptographic signature verification (verifyDetachedBundleSignature and standalone-runtime-manifest.sig pre-load verification) is implemented and enforced when UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM is configured; independently governed production HSM/KMS bundle-signing trust-root distribution and signed commercial release bundle distribution remain separate release blockers.",
+    "Cross-provider naming profiles and collision/recompilation logic cover all seven declared providers in resource-naming-coverage-matrix.json at source and unit-test level, but physical workload adapter qualification for GCP, Azure, Kubernetes, VPS/private cloud, cPanel/DirectAdmin shared hosting, and generic hosting remains pending.",
+    "Every provider create retry after a global or cross-account name conflict must tombstone the rejected reservation, allocate the next deterministic suffix, recompile the plan digest and role-isolated policy packs, and obtain a fresh effective-authority receipt before retrying provider apply.",
+    "DynamoDB root table creation, configuration, resource-policy confirmation, and lease management execute under the caller provisioner policy; the assumed root bootstrap role is restricted to KMS evidence signing and read-back only.",
+    "The root registry uses a dedicated SYMMETRIC_DEFAULT customer-managed KMS key for DynamoDB encryption and a separate RSA_2048 SIGN_VERIFY customer-managed KMS key for evidence signatures."
   ],
   "schema_uri": "https://json-schema.org/draft/2020-12/schema",
   "policy_digest_contract": {

@@ -9,7 +9,7 @@ export interface ResourceNameProfile {
   uniquenessScope: 'GLOBAL' | 'ACCOUNT' | 'ACCOUNT_REGION' | 'SUBSCRIPTION' | 'PROJECT' | 'PARENT' | 'CLUSTER' | 'NAMESPACE';
   maxLength: number;
   allowedPattern: string;
-  normalization: 'LOWER_KEBAB' | 'LOWER_DNS_LABEL' | 'PRESERVE_CASE';
+  normalization: 'LOWER_KEBAB' | 'LOWER_DNS_LABEL' | 'LOWER_ALPHANUMERIC' | 'PRESERVE_CASE';
   prefix: string;
 }
 
@@ -119,7 +119,7 @@ export class ResourceNamingStrategy {
       !profile || !profile.profileId || !profile.prefix || !Number.isInteger(profile.maxLength) ||
       profile.maxLength < 18 || profile.maxLength > 1024 || !profile.allowedPattern ||
       profile.provider !== input.provider || profile.resourceType !== input.resourceType ||
-      !['LOWER_KEBAB', 'LOWER_DNS_LABEL', 'PRESERVE_CASE'].includes(profile.normalization) ||
+      !['LOWER_KEBAB', 'LOWER_DNS_LABEL', 'LOWER_ALPHANUMERIC', 'PRESERVE_CASE'].includes(profile.normalization) ||
       identityParts.some((value) => typeof value !== 'string' || value.trim().length === 0) ||
       collisionAttempt < 0 || !Number.isInteger(collisionAttempt) || collisionAttempt > 32
     ) {
@@ -133,18 +133,24 @@ export class ResourceNamingStrategy {
     }
     const identity = JSON.stringify(identityParts);
     const identityDigest = hash(identity, 64);
+    const isAlphanumeric = profile.normalization === 'LOWER_ALPHANUMERIC';
     const parts = [profile.prefix, input.organizationNamespace, input.productSlug, input.environment,
       input.provider, input.regionOrLocation, input.resourceType, input.logicalResourceId]
       .map((value) => {
-        const decomposed = value.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '');
+        const decomposed = value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+        if (isAlphanumeric) return decomposed.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'x';
         return profile.normalization === 'PRESERVE_CASE'
           ? decomposed.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x'
           : slug(decomposed);
       }).filter(Boolean);
     const suffix = collisionAttempt === 0 ? identityDigest.slice(0, 16) : hash(`${identity}|${collisionAttempt}`, 16);
-    const readable = parts.join('-');
-    const stem = readable.slice(0, Math.max(1, profile.maxLength - suffix.length - 1)).replace(/-+$/g, '');
-    const candidate = `${stem}-${suffix}`;
+    const joiner = isAlphanumeric ? '' : '-';
+    const readable = parts.join(joiner);
+    const maxStemLength = Math.max(1, profile.maxLength - suffix.length - joiner.length);
+    const stem = isAlphanumeric
+      ? readable.slice(0, maxStemLength)
+      : readable.slice(0, maxStemLength).replace(/-+$/g, '');
+    const candidate = `${stem}${joiner}${suffix}`;
     const match = allowedPattern.exec(candidate);
     if (candidate.length > profile.maxLength || !match || match[0] !== candidate) {
       throw new Error(`RESOURCE_NAME_INVALID_FOR_PROFILE:${profile.profileId}`);
@@ -239,14 +245,22 @@ export class ResourceNamingStrategy {
         try {
           ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
         } catch (verificationError: unknown) {
-          await abort(candidate);
+          // The create request may have committed even when ownership read-back
+          // is unavailable. Keep the reservation assigned to this owner so a
+          // retry resumes the same physical name instead of allocating an orphan.
           throw new Error(`RESOURCE_NAME_PROVIDER_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
         }
         if (ownership.owned) {
           return { ...receipt, providerStatus: 'ALREADY_EXISTS_SAME_OWNER', resourceId: ownership.resourceId };
         }
-        await abort(candidate);
-        if (isConflict) continue;
+        if (isConflict) {
+          // Only a confirmed provider-side name conflict with a completed
+          // negative ownership read-back is safe to tombstone and retry.
+          await abort(candidate);
+          continue;
+        }
+        // A non-conflict provider error can still hide an accepted mutation.
+        // Preserve the reservation; the same owner must reconcile this name.
         throw err;
       }
       if (created.status === 'CREATED') {
@@ -256,11 +270,13 @@ export class ResourceNamingStrategy {
         try {
           ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
         } catch (verificationError: unknown) {
-          await abort(candidate);
+          // Provider returned CREATED: never release the name while read-back
+          // is unavailable. Keep the reservation for same-owner reconciliation.
           throw new Error(`RESOURCE_NAME_CREATED_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
         }
         if (!ownership.owned) {
-          await abort(candidate);
+          // A resource may already exist under this name. Preserve the claim
+          // until an operator/provider reconciliation proves it is safe to abort.
           throw new Error(`RESOURCE_NAME_CREATED_OWNERSHIP_MISMATCH:${ownership.detail ?? candidate.candidate}`);
         }
         return { ...receipt, providerStatus: 'CREATED', resourceId: ownership.resourceId ?? created.resourceId };
@@ -269,7 +285,8 @@ export class ResourceNamingStrategy {
       try {
         ownership = await provider.verifyOwnership(candidate, candidate.identityDigest);
       } catch (verificationError: unknown) {
-        await abort(candidate);
+        // ALREADY_EXISTS proves the name is occupied, but unavailable ownership
+        // evidence is not permission to release or reassign the reservation.
         throw new Error(`RESOURCE_NAME_PROVIDER_OWNERSHIP_UNVERIFIED:${verificationError instanceof Error ? verificationError.message : String(verificationError)}`);
       }
       if (ownership.owned) {

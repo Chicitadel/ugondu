@@ -87,7 +87,9 @@ test('governance regression: attribution, T03, and T04 verifiers are mandatory i
   assert.match(workflow, /name: Test policy-pack template path containment\n        run: npm run test:policy-pack-boundary/);
   assert.match(workflow, /name: Verify corporate AI attribution policy\n        run: npm run verify:attribution/);
   assert.match(workflow, /name: Verify T03 tokenization conformance\n        run: npm run verify:t03/);
-  assert.match(workflow, /name: Build workspace artifacts required by T04\n        run: npm ci && npm run build/);
+  assert.match(workflow, /name: Install workspace dependencies for bootstrap qualification\n        run: npm ci/);
+  assert.match(workflow, /name: Build workspace artifacts required by T04\n        run: npm run build/);
+  assert.ok(workflow.indexOf('name: Install workspace dependencies for bootstrap qualification') < workflow.indexOf('name: Test AWS bootstrap mutation fail-closed behavior'), 'CI must install TypeScript toolchain before standalone packer tests');
   assert.match(workflow, /name: Verify T04 microservice workspace boundaries\n        run: npm run verify:t04/);
   assert.ok(workflow.indexOf('name: Build workspace artifacts required by T04') < workflow.indexOf('name: Verify T04 microservice workspace boundaries'), 'CI must build workspace artifacts before T04');
   assert.match(workflow, /name: Run governance verifier regression tests\n        run: npm run test:governance/);

@@ -36,6 +36,7 @@ const policy = readJson(required[3]);
 const pkg = readJson("package.json");
 const schemas = required.filter(p => p.endsWith(".schema.json")).map(readJson);
 const namingCatalog = readJson(".governance/platform/bootstrap/resource-naming-profile-catalog.json");
+const namingMatrix = readJson(".governance/platform/bootstrap/resource-naming-coverage-matrix.json");
 const validateSchema = (value, schema, at = "$") => {
   const issues = [];
   const types = schema?.type === undefined ? [] : (Array.isArray(schema.type) ? schema.type : [schema.type]);
@@ -109,21 +110,56 @@ if (namingCatalog) {
   if (new Set(profileIds).size !== profileIds.length) errors.push("RESOURCE_NAMING_DUPLICATE_PROFILE_ID");
   if (new Set(resourceKeys).size !== resourceKeys.length) errors.push("RESOURCE_NAMING_DUPLICATE_RESOURCE_CLASSIFICATION");
   for (const profile of profiles) {
+    if (profile.nameAuthority !== "DEPLOYER_ASSIGNED" || profile.immutableAfterCreate !== true) {
+      errors.push(`RESOURCE_NAMING_PROFILE_AUTHORITY_INVALID: ${profile.profileId ?? "unknown"}`);
+    }
     if (!profile.profileId || !profile.provider || !profile.resourceType || !profile.prefix ||
         !Number.isInteger(profile.maxLength) || profile.maxLength < 18 ||
         !["GLOBAL","ACCOUNT","ACCOUNT_REGION","SUBSCRIPTION","PROJECT","PARENT","CLUSTER","NAMESPACE"].includes(profile.uniquenessScope) ||
-        !["LOWER_KEBAB","LOWER_DNS_LABEL","PRESERVE_CASE"].includes(profile.normalization) ||
+        !["LOWER_KEBAB","LOWER_DNS_LABEL","LOWER_ALPHANUMERIC","PRESERVE_CASE"].includes(profile.normalization) ||
         typeof profile.allowedPattern !== "string") {
       errors.push(`RESOURCE_NAMING_PROFILE_INVALID: ${profile.profileId ?? "unknown"}`);
       continue;
     }
     try {
-      const pattern = new RegExp(profile.allowedPattern);
-      if (!profile.allowedPattern.startsWith("^") || !profile.allowedPattern.endsWith("$") || !pattern.test(profile.prefix)) {
-        // Prefix is not necessarily a complete physical name; only anchored syntax is mandatory.
-        if (!profile.allowedPattern.startsWith("^") || !profile.allowedPattern.endsWith("$")) errors.push(`RESOURCE_NAMING_PATTERN_NOT_ANCHORED: ${profile.profileId}`);
+      new RegExp(profile.allowedPattern);
+      if (!profile.allowedPattern.startsWith("^") || !profile.allowedPattern.endsWith("$")) {
+        errors.push(`RESOURCE_NAMING_PATTERN_NOT_ANCHORED: ${profile.profileId}`);
       }
     } catch { errors.push(`RESOURCE_NAMING_PATTERN_INVALID: ${profile.profileId}`); }
+  }
+  if (!namingMatrix || namingMatrix.authority !== "ugondu-deployer" || !Array.isArray(namingMatrix.entries)) {
+    errors.push("RESOURCE_NAMING_COVERAGE_MATRIX_INVALID");
+  } else {
+    const profileMap = new Map(profiles.map(p => [`${p.provider}:${p.resourceType}`, p]));
+    const exemptionMap = new Map(exemptions.map(e => [`${e.provider}:${e.resourceType}`, e]));
+    const matrixKeys = new Set();
+    for (const entry of namingMatrix.entries) {
+      const key = `${entry.provider}:${entry.resourceType}`;
+      if (matrixKeys.has(key)) errors.push(`RESOURCE_NAMING_MATRIX_DUPLICATE:${key}`);
+      matrixKeys.add(key);
+      if (entry.classification === "DEPLOYER_PROFILE") {
+        const matched = profileMap.get(key);
+        if (!matched || matched.profileId !== entry.profileId || matched.uniquenessScope !== entry.uniquenessScope) {
+          errors.push(`RESOURCE_NAMING_MATRIX_PROFILE_MISMATCH:${key}`);
+        }
+      } else if (entry.classification === "EXPLICIT_EXEMPTION") {
+        const matched = exemptionMap.get(key);
+        if (!matched || matched.authority !== entry.exemptionAuthority) {
+          errors.push(`RESOURCE_NAMING_MATRIX_EXEMPTION_MISMATCH:${key}`);
+        }
+      } else {
+        errors.push(`RESOURCE_NAMING_MATRIX_CLASSIFICATION_INVALID:${key}`);
+      }
+    }
+    for (const key of [...profileMap.keys(), ...exemptionMap.keys()]) {
+      if (!matrixKeys.has(key)) errors.push(`RESOURCE_NAMING_CATALOG_UNREPRESENTED_IN_MATRIX:${key}`);
+    }
+    for (const providerKey of Object.keys(registry?.providers ?? {})) {
+      if (!namingMatrix.provider_summary?.[providerKey] || ![...matrixKeys].some(k => k.startsWith(`${providerKey}:`))) {
+        errors.push(`RESOURCE_NAMING_MATRIX_PROVIDER_UNCOVERED:${providerKey}`);
+      }
+    }
   }
 }
 if (bundle) {
@@ -134,6 +170,55 @@ if (bundle) {
   if (bundle.bundle_invariants?.never_rename_existing_resources_automatically !== true) errors.push("NO_AUTOMATIC_RENAME_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.policy_documents_must_be_partitioned_by_logical_role !== true) errors.push("ROLE_POLICY_ISOLATION_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.fail_closed !== true) errors.push("BUNDLE_FAIL_CLOSED_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bootstrap_runtime_dependencies_must_be_manifested !== true) errors.push("BOOTSTRAP_RUNTIME_DEPENDENCY_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.ambiguous_provider_create_must_preserve_reservation !== true) errors.push("AMBIGUOUS_CREATE_RESERVATION_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bootstrap_cli_uses_direct_bootstrap_entrypoints !== true) errors.push("BOOTSTRAP_CLI_DIRECT_ENTRYPOINT_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bootstrap_build_uses_scoped_workspace_configs !== true) errors.push("BOOTSTRAP_SCOPED_BUILD_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bootstrap_cli_verifies_bundle_before_loading_runtime !== true) errors.push("BOOTSTRAP_PRELOAD_SIGNATURE_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bootstrap_build_runs_only_after_signature_verification !== true) errors.push("BOOTSTRAP_BUILD_SIGNATURE_ORDER_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bundle_artifact_sort_is_locale_independent !== true) errors.push("BUNDLE_DIGEST_SORT_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.bootstrap_cli_enforces_required_runtime_dependency_set !== true) errors.push("BOOTSTRAP_REQUIRED_RUNTIME_SET_INVARIANT_MISSING");
+  const manifestPaths = new Set((bundle.required_package_contents ?? []).filter(item => item.required).map(item => item.path));
+  for (const [entrypointId, entrypointPath] of Object.entries(bundle.entrypoints ?? {})) {
+    if (!manifestPaths.has(entrypointPath)) errors.push(`BUNDLE_ENTRYPOINT_NOT_MANIFESTED: ${entrypointId}`);
+  }
+  for (const dependencyPath of [
+    "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts",
+    "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts",
+    "server/capabilities/src/continuity/UniversalBootstrapTypes.ts",
+    "server/capabilities/src/continuity/CanonicalPolicyRegistry.ts",
+    "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
+    "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+    "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
+    "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+    "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+    "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
+    "server/capabilities/src/continuity/PermissionClosureEngine.ts",
+    ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+    ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
+    "scripts/bootstrap/aws-root-bootstrap.mjs",
+    "package.json",
+    "package-lock.json",
+    "server/capabilities/package.json",
+    "server/capabilities/tsconfig.json",
+    "server/capabilities/tsconfig.bootstrap.json",
+    "server/shared/package.json",
+    "server/shared/tsconfig.json",
+    "server/shared/tsconfig.bootstrap.json",
+    "server/shared/i18n.ts",
+    "server/shared/locales/ar.json",
+    "server/shared/locales/de.json",
+    "server/shared/locales/en.json",
+    "server/shared/locales/es.json",
+    "server/shared/locales/fr.json",
+    "server/shared/locales/hi.json",
+    "server/shared/locales/it.json",
+    "server/shared/locales/ja.json",
+    "server/shared/locales/ko.json",
+    "server/shared/locales/pt.json",
+    "server/shared/locales/ru.json",
+    "server/shared/locales/zh.json"
+]) if (!manifestPaths.has(dependencyPath)) errors.push(`BOOTSTRAP_RUNTIME_DEPENDENCY_NOT_MANIFESTED: ${dependencyPath}`);
   for (const item of bundle.required_package_contents ?? []) {
     if (item.required && !fs.existsSync(path.join(root, item.path))) errors.push(`MANIFEST_ARTIFACT_MISSING: ${item.path}`);
   }

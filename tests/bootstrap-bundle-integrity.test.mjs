@@ -17,9 +17,69 @@ test("universal bootstrap manifest resolves every required package artifact", ()
     assert.equal(schema.$schema, "https://json-schema.org/draft/2020-12/schema");
     assert.ok(Array.isArray(schema.required) && schema.required.length > 0);
   }
+  const bundleSchema = read(".governance/platform/bootstrap/schemas/universal-bootstrap-bundle.schema.json");
+  for (const invariant of ["bootstrap_runtime_dependencies_must_be_manifested", "ambiguous_provider_create_must_preserve_reservation", "bootstrap_cli_uses_direct_bootstrap_entrypoints", "bootstrap_build_uses_scoped_workspace_configs", "bootstrap_cli_verifies_bundle_before_loading_runtime", "bootstrap_build_runs_only_after_signature_verification", "bundle_artifact_sort_is_locale_independent", "bootstrap_cli_enforces_required_runtime_dependency_set"]) {
+    assert.ok(bundleSchema.properties.bundle_invariants.required.includes(invariant), `schema must require ${invariant}`);
+    assert.equal(bundleSchema.properties.bundle_invariants.properties[invariant].const, true);
+  }
   for (const artifact of bundle.required_package_contents) {
     if (artifact.required) assert.ok(fs.existsSync(path.join(root, artifact.path)), `missing ${artifact.path}`);
   }
+  const requiredRuntimeDependencies = [
+    "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts",
+    "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts",
+    "server/capabilities/src/continuity/UniversalBootstrapTypes.ts",
+    "server/capabilities/src/continuity/CanonicalPolicyRegistry.ts",
+    "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
+    "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+    "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
+    "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+    "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+    "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
+    "server/capabilities/src/continuity/PermissionClosureEngine.ts",
+    ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+    ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
+    "scripts/bootstrap/aws-root-bootstrap.mjs",
+    "package.json",
+    "package-lock.json",
+    "server/capabilities/package.json",
+    "server/capabilities/tsconfig.json",
+    "server/capabilities/tsconfig.bootstrap.json",
+    "server/shared/package.json",
+    "server/shared/tsconfig.json",
+    "server/shared/tsconfig.bootstrap.json",
+    "server/shared/i18n.ts",
+    "server/shared/locales/ar.json",
+    "server/shared/locales/de.json",
+    "server/shared/locales/en.json",
+    "server/shared/locales/es.json",
+    "server/shared/locales/fr.json",
+    "server/shared/locales/hi.json",
+    "server/shared/locales/it.json",
+    "server/shared/locales/ja.json",
+    "server/shared/locales/ko.json",
+    "server/shared/locales/pt.json",
+    "server/shared/locales/ru.json",
+    "server/shared/locales/zh.json"
+];
+  const requiredPaths = new Set(bundle.required_package_contents.filter(item => item.required).map(item => item.path));
+  for (const dependencyPath of requiredRuntimeDependencies) {
+    assert.ok(requiredPaths.has(dependencyPath), `bootstrap runtime dependency is not integrity-manifested: ${dependencyPath}`);
+  }
+  for (const [entrypointId, entrypointPath] of Object.entries(bundle.entrypoints)) {
+    assert.ok(requiredPaths.has(entrypointPath), `entrypoint is not integrity-manifested: ${entrypointId}`);
+  }
+  assert.equal(bundle.bundle_invariants.bootstrap_runtime_dependencies_must_be_manifested, true);
+  assert.equal(bundle.bundle_invariants.ambiguous_provider_create_must_preserve_reservation, true);
+  assert.equal(bundle.bundle_invariants.bootstrap_cli_uses_direct_bootstrap_entrypoints, true);
+  assert.equal(bundle.bundle_invariants.bootstrap_build_uses_scoped_workspace_configs, true);
+  assert.equal(bundle.bundle_invariants.bootstrap_cli_verifies_bundle_before_loading_runtime, true);
+  assert.equal(bundle.bundle_invariants.bootstrap_build_runs_only_after_signature_verification, true);
+  assert.equal(bundle.bundle_invariants.bundle_artifact_sort_is_locale_independent, true);
+  assert.equal(bundle.bundle_invariants.bootstrap_cli_enforces_required_runtime_dependency_set, true);
+  const runtimeSource = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts"), "utf8");
+  assert.ok(runtimeSource.includes("@ugondu/shared/i18n"));
+  assert.ok(!runtimeSource.includes("from '@ugondu/shared'"));
 });
 
 
@@ -27,6 +87,19 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
   const catalog = read(".governance/platform/bootstrap/resource-naming-profile-catalog.json");
   assert.equal(catalog.authority, "ugondu-deployer");
   assert.ok(Array.isArray(catalog.profiles));
+  assert.ok(catalog.profiles.length > 0);
+  for (const profile of catalog.profiles) {
+    assert.equal(profile.nameAuthority, "DEPLOYER_ASSIGNED", `profile must be controlled by Ugondu deployer: ${profile.profileId}`);
+    assert.equal(profile.immutableAfterCreate, true, `profile must prohibit automatic renaming: ${profile.profileId}`);
+  }
+  const runtimeSource = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts"), "utf8");
+  assert.ok(runtimeSource.includes("namingCatalog.authority !== 'ugondu-deployer'"));
+  assert.ok(runtimeSource.includes("profile.nameAuthority !== 'DEPLOYER_ASSIGNED'"));
+  assert.ok(runtimeSource.includes("profile.immutableAfterCreate !== true"));
+  const validatorSource = fs.readFileSync(path.join(root, "scripts/bootstrap/validate-bundle.mjs"), "utf8");
+  assert.ok(validatorSource.includes('profile.nameAuthority !== "DEPLOYER_ASSIGNED"'));
+  assert.ok(validatorSource.includes("profile.immutableAfterCreate !== true"));
+  assert.ok(validatorSource.includes("RESOURCE_NAMING_PROFILE_AUTHORITY_INVALID"));
   assert.ok(Array.isArray(catalog.resourceNameExemptions));
   const compiler = fs.readFileSync(path.join(root, "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts"), "utf8");
   const compiledTypes = [...compiler.matchAll(/^  '(AWS::[^']+)': \{/gm)].map(match => match[1]);
@@ -51,7 +124,32 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
   assert.equal(bundle.bundle_invariants.every_provider_create_attempt_requires_fresh_plan_bound_authority, true);
   assert.equal(bundle.bundle_invariants.provider_collision_retry_must_recompile_plan_and_policy_before_retry, true);
   assert.ok(bundle.required_package_contents.some(item => item.path === "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts" && item.required));
-  assert.ok(bundle.non_claims.some(item => item.includes("live AWS execution against an empty account has not yet been physically qualified")));
+  assert.ok(bundle.required_package_contents.some(item => item.path === ".governance/platform/bootstrap/resource-naming-coverage-matrix.json" && item.required));
+  assert.ok(bundle.non_claims.some(item => item.includes("Target-specific AWS staging ROOT_BOOTSTRAP qualification has been executed in AWS account 971671216490, region eu-west-3")));
+  assert.ok(bundle.non_claims.some(item => item.includes("does not qualify other AWS accounts or regions")));
+  assert.ok(!bundle.non_claims.some(item => item.includes("live AWS execution against an empty account has not yet been physically qualified")));
+  assert.ok(!bundle.non_claims.some(item => item.includes("no live GetResourcePolicy response has been qualified")));
+  assert.ok(!bundle.non_claims.some(item => item.includes("have not been rendered, attached or physically")));
+
+  const matrix = read(".governance/platform/bootstrap/resource-naming-coverage-matrix.json");
+  const capabilities = read(".governance/platform/bootstrap/universal-bootstrap-capabilities.json");
+  assert.equal(catalog.profiles.length, 43);
+  assert.equal(catalog.resourceNameExemptions.length, 39);
+  assert.equal(matrix.authority, "ugondu-deployer");
+  assert.equal(matrix.entries.length, 82);
+  assert.equal(matrix.entries.length, catalog.profiles.length + catalog.resourceNameExemptions.length);
+  assert.equal(new Set(matrix.entries.map(e => `${e.provider}::${e.resourceType}`)).size, 82);
+  assert.equal(Object.keys(capabilities.providers).length, 7);
+  for (const providerKey of Object.keys(capabilities.providers)) {
+    const summary = matrix.provider_summary[providerKey];
+    assert.ok(summary, `missing provider_summary for ${providerKey}`);
+    assert.equal(summary.deployer_profile_count, catalog.profiles.filter(p => p.provider === providerKey).length);
+    assert.equal(summary.exemption_count, catalog.resourceNameExemptions.filter(x => x.provider === providerKey).length);
+    assert.equal(
+      matrix.entries.filter(e => e.provider === providerKey).length,
+      summary.deployer_profile_count + summary.exemption_count,
+    );
+  }
 });
 
 
@@ -181,7 +279,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(bundle.bundle_invariants.assumed_root_bootstrap_role_is_kms_signer_only, true);
   assert.equal(bundle.bundle_invariants.root_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
   assert.equal(bundle.bundle_invariants.root_caller_and_role_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
-  assert.ok(bundle.non_claims.some(item => item.includes("trusted production signing-key distribution and signed release bundle distribution are not yet provisioned")));
+  assert.ok(bundle.non_claims.some(item => item.includes("production HSM/KMS bundle-signing trust-root distribution and signed commercial release bundle distribution remain separate release blockers")));
 });
 
 test("role catalogue keeps runner, execution, bootstrap and verifier responsibilities distinct", () => {

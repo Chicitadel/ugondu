@@ -55,6 +55,35 @@ function sortKeys(val: unknown): unknown {
   return val;
 }
 
+function assertRootKeyAdminPreserved(keyPolicyDocument: string): void {
+  const parsed = JSON.parse(keyPolicyDocument) as {
+    Statement?: Array<{
+      Effect?: string;
+      Principal?: { AWS?: string | string[] };
+      Action?: string | string[];
+      Resource?: string | string[];
+      Condition?: unknown;
+    }>;
+  };
+  const statements = Array.isArray(parsed.Statement) ? parsed.Statement : [];
+  const hasPrincipalStatements = statements.some((s) => s && s.Principal !== undefined);
+  if (!hasPrincipalStatements) return;
+  const hasRootAdmin = statements.some((s) => {
+    if (!s || s.Effect !== 'Allow' || s.Condition !== undefined) return false;
+    const principals = Array.isArray(s.Principal?.AWS) ? s.Principal.AWS : s.Principal?.AWS ? [s.Principal.AWS] : [];
+    const actions = Array.isArray(s.Action) ? s.Action : s.Action ? [s.Action] : [];
+    const resources = Array.isArray(s.Resource) ? s.Resource : s.Resource ? [s.Resource] : [];
+    return (
+      principals.some((p) => /^arn:aws:iam::\d{12}:root$/.test(p)) &&
+      actions.includes('kms:*') &&
+      resources.includes('*')
+    );
+  });
+  if (!hasRootAdmin) {
+    throw new Error('KMS_KEY_POLICY_ROOT_ADMIN_STATEMENT_MISSING');
+  }
+}
+
 export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
   private readonly sessionEnvs = new Map<string, NodeJS.ProcessEnv>();
 
@@ -79,6 +108,10 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     callerActivationPolicySha256: string;
     callerProvisionerPolicySha256: string;
     bootstrapAuthorityTrustPolicySha256: string;
+    expectedIdentityDigest?: string;
+    expectedTableName?: string;
+    expectedSigningAliasName?: string;
+    expectedEncryptionAliasName?: string;
     requiredCallerActions: string[];
     requiredRoleActions: string[];
   }): Promise<{
@@ -129,7 +162,14 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         Tags?: Array<{ Key: string; Value: string }>;
       };
       const roleTags = new Map((tagsData.Tags ?? []).map((t) => [t.Key, t.Value]));
-      const roleOwnershipVerified = roleTags.get('ManagedBy') === 'ugondu' && roleTags.get('Product') === 'ugondu';
+      const roleManagedBy = roleTags.get('UgonduManagedBy') ?? roleTags.get('ManagedBy');
+      const roleProduct = roleTags.get('UgonduProduct') ?? roleTags.get('Product');
+      const roleIdentityOk = !roleTags.has('UgonduIdentityDigest') || !input.expectedIdentityDigest ||
+        roleTags.get('UgonduIdentityDigest') === input.expectedIdentityDigest;
+      const roleOwnershipVerified =
+        (roleManagedBy === 'UgonduRootBootstrapEngine' || roleManagedBy === 'ugondu') &&
+        roleProduct === 'ugondu' &&
+        roleIdentityOk;
 
       const attached = (await this.runner(['iam', 'list-attached-role-policies', '--role-name', roleName])) as {
         AttachedPolicies?: Array<{ PolicyArn: string }>;
@@ -164,55 +204,224 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       const roleBoundaryArn = roleData.Role?.PermissionsBoundary?.PermissionsBoundaryArn;
       const roleBoundaryDoc = roleBoundaryArn ? await fetchManagedPolicyDoc(roleBoundaryArn) : undefined;
 
-      const missingActions: string[] = [];
-      if (input.requiredCallerActions.length > 0) {
+      type SimContextEntry = {
+        ContextKeyName: string;
+        ContextKeyValues: string[];
+        ContextKeyType: 'string' | 'stringList' | 'boolean';
+      };
+      const strCtx = (key: string, val: string): SimContextEntry => ({
+        ContextKeyName: key, ContextKeyValues: [val], ContextKeyType: 'string',
+      });
+      const listCtx = (key: string, vals: string[]): SimContextEntry => ({
+        ContextKeyName: key, ContextKeyValues: vals, ContextKeyType: 'stringList',
+      });
+      const boolCtx = (key: string, val: 'true' | 'false'): SimContextEntry => ({
+        ContextKeyName: key, ContextKeyValues: [val], ContextKeyType: 'boolean',
+      });
+      const runSimBatch = async (
+        policySourceArn: string,
+        actions: string[],
+        resourceArns: string[],
+        contextEntries: SimContextEntry[],
+        policyDocs?: unknown[],
+        boundaryDoc?: unknown,
+      ): Promise<string[]> => {
+        if (actions.length === 0) return [];
         const simArgs = [
           'iam', 'simulate-principal-policy',
-          '--policy-source-arn', input.callerPrincipalArn,
-          '--action-names', ...input.requiredCallerActions,
+          '--policy-source-arn', policySourceArn,
+          '--resource-arns', ...resourceArns,
         ];
-        if (callerBoundaryDoc) {
-          simArgs.push('--permissions-boundary-policy-input-list', JSON.stringify([JSON.stringify(callerBoundaryDoc)]));
+        if (contextEntries.length > 0) {
+          simArgs.push('--context-entries', JSON.stringify(contextEntries));
         }
-        const sim = (await this.runner(simArgs)) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
+        if (policyDocs && policyDocs.length > 0) {
+          simArgs.push('--policy-input-list', JSON.stringify(policyDocs.map((d) => JSON.stringify(d))));
+        }
+        if (boundaryDoc) {
+          simArgs.push('--permissions-boundary-policy-input-list', JSON.stringify([JSON.stringify(boundaryDoc)]));
+        }
+        simArgs.push('--action-names', ...actions);
+        const sim = (await this.runner(simArgs)) as {
+          EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }>;
+        };
+        const failed: string[] = [];
         const decisions = new Map<string, string>();
         for (const r of sim.EvaluationResults ?? []) {
           if (!r.EvalActionName || !r.EvalDecision || decisions.has(r.EvalActionName)) {
-            missingActions.push(r.EvalActionName || 'UNKNOWN_SIMULATION_RESULT');
+            failed.push(r.EvalActionName || 'UNKNOWN_SIMULATION_RESULT');
           } else {
             decisions.set(r.EvalActionName, r.EvalDecision);
           }
         }
-        for (const reqAction of input.requiredCallerActions) {
+        for (const reqAction of actions) {
           if (decisions.get(reqAction) !== 'allowed') {
-            missingActions.push(reqAction);
+            failed.push(reqAction);
+          }
+        }
+        return failed;
+      };
+
+      const accountId = input.bootstrapAuthorityRoleArn.split(':')[4] || callerParts[4] || '';
+      const identityDigest = input.expectedIdentityDigest ?? '0'.repeat(64);
+      const tableArn = `arn:aws:dynamodb:${this.region}:${accountId}:table/${input.expectedTableName ?? 'ugondu-root-registry'}`;
+      const sampleKeyArn = `arn:aws:kms:${this.region}:${accountId}:key/00000000-0000-0000-0000-000000000001`;
+      const normalizeAlias = (alias: string): string => (alias.startsWith('alias/') ? alias : `alias/${alias}`);
+      const reqTagCtx: SimContextEntry[] = [
+        strCtx('aws:RequestedRegion', this.region),
+        strCtx('aws:RequestTag/UgonduManagedBy', 'UgonduRootBootstrapEngine'),
+        strCtx('aws:RequestTag/UgonduIdentityDigest', identityDigest),
+        strCtx('aws:RequestTag/UgonduProduct', 'ugondu'),
+        listCtx('aws:TagKeys', ['UgonduManagedBy', 'UgonduIdentityDigest', 'UgonduProduct']),
+      ];
+      const resTagCtx: SimContextEntry[] = [
+        strCtx('aws:RequestedRegion', this.region),
+        strCtx('aws:ResourceTag/UgonduIdentityDigest', identityDigest),
+        strCtx('aws:ResourceTag/UgonduManagedBy', 'UgonduRootBootstrapEngine'),
+        strCtx('aws:ResourceTag/UgonduProduct', 'ugondu'),
+      ];
+
+      const missingActions: string[] = [];
+      if (input.requiredCallerActions.length > 0) {
+        const callerSpecs: Array<{
+          match: ReadonlySet<string>;
+          resources: string[];
+          context: SimContextEntry[];
+        }> = [
+          { match: new Set(['sts:GetCallerIdentity']), resources: ['*'], context: [] },
+          {
+            match: new Set(['iam:GetUser', 'iam:ListAttachedUserPolicies', 'iam:SimulatePrincipalPolicy']),
+            resources: [input.callerPrincipalArn],
+            context: [],
+          },
+          {
+            match: new Set(['iam:GetRole', 'iam:ListRoleTags', 'iam:ListAttachedRolePolicies', 'iam:ListRolePolicies', 'iam:GetRolePolicy']),
+            resources: [input.bootstrapAuthorityRoleArn],
+            context: [],
+          },
+          {
+            match: new Set(['iam:GetPolicy', 'iam:GetPolicyVersion', 'iam:ListPolicyVersions']),
+            resources: [input.bootstrapAuthorityPolicyArn],
+            context: [],
+          },
+          {
+            match: new Set(['iam:AttachRolePolicy', 'iam:DetachRolePolicy']),
+            resources: [input.bootstrapAuthorityRoleArn],
+            context: [strCtx('iam:PolicyARN', input.bootstrapAuthorityPolicyArn)],
+          },
+          {
+            match: new Set(['sts:AssumeRole', 'sts:TagSession']),
+            resources: [input.bootstrapAuthorityRoleArn],
+            context: [
+              strCtx('aws:RequestTag/UgonduTransactionId', 'ugondu-root-authority-sim'),
+              strCtx('aws:RequestTag/UgonduCOR', 'true'),
+              listCtx('aws:TagKeys', ['UgonduTransactionId', 'UgonduCOR']),
+            ],
+          },
+          {
+            match: new Set(['dynamodb:DescribeTable']),
+            resources: [tableArn],
+            context: [strCtx('aws:RequestedRegion', this.region)],
+          },
+          {
+            match: new Set(['dynamodb:CreateTable', 'dynamodb:TagResource']),
+            resources: [tableArn],
+            context: reqTagCtx,
+          },
+          {
+            match: new Set([
+              'dynamodb:ListTagsOfResource', 'dynamodb:GetResourcePolicy', 'dynamodb:DescribeContinuousBackups',
+              'dynamodb:UpdateContinuousBackups', 'dynamodb:UpdateTable', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem',
+            ]),
+            resources: [tableArn],
+            context: resTagCtx,
+          },
+          {
+            match: new Set(['kms:CreateKey']),
+            resources: ['*'],
+            context: [
+              ...reqTagCtx,
+              strCtx('kms:KeySpec', 'RSA_2048'),
+              strCtx('kms:KeyUsage', 'SIGN_VERIFY'),
+              strCtx('kms:KeyOrigin', 'AWS_KMS'),
+              boolCtx('kms:MultiRegion', 'false'),
+            ],
+          },
+          {
+            match: new Set(['kms:TagResource']),
+            resources: [sampleKeyArn],
+            context: [...reqTagCtx, strCtx('aws:ResourceTag/UgonduIdentityDigest', identityDigest)],
+          },
+          {
+            match: new Set(['kms:CreateAlias', 'kms:DescribeKey', 'kms:GetKeyPolicy', 'kms:ListResourceTags', 'kms:GetPublicKey']),
+            resources: [sampleKeyArn],
+            context: resTagCtx,
+          },
+          {
+            match: new Set(['kms:ListKeys', 'kms:ListAliases']),
+            resources: ['*'],
+            context: [strCtx('aws:RequestedRegion', this.region)],
+          },
+        ];
+
+        const claimed = new Set<string>();
+        for (const spec of callerSpecs) {
+          const groupActions = input.requiredCallerActions.filter((a) => spec.match.has(a));
+          if (groupActions.length === 0) continue;
+          groupActions.forEach((a) => claimed.add(a));
+          const failed = await runSimBatch(input.callerPrincipalArn, groupActions, spec.resources, spec.context, undefined, callerBoundaryDoc);
+          missingActions.push(...failed);
+        }
+        const unclaimed = input.requiredCallerActions.filter((a) => !claimed.has(a));
+        if (unclaimed.length > 0) {
+          const failed = await runSimBatch(input.callerPrincipalArn, unclaimed, ['*'], [], undefined, callerBoundaryDoc);
+          missingActions.push(...failed);
+        }
+        if (input.requiredCallerActions.includes('kms:CreateKey') && input.expectedEncryptionAliasName) {
+          const encKeyFailed = await runSimBatch(
+            input.callerPrincipalArn,
+            ['kms:CreateKey'],
+            ['*'],
+            [
+              ...reqTagCtx,
+              strCtx('kms:KeySpec', 'SYMMETRIC_DEFAULT'),
+              strCtx('kms:KeyUsage', 'ENCRYPT_DECRYPT'),
+              strCtx('kms:KeyOrigin', 'AWS_KMS'),
+              boolCtx('kms:MultiRegion', 'false'),
+            ],
+            undefined,
+            callerBoundaryDoc,
+          );
+          missingActions.push(...encKeyFailed);
+        }
+        if (input.requiredCallerActions.includes('kms:CreateAlias')) {
+          for (const aliasCandidate of [input.expectedSigningAliasName, input.expectedEncryptionAliasName]) {
+            if (!aliasCandidate) continue;
+            const aliasArn = `arn:aws:kms:${this.region}:${accountId}:${normalizeAlias(aliasCandidate)}`;
+            const aliasFailed = await runSimBatch(
+              input.callerPrincipalArn,
+              ['kms:CreateAlias'],
+              [aliasArn],
+              [strCtx('aws:RequestedRegion', this.region)],
+              undefined,
+              callerBoundaryDoc,
+            );
+            missingActions.push(...aliasFailed);
           }
         }
       }
 
       if (input.requiredRoleActions.length > 0) {
-        const roleSimArgs = [
-          'iam', 'simulate-principal-policy',
-          '--policy-source-arn', input.bootstrapAuthorityRoleArn,
-          '--policy-input-list', JSON.stringify([JSON.stringify(polDoc)]),
-          '--action-names', ...input.requiredRoleActions,
-        ];
-        if (roleBoundaryDoc) {
-          roleSimArgs.push('--permissions-boundary-policy-input-list', JSON.stringify([JSON.stringify(roleBoundaryDoc)]));
-        }
-        const roleSim = (await this.runner(roleSimArgs)) as { EvaluationResults?: Array<{ EvalActionName?: string; EvalDecision?: string }> };
-        const roleDecisions = new Map<string, string>();
-        for (const r of roleSim.EvaluationResults ?? []) {
-          if (!r.EvalActionName || !r.EvalDecision || roleDecisions.has(r.EvalActionName)) {
-            missingActions.push(`role:${r.EvalActionName || 'UNKNOWN_SIMULATION_RESULT'}`);
-          } else {
-            roleDecisions.set(r.EvalActionName, r.EvalDecision);
-          }
-        }
-        for (const reqRoleAction of input.requiredRoleActions) {
-          if (roleDecisions.get(reqRoleAction) !== 'allowed') {
-            missingActions.push(`role:${reqRoleAction}`);
-          }
+        const roleFailed = await runSimBatch(
+          input.bootstrapAuthorityRoleArn,
+          input.requiredRoleActions,
+          [sampleKeyArn],
+          [...resTagCtx, strCtx('kms:SigningAlgorithm', 'RSASSA_PSS_SHA_256')],
+          [polDoc],
+          roleBoundaryDoc,
+        );
+        for (const f of roleFailed) {
+          missingActions.push(`role:${f}`);
         }
       }
 
@@ -284,7 +493,9 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         keyArn: meta.Arn,
         aliasName,
         enabled: meta.Enabled === true,
-        publicKeyPem: pub.PublicKey ? `-----BEGIN PUBLIC KEY-----\n${pub.PublicKey}\n-----END PUBLIC KEY-----` : undefined,
+        publicKeyPem: pub.PublicKey
+          ? `-----BEGIN PUBLIC KEY-----\n${(pub.PublicKey.replace(/\s+/g, '').match(/.{1,64}/g) ?? [pub.PublicKey]).join('\n')}\n-----END PUBLIC KEY-----`
+          : undefined,
         keySpec: meta.KeySpec as RootSigningKeyState['keySpec'],
         keyUsage: meta.KeyUsage as RootSigningKeyState['keyUsage'],
         keyOrigin: meta.Origin as RootSigningKeyState['keyOrigin'],
@@ -292,14 +503,37 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         keyPolicyVerified: Boolean(kpSha),
         keyPolicySha256: kpSha,
         ownerIdentityDigest: tagMap.get('UgonduIdentityDigest'),
-        managedBy: tagMap.get('ManagedBy'),
-        product: tagMap.get('Product'),
+        managedBy: tagMap.get('UgonduManagedBy') ?? tagMap.get('ManagedBy'),
+        product: tagMap.get('UgonduProduct') ?? tagMap.get('Product'),
       };
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
       if (/NotFoundException/i.test(msg)) return { exists: false, aliasName, enabled: false };
+      if (aliasName.startsWith('alias/') && /AccessDeniedException|AccessDenied/i.test(msg)) {
+        const aliasPresent = await this.isKmsAliasPresent(aliasName);
+        if (!aliasPresent) return { exists: false, aliasName, enabled: false };
+      }
       throw err;
     }
+  }
+
+  private async isKmsAliasPresent(aliasName: string): Promise<boolean> {
+    let aliasMarker: string | undefined;
+    for (let page = 0; page < 50; page += 1) {
+      const args = ['kms', 'list-aliases', '--region', this.region];
+      if (aliasMarker) args.push('--marker', aliasMarker);
+      const res = (await this.runner(args)) as {
+        Aliases?: Array<{ AliasName?: string }>;
+        Truncated?: boolean;
+        NextMarker?: string;
+      };
+      if ((res.Aliases ?? []).some((entry) => entry.AliasName === aliasName)) {
+        return true;
+      }
+      if (!res.Truncated || !res.NextMarker) break;
+      aliasMarker = res.NextMarker;
+    }
+    return false;
   }
 
   public async describeEncryptionKey(aliasName: string): Promise<RootEncryptionKeyState> {
@@ -330,14 +564,134 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         keyPolicyVerified: Boolean(kpSha),
         keyPolicySha256: kpSha,
         ownerIdentityDigest: tagMap.get('UgonduIdentityDigest'),
-        managedBy: tagMap.get('ManagedBy'),
-        product: tagMap.get('Product'),
+        managedBy: tagMap.get('UgonduManagedBy') ?? tagMap.get('ManagedBy'),
+        product: tagMap.get('UgonduProduct') ?? tagMap.get('Product'),
       };
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
       if (/NotFoundException/i.test(msg)) return { exists: false, aliasName, enabled: false };
+      if (aliasName.startsWith('alias/') && /AccessDeniedException|AccessDenied/i.test(msg)) {
+        const aliasPresent = await this.isKmsAliasPresent(aliasName);
+        if (!aliasPresent) return { exists: false, aliasName, enabled: false };
+      }
       throw err;
     }
+  }
+
+  private async resolveExistingOrOrphanedKmsKeyId(
+    aliasName: string,
+    ownership: {
+      ownerIdentityDigest: string;
+      managedBy: string;
+      keySpec: 'RSA_2048' | 'SYMMETRIC_DEFAULT';
+      keyUsage: 'SIGN_VERIFY' | 'ENCRYPT_DECRYPT';
+      keyOrigin: 'AWS_KMS';
+      multiRegion: false;
+      keyPolicySha256: string;
+      product: 'ugondu';
+    },
+  ): Promise<{ mode: 'ALREADY_ALIASED' } | { mode: 'RECOVER_ORPHAN'; keyId: string } | { mode: 'CREATE_NEW' }> {
+    const aliasedKeyIds = new Set<string>();
+    let aliasMarker: string | undefined;
+    for (let page = 0; page < 50; page += 1) {
+      const args = ['kms', 'list-aliases', '--region', this.region];
+      if (aliasMarker) args.push('--marker', aliasMarker);
+      const res = (await this.runner(args)) as {
+        Aliases?: Array<{ AliasName?: string; TargetKeyId?: string }>;
+        Truncated?: boolean;
+        NextMarker?: string;
+      };
+      for (const entry of res.Aliases ?? []) {
+        if (entry.AliasName === aliasName && entry.TargetKeyId) {
+          return { mode: 'ALREADY_ALIASED' };
+        }
+        if (entry.TargetKeyId) aliasedKeyIds.add(entry.TargetKeyId);
+      }
+      if (!res.Truncated || !res.NextMarker) break;
+      aliasMarker = res.NextMarker;
+    }
+
+    const unaliasedKeyIds: string[] = [];
+    let keyMarker: string | undefined;
+    for (let page = 0; page < 50; page += 1) {
+      const args = ['kms', 'list-keys', '--region', this.region];
+      if (keyMarker) args.push('--marker', keyMarker);
+      const res = (await this.runner(args)) as {
+        Keys?: Array<{ KeyId?: string }>;
+        Truncated?: boolean;
+        NextMarker?: string;
+      };
+      for (const entry of res.Keys ?? []) {
+        if (entry.KeyId && !aliasedKeyIds.has(entry.KeyId)) unaliasedKeyIds.push(entry.KeyId);
+      }
+      if (!res.Truncated || !res.NextMarker) break;
+      keyMarker = res.NextMarker;
+    }
+
+    const matchingOrphanKeyIds: string[] = [];
+    for (const candidateKeyId of unaliasedKeyIds) {
+      try {
+        const tagsRes = (await this.runner([
+          'kms', 'list-resource-tags', '--region', this.region, '--key-id', candidateKeyId,
+        ])) as { Tags?: Array<{ TagKey: string; TagValue: string }> };
+        const tagMap = new Map((tagsRes.Tags ?? []).map((t) => [t.TagKey, t.TagValue]));
+        const managedByTag = tagMap.get('UgonduManagedBy') ?? tagMap.get('ManagedBy');
+        const productTag = tagMap.get('UgonduProduct') ?? tagMap.get('Product');
+        if (tagMap.get('UgonduIdentityDigest') !== ownership.ownerIdentityDigest ||
+            managedByTag !== ownership.managedBy ||
+            productTag !== ownership.product) {
+          continue;
+        }
+
+        const desc = (await this.runner([
+          'kms', 'describe-key', '--region', this.region, '--key-id', candidateKeyId,
+        ])) as {
+          KeyMetadata?: {
+            KeyId?: string;
+            Arn?: string;
+            Enabled?: boolean;
+            KeyState?: string;
+            KeyManager?: string;
+            KeySpec?: string;
+            KeyUsage?: string;
+            Origin?: string;
+            MultiRegion?: boolean;
+          };
+        };
+        const meta = desc.KeyMetadata;
+        if (!meta || meta.KeyId !== candidateKeyId || !meta.Arn ||
+            meta.Enabled !== true || (meta.KeyState ?? 'Enabled') !== 'Enabled' ||
+            (meta.KeyManager ?? 'CUSTOMER') !== 'CUSTOMER' ||
+            meta.KeySpec !== ownership.keySpec || meta.KeyUsage !== ownership.keyUsage ||
+            meta.Origin !== ownership.keyOrigin || meta.MultiRegion !== ownership.multiRegion) {
+          continue;
+        }
+
+        const kpRes = (await this.runner([
+          'kms', 'get-key-policy', '--region', this.region, '--key-id', candidateKeyId, '--policy-name', 'default',
+        ])) as { Policy?: string };
+        if (!kpRes.Policy || sha256Canonical(JSON.parse(kpRes.Policy)) !== ownership.keyPolicySha256) {
+          continue;
+        }
+        matchingOrphanKeyIds.push(candidateKeyId);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        // ABAC denies ListResourceTags/DescribeKey on untagged or foreign keys in the account;
+        // skip only AccessDenied/NotFound and fail closed on any transport/service error.
+        if (/AccessDeniedException|AccessDenied|NotFoundException/i.test(msg)) continue;
+        throw err;
+      }
+    }
+
+    if (matchingOrphanKeyIds.length > 1) {
+      throw new Error(
+        `KMS_ORPHAN_AMBIGUOUS:${aliasName}:count=${matchingOrphanKeyIds.length}:keyIds=${matchingOrphanKeyIds.sort().join(',')}`,
+      );
+    }
+    if (matchingOrphanKeyIds.length === 1) {
+      return { mode: 'RECOVER_ORPHAN', keyId: matchingOrphanKeyIds[0] };
+    }
+    return { mode: 'CREATE_NEW' };
   }
 
   public async provisionSigningKey(
@@ -354,23 +708,33 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       product: 'ugondu';
     },
   ): Promise<RootSigningKeyState> {
-    const tags = JSON.stringify([
-      { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
-      { TagKey: 'ManagedBy', TagValue: ownership.managedBy },
-      { TagKey: 'Product', TagValue: ownership.product },
-    ]);
-    const createArgs = [
-      'kms', 'create-key', '--region', this.region,
-      '--key-spec', ownership.keySpec,
-      '--key-usage', ownership.keyUsage,
-      '--origin', ownership.keyOrigin,
-      '--policy', ownership.keyPolicyDocument,
-      '--tags', tags,
-    ];
-    const created = (await this.runner(createArgs)) as { KeyMetadata?: { KeyId?: string } };
-    const keyId = created.KeyMetadata?.KeyId;
-    if (!keyId) throw new Error('KMS_CREATE_KEY_NO_ID');
-    await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
+    const resolution = await this.resolveExistingOrOrphanedKmsKeyId(aliasName, ownership);
+    if (resolution.mode !== 'ALREADY_ALIASED') {
+      let keyId: string | undefined;
+      if (resolution.mode === 'RECOVER_ORPHAN') {
+        keyId = resolution.keyId;
+      } else {
+        assertRootKeyAdminPreserved(ownership.keyPolicyDocument);
+        const tags = JSON.stringify([
+          { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
+          { TagKey: 'UgonduManagedBy', TagValue: ownership.managedBy },
+          { TagKey: 'UgonduProduct', TagValue: ownership.product },
+        ]);
+        const createArgs = [
+          'kms', 'create-key', '--region', this.region,
+          '--key-spec', ownership.keySpec,
+          '--key-usage', ownership.keyUsage,
+          '--origin', ownership.keyOrigin,
+          '--bypass-policy-lockout-safety-check',
+          '--policy', ownership.keyPolicyDocument,
+          '--tags', tags,
+        ];
+        const created = (await this.runner(createArgs)) as { KeyMetadata?: { KeyId?: string } };
+        keyId = created.KeyMetadata?.KeyId;
+        if (!keyId) throw new Error('KMS_CREATE_KEY_NO_ID');
+      }
+      await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
+    }
     const state = await this.describeSigningKey(aliasName);
     if (state.keyPolicySha256 !== ownership.keyPolicySha256) {
       return { ...state, keyPolicyVerified: false };
@@ -392,22 +756,32 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       product: 'ugondu';
     },
   ): Promise<RootEncryptionKeyState> {
-    const tags = JSON.stringify([
-      { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
-      { TagKey: 'ManagedBy', TagValue: ownership.managedBy },
-      { TagKey: 'Product', TagValue: ownership.product },
-    ]);
-    const created = (await this.runner([
-      'kms', 'create-key', '--region', this.region,
-      '--key-spec', ownership.keySpec,
-      '--key-usage', ownership.keyUsage,
-      '--origin', ownership.keyOrigin,
-      '--policy', ownership.keyPolicyDocument,
-      '--tags', tags,
-    ])) as { KeyMetadata?: { KeyId?: string } };
-    const keyId = created.KeyMetadata?.KeyId;
-    if (!keyId) throw new Error('KMS_CREATE_ENCRYPTION_KEY_NO_ID');
-    await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
+    const resolution = await this.resolveExistingOrOrphanedKmsKeyId(aliasName, ownership);
+    if (resolution.mode !== 'ALREADY_ALIASED') {
+      let keyId: string | undefined;
+      if (resolution.mode === 'RECOVER_ORPHAN') {
+        keyId = resolution.keyId;
+      } else {
+        assertRootKeyAdminPreserved(ownership.keyPolicyDocument);
+        const tags = JSON.stringify([
+          { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
+          { TagKey: 'UgonduManagedBy', TagValue: ownership.managedBy },
+          { TagKey: 'UgonduProduct', TagValue: ownership.product },
+        ]);
+        const created = (await this.runner([
+          'kms', 'create-key', '--region', this.region,
+          '--key-spec', ownership.keySpec,
+          '--key-usage', ownership.keyUsage,
+          '--origin', ownership.keyOrigin,
+          '--bypass-policy-lockout-safety-check',
+          '--policy', ownership.keyPolicyDocument,
+          '--tags', tags,
+        ])) as { KeyMetadata?: { KeyId?: string } };
+        keyId = created.KeyMetadata?.KeyId;
+        if (!keyId) throw new Error('KMS_CREATE_ENCRYPTION_KEY_NO_ID');
+      }
+      await this.runner(['kms', 'create-alias', '--region', this.region, '--alias-name', aliasName, '--target-key-id', keyId]);
+    }
     const state = await this.describeEncryptionKey(aliasName);
     if (state.keyPolicySha256 !== ownership.keyPolicySha256) {
       return { ...state, keyPolicyVerified: false };
@@ -423,13 +797,28 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         throw new Error(`ROOT_BOOTSTRAP_SESSION_CREDENTIALS_MISSING:${sessionKey}`);
       }
     }
-    const res = (await this.runner([
+    const signArgs = [
       'kms', 'sign', '--region', this.region, '--key-id', keyId,
       '--message', Buffer.from(digestHex, 'utf8').toString('base64'),
       '--message-type', 'RAW',
       '--signing-algorithm', 'RSASSA_PSS_SHA_256',
-    ], sessionEnv)) as { Signature?: string };
-    if (!res.Signature) throw new Error('KMS_SIGN_NO_SIGNATURE');
+    ];
+    const maxAttempts = sessionEnv ? 6 : 1;
+    let res: { Signature?: string } | undefined;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        res = (await this.runner(signArgs, sessionEnv)) as { Signature?: string };
+        break;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
+        if (attempt < maxAttempts && /AccessDeniedException|AccessDenied/i.test(msg)) {
+          await new Promise((resolve) => setTimeout(resolve, Math.min(this.tableCreationPollIntervalMs * attempt, 3000)));
+          continue;
+        }
+        throw err;
+      }
+    }
+    if (!res?.Signature) throw new Error('KMS_SIGN_NO_SIGNATURE');
     return { signatureBase64: res.Signature, algorithm: 'RSASSA_PSS_SHA_256' };
   }
 
@@ -482,16 +871,60 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       ])) as { Tags?: Array<{ Key: string; Value: string }> };
       const tagMap = new Map((tagsRes.Tags ?? []).map((tag) => [tag.Key, tag.Value]));
       let resourcePolicyVerified = false;
-      try {
-        // The root registry contract requires no resource policy. Treat any
-        // existing policy as unqualified until an explicit, reviewed allowlist
-        // verifier exists; never equate a successful read with safe policy.
-        await this.runner(['dynamodb', 'get-resource-policy', '--region', this.region, '--resource-arn', tableArn]);
-        resourcePolicyVerified = false;
-      } catch (rpErr: unknown) {
-        if (/PolicyNotFoundException/i.test(rpErr instanceof Error ? rpErr.message : String(rpErr))) {
-          resourcePolicyVerified = true;
+      let resourcePolicyState: RootRegistryTableState['resourcePolicyState'] = 'UNVERIFIED_READBACK_ERROR';
+      let resourcePolicyRawOutcome = 'UNCHECKED';
+      let resourcePolicyCheckAttempts = 0;
+      let accessBoundaryMode: RootRegistryTableState['accessBoundaryMode'] = 'UNVERIFIED';
+      const requiredAbsenceConfirmations = 2;
+      let confirmedAbsenceCount = 0;
+      for (let checkIdx = 0; checkIdx < requiredAbsenceConfirmations; checkIdx += 1) {
+        if (checkIdx > 0) {
+          await new Promise((resolve) => setTimeout(resolve, Math.min(this.tableCreationPollIntervalMs, 250)));
         }
+        let attemptDone = false;
+        for (let retry = 0; retry < 3 && !attemptDone; retry += 1) {
+          resourcePolicyCheckAttempts += 1;
+          try {
+            // DynamoDB GetResourcePolicy is eventually consistent. Confirm absence across
+            // two reads; reject any attached resource policy fail-closed and record its digest.
+            const rpRes = (await this.runner([
+              'dynamodb', 'get-resource-policy', '--region', this.region, '--resource-arn', tableArn,
+            ])) as { Policy?: string; RevisionId?: string };
+            const parsedPolicy = typeof rpRes?.Policy === 'string' && rpRes.Policy.trim()
+              ? (() => { try { return JSON.parse(rpRes.Policy); } catch { return rpRes.Policy; } })()
+              : rpRes ?? {};
+            const policySha = sha256Canonical(parsedPolicy);
+            resourcePolicyVerified = false;
+            resourcePolicyState = 'REJECTED_UNEXPECTED_POLICY';
+            resourcePolicyRawOutcome = `POLICY_PRESENT_SHA256:${policySha}`;
+            accessBoundaryMode = 'UNQUALIFIED_RESOURCE_POLICY_PRESENT';
+            attemptDone = true;
+          } catch (rpErr: unknown) {
+            const errMsg = rpErr instanceof Error ? `${rpErr.message} ${(rpErr as { stderr?: string }).stderr ?? ''}` : String(rpErr);
+            if (/PolicyNotFoundException/i.test(errMsg)) {
+              confirmedAbsenceCount += 1;
+              attemptDone = true;
+            } else if (retry < 2 && /ThrottlingException|InternalServerError|RequestLimitExceeded|ServiceUnavailable/i.test(errMsg)) {
+              await new Promise((resolve) => setTimeout(resolve, Math.min(this.tableCreationPollIntervalMs * (retry + 1), 500)));
+            } else {
+              const errCode = (errMsg.match(/\(([A-Za-z0-9]+Exception|[A-Za-z0-9]+Error|AccessDenied)\)/)?.[1]) ?? 'GetResourcePolicyError';
+              resourcePolicyVerified = false;
+              resourcePolicyState = 'UNVERIFIED_READBACK_ERROR';
+              resourcePolicyRawOutcome = `ERROR:${errCode}`;
+              accessBoundaryMode = 'UNVERIFIED';
+              attemptDone = true;
+            }
+          }
+        }
+        if (resourcePolicyState === 'REJECTED_UNEXPECTED_POLICY' || (resourcePolicyState === 'UNVERIFIED_READBACK_ERROR' && confirmedAbsenceCount === 0)) {
+          break;
+        }
+      }
+      if (confirmedAbsenceCount === requiredAbsenceConfirmations) {
+        resourcePolicyVerified = true;
+        resourcePolicyState = 'ABSENT_POLICY_NOT_FOUND_CONFIRMED';
+        resourcePolicyRawOutcome = 'PolicyNotFoundException';
+        accessBoundaryMode = 'SAME_ACCOUNT_IDENTITY_AND_KMS_KEY_POLICY_ONLY';
       }
       return {
         exists: true,
@@ -505,9 +938,13 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         pitrEnabled,
         deletionProtectionEnabled: t.DeletionProtectionEnabled === true,
         resourcePolicyVerified,
+        resourcePolicyState,
+        resourcePolicyRawOutcome,
+        resourcePolicyCheckAttempts,
+        accessBoundaryMode,
         ownerIdentityDigest: tagMap.get('UgonduIdentityDigest'),
-        managedBy: tagMap.get('ManagedBy'),
-        product: tagMap.get('Product'),
+        managedBy: tagMap.get('UgonduManagedBy') ?? tagMap.get('ManagedBy'),
+        product: tagMap.get('UgonduProduct') ?? tagMap.get('Product'),
       };
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -537,7 +974,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       createArgs.push(
         '--deletion-protection-enabled',
         '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`,
-        `Key=ManagedBy,Value=${input.managedBy}`, `Key=Product,Value=${input.product}`,
+        `Key=UgonduManagedBy,Value=${input.managedBy}`, `Key=UgonduProduct,Value=${input.product}`,
       );
       await this.runner(createArgs);
     } catch (err: unknown) {
@@ -570,25 +1007,55 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     kmsKeyArn?: string;
     deletionProtectionEnabled: true;
   }): Promise<RootRegistryTableState> {
-    const updateArgs = ['dynamodb', 'update-table', '--region', this.region, '--table-name', input.tableName];
+    const runIdempotentUpdateTable = async (extraArgs: string[]): Promise<void> => {
+      try {
+        await this.runner(['dynamodb', 'update-table', '--region', this.region, '--table-name', input.tableName, ...extraArgs]);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
+        if (!/Nothing to update|already enabled|unchanged|SSEStatus is already/i.test(msg)) {
+          throw err;
+        }
+      }
+    };
     if (input.kmsKeyArn) {
-      updateArgs.push('--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`);
+      await runIdempotentUpdateTable(['--sse-specification', `Enabled=true,SSEType=KMS,KMSMasterKeyId=${input.kmsKeyArn}`]);
+    } else {
+      await runIdempotentUpdateTable(['--deletion-protection-enabled']);
     }
-    updateArgs.push('--deletion-protection-enabled');
-    await this.runner(updateArgs);
-    await this.runner([
-      'dynamodb', 'update-continuous-backups', '--region', this.region, '--table-name', input.tableName,
-      '--point-in-time-recovery-specification', 'PointInTimeRecoveryEnabled=true',
-    ]);
 
     const deadline = Date.now() + this.tableCreationTimeoutMs;
+    let pitrUpdated = false;
+    while (!pitrUpdated) {
+      try {
+        await this.runner([
+          'dynamodb', 'update-continuous-backups', '--region', this.region, '--table-name', input.tableName,
+          '--point-in-time-recovery-specification', 'PointInTimeRecoveryEnabled=true',
+        ]);
+        pitrUpdated = true;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? `${err.message} ${(err as { stderr?: string }).stderr ?? ''}` : String(err);
+        if (Date.now() < deadline && /TableInUseException|ContinuousBackupsUnavailableException/i.test(msg)) {
+          await new Promise((resolve) => setTimeout(resolve, this.tableCreationPollIntervalMs));
+          continue;
+        }
+        throw err;
+      }
+    }
+
     let lastState: RootRegistryTableState | undefined;
+    let deletionProtectionSent = !input.kmsKeyArn;
     while (Date.now() < deadline) {
       lastState = await this.describeRegistryTable(input.tableName);
       if (!lastState.exists) throw new Error('DYNAMODB_ROOT_REGISTRY_DISAPPEARED_DURING_PROTECTION_UPDATE');
       if (!lastState.resourcePolicyVerified) throw new Error('DYNAMODB_ROOT_REGISTRY_RESOURCE_POLICY_NOT_VERIFIED');
       if (input.kmsKeyArn && lastState.kmsEncrypted && lastState.kmsKeyArn !== input.kmsKeyArn) {
         throw new Error('DYNAMODB_ROOT_REGISTRY_KMS_KEY_MISMATCH');
+      }
+      if (lastState.status === 'ACTIVE' && input.deletionProtectionEnabled && !lastState.deletionProtectionEnabled && !deletionProtectionSent) {
+        await runIdempotentUpdateTable(['--deletion-protection-enabled']);
+        deletionProtectionSent = true;
+        await new Promise((resolve) => setTimeout(resolve, this.tableCreationPollIntervalMs));
+        continue;
       }
       const encryptionReady = input.kmsKeyArn
         ? lastState.kmsEncrypted && lastState.kmsKeyArn === input.kmsKeyArn
@@ -659,7 +1126,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         'sts', 'assume-role', '--role-arn', input.roleArn,
         '--role-session-name', input.temporaryGrantName.slice(0, 64),
         '--duration-seconds', '900',
-        '--tags', `Key=UgonduIdentityDigest,Value=${input.ownerIdentityDigest}`,
+        '--tags', `Key=UgonduTransactionId,Value=${input.temporaryGrantName}`, 'Key=UgonduCOR,Value=true',
       ])) as { Credentials?: { AccessKeyId: string; SecretAccessKey: string; SessionToken: string } };
       if (assumed.Credentials) {
         this.sessionEnvs.set(input.temporaryGrantName, {
@@ -707,7 +1174,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     ownerIdentityDigest: string;
     transactionId: string;
     leaseTtlSeconds: number;
-  }): Promise<{ acquired: boolean; leaseToken?: string; expiresAt?: string; detail?: string }> {
+  }): Promise<{ acquired: boolean; leaseToken?: string; fencingGeneration?: number; expiresAt?: string; detail?: string }> {
     const adapter = new DynamoDbRootBootstrapLeaseAdapter(
       input.tableName,
       new AwsCliDynamoDbRootBootstrapLeasePort(input.tableName, this.region),
@@ -715,16 +1182,54 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
     return adapter.acquireRootBootstrapLease(input);
   }
 
+  public async renewAndVerifyRootBootstrapLease(input: {
+    tableName: string;
+    ownerIdentityDigest: string;
+    transactionId: string;
+    leaseToken: string;
+    expectedFencingGeneration: number;
+    leaseTtlSeconds: number;
+  }): Promise<{ held: boolean; fencingGeneration?: number; expiresAt?: string; detail?: string }> {
+    const adapter = new DynamoDbRootBootstrapLeaseAdapter(
+      input.tableName,
+      new AwsCliDynamoDbRootBootstrapLeasePort(input.tableName, this.region),
+    );
+    return adapter.renewAndVerifyRootBootstrapLease(input);
+  }
+
   public async releaseRootBootstrapLease(input: {
     tableName: string;
     ownerIdentityDigest: string;
     transactionId: string;
     leaseToken: string;
+    expectedFencingGeneration?: number;
   }): Promise<{ released: boolean; readBackStillOwned: boolean; detail?: string }> {
     const adapter = new DynamoDbRootBootstrapLeaseAdapter(
       input.tableName,
       new AwsCliDynamoDbRootBootstrapLeasePort(input.tableName, this.region),
     );
     return adapter.releaseRootBootstrapLease(input);
+  }
+
+  public async recoverExpiredRootBootstrapLease(input: {
+    tableName: string;
+    ownerIdentityDigest: string;
+    expectedStaleOwnerToken: string;
+    expectedFencingGeneration: number;
+    operatorAttestation: string;
+    recoveryReason: string;
+    nowEpochSeconds?: number;
+  }): Promise<{
+    recovered: boolean;
+    previousFencingGeneration?: number;
+    newFencingGeneration?: number;
+    recoveredAt?: string;
+    detail?: string;
+  }> {
+    const adapter = new DynamoDbRootBootstrapLeaseAdapter(
+      input.tableName,
+      new AwsCliDynamoDbRootBootstrapLeasePort(input.tableName, this.region),
+    );
+    return adapter.recoverExpiredRootBootstrapLease(input);
   }
 }

@@ -104,22 +104,26 @@ export async function createSdkK8sClient(): Promise<K8sRbacClient> {
   const rbac = kc.makeApiClient(sdk.RbacAuthorizationV1Api);
   const authz = kc.makeApiClient(sdk.AuthorizationV1Api);
 
+  const unwrap = <T>(res: any): T => (res && typeof res === 'object' && 'body' in res ? res.body : res) as T;
+
   return {
-    listClusterRoles: () => wrap(async () => (await rbac.listClusterRole()).body.items ?? []),
-    readClusterRole: (name) => wrap(async () => (await rbac.readClusterRole(name)).body),
-    createClusterRole: (role) => wrap(async () => { await rbac.createClusterRole(role); }),
-    replaceClusterRole: (name, role) => wrap(async () => { await rbac.replaceClusterRole(name, role); }),
-    deleteClusterRole: (name) => wrap(async () => { await rbac.deleteClusterRole(name); }),
-    listClusterRoleBindings: () => wrap(async () => (await rbac.listClusterRoleBinding()).body.items ?? []),
-    createClusterRoleBinding: (binding) => wrap(async () => { await rbac.createClusterRoleBinding(binding); }),
-    deleteClusterRoleBinding: (name) => wrap(async () => { await rbac.deleteClusterRoleBinding(name); }),
+    listClusterRoles: () => wrap(async () => unwrap<{ items?: K8sClusterRole[] }>(await rbac.listClusterRole())?.items ?? []),
+    readClusterRole: (name) => wrap(async () => unwrap<K8sClusterRole>(await rbac.readClusterRole({ name }))),
+    createClusterRole: (role) => wrap(async () => { await rbac.createClusterRole({ body: role }); }),
+    replaceClusterRole: (name, role) => wrap(async () => { await rbac.replaceClusterRole({ name, body: role }); }),
+    deleteClusterRole: (name) => wrap(async () => { await rbac.deleteClusterRole({ name }); }),
+    listClusterRoleBindings: () => wrap(async () => unwrap<{ items?: K8sClusterRoleBinding[] }>(await rbac.listClusterRoleBinding())?.items ?? []),
+    createClusterRoleBinding: (binding) => wrap(async () => { await rbac.createClusterRoleBinding({ body: binding }); }),
+    deleteClusterRoleBinding: (name) => wrap(async () => { await rbac.deleteClusterRoleBinding({ name }); }),
     reviewAccess: (spec) => wrap(async () => {
-      const res = await authz.createSubjectAccessReview({
-        apiVersion: 'authorization.k8s.io/v1',
-        kind: 'SubjectAccessReview',
-        spec: { user: spec.user, groups: spec.groups, resourceAttributes: { verb: spec.verb, group: spec.group, resource: spec.resource } },
-      });
-      const status = res.body.status ?? {};
+      const res = unwrap<{ status?: K8sAccessReview }>(await authz.createSubjectAccessReview({
+        body: {
+          apiVersion: 'authorization.k8s.io/v1',
+          kind: 'SubjectAccessReview',
+          spec: { user: spec.user, groups: spec.groups, resourceAttributes: { verb: spec.verb, group: spec.group, resource: spec.resource } },
+        },
+      }));
+      const status: Partial<K8sAccessReview> = res?.status ?? {};
       return { allowed: Boolean(status.allowed), denied: Boolean(status.denied), reason: status.reason };
     }),
   };

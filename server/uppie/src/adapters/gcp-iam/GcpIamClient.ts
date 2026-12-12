@@ -101,7 +101,7 @@ async function wrap<T>(call: () => Promise<T>): Promise<T> {
 
 /**
  * Builds the production client from @google-cloud/resource-manager, @google-cloud/iam and
- * @google-cloud/policytroubleshooter (loaded on demand, so the packages are only required when this adapter is used).
+ * @google-cloud/policy-troubleshooter (loaded on demand, so the packages are only required when this adapter is used).
  * A service-account key is used only when clientEmail and privateKey are both supplied; otherwise Application Default
  * Credentials apply.
  */
@@ -112,7 +112,7 @@ export async function createSdkGcpIamClient(context: AdapterContext): Promise<Gc
   try {
     rm = await import('@google-cloud/resource-manager');
     iam = await import('@google-cloud/iam');
-    checker = await import('@google-cloud/policytroubleshooter');
+    checker = await import('@google-cloud/policy-troubleshooter');
   } catch (err: any) {
     throw new Error(__t('uppie.adapter.gcp.sdk_unavailable', { error: err?.message ?? String(err) }));
   }

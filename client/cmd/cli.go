@@ -122,25 +122,101 @@ func PromptDestructive(targetPath string, force bool) bool {
 	}
 }
 
+// RenderHelp builds the task-grouped, localized CLI reference covering all top-level commands, global flags, examples, and environment variables.
+func RenderHelp() string {
+	var sb strings.Builder
+	writeLine := func(key string) {
+		sb.WriteString(i18n.T(key))
+		sb.WriteByte('\n')
+	}
+	writeSection := func(headerKey string, itemKeys ...string) {
+		sb.WriteByte('\n')
+		sb.WriteString(i18n.T(headerKey))
+		sb.WriteByte('\n')
+		for _, k := range itemKeys {
+			sb.WriteString(i18n.T(k))
+			sb.WriteByte('\n')
+		}
+	}
+
+	writeLine("cli_title")
+	writeLine("cli_subtitle")
+	writeLine("cli_divider")
+	writeLine("cmd_usage")
+
+	writeSection(
+		"help_section_delivery",
+		"cmd_plan_help",
+		"cmd_deploy_help",
+		"cmd_status_help",
+		"cmd_resume_help",
+		"cmd_operation_help",
+		"cmd_cancel_help",
+		"cmd_rollback_help",
+		"cmd_repair_help",
+	)
+
+	writeSection(
+		"help_section_governance",
+		"cmd_policy_help",
+		"cmd_access_help",
+		"cmd_identity_help",
+		"cmd_capability_help",
+		"cmd_evidence_help",
+	)
+
+	writeSection(
+		"help_section_platform",
+		"cmd_environment_help",
+		"cmd_provider_help",
+		"cmd_models_help",
+		"cmd_plugins_help",
+		"cmd_config_help",
+		"cmd_auth_help",
+		"cmd_locale_help",
+	)
+
+	writeSection(
+		"help_section_diagnostics",
+		"cmd_doctor_help",
+		"cmd_version_help",
+		"cmd_help_help",
+	)
+
+	writeSection(
+		"help_section_flags",
+		"help_flag_target",
+		"help_flag_provider",
+		"help_flag_region",
+		"help_flag_format",
+		"help_flag_output",
+		"help_flag_locale",
+		"help_flag_safety",
+	)
+
+	writeSection(
+		"help_section_examples",
+		"help_example_plan",
+		"help_example_deploy",
+		"help_example_policy",
+		"help_example_access",
+		"help_example_evidence",
+	)
+
+	sb.WriteByte('\n')
+	writeLine("env_vars")
+	for _, envKey := range []string{"env_token", "env_api_url", "env_target_env", "env_locale"} {
+		sb.WriteString("  ")
+		sb.WriteString(i18n.T(envKey))
+		sb.WriteByte('\n')
+	}
+
+	return strings.TrimRight(sb.String(), "\n")
+}
+
 // PrintHelp outputs the CLI documentation
 func PrintHelp() {
-	fmt.Println(i18n.T("cli_title"))
-	fmt.Println(i18n.T("cli_subtitle"))
-	fmt.Println(i18n.T("cli_divider"))
-	fmt.Println(i18n.T("cmd_usage"))
-	fmt.Println(i18n.T("cmd_deploy_help"))
-	fmt.Println(i18n.T("cmd_resume_help"))
-	fmt.Println(i18n.T("cmd_status_help"))
-	fmt.Println(i18n.T("cmd_rollback_help"))
-	fmt.Println(i18n.T("cmd_plugins_help"))
-	fmt.Println(i18n.T("cmd_locale_help"))
-	fmt.Println(i18n.T("cmd_version_help"))
-	fmt.Println(i18n.T("cmd_help_help"))
-	fmt.Printf("\n%s\n", i18n.T("env_vars"))
-	fmt.Printf("  %s\n", i18n.T("env_token"))
-	fmt.Printf("  %s\n", i18n.T("env_api_url"))
-	fmt.Printf("  %s\n", i18n.T("env_target_env"))
-	fmt.Printf("  %s\n", i18n.T("env_locale"))
+	fmt.Println(RenderHelp())
 }
 
 // SaveTransactionRecipe persists recipe under ~/.ugondu/transactions/<txId>/recipe.json

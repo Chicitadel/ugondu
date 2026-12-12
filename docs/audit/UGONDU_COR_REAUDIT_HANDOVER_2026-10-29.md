@@ -341,3 +341,70 @@ A second re-audit closed the explicit skip bypass as well: `UGONDU_SKIP_BUILD=tr
 - B09, B10, B12-B16 and C22 are not closed by this work. They require separate objective-level assessment; where static inspection is inherently appropriate, it must test the complete contract and meaningful negative cases.
 - AWS physical deployment remains intentionally deferred. The code must stay portable and must not require AWS runtime services for DirectAdmin execution.
 - Release posture remains `PARTIAL / RELEASE BLOCKED / NOT CERTIFIED`.
+
+---
+
+## 2026-12-11 Continuation Handover — Root Bootstrap, Naming & Bundle Closure
+
+### Canonical state
+
+- Product: Ugondu.
+- Repository: `Chicitadel/ugondu`.
+- Branch: `fix/root-bootstrap-lease-expiry-safety-2026-12-11`.
+- PR: [#86](https://github.com/Chicitadel/ugondu/pull/86), Draft and unmerged.
+- Baseline: `e5b1177eba322001658c49c6826573e7d91ca176`.
+- Last supplied synchronized local/remote point: `f61d3a4a1f660d882abf34310f52db8d14c365ed`.
+- Last recorded remote head after this execution's documentation update: `a329e6b521d66e469fa2a0420b5e0272fd4ff338`.
+- Remote branch advanced 13 commits beyond the last supplied local point. The Windows working tree was not accessible to this execution; do not claim local synchronization.
+
+### Changes made during this continuation
+
+1. KMS orphan recovery, canonical ABAC tag alignment, monotonic DynamoDB lease fencing, lease renewal/recovery and pre-mutation fencing remain part of the PR source.
+2. `ResourceNamingStrategy.createWithCollisionRecovery` now preserves the reservation when a provider operation may have committed but ownership evidence is unavailable or mismatched. It tombstones only a confirmed provider-side name conflict with completed negative ownership read-back.
+3. The signed bundle manifest now includes `UniversalBootstrapTypes.ts` and `CanonicalPolicyRegistry.ts`; the required artifact count is 48.
+4. `UniversalBootstrapRuntime.loadUniversalBootstrapBundle` now checks manifest shape, duplicate artifact IDs/paths, safe path containment, required artifact existence, entrypoint membership and the critical bootstrap runtime dependency list.
+5. The standalone validator, bundle schema, regression tests, bootstrap guide, naming audit, master checklist and COR qualification record were updated.
+6. PR #86 title/body now describe the current changes and remaining release blockers.
+
+### Next required actions
+
+1. Fetch PR #86 and inspect the exact current head; never reset or overwrite local work.
+2. On the local Windows checkout, inspect `git status --short --branch`, fetch origin, compare local and remote history, then fast-forward only if the working tree is clean and histories permit it.
+3. Run the exact local build/typecheck/naming/bootstrap/bundle/workspace test sequence and record the actual commit and exit codes.
+4. Wait for exact-head GitHub Actions on the final candidate; review all jobs, skipped gates and artifacts, not just the overall workflow label.
+5. Recompute the detached bootstrap-bundle digest and obtain a fresh signature from the independently controlled production trust root.
+6. Perform controlled AWS physical qualification only after approval and production trust-root verification. Verify IAM/SCP/session/resource policy behavior, KMS signing/encryption, DynamoDB encryption/PITR/deletion protection, lease concurrency/recovery, owner read-back and temporary privilege revocation.
+7. Do not treat DynamoDB fencing as able to cancel an already in-flight KMS RPC. Expired-lease recovery requires independent proof that the prior worker and STS session cannot mutate.
+8. Complete candidate-bound evidence freshness, independent COR finalization and final authority signature.
+
+### Current disposition
+
+`PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.
+
+PR #86 must remain Draft and unmerged until exact-head source verification, local synchronization, signed bundle trust-root verification and physical qualification are complete.
+
+
+## 2026-12-11 Additional self-bootstrap closure follow-up
+
+A second import-graph pass found the transitive `PermissionClosureEngine.ts` dependency, the CLI's broad `@ugondu/capabilities` barrel import and the runtime's broad `@ugondu/shared` barrel import.
+
+PR #86 now:
+- Adds `PermissionClosureEngine.ts` and the scoped build/runtime dependencies to the signed bundle. Required artifact count: **69**.
+- Loads only direct compiled `RootBootstrapEngine.js` and `AwsCliRootBootstrapTransport.js` modules from the CLI.
+- Imports localization through `@ugondu/shared/i18n`.
+- Adds scoped TypeScript configs, workspace build scripts and root `npm run bootstrap:build`.
+- Adds bundle invariants and regression/CI checks for direct entrypoints and scoped builds.
+
+The source candidate before this handover update was `ade1f6b388110a6de145198bf772b6b279bc6ac1`. It has not been locally built or physically qualified. Exact-head CI, local fast-forward, a fresh detached production bundle signature and controlled AWS qualification remain mandatory. Keep PR #86 Draft and unmerged.
+
+
+## 2026-12-11 Signature-before-load follow-up
+
+A final order-of-execution review found that the runtime signature check occurred after the CLI imported compiled modules and could consume stale/tampered `dist` output. PR #86 now verifies the detached signature using Node built-ins before any compiled module import, checks the executing CLI hash against the signed artifact, rebuilds scoped modules from the signed source only after verification, then loads direct bootstrap entrypoints. Runtime performs a second signature verification before provider operations. Artifact sorting is now locale-independent.
+
+The new candidate is `52daa681d42e4e57d359566f02548f05ccb88cdb`. Previous signatures are invalid. Exact-head CI, local fast-forward/tests, fresh detached production signing and controlled AWS physical qualification remain mandatory. The CLI itself is the minimal trusted verifier and must be run from the immutable reviewed commit.
+
+
+## 2026-12-11 Critical dependency-set enforcement follow-up
+
+The minimal CLI verifier now carries a hardcoded reviewed set of 34 critical bootstrap runtime/build/localization paths. It refuses to hash/verify/build/load if any required path is missing from the signed manifest. The new invariant `bootstrap_cli_enforces_required_runtime_dependency_set` is enforced by the manifest, schema, runtime, validator and tests. The 69-artifact manifest remains the candidate scope. Exact-head CI, local fast-forward/testing, fresh detached signing and physical AWS qualification remain outstanding.

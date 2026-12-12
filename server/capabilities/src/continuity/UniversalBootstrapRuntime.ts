@@ -17,8 +17,13 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { __t } from '@ugondu/shared';
-import { ResourceNamingStrategy, type ResourceNameProfile, type ResourceNameReservationReceipt } from './ResourceNamingStrategy';
+import { __t } from '@ugondu/shared/i18n';
+import {
+  ResourceNamingStrategy,
+  type ResourceNameProfile,
+  type ResourceNameRegistryPort,
+  type ResourceNameReservationReceipt,
+} from './ResourceNamingStrategy';
 import {
   buildAuthorityGapDiagnosis,
   CLOUDFORMATION_RESOURCE_MAP,
@@ -90,14 +95,113 @@ export class UniversalBootstrapRuntime {
       bundle.bundle_invariants?.runtime_permissions_must_not_exceed_approved_plan !== true ||
       bundle.bundle_invariants?.deployer_owns_resource_naming !== true ||
       bundle.bundle_invariants?.atomic_name_reservation_before_apply !== true ||
-      bundle.bundle_invariants?.never_rename_existing_resources_automatically !== true
+      bundle.bundle_invariants?.never_rename_existing_resources_automatically !== true ||
+      bundle.bundle_invariants?.bootstrap_runtime_dependencies_must_be_manifested !== true ||
+      bundle.bundle_invariants?.ambiguous_provider_create_must_preserve_reservation !== true ||
+      bundle.bundle_invariants?.bootstrap_cli_uses_direct_bootstrap_entrypoints !== true ||
+      bundle.bundle_invariants?.bootstrap_build_uses_scoped_workspace_configs !== true ||
+      bundle.bundle_invariants?.bootstrap_cli_verifies_bundle_before_loading_runtime !== true ||
+      bundle.bundle_invariants?.bootstrap_build_runs_only_after_signature_verification !== true ||
+      bundle.bundle_invariants?.bundle_artifact_sort_is_locale_independent !== true ||
+      bundle.bundle_invariants?.bootstrap_cli_enforces_required_runtime_dependency_set !== true
     ) {
       throw new Error('BUNDLE_INVARIANT_VIOLATION');
     }
 
-    for (const item of bundle.required_package_contents) {
-      if (item.required && !fs.existsSync(path.join(rootDir, item.path))) {
-        throw new Error(__t('uplm.error.missing_pack_yaml', { path: item.path }));
+    const requiredContents = bundle.required_package_contents;
+    if (!Array.isArray(requiredContents) || requiredContents.length === 0) {
+      throw new Error('BUNDLE_MANIFEST_CONTENTS_INVALID');
+    }
+    const artifactIds = new Set<string>();
+    const artifactPaths = new Set<string>();
+    const manifestedRequiredPaths = new Set<string>();
+    const resolveManifestPath = (relativePath: string): string => {
+      if (typeof relativePath !== 'string' || !relativePath.trim() || path.isAbsolute(relativePath) ||
+          relativePath.split(/[\\/]/).includes('..')) {
+        throw new Error('BUNDLE_MANIFEST_PATH_UNSAFE');
+      }
+      const fullPath = path.resolve(rootDir, relativePath);
+      const relative = path.relative(rootDir, fullPath);
+      if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
+        throw new Error('BUNDLE_MANIFEST_PATH_UNSAFE');
+      }
+      return fullPath;
+    };
+    for (const item of requiredContents) {
+      if (!item || typeof item.id !== 'string' || !item.id.trim() ||
+          typeof item.path !== 'string' || typeof item.required !== 'boolean' ||
+          typeof item.purpose !== 'string' || !item.purpose.trim()) {
+        throw new Error('BUNDLE_MANIFEST_ARTIFACT_INVALID');
+      }
+      const normalizedPath = item.path.replace(/\\/g, '/');
+      if (artifactIds.has(item.id) || artifactPaths.has(normalizedPath)) {
+        throw new Error('BUNDLE_MANIFEST_DUPLICATE_ARTIFACT');
+      }
+      artifactIds.add(item.id);
+      artifactPaths.add(normalizedPath);
+      const fullPath = resolveManifestPath(item.path);
+      if (item.required) {
+        manifestedRequiredPaths.add(normalizedPath);
+        if (!fs.existsSync(fullPath)) throw new Error(__t('uplm.error.missing_pack_yaml', { path: item.path }));
+      }
+    }
+
+    const entrypoints = bundle.entrypoints;
+    if (!entrypoints || typeof entrypoints !== 'object' || Array.isArray(entrypoints) ||
+        Object.keys(entrypoints).length === 0) {
+      throw new Error('BUNDLE_ENTRYPOINTS_INVALID');
+    }
+    for (const [entrypointId, relativePath] of Object.entries(entrypoints)) {
+      if (typeof relativePath !== 'string') throw new Error(`BUNDLE_ENTRYPOINT_INVALID:${entrypointId}`);
+      const normalizedPath = relativePath.replace(/\\/g, '/');
+      if (!manifestedRequiredPaths.has(normalizedPath)) {
+        throw new Error(`BUNDLE_ENTRYPOINT_NOT_MANIFESTED:${entrypointId}`);
+      }
+      if (!fs.existsSync(resolveManifestPath(relativePath))) {
+        throw new Error(`BUNDLE_ENTRYPOINT_MISSING:${entrypointId}`);
+      }
+    }
+
+    const requiredRuntimeDependencies = [
+      "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts",
+      "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts",
+      "server/capabilities/src/continuity/UniversalBootstrapTypes.ts",
+      "server/capabilities/src/continuity/CanonicalPolicyRegistry.ts",
+      "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
+      "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+      "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
+      "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+      "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+      "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
+      "server/capabilities/src/continuity/PermissionClosureEngine.ts",
+      ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+      ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
+      "scripts/bootstrap/aws-root-bootstrap.mjs",
+      "package.json",
+      "package-lock.json",
+      "server/capabilities/package.json",
+      "server/capabilities/tsconfig.json",
+      "server/capabilities/tsconfig.bootstrap.json",
+      "server/shared/package.json",
+      "server/shared/tsconfig.json",
+      "server/shared/tsconfig.bootstrap.json",
+      "server/shared/i18n.ts",
+      "server/shared/locales/ar.json",
+      "server/shared/locales/de.json",
+      "server/shared/locales/en.json",
+      "server/shared/locales/es.json",
+      "server/shared/locales/fr.json",
+      "server/shared/locales/hi.json",
+      "server/shared/locales/it.json",
+      "server/shared/locales/ja.json",
+      "server/shared/locales/ko.json",
+      "server/shared/locales/pt.json",
+      "server/shared/locales/ru.json",
+      "server/shared/locales/zh.json"
+];
+    for (const dependencyPath of requiredRuntimeDependencies) {
+      if (!manifestedRequiredPaths.has(dependencyPath)) {
+        throw new Error(`BUNDLE_RUNTIME_DEPENDENCY_NOT_MANIFESTED:${dependencyPath}`);
       }
     }
 
@@ -427,11 +531,20 @@ export class UniversalBootstrapRuntime {
       const namingCatalogPath = path.join(UniversalBootstrapRuntime.resolveRepositoryRoot(), '.governance/platform/bootstrap/resource-naming-profile-catalog.json');
       if (!fs.existsSync(namingCatalogPath)) throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_MISSING');
       const namingCatalog = JSON.parse(fs.readFileSync(namingCatalogPath, 'utf8')) as {
-        profiles?: ResourceNameProfile[];
+        authority?: string;
+        profiles?: Array<ResourceNameProfile & { nameAuthority?: string; immutableAfterCreate?: boolean }>;
         resourceNameExemptions?: Array<{ provider: string; resourceType: string; authority: 'PROVIDER_GENERATED' | 'CALLER_APPROVED_DOMAIN' | 'EXTERNAL_PREEXISTING_RESOURCE' | 'NON_RESOURCE_OPERATION'; reason: string }>;
       };
-      if (!Array.isArray(namingCatalog.profiles) || !Array.isArray(namingCatalog.resourceNameExemptions)) {
-        throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_INVALID');
+      if (
+        namingCatalog.authority !== 'ugondu-deployer' ||
+        !Array.isArray(namingCatalog.profiles) ||
+        namingCatalog.profiles.length === 0 ||
+        namingCatalog.profiles.some(profile =>
+          profile.nameAuthority !== 'DEPLOYER_ASSIGNED' || profile.immutableAfterCreate !== true
+        ) ||
+        !Array.isArray(namingCatalog.resourceNameExemptions)
+      ) {
+        throw new Error('RESOURCE_NAMING_AUTHORITY_INVALID');
       }
       for (const operation of operations) {
         const matches = namingCatalog.profiles.filter((item) => item.provider === provider && item.resourceType === operation.resourceType);
@@ -520,6 +633,116 @@ export class UniversalBootstrapRuntime {
       operations, resourceNameIntents: updated, resourceNameBindings,
     });
     return { ...graph, operations, planDigest, resourceNameIntents: updated, resourceNameReservations: receipts, resourceNameBindings };
+  }
+
+  public static async recompilePlanAfterProviderNameConflict(input: {
+    graph: PlanOperationGraphResult;
+    conflictedResourceType: string;
+    conflictedLogicalResourceId: string;
+    ownershipVerifiedNegative: boolean;
+    registry: ResourceNameRegistryPort;
+    roleArns?: Partial<Record<LogicalBootstrapRoleId, string>>;
+    maxCollisionAttempts?: number;
+  }): Promise<{
+    previousCandidate: string;
+    tombstoned: true;
+    nextReceipt: ResourceNameReservationReceipt;
+    recompiledGraph: PlanOperationGraphResult;
+    rolePolicyPacks: PlanBoundPolicyPack[];
+  }> {
+    if (input.graph.status !== 'READY') throw new Error('AUTHORITY_GAP');
+    if (input.ownershipVerifiedNegative !== true) {
+      throw new Error('PROVIDER_CONFLICT_OWNERSHIP_READBACK_REQUIRED');
+    }
+    const maxAttempts = input.maxCollisionAttempts ?? 8;
+    if (!Number.isInteger(maxAttempts) || maxAttempts < 2 || maxAttempts > 32) {
+      throw new Error('RESOURCE_NAME_COLLISION_LIMIT_INVALID');
+    }
+    const intents = input.graph.resourceNameIntents ?? [];
+    const receipts = input.graph.resourceNameReservations ?? [];
+    const targetIntent = intents.find(
+      (item) =>
+        item.request.resourceType === input.conflictedResourceType &&
+        item.request.logicalResourceId === input.conflictedLogicalResourceId,
+    );
+    if (!targetIntent) {
+      throw new Error(`PROVIDER_CONFLICT_INTENT_NOT_FOUND:${input.conflictedResourceType}:${input.conflictedLogicalResourceId}`);
+    }
+    const currentReceipt = receipts.find((item) => item.ownerKey === targetIntent.candidate.ownerKey);
+    if (!currentReceipt) {
+      throw new Error(`PROVIDER_CONFLICT_RESERVATION_MISSING:${targetIntent.candidate.ownerKey}`);
+    }
+    if (!input.registry.abortReservation) {
+      throw new Error('RESOURCE_NAME_ABORT_NOT_SUPPORTED');
+    }
+    const abortOutcome = await input.registry.abortReservation(
+      currentReceipt.scopeKey,
+      currentReceipt.candidate,
+      currentReceipt.ownerKey,
+    );
+    if (!abortOutcome.released) {
+      throw new Error(`RESOURCE_NAME_ABORT_FAILED:${currentReceipt.candidate}`);
+    }
+
+    let nextReceipt: ResourceNameReservationReceipt | undefined;
+    for (let attempt = currentReceipt.collisionAttempt + 1; attempt < maxAttempts; attempt += 1) {
+      const candidate = ResourceNamingStrategy.createCandidate(targetIntent.request, attempt);
+      const reserved = await input.registry.reserveName(candidate);
+      if (reserved.status === 'COLLISION') continue;
+      if (!reserved.reservationId) throw new Error('RESOURCE_NAME_RESERVATION_ID_MISSING');
+      const receiptDigest = crypto
+        .createHash('sha256')
+        .update(JSON.stringify({ ...candidate, status: reserved.status, reservationId: reserved.reservationId }), 'utf8')
+        .digest('hex');
+      nextReceipt = {
+        ...candidate,
+        status: reserved.status,
+        reservationId: reserved.reservationId,
+        receiptDigest,
+      };
+      break;
+    }
+    if (!nextReceipt) {
+      throw new Error('RESOURCE_NAME_COLLISION_BUDGET_EXHAUSTED');
+    }
+
+    const updatedReceipts = receipts.map((item) =>
+      item.ownerKey === currentReceipt.ownerKey ? nextReceipt! : item,
+    );
+    const recompiledGraph = UniversalBootstrapRuntime.applyNameReservationsToPlan(input.graph, updatedReceipts);
+    if (recompiledGraph.planDigest === input.graph.planDigest) {
+      throw new Error('PROVIDER_CONFLICT_PLAN_DIGEST_UNCHANGED');
+    }
+
+    const rolePolicyPacks: PlanBoundPolicyPack[] = [];
+    if (input.roleArns && recompiledGraph.provider === 'aws') {
+      const mutatingRoles = Array.from(
+        new Set(
+          recompiledGraph.operations
+            .map((op) => op.targetRoleId)
+            .filter((roleId) => roleId !== 'runner_base' && roleId !== 'observer_verifier'),
+        ),
+      );
+      for (const roleId of mutatingRoles) {
+        const targetRoleArn = input.roleArns[roleId];
+        if (!targetRoleArn) throw new Error(`MISSING_TARGET_ROLE_ARN:${roleId}`);
+        rolePolicyPacks.push(
+          UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+            graph: recompiledGraph,
+            roleId,
+            targetRoleArn,
+          }),
+        );
+      }
+    }
+
+    return {
+      previousCandidate: currentReceipt.candidate,
+      tombstoned: true,
+      nextReceipt,
+      recompiledGraph,
+      rolePolicyPacks,
+    };
   }
 
   public static generatePlanBoundPolicyPack(input: {
@@ -683,7 +906,7 @@ export class UniversalBootstrapRuntime {
         const content = fs.readFileSync(path.join(rootDir, item.path));
         return { path: item.path, sha256: crypto.createHash('sha256').update(content).digest('hex') };
       })
-      .sort((a, b) => a.path.localeCompare(b.path));
+      .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     const manifestDigest = computePlanDigest({ bundleSha256, artifactDigests });
     return { bundleSha256, artifactDigests, manifestDigest };
   }

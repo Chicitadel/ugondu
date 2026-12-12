@@ -235,6 +235,9 @@ jobs:
       - name: Test policy-pack template path containment
         run: npm run test:policy-pack-boundary
 
+      - name: Install workspace dependencies for bootstrap qualification
+        run: npm ci
+
       - name: Test AWS bootstrap mutation fail-closed behavior
         run: npm run test:bootstrap-fail-closed
 
@@ -254,7 +257,10 @@ jobs:
         run: npm run verify:t03
 
       - name: Build workspace artifacts required by T04
-        run: npm ci && npm run build
+        run: npm run build
+
+      - name: Build isolated AWS root bootstrap entrypoints
+        run: npm run bootstrap:build
 
       - name: Verify T04 microservice workspace boundaries
         run: npm run verify:t04

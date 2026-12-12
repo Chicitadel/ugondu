@@ -168,64 +168,86 @@ export class MandatagClient {
 
     async discoverAndSyncPublicKeys(correlationId?: string): Promise<number> {
         const base = this.getBaseUrl();
-        try {
-            const res = await axios.get(`${base}/keys/jwks`, {
-                headers: buildMandatagHeaders(correlationId),
-                timeout: this.timeoutMs,
-            });
-            const keys = Array.isArray(res.data?.keys) ? res.data.keys : [];
-            let registeredCount = 0;
-            for (const entry of keys) {
-                if (!entry || typeof entry !== 'object') {
+        const origin = new URL(base).origin;
+        const candidateUrls = Array.from(new Set([`${origin}/.well-known/jwks.json`, `${base}/keys/jwks`]));
+        const headers = buildMandatagHeaders(correlationId);
+        let resData: any;
+        let lastErr: any;
+        for (let i = 0; i < candidateUrls.length; i += 1) {
+            try {
+                const res = await axios.get(candidateUrls[i], {
+                    headers,
+                    timeout: this.timeoutMs,
+                    maxRedirects: 0,
+                });
+                resData = res.data;
+                lastErr = undefined;
+                break;
+            } catch (err: any) {
+                lastErr = err;
+                const status = Number(err?.response?.status || 0);
+                if (status === 404 && i + 1 < candidateUrls.length) {
                     continue;
                 }
-                const keyId =
-                    typeof entry.keyId === 'string' && entry.keyId
-                        ? entry.keyId
-                        : typeof entry.kid === 'string' && entry.kid
-                            ? entry.kid
-                            : '';
-                const isEd25519 =
-                    entry.algorithm === 'ed25519' ||
-                    (entry.kty === 'OKP' && entry.crv === 'Ed25519') ||
-                    entry.alg === 'EdDSA';
-                const isActive =
-                    entry.status === undefined || entry.status === 'ACTIVE';
-
-                let publicKey =
-                    typeof entry.publicKey === 'string' && entry.publicKey
-                        ? entry.publicKey
-                        : typeof entry.publicKeyPem === 'string' && entry.publicKeyPem
-                            ? entry.publicKeyPem
-                            : '';
-                if (!publicKey && entry.kty === 'OKP' && entry.crv === 'Ed25519' && typeof entry.x === 'string' && entry.x) {
-                    publicKey = createPublicKey({
-                        key: { kty: 'OKP', crv: 'Ed25519', x: entry.x },
-                        format: 'jwk',
-                    })
-                        .export({ type: 'spki', format: 'pem' })
-                        .toString();
+                if (status >= 400 && status < 500) {
+                    throw new MandatagAuthorityError('MANDATAG_REQUEST_REJECTED', status);
                 }
-
-                if (keyId && publicKey && isEd25519 && isActive) {
-                    globalTrustRegistry.registerKey({
-                        keyId,
-                        algorithm: 'ed25519',
-                        status: 'ACTIVE',
-                        purpose: entry.purpose || 'service-identity',
-                        publicKey,
-                    });
-                    registeredCount++;
-                }
+                throw new MandatagAuthorityError('UPSTREAM_UNAVAILABLE', 503);
             }
-            return registeredCount;
-        } catch (err: any) {
-            const status = Number(err?.response?.status || 0);
+        }
+        if (lastErr) {
+            const status = Number(lastErr?.response?.status || 0);
             if (status >= 400 && status < 500) {
                 throw new MandatagAuthorityError('MANDATAG_REQUEST_REJECTED', status);
             }
             throw new MandatagAuthorityError('UPSTREAM_UNAVAILABLE', 503);
         }
+        const keys = Array.isArray(resData?.keys) ? resData.keys : [];
+        let registeredCount = 0;
+        for (const entry of keys) {
+            if (!entry || typeof entry !== 'object') {
+                continue;
+            }
+            const keyId =
+                typeof entry.keyId === 'string' && entry.keyId
+                    ? entry.keyId
+                    : typeof entry.kid === 'string' && entry.kid
+                        ? entry.kid
+                        : '';
+            const isEd25519 =
+                entry.algorithm === 'ed25519' ||
+                (entry.kty === 'OKP' && entry.crv === 'Ed25519') ||
+                entry.alg === 'EdDSA';
+            const isActive =
+                entry.status === undefined || entry.status === 'ACTIVE';
+
+            let publicKey =
+                typeof entry.publicKey === 'string' && entry.publicKey
+                    ? entry.publicKey
+                    : typeof entry.publicKeyPem === 'string' && entry.publicKeyPem
+                        ? entry.publicKeyPem
+                        : '';
+            if (!publicKey && entry.kty === 'OKP' && entry.crv === 'Ed25519' && typeof entry.x === 'string' && entry.x) {
+                publicKey = createPublicKey({
+                    key: { kty: 'OKP', crv: 'Ed25519', x: entry.x },
+                    format: 'jwk',
+                })
+                    .export({ type: 'spki', format: 'pem' })
+                    .toString();
+            }
+
+            if (keyId && publicKey && isEd25519 && isActive) {
+                globalTrustRegistry.registerKey({
+                    keyId,
+                    algorithm: 'ed25519',
+                    status: 'ACTIVE',
+                    purpose: entry.purpose || 'service-identity',
+                    publicKey,
+                });
+                registeredCount++;
+            }
+        }
+        return registeredCount;
     }
 }
 

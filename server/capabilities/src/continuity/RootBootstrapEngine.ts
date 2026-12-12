@@ -42,6 +42,16 @@ export interface RootResourceNames {
   temporaryGrantName: string;
 }
 
+export type RegistryResourcePolicyState =
+  | 'ABSENT_POLICY_NOT_FOUND_CONFIRMED'
+  | 'REJECTED_UNEXPECTED_POLICY'
+  | 'UNVERIFIED_READBACK_ERROR';
+
+export type RegistryAccessBoundaryMode =
+  | 'SAME_ACCOUNT_IDENTITY_AND_KMS_KEY_POLICY_ONLY'
+  | 'UNQUALIFIED_RESOURCE_POLICY_PRESENT'
+  | 'UNVERIFIED';
+
 export interface RootRegistryTableState {
   exists: boolean;
   tableName: string;
@@ -54,6 +64,10 @@ export interface RootRegistryTableState {
   pitrEnabled: boolean;
   deletionProtectionEnabled: boolean;
   resourcePolicyVerified: boolean;
+  resourcePolicyState?: RegistryResourcePolicyState;
+  resourcePolicyRawOutcome?: string;
+  resourcePolicyCheckAttempts?: number;
+  accessBoundaryMode?: RegistryAccessBoundaryMode;
   ownerIdentityDigest?: string;
   managedBy?: string;
   product?: string;
@@ -103,6 +117,10 @@ export interface RootBootstrapTransport {
     callerActivationPolicySha256: string;
     callerProvisionerPolicySha256: string;
     bootstrapAuthorityTrustPolicySha256: string;
+    expectedIdentityDigest?: string;
+    expectedTableName?: string;
+    expectedSigningAliasName?: string;
+    expectedEncryptionAliasName?: string;
     requiredCallerActions: string[];
     requiredRoleActions: string[];
   }): Promise<{
@@ -205,13 +223,37 @@ export interface RootBootstrapTransport {
     ownerIdentityDigest: string;
     transactionId: string;
     leaseTtlSeconds: number;
-  }): Promise<{ acquired: boolean; leaseToken?: string; expiresAt?: string; detail?: string }>;
+  }): Promise<{ acquired: boolean; leaseToken?: string; fencingGeneration?: number; expiresAt?: string; detail?: string }>;
+  renewAndVerifyRootBootstrapLease(input: {
+    tableName: string;
+    ownerIdentityDigest: string;
+    transactionId: string;
+    leaseToken: string;
+    expectedFencingGeneration: number;
+    leaseTtlSeconds: number;
+  }): Promise<{ held: boolean; fencingGeneration?: number; expiresAt?: string; detail?: string }>;
   releaseRootBootstrapLease(input: {
     tableName: string;
     ownerIdentityDigest: string;
     transactionId: string;
     leaseToken: string;
+    expectedFencingGeneration?: number;
   }): Promise<{ released: boolean; readBackStillOwned: boolean; detail?: string }>;
+  recoverExpiredRootBootstrapLease(input: {
+    tableName: string;
+    ownerIdentityDigest: string;
+    expectedStaleOwnerToken: string;
+    expectedFencingGeneration: number;
+    operatorAttestation: string;
+    recoveryReason: string;
+    nowEpochSeconds?: number;
+  }): Promise<{
+    recovered: boolean;
+    previousFencingGeneration?: number;
+    newFencingGeneration?: number;
+    recoveredAt?: string;
+    detail?: string;
+  }>;
 }
 
 export interface RootBootstrapInput {
@@ -253,7 +295,9 @@ export interface RootBootstrapResult {
     | 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED'
     | 'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT'
     | 'ROOT_BOOTSTRAP_CONCURRENT_EXECUTION'
+    | 'ROOT_BOOTSTRAP_LEASE_FENCING_LOST'
     | 'ROOT_BOOTSTRAP_LEASE_RELEASE_FAILED'
+    | 'ROOT_BOOTSTRAP_KMS_ORPHAN_AMBIGUOUS'
     | 'ROOT_BOOTSTRAP_RESOURCE_POLICY_UNVERIFIED'
     | 'ROOT_BOOTSTRAP_PREFLIGHT_FAILED';
   rootResourceNames: RootResourceNames;
@@ -278,6 +322,8 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'sts:GetCallerIdentity',
   'sts:AssumeRole',
   'sts:TagSession',
+  'iam:GetUser',
+  'iam:ListAttachedUserPolicies',
   'iam:GetRole',
   'iam:ListRoleTags',
   'iam:ListAttachedRolePolicies',
@@ -286,10 +332,12 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'iam:GetPolicy',
   'iam:GetPolicyVersion',
   'iam:ListPolicyVersions',
+  'iam:SimulatePrincipalPolicy',
   'iam:AttachRolePolicy',
   'iam:DetachRolePolicy',
   'dynamodb:DescribeTable',
   'dynamodb:CreateTable',
+  'dynamodb:TagResource',
   'dynamodb:ListTagsOfResource',
   'dynamodb:GetResourcePolicy',
   'dynamodb:DescribeContinuousBackups',
@@ -299,11 +347,14 @@ export const REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS: readonly string[] = Object.
   'dynamodb:PutItem',
   'dynamodb:UpdateItem',
   'kms:CreateKey',
+  'kms:TagResource',
   'kms:CreateAlias',
   'kms:DescribeKey',
   'kms:GetKeyPolicy',
   'kms:ListResourceTags',
   'kms:GetPublicKey',
+  'kms:ListKeys',
+  'kms:ListAliases',
 ]);
 
 /** The assumed role is only a target-bound KMS evidence signer; the caller owns table and lease operations. */
@@ -389,6 +440,71 @@ export class RootBootstrapEngine {
       bootstrapAuthorityTrustPolicySha256: digestEntrypoint('root_bootstrap_role_trust_policy'),
       rootKmsKeyPolicySha256: digestEntrypoint('root_bootstrap_kms_key_policy'),
       rootDynamoDbEncryptionKeyPolicySha256: digestEntrypoint('root_bootstrap_dynamodb_encryption_key_policy'),
+    };
+  }
+
+  public static renderRootBootstrapOperatorHandoff(input: {
+    accountId: string;
+    region: string;
+    environment: string;
+    organizationNamespace: string;
+    callerPrincipalArn: string;
+    transactionId: string;
+    customRootDir?: string;
+  }): {
+    rootResourceNames: RootResourceNames;
+    policyDigests: ReturnType<typeof RootBootstrapEngine.deriveRootBootstrapPolicyDigests>;
+    renderedPolicies: {
+      bootstrapAuthorityExecutionRolePolicy: Record<string, unknown>;
+      callerActivationPolicy: Record<string, unknown>;
+      callerProvisionerPolicy: Record<string, unknown>;
+      bootstrapAuthorityTrustPolicy: Record<string, unknown>;
+      rootKmsSigningKeyPolicy: Record<string, unknown>;
+      rootDynamoDbEncryptionKeyPolicy: Record<string, unknown>;
+    };
+  } {
+    const loaded = UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
+    const bundlePath = path.join(loaded.rootDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.json');
+    const manifest = JSON.parse(fs.readFileSync(bundlePath, 'utf8')) as { entrypoints: Record<string, string> };
+    const rootResourceNames = this.deriveRootResourceNames(input);
+    const policyDigests = this.deriveRootBootstrapPolicyDigests(input);
+    const variables: Record<string, string> = {
+      ACCOUNT_ID: input.accountId,
+      AWS_REGION: input.region,
+      ROOT_IDENTITY_DIGEST: rootResourceNames.identityDigest,
+      ROOT_BOOTSTRAP_ROLE_NAME: rootResourceNames.bootstrapAuthorityRoleName,
+      ROOT_BOOTSTRAP_POLICY_NAME: rootResourceNames.bootstrapAuthorityPolicyName,
+      ROOT_REGISTRY_TABLE_NAME: rootResourceNames.registryTableName,
+      ROOT_KMS_ALIAS_NAME: rootResourceNames.kmsAliasName.replace(/^alias\//, ''),
+      ROOT_DYNAMODB_ENCRYPTION_KMS_ALIAS_NAME: rootResourceNames.registryEncryptionKmsAliasName.replace(/^alias\//, ''),
+      CALLER_PRINCIPAL_ARN: input.callerPrincipalArn,
+    };
+    const renderEntrypoint = (entrypoint: string): Record<string, unknown> => {
+      const relativePath = manifest.entrypoints[entrypoint];
+      if (!relativePath || path.isAbsolute(relativePath) || relativePath.split(/[\\/]/).includes('..')) {
+        throw new Error(`ROOT_BOOTSTRAP_POLICY_ENTRYPOINT_INVALID:${entrypoint}`);
+      }
+      const template = fs.readFileSync(path.join(loaded.rootDir, relativePath), 'utf8');
+      const rendered = template.replace(/\$\{([A-Z0-9_]+)\}/g, (_match, name: string) => {
+        if (!(name in variables)) throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNSUPPORTED:${name}`);
+        return variables[name];
+      });
+      if (/\$\{[A-Z0-9_]+\}/.test(rendered)) {
+        throw new Error(`ROOT_BOOTSTRAP_POLICY_PLACEHOLDER_UNRESOLVED:${entrypoint}`);
+      }
+      return JSON.parse(rendered) as Record<string, unknown>;
+    };
+    return {
+      rootResourceNames,
+      policyDigests,
+      renderedPolicies: {
+        bootstrapAuthorityExecutionRolePolicy: renderEntrypoint('root_bootstrap_execution_role_policy'),
+        callerActivationPolicy: renderEntrypoint('root_bootstrap_caller_activation_policy'),
+        callerProvisionerPolicy: renderEntrypoint('root_bootstrap_caller_provisioner_policy'),
+        bootstrapAuthorityTrustPolicy: renderEntrypoint('root_bootstrap_role_trust_policy'),
+        rootKmsSigningKeyPolicy: renderEntrypoint('root_bootstrap_kms_key_policy'),
+        rootDynamoDbEncryptionKeyPolicy: renderEntrypoint('root_bootstrap_dynamodb_encryption_key_policy'),
+      },
     };
   }
 
@@ -616,6 +732,10 @@ export class RootBootstrapEngine {
       callerActivationPolicySha256: input.callerActivationPolicySha256,
       callerProvisionerPolicySha256: input.callerProvisionerPolicySha256,
       bootstrapAuthorityTrustPolicySha256: input.bootstrapAuthorityTrustPolicySha256,
+      expectedIdentityDigest: rootResourceNames.identityDigest,
+      expectedTableName: rootResourceNames.registryTableName,
+      expectedSigningAliasName: rootResourceNames.kmsAliasName,
+      expectedEncryptionAliasName: rootResourceNames.registryEncryptionKmsAliasName,
       requiredCallerActions: [...REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS],
       requiredRoleActions: [...REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS],
     });
@@ -704,7 +824,7 @@ export class RootBootstrapEngine {
     }
 
     // Serialize all KMS create/alias operations behind the already durable lease.
-    let lease: { leaseToken: string; expiresAt: string };
+    let lease: { leaseToken: string; fencingGeneration: number; expiresAt: string };
     try {
       const acquired = await transport.acquireRootBootstrapLease({
         tableName: rootResourceNames.registryTableName,
@@ -719,7 +839,11 @@ export class RootBootstrapEngine {
           recoveryGuidance: `Another bootstrap transaction holds the target lease or lease read-back failed. Retry only after the lease expires or an administrator verifies the owner. ${acquired.detail ?? ''}`,
         };
       }
-      lease = { leaseToken: acquired.leaseToken, expiresAt: acquired.expiresAt };
+      lease = {
+        leaseToken: acquired.leaseToken,
+        fencingGeneration: acquired.fencingGeneration ?? 1,
+        expiresAt: acquired.expiresAt,
+      };
     } catch (err: unknown) {
       return {
         status: 'ROOT_BOOTSTRAP_FAILED', exitCode: 1, errorCode: 'ROOT_BOOTSTRAP_CONCURRENT_EXECUTION',
@@ -731,7 +855,7 @@ export class RootBootstrapEngine {
       stage: 'ROOT_BOOTSTRAP_SUBSTEP',
       step: 'acquire-root-bootstrap-lease',
       status: 'PASS',
-      detail: `Acquired target-bound first-use lease through ${lease.expiresAt}; all KMS key creation is serialized behind this lease`,
+      detail: `Acquired target-bound first-use lease (generation ${lease.fencingGeneration}) through ${lease.expiresAt}; all KMS key creation is serialized behind this lease`,
     });
 
     let signingKey: RootSigningKeyState | undefined;
@@ -746,8 +870,27 @@ export class RootBootstrapEngine {
     let stageError: string | undefined;
     let stageErrorCode: 'ROOT_BOOTSTRAP_SIGNING_KEY_UNAVAILABLE' | 'ROOT_BOOTSTRAP_ENCRYPTION_OR_PITR_FAILED' |
       'ROOT_BOOTSTRAP_RESOURCE_OWNERSHIP_CONFLICT' | 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED' |
-      'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED' | undefined;
+      'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED' | 'ROOT_BOOTSTRAP_KMS_ORPHAN_AMBIGUOUS' |
+      'ROOT_BOOTSTRAP_LEASE_FENCING_LOST' | undefined;
     let grantSetupAttempted = false;
+    let leaseFencingLost = false;
+
+    const assertLeaseFence = async (checkpointStep: string): Promise<void> => {
+      const check = await transport.renewAndVerifyRootBootstrapLease({
+        tableName: rootResourceNames.registryTableName,
+        ownerIdentityDigest: rootResourceNames.identityDigest,
+        transactionId: input.transactionId,
+        leaseToken: lease.leaseToken,
+        expectedFencingGeneration: lease.fencingGeneration,
+        leaseTtlSeconds: 1800,
+      });
+      if (!check.held || check.fencingGeneration !== lease.fencingGeneration) {
+        leaseFencingLost = true;
+        stageErrorCode = 'ROOT_BOOTSTRAP_LEASE_FENCING_LOST';
+        throw new Error(`ROOT_BOOTSTRAP_LEASE_FENCING_LOST:${checkpointStep}:${check.detail ?? 'lease no longer held'}`);
+      }
+      if (check.expiresAt) lease.expiresAt = check.expiresAt;
+    };
 
     try {
       // 4. Use distinct KMS key types: asymmetric RSA for signatures and
@@ -760,6 +903,7 @@ export class RootBootstrapEngine {
         throw new Error('ROOT_BOOTSTRAP_SIGNING_KEY_OWNERSHIP_CONFLICT');
       }
       if (!signingKey.exists) {
+        await assertLeaseFence('before-provision-signing-key');
         signingKey = await transport.provisionSigningKey(rootResourceNames.kmsAliasName, {
           ownerIdentityDigest: rootResourceNames.identityDigest,
           managedBy: 'UgonduRootBootstrapEngine',
@@ -788,6 +932,7 @@ export class RootBootstrapEngine {
         throw new Error('ROOT_BOOTSTRAP_DYNAMODB_ENCRYPTION_KEY_OWNERSHIP_CONFLICT');
       }
       if (!encryptionKey.exists) {
+        await assertLeaseFence('before-provision-encryption-key');
         encryptionKey = await transport.provisionEncryptionKey(rootResourceNames.registryEncryptionKmsAliasName, {
           ownerIdentityDigest: rootResourceNames.identityDigest,
           managedBy: 'UgonduRootBootstrapEngine',
@@ -811,6 +956,7 @@ export class RootBootstrapEngine {
         throw new Error('ROOT_BOOTSTRAP_REGISTRY_ENCRYPTION_KEY_OWNERSHIP_CONFLICT');
       }
       if (!registryTable.kmsEncrypted || registryTable.kmsKeyArn !== encryptionKey.keyArn) {
+        await assertLeaseFence('before-bind-registry-encryption-key');
         registryTable = await transport.enableRegistryEncryptionAndPitr({
           tableName: rootResourceNames.registryTableName,
           kmsKeyArn: encryptionKey.keyArn,
@@ -830,6 +976,7 @@ export class RootBootstrapEngine {
         detail: `Verified asymmetric signer ${signingKey.keyArn} and symmetric DynamoDB encryption key ${encryptionKey.keyArn}; registry is bound to the symmetric key`,
       });
 
+      await assertLeaseFence('before-attach-minimum-bootstrap-authority');
       stageErrorCode = 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED';
       grantSetupAttempted = true;
       authoritySetup = await transport.ensureMinimumBootstrapAuthority({
@@ -871,6 +1018,7 @@ export class RootBootstrapEngine {
         timestamp,
       });
       const receiptDigest = crypto.createHash('sha256').update(evidencePayload, 'utf8').digest('hex');
+      await assertLeaseFence('before-sign-bootstrap-evidence');
       stageErrorCode = 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED';
       const signed = await transport.signDigest(signingKey.keyId, receiptDigest, rootResourceNames.temporaryGrantName);
       if (signed.algorithm !== 'RSASSA_PSS_SHA_256' || !signed.signatureBase64) {
@@ -898,14 +1046,22 @@ export class RootBootstrapEngine {
       });
     } catch (err: unknown) {
       stageError = err instanceof Error ? err.message : String(err);
-      if (!stageErrorCode) {
+      if (/^KMS_ORPHAN_AMBIGUOUS\b/.test(stageError)) {
+        stageErrorCode = 'ROOT_BOOTSTRAP_KMS_ORPHAN_AMBIGUOUS';
+      } else if (/^ROOT_BOOTSTRAP_LEASE_FENCING_LOST\b/.test(stageError)) {
+        stageErrorCode = 'ROOT_BOOTSTRAP_LEASE_FENCING_LOST';
+      } else if (!stageErrorCode) {
         stageErrorCode = authorityConfigured
           ? 'ROOT_BOOTSTRAP_EVIDENCE_SIGNING_FAILED'
           : 'ROOT_BOOTSTRAP_AUTHORITY_SETUP_FAILED';
       }
       steps.push({
         stage: 'ROOT_BOOTSTRAP_SUBSTEP',
-        step: authorityConfigured ? 'record-signed-bootstrap-evidence' : 'configure-minimum-bootstrap-authority',
+        step: /^KMS_ORPHAN_AMBIGUOUS\b/.test(stageError)
+          ? 'provision-and-verify-separated-kms-keys'
+          : /^ROOT_BOOTSTRAP_LEASE_FENCING_LOST\b/.test(stageError)
+            ? 'verify-lease-fencing-checkpoint'
+            : authorityConfigured ? 'record-signed-bootstrap-evidence' : 'configure-minimum-bootstrap-authority',
         status: 'FAIL',
         detail: stageError,
       });
@@ -953,6 +1109,7 @@ export class RootBootstrapEngine {
     }
 
     let leaseReleased = false;
+    let leaseStillOwned = false;
     let leaseReleaseDetail = '';
     try {
       const released = await transport.releaseRootBootstrapLease({
@@ -960,19 +1117,26 @@ export class RootBootstrapEngine {
         ownerIdentityDigest: rootResourceNames.identityDigest,
         transactionId: input.transactionId,
         leaseToken: lease.leaseToken,
+        expectedFencingGeneration: lease.fencingGeneration,
       });
+      leaseStillOwned = released.readBackStillOwned;
       leaseReleased = released.released && !released.readBackStillOwned;
       leaseReleaseDetail = released.detail ?? '';
     } catch (err: unknown) {
       leaseReleaseDetail = err instanceof Error ? err.message : String(err);
     }
+    const skipLeaseReleaseFailureForFencedOutWorker = leaseFencingLost && !leaseStillOwned;
     steps.push({
       stage: 'ROOT_BOOTSTRAP_SUBSTEP',
       step: 'release-root-bootstrap-lease',
-      status: leaseReleased ? 'PASS' : 'FAIL',
-      detail: leaseReleased ? 'Released first-use lease and verified ownership absence by read-back' : leaseReleaseDetail || 'Root bootstrap lease could not be proven released',
+      status: leaseReleased || skipLeaseReleaseFailureForFencedOutWorker ? 'PASS' : 'FAIL',
+      detail: leaseReleased
+        ? 'Released first-use lease and verified ownership absence by read-back'
+        : skipLeaseReleaseFailureForFencedOutWorker
+          ? 'Stale worker lease was already superseded or recovered; skipped overwriting newer lease generation'
+          : leaseReleaseDetail || 'Root bootstrap lease could not be proven released',
     });
-    if (!leaseReleased) {
+    if (!leaseReleased && !skipLeaseReleaseFailureForFencedOutWorker) {
       return {
         status: 'ROOT_BOOTSTRAP_FAILED',
         exitCode: 1,
@@ -1015,6 +1179,51 @@ export class RootBootstrapEngine {
       temporaryPrivilegesRevoked: true,
       signedEvidence,
       steps,
+    };
+  }
+
+  public static async recoverExpiredLease(
+    input: {
+      accountId: string;
+      region: string;
+      environment: string;
+      organizationNamespace: string;
+      expectedStaleOwnerToken: string;
+      expectedFencingGeneration: number;
+      operatorAttestation: string;
+      recoveryReason: string;
+      nowEpochSeconds?: number;
+      customRootDir?: string;
+    },
+    transport: Pick<RootBootstrapTransport, 'recoverExpiredRootBootstrapLease'>,
+  ): Promise<{
+    recovered: boolean;
+    rootResourceNames: RootResourceNames;
+    previousFencingGeneration?: number;
+    newFencingGeneration?: number;
+    recoveredAt?: string;
+    detail?: string;
+  }> {
+    UniversalBootstrapRuntime.loadUniversalBootstrapBundle(input.customRootDir);
+    const rootResourceNames = RootBootstrapEngine.deriveRootResourceNames({
+      accountId: input.accountId,
+      region: input.region,
+      environment: input.environment,
+      organizationNamespace: input.organizationNamespace,
+      transactionId: `lease-recovery-gen-${input.expectedFencingGeneration}`,
+    });
+    const outcome = await transport.recoverExpiredRootBootstrapLease({
+      tableName: rootResourceNames.registryTableName,
+      ownerIdentityDigest: rootResourceNames.identityDigest,
+      expectedStaleOwnerToken: input.expectedStaleOwnerToken,
+      expectedFencingGeneration: input.expectedFencingGeneration,
+      operatorAttestation: input.operatorAttestation,
+      recoveryReason: input.recoveryReason,
+      nowEpochSeconds: input.nowEpochSeconds,
+    });
+    return {
+      ...outcome,
+      rootResourceNames,
     };
   }
 }

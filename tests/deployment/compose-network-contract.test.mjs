@@ -15,11 +15,14 @@ function serviceBlock(name) {
   return compose.slice(start, end);
 }
 
-test("billing gateway has internal service discovery and external federation egress", () => {
+test("billing gateway has internal service discovery, persistent outbox volume, and external federation egress", () => {
   const block = serviceBlock("billing-gateway");
   assert.match(block, /networks:\s*\n\s+- ugondu-internal\s*\n\s+- ugondu-external/);
+  assert.match(block, /volumes:\s*\n\s+- billing-gateway-data:\/usr\/src\/app\/server\/data/);
+  assert.match(block, /DATA_DIR=\$\{BILLING_DATA_DIR:-\/usr\/src\/app\/server\/data\}/);
   assert.match(block, /https:\/\/billing\.airroofers\.eu/);
   assert.match(block, /https:\/\/identity\.airroofers\.eu/);
+  assert.match(compose, /\nvolumes:\s*\n\s+billing-gateway-data:\s*$/);
 });
 
 test("engine ingress is loopback-only and aligned to the EC2 bootstrap port", () => {

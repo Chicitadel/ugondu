@@ -10,11 +10,12 @@
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "build:bootstrap": "tsc -p tsconfig.bootstrap.json"
   },
   "dependencies": {
     "@ugondu/shared": "file:../shared",
-    "zod": "^3.22.4"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^5.3.3",

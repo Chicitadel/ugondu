@@ -37,7 +37,10 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"ugondu/client/i18n"
 )
 
 func TestGlobalFlagParsingAndJSONEnvelope(t *testing.T) {
@@ -181,5 +184,66 @@ func TestUPLMCommandSurfaceCompleteness(t *testing.T) {
 	codeInvalid, _ := ExecuteCommand([]string{"ugondu", "unknown-command-xyz", "--json"})
 	if codeInvalid != ExitInvalidInput {
 		t.Errorf("expected ExitInvalidInput (2), got %d", codeInvalid)
+	}
+}
+
+func TestHelpCoversAllCommandsGroupsExamplesAnd12Locales(t *testing.T) {
+	defer i18n.SetLocale("en-US")
+
+	supportedLocales := []string{
+		"en-US", "fr-FR", "de-DE", "es-ES", "it-IT", "ar-SA",
+		"hi-IN", "ja-JP", "ko-KR", "pt-BR", "ru-RU", "zh-CN",
+	}
+	allCommands := append(SortedValidCommands(), "providers")
+	rawHelpTokens := []string{
+		"help_section_delivery", "help_section_governance", "help_section_platform",
+		"help_section_diagnostics", "help_section_flags", "help_section_examples",
+		"cmd_plan_help", "cmd_operation_help", "cmd_cancel_help", "cmd_repair_help",
+		"cmd_policy_help", "cmd_access_help", "cmd_identity_help", "cmd_capability_help",
+		"cmd_evidence_help", "cmd_environment_help", "cmd_provider_help", "cmd_models_help",
+		"cmd_config_help", "cmd_auth_help", "cmd_doctor_help",
+	}
+
+	i18n.SetLocale("en-US")
+	enHelp := RenderHelp()
+
+	for _, loc := range supportedLocales {
+		i18n.SetLocale(loc)
+		rendered := RenderHelp()
+
+		if !strings.Contains(rendered, "["+loc+"]") {
+			t.Fatalf("expected RenderHelp() for %s to include locale tag [%s]", loc, loc)
+		}
+		for _, cmdName := range allCommands {
+			if !strings.Contains(rendered, cmdName) {
+				t.Errorf("RenderHelp() in locale %s omitted valid top-level command %q", loc, cmdName)
+			}
+		}
+		for _, tok := range rawHelpTokens {
+			if strings.Contains(rendered, "] "+tok) {
+				t.Errorf("RenderHelp() in locale %s left raw untranslated token %q", loc, tok)
+			}
+		}
+		for _, requiredFlagOrExample := range []string{
+			"--target", "--provider", "--region", "--format", "--output", "--locale", "--dry-run", "--non-interactive",
+			"ugondu plan --target staging", "ugondu policy inspect", "ugondu evidence export",
+			"UGONDU_TOKEN", "UGONDU_API_URL", "UGONDU_TARGET_ENV", "UGONDU_LOCALE",
+		} {
+			if !strings.Contains(rendered, requiredFlagOrExample) {
+				t.Errorf("RenderHelp() in locale %s omitted expected flag/example/env %q", loc, requiredFlagOrExample)
+			}
+		}
+		if loc != "en-US" {
+			enStripped := strings.ReplaceAll(enHelp, "[en-US] ", "")
+			locStripped := strings.ReplaceAll(rendered, "["+loc+"] ", "")
+			if locStripped == enStripped {
+				t.Errorf("RenderHelp() in locale %s fell back to identical English output", loc)
+			}
+		}
+	}
+
+	codeHelp, envHelp := ExecuteCommand([]string{"ugondu", "--locale", "fr-FR", "--help"})
+	if codeHelp != ExitSuccess || envHelp == nil || envHelp.Status != "VERIFIED" {
+		t.Fatalf("expected ugondu --locale fr-FR --help to succeed, got code=%d env=%+v", codeHelp, envHelp)
 	}
 }
