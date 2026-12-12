@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -119,4 +121,24 @@ test("spawned GCP bootstrap CLI executes --help, --plan, and fail-closed error r
   const badRes = spawnSync(process.execPath, [cliPath, "--project", "INVALID"], { encoding: "utf8" });
   assert.equal(badRes.status, 1);
   assert.match(badRes.stderr, /INVALID_GCP_PROJECT_ID/);
+});
+
+test("spawned operator bootstrap CLIs execute through symlinked or NTFS-junction directories (UG-UX-CLI-004)", () => {
+  const scriptsDir = path.dirname(cliPath);
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "ugondu-cli-link-"));
+  const linkedScriptsDir = path.join(tmpRoot, "bootstrap-link");
+  try {
+    fs.symlinkSync(scriptsDir, linkedScriptsDir, process.platform === "win32" ? "junction" : "dir");
+    for (const [scriptName, expectedPattern] of [
+      ["gcp-one-step-bootstrap.mjs", /Ugondu GCP bootstrap/],
+      ["aws-root-bootstrap.mjs", /Ugondu AWS ROOT_BOOTSTRAP/],
+      ["pack-standalone-bundle.mjs", /Usage: npm run bootstrap:pack/],
+    ]) {
+      const res = spawnSync(process.execPath, [path.join(linkedScriptsDir, scriptName), "--help"], { encoding: "utf8" });
+      assert.equal(res.status, 0, `${scriptName} failed via symlink/junction: ${res.stderr}`);
+      assert.match(res.stdout, expectedPattern);
+    }
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });

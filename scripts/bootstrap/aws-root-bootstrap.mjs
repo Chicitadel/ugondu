@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { constants as cryptoConstants, createHash, verify as cryptoVerify } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -476,6 +476,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+const resolveCliEntry = p => { try { return realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && resolveCliEntry(process.argv[1]) === resolveCliEntry(fileURLToPath(import.meta.url))) {
   await main();
 }

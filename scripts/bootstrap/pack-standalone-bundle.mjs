@@ -19,6 +19,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -234,7 +235,8 @@ function parseCliArgs(argv) {
   return { help: false, opts };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+const resolveCliEntry = p => { try { return realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && resolveCliEntry(process.argv[1]) === resolveCliEntry(fileURLToPath(import.meta.url))) {
   const usage = `Usage: npm run bootstrap:pack -- --out-dir <directory> [--clean] [--skip-build] [--sign-private-key-file <pem-path>]\n`;
   try {
     const parsed = parseCliArgs(process.argv.slice(2));

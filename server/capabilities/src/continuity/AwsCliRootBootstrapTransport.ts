@@ -55,6 +55,35 @@ function sortKeys(val: unknown): unknown {
   return val;
 }
 
+function assertRootKeyAdminPreserved(keyPolicyDocument: string): void {
+  const parsed = JSON.parse(keyPolicyDocument) as {
+    Statement?: Array<{
+      Effect?: string;
+      Principal?: { AWS?: string | string[] };
+      Action?: string | string[];
+      Resource?: string | string[];
+      Condition?: unknown;
+    }>;
+  };
+  const statements = Array.isArray(parsed.Statement) ? parsed.Statement : [];
+  const hasPrincipalStatements = statements.some((s) => s && s.Principal !== undefined);
+  if (!hasPrincipalStatements) return;
+  const hasRootAdmin = statements.some((s) => {
+    if (!s || s.Effect !== 'Allow' || s.Condition !== undefined) return false;
+    const principals = Array.isArray(s.Principal?.AWS) ? s.Principal.AWS : s.Principal?.AWS ? [s.Principal.AWS] : [];
+    const actions = Array.isArray(s.Action) ? s.Action : s.Action ? [s.Action] : [];
+    const resources = Array.isArray(s.Resource) ? s.Resource : s.Resource ? [s.Resource] : [];
+    return (
+      principals.some((p) => /^arn:aws:iam::\d{12}:root$/.test(p)) &&
+      actions.includes('kms:*') &&
+      resources.includes('*')
+    );
+  });
+  if (!hasRootAdmin) {
+    throw new Error('KMS_KEY_POLICY_ROOT_ADMIN_STATEMENT_MISSING');
+  }
+}
+
 export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
   private readonly sessionEnvs = new Map<string, NodeJS.ProcessEnv>();
 
@@ -685,6 +714,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       if (resolution.mode === 'RECOVER_ORPHAN') {
         keyId = resolution.keyId;
       } else {
+        assertRootKeyAdminPreserved(ownership.keyPolicyDocument);
         const tags = JSON.stringify([
           { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
           { TagKey: 'UgonduManagedBy', TagValue: ownership.managedBy },
@@ -695,6 +725,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
           '--key-spec', ownership.keySpec,
           '--key-usage', ownership.keyUsage,
           '--origin', ownership.keyOrigin,
+          '--bypass-policy-lockout-safety-check',
           '--policy', ownership.keyPolicyDocument,
           '--tags', tags,
         ];
@@ -731,6 +762,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       if (resolution.mode === 'RECOVER_ORPHAN') {
         keyId = resolution.keyId;
       } else {
+        assertRootKeyAdminPreserved(ownership.keyPolicyDocument);
         const tags = JSON.stringify([
           { TagKey: 'UgonduIdentityDigest', TagValue: ownership.ownerIdentityDigest },
           { TagKey: 'UgonduManagedBy', TagValue: ownership.managedBy },
@@ -741,6 +773,7 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
           '--key-spec', ownership.keySpec,
           '--key-usage', ownership.keyUsage,
           '--origin', ownership.keyOrigin,
+          '--bypass-policy-lockout-safety-check',
           '--policy', ownership.keyPolicyDocument,
           '--tags', tags,
         ])) as { KeyMetadata?: { KeyId?: string } };

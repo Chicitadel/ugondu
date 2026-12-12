@@ -465,5 +465,23 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
     const sseCall = updateTableCalls.find((c) => c.includes('--sse-specification'));
     expect(sseCall).toBeDefined();
     expect(sseCall).not.toContain('--deletion-protection-enabled');
+
+    // UG-COR-BOOTSTRAP-KMS-LOCKOUT-007: refuses --bypass-policy-lockout-safety-check when account root admin statement is absent
+    await expect(
+      transport.provisionSigningKey('alias/ugondu-lockout-guard', {
+        ownerIdentityDigest: '0'.repeat(64),
+        managedBy: 'UgonduRootBootstrapEngine',
+        keySpec: 'RSA_2048',
+        keyUsage: 'SIGN_VERIFY',
+        keyOrigin: 'AWS_KMS',
+        multiRegion: false,
+        keyPolicySha256: '0'.repeat(64),
+        keyPolicyDocument: JSON.stringify({
+          Version: '2012-10-17',
+          Statement: [{ Effect: 'Allow', Principal: { AWS: 'arn:aws:iam::971671216490:role/OnlyRole' }, Action: 'kms:Sign', Resource: '*' }],
+        }),
+        product: 'ugondu',
+      }),
+    ).rejects.toThrow('KMS_KEY_POLICY_ROOT_ADMIN_STATEMENT_MISSING');
   });
 });

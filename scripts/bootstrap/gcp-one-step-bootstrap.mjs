@@ -6,6 +6,7 @@
  * It does NOT grant project Owner/Editor or workload deployment roles.
  */
 import crypto from "node:crypto";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import process from "node:process";
@@ -174,6 +175,7 @@ function main() {
   const receipt = executePlan(c, plan);
   process.stdout.write(JSON.stringify(receipt, null, 2) + "\n");
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
+const resolveCliEntry = p => { try { return realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && resolveCliEntry(process.argv[1]) === resolveCliEntry(fileURLToPath(import.meta.url))) {
   try { main(); } catch (error) { process.stderr.write(JSON.stringify({ status: "AUTHORITY_GAP", code: error.message, exit_code: 1 }) + "\n"); process.exitCode = 1; }
 }
