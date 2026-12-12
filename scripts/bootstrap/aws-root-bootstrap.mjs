@@ -114,6 +114,7 @@ export function verifyDetachedBundleSignatureBeforeLoad(rootDir) {
     'server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts',
     'server/capabilities/src/continuity/PermissionClosureEngine.ts',
     '.governance/platform/bootstrap/resource-naming-profile-catalog.json',
+    '.governance/platform/bootstrap/resource-naming-coverage-matrix.json',
     'scripts/bootstrap/aws-root-bootstrap.mjs', 'package.json', 'package-lock.json',
     'server/capabilities/package.json', 'server/capabilities/tsconfig.json', 'server/capabilities/tsconfig.bootstrap.json',
     'server/shared/package.json', 'server/shared/tsconfig.json', 'server/shared/tsconfig.bootstrap.json', 'server/shared/i18n.ts',

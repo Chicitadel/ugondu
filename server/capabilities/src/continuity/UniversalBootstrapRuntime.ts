@@ -18,7 +18,12 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { __t } from '@ugondu/shared/i18n';
-import { ResourceNamingStrategy, type ResourceNameProfile, type ResourceNameReservationReceipt } from './ResourceNamingStrategy';
+import {
+  ResourceNamingStrategy,
+  type ResourceNameProfile,
+  type ResourceNameRegistryPort,
+  type ResourceNameReservationReceipt,
+} from './ResourceNamingStrategy';
 import {
   buildAuthorityGapDiagnosis,
   CLOUDFORMATION_RESOURCE_MAP,
@@ -170,6 +175,7 @@ export class UniversalBootstrapRuntime {
       "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
       "server/capabilities/src/continuity/PermissionClosureEngine.ts",
       ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+      ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
       "scripts/bootstrap/aws-root-bootstrap.mjs",
       "package.json",
       "package-lock.json",
@@ -627,6 +633,116 @@ export class UniversalBootstrapRuntime {
       operations, resourceNameIntents: updated, resourceNameBindings,
     });
     return { ...graph, operations, planDigest, resourceNameIntents: updated, resourceNameReservations: receipts, resourceNameBindings };
+  }
+
+  public static async recompilePlanAfterProviderNameConflict(input: {
+    graph: PlanOperationGraphResult;
+    conflictedResourceType: string;
+    conflictedLogicalResourceId: string;
+    ownershipVerifiedNegative: boolean;
+    registry: ResourceNameRegistryPort;
+    roleArns?: Partial<Record<LogicalBootstrapRoleId, string>>;
+    maxCollisionAttempts?: number;
+  }): Promise<{
+    previousCandidate: string;
+    tombstoned: true;
+    nextReceipt: ResourceNameReservationReceipt;
+    recompiledGraph: PlanOperationGraphResult;
+    rolePolicyPacks: PlanBoundPolicyPack[];
+  }> {
+    if (input.graph.status !== 'READY') throw new Error('AUTHORITY_GAP');
+    if (input.ownershipVerifiedNegative !== true) {
+      throw new Error('PROVIDER_CONFLICT_OWNERSHIP_READBACK_REQUIRED');
+    }
+    const maxAttempts = input.maxCollisionAttempts ?? 8;
+    if (!Number.isInteger(maxAttempts) || maxAttempts < 2 || maxAttempts > 32) {
+      throw new Error('RESOURCE_NAME_COLLISION_LIMIT_INVALID');
+    }
+    const intents = input.graph.resourceNameIntents ?? [];
+    const receipts = input.graph.resourceNameReservations ?? [];
+    const targetIntent = intents.find(
+      (item) =>
+        item.request.resourceType === input.conflictedResourceType &&
+        item.request.logicalResourceId === input.conflictedLogicalResourceId,
+    );
+    if (!targetIntent) {
+      throw new Error(`PROVIDER_CONFLICT_INTENT_NOT_FOUND:${input.conflictedResourceType}:${input.conflictedLogicalResourceId}`);
+    }
+    const currentReceipt = receipts.find((item) => item.ownerKey === targetIntent.candidate.ownerKey);
+    if (!currentReceipt) {
+      throw new Error(`PROVIDER_CONFLICT_RESERVATION_MISSING:${targetIntent.candidate.ownerKey}`);
+    }
+    if (!input.registry.abortReservation) {
+      throw new Error('RESOURCE_NAME_ABORT_NOT_SUPPORTED');
+    }
+    const abortOutcome = await input.registry.abortReservation(
+      currentReceipt.scopeKey,
+      currentReceipt.candidate,
+      currentReceipt.ownerKey,
+    );
+    if (!abortOutcome.released) {
+      throw new Error(`RESOURCE_NAME_ABORT_FAILED:${currentReceipt.candidate}`);
+    }
+
+    let nextReceipt: ResourceNameReservationReceipt | undefined;
+    for (let attempt = currentReceipt.collisionAttempt + 1; attempt < maxAttempts; attempt += 1) {
+      const candidate = ResourceNamingStrategy.createCandidate(targetIntent.request, attempt);
+      const reserved = await input.registry.reserveName(candidate);
+      if (reserved.status === 'COLLISION') continue;
+      if (!reserved.reservationId) throw new Error('RESOURCE_NAME_RESERVATION_ID_MISSING');
+      const receiptDigest = crypto
+        .createHash('sha256')
+        .update(JSON.stringify({ ...candidate, status: reserved.status, reservationId: reserved.reservationId }), 'utf8')
+        .digest('hex');
+      nextReceipt = {
+        ...candidate,
+        status: reserved.status,
+        reservationId: reserved.reservationId,
+        receiptDigest,
+      };
+      break;
+    }
+    if (!nextReceipt) {
+      throw new Error('RESOURCE_NAME_COLLISION_BUDGET_EXHAUSTED');
+    }
+
+    const updatedReceipts = receipts.map((item) =>
+      item.ownerKey === currentReceipt.ownerKey ? nextReceipt! : item,
+    );
+    const recompiledGraph = UniversalBootstrapRuntime.applyNameReservationsToPlan(input.graph, updatedReceipts);
+    if (recompiledGraph.planDigest === input.graph.planDigest) {
+      throw new Error('PROVIDER_CONFLICT_PLAN_DIGEST_UNCHANGED');
+    }
+
+    const rolePolicyPacks: PlanBoundPolicyPack[] = [];
+    if (input.roleArns && recompiledGraph.provider === 'aws') {
+      const mutatingRoles = Array.from(
+        new Set(
+          recompiledGraph.operations
+            .map((op) => op.targetRoleId)
+            .filter((roleId) => roleId !== 'runner_base' && roleId !== 'observer_verifier'),
+        ),
+      );
+      for (const roleId of mutatingRoles) {
+        const targetRoleArn = input.roleArns[roleId];
+        if (!targetRoleArn) throw new Error(`MISSING_TARGET_ROLE_ARN:${roleId}`);
+        rolePolicyPacks.push(
+          UniversalBootstrapRuntime.generatePlanBoundPolicyPack({
+            graph: recompiledGraph,
+            roleId,
+            targetRoleArn,
+          }),
+        );
+      }
+    }
+
+    return {
+      previousCandidate: currentReceipt.candidate,
+      tombstoned: true,
+      nextReceipt,
+      recompiledGraph,
+      rolePolicyPacks,
+    };
   }
 
   public static generatePlanBoundPolicyPack(input: {

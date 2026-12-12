@@ -1,4 +1,7 @@
-import { ResourceNamingStrategy, type ResourceNameRegistryPort, type ResourceNamingRequest } from '../continuity/ResourceNamingStrategy';
+import * as fs from 'fs';
+import * as path from 'path';
+import { ResourceNamingStrategy, type ResourceNameProfile, type ResourceNameRegistryPort, type ResourceNamingRequest } from '../continuity/ResourceNamingStrategy';
+import { UniversalBootstrapRuntime } from '../continuity/UniversalBootstrapRuntime';
 
 const profile = {
   profileId: 'aws-s3-global',
@@ -326,6 +329,169 @@ describe('ResourceNamingStrategy', () => {
       },
     });
     expect(preserveCaseCandidate.candidate).toContain('ugondu-AirRoofersCafe3-ugondu-staging-aws-eu-west-3-AWS-DynamoDB-Table-RootNameRegistry-');
+  });
+
+  it('validates all 42 multi-provider deployer naming profiles (including LOWER_ALPHANUMERIC Azure Storage & Shared-Hosting MySQL) across collision retries', () => {
+    const repoRoot = UniversalBootstrapRuntime.resolveRepositoryRoot();
+    const catalog = JSON.parse(
+      fs.readFileSync(path.join(repoRoot, '.governance/platform/bootstrap/resource-naming-profile-catalog.json'), 'utf8'),
+    ) as { profiles: ResourceNameProfile[] };
+    expect(catalog.profiles.length).toBeGreaterThanOrEqual(42);
+
+    for (const prof of catalog.profiles) {
+      const seenForProfile = new Set<string>();
+      for (const attempt of [0, 1, 7]) {
+        const cand = ResourceNamingStrategy.createCandidate(
+          {
+            organizationNamespace: 'airroofers',
+            productSlug: 'ugondu',
+            environment: 'staging',
+            provider: prof.provider,
+            accountOrTenantId: '971671216490',
+            partitionOrCloud: prof.provider,
+            regionOrLocation: 'eu-west-3',
+            parentScope: 'parent-scope-01',
+            resourceType: prof.resourceType,
+            logicalResourceId: 'PrimaryResource01',
+            deploymentKey: 'tx-multiprovider-20261212',
+            profile: prof,
+          },
+          attempt,
+        );
+        expect(cand.candidate.length).toBeLessThanOrEqual(prof.maxLength);
+        expect(new RegExp(prof.allowedPattern).test(cand.candidate)).toBe(true);
+        if (prof.normalization === 'LOWER_ALPHANUMERIC') {
+          expect(cand.candidate.includes('-')).toBe(false);
+        }
+        seenForProfile.add(cand.candidate);
+      }
+      expect(seenForProfile.size).toBe(3);
+    }
+  });
+
+  it('recompiles planDigest and role-isolated policy packs after global S3 and GCP bucket provider conflicts while failing closed without negative ownership read-back', async () => {
+    const slots = new Map<string, { ownerKey: string; aborted: boolean; id: string }>();
+    let seq = 1;
+    const memoryRegistry: ResourceNameRegistryPort = {
+      reserveName: async (cand) => {
+        const key = `${cand.scopeKey}::${cand.candidate}`;
+        const existing = slots.get(key);
+        if (!existing) {
+          const id = `res-${seq++}`;
+          slots.set(key, { ownerKey: cand.ownerKey, aborted: false, id });
+          return { status: 'RESERVED', reservationId: id };
+        }
+        if (existing.aborted || existing.ownerKey !== cand.ownerKey) {
+          return { status: 'COLLISION', existingOwnerKey: existing.ownerKey };
+        }
+        return { status: 'ALREADY_RESERVED_BY_OWNER', reservationId: existing.id };
+      },
+      abortReservation: async (scopeKey, candidate, ownerKey) => {
+        const key = `${scopeKey}::${candidate}`;
+        const existing = slots.get(key);
+        if (!existing || existing.ownerKey !== ownerKey) return { released: false };
+        existing.aborted = true;
+        return { released: true };
+      },
+    };
+
+    // 1. AWS S3 global bucket conflict -> tombstones attempt 0, reserves attempt 1, recompiles planDigest + policy packs
+    const awsGraph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      provider: 'aws',
+      accountId: '971671216490',
+      region: 'eu-west-3',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-s3-conflict-001',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+      executionRoleArn: 'arn:aws:iam::971671216490:role/UgonduExecutionRole',
+      iacServiceRoleArn: 'arn:aws:iam::971671216490:role/UgonduIacRole',
+      cloudFormationStackName: 'akpati-staging-media',
+      cloudFormationTemplateContent: JSON.stringify({
+        Resources: {
+          EvidenceBucket: { Type: 'AWS::S3::Bucket', Properties: {} },
+        },
+      }),
+    });
+    expect(awsGraph.status).toBe('READY');
+    const initialAwsReceipts = [];
+    for (const intent of awsGraph.resourceNameIntents ?? []) {
+      initialAwsReceipts.push(await ResourceNamingStrategy.reserve(intent.request, memoryRegistry));
+    }
+    const boundAwsGraph = UniversalBootstrapRuntime.applyNameReservationsToPlan(awsGraph, initialAwsReceipts);
+
+    await expect(
+      UniversalBootstrapRuntime.recompilePlanAfterProviderNameConflict({
+        graph: boundAwsGraph,
+        conflictedResourceType: 'AWS::S3::Bucket',
+        conflictedLogicalResourceId: 'EvidenceBucket',
+        ownershipVerifiedNegative: false,
+        registry: memoryRegistry,
+      }),
+    ).rejects.toThrow('PROVIDER_CONFLICT_OWNERSHIP_READBACK_REQUIRED');
+
+    const recompiledAws = await UniversalBootstrapRuntime.recompilePlanAfterProviderNameConflict({
+      graph: boundAwsGraph,
+      conflictedResourceType: 'AWS::S3::Bucket',
+      conflictedLogicalResourceId: 'EvidenceBucket',
+      ownershipVerifiedNegative: true,
+      registry: memoryRegistry,
+      roleArns: {
+        execution_role: 'arn:aws:iam::971671216490:role/UgonduExecutionRole',
+        iac_service_role: 'arn:aws:iam::971671216490:role/UgonduIacRole',
+      },
+    });
+    expect(recompiledAws.tombstoned).toBe(true);
+    expect(recompiledAws.nextReceipt.collisionAttempt).toBe(1);
+    expect(recompiledAws.nextReceipt.candidate).not.toBe(recompiledAws.previousCandidate);
+    expect(recompiledAws.recompiledGraph.planDigest).not.toBe(boundAwsGraph.planDigest);
+    expect(recompiledAws.rolePolicyPacks).toHaveLength(2);
+    expect(recompiledAws.rolePolicyPacks.every((p) => p.plan_digest === recompiledAws.recompiledGraph.planDigest)).toBe(true);
+
+    // 2. GCP global Cloud Storage bucket conflict -> tombstones attempt 0, reserves attempt 1, recompiles planDigest
+    const gcpGraph = UniversalBootstrapRuntime.derivePlanOperationGraph({
+      provider: 'gcp',
+      partition: 'gcp',
+      accountId: 'airroofers-staging-proj',
+      region: 'europe-west9',
+      environment: 'staging',
+      projectSlug: 'akpati',
+      transactionId: 'tx-gcs-conflict-001',
+      callerPrincipalArn: 'serviceAccount:ugondu@airroofers-staging-proj.iam.gserviceaccount.com',
+      executionRoleArn: 'serviceAccount:ugondu-exec@airroofers-staging-proj.iam.gserviceaccount.com',
+      providerOperations: [
+        {
+          operationId: 'op-gcs-bucket-evidence',
+          capabilityId: 'cap.workload.runtime_compute_data',
+          resourceFamily: 'storage.gcs_bucket',
+          logicalResourceId: 'AkpatiEvidenceBucket',
+          resourceType: 'google.storage.bucket',
+          targetRoleId: 'execution_role',
+          providerActions: ['storage.buckets.create'],
+          verificationActions: ['storage.buckets.get'],
+          rollbackActions: ['storage.buckets.delete'],
+          resourceArns: ['projects/_/buckets/ar-airroofers-akpati-staging-*'],
+        },
+      ],
+    });
+    expect(gcpGraph.status).toBe('READY');
+    const initialGcpReceipts = [];
+    for (const intent of gcpGraph.resourceNameIntents ?? []) {
+      initialGcpReceipts.push(await ResourceNamingStrategy.reserve(intent.request, memoryRegistry));
+    }
+    const boundGcpGraph = UniversalBootstrapRuntime.applyNameReservationsToPlan(gcpGraph, initialGcpReceipts);
+    const recompiledGcp = await UniversalBootstrapRuntime.recompilePlanAfterProviderNameConflict({
+      graph: boundGcpGraph,
+      conflictedResourceType: 'google.storage.bucket',
+      conflictedLogicalResourceId: 'AkpatiEvidenceBucket',
+      ownershipVerifiedNegative: true,
+      registry: memoryRegistry,
+    });
+    expect(recompiledGcp.nextReceipt.collisionAttempt).toBe(1);
+    expect(recompiledGcp.recompiledGraph.planDigest).not.toBe(boundGcpGraph.planDigest);
+    expect(
+      recompiledGcp.recompiledGraph.operations.find((o) => o.logicalResourceId === 'AkpatiEvidenceBucket')?.deployerPhysicalName,
+    ).toBe(recompiledGcp.nextReceipt.candidate);
   });
 
 });

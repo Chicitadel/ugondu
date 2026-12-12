@@ -38,6 +38,7 @@ test("universal bootstrap manifest resolves every required package artifact", ()
     "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
     "server/capabilities/src/continuity/PermissionClosureEngine.ts",
     ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+    ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
     "scripts/bootstrap/aws-root-bootstrap.mjs",
     "package.json",
     "package-lock.json",
@@ -123,7 +124,21 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
   assert.equal(bundle.bundle_invariants.every_provider_create_attempt_requires_fresh_plan_bound_authority, true);
   assert.equal(bundle.bundle_invariants.provider_collision_retry_must_recompile_plan_and_policy_before_retry, true);
   assert.ok(bundle.required_package_contents.some(item => item.path === "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts" && item.required));
-  assert.ok(bundle.non_claims.some(item => item.includes("live AWS execution against an empty account has not yet been physically qualified")));
+  assert.ok(bundle.required_package_contents.some(item => item.path === ".governance/platform/bootstrap/resource-naming-coverage-matrix.json" && item.required));
+  assert.ok(bundle.non_claims.some(item => item.includes("Target-specific AWS staging ROOT_BOOTSTRAP qualification has been executed in AWS account 971671216490, region eu-west-3")));
+  assert.ok(bundle.non_claims.some(item => item.includes("does not qualify other AWS accounts or regions")));
+  assert.ok(!bundle.non_claims.some(item => item.includes("live AWS execution against an empty account has not yet been physically qualified")));
+  assert.ok(!bundle.non_claims.some(item => item.includes("no live GetResourcePolicy response has been qualified")));
+  assert.ok(!bundle.non_claims.some(item => item.includes("have not been rendered, attached or physically")));
+
+  const matrix = read(".governance/platform/bootstrap/resource-naming-coverage-matrix.json");
+  const capabilities = read(".governance/platform/bootstrap/universal-bootstrap-capabilities.json");
+  assert.equal(matrix.authority, "ugondu-deployer");
+  assert.equal(matrix.entries.length, catalog.profiles.length + catalog.resourceNameExemptions.length);
+  for (const providerKey of Object.keys(capabilities.providers)) {
+    assert.ok(matrix.provider_summary[providerKey], `missing provider_summary for ${providerKey}`);
+    assert.ok(matrix.entries.some(e => e.provider === providerKey), `missing matrix entry for ${providerKey}`);
+  }
 });
 
 
@@ -253,7 +268,7 @@ test("root bootstrap IAM policy templates prevent caller self-elevation", () => 
   assert.equal(bundle.bundle_invariants.assumed_root_bootstrap_role_is_kms_signer_only, true);
   assert.equal(bundle.bundle_invariants.root_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
   assert.equal(bundle.bundle_invariants.root_caller_and_role_policy_hashes_must_be_derived_from_validated_target_rendered_templates, true);
-  assert.ok(bundle.non_claims.some(item => item.includes("trusted production signing-key distribution and signed release bundle distribution are not yet provisioned")));
+  assert.ok(bundle.non_claims.some(item => item.includes("production HSM/KMS bundle-signing trust-root distribution and signed commercial release bundle distribution remain separate release blockers")));
 });
 
 test("role catalogue keeps runner, execution, bootstrap and verifier responsibilities distinct", () => {

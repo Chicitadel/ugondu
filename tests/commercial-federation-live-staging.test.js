@@ -99,7 +99,10 @@ async function runLiveStagingFederationAcceptance(t) {
   // 1. Authority health & JWKS
   const aeroHealth = await fetchJson(`${aeroStage}/health`);
   assert.equal(aeroHealth.ok, true, `AeroBill health failed: ${aeroHealth.status}`);
-  const mndJwks = await fetchJson(`${mandatagStage}/api/v1/keys/jwks`);
+  let mndJwks = await fetchJson(`${mandatagStage}/.well-known/jwks.json`);
+  if (mndJwks.status === 404) {
+    mndJwks = await fetchJson(`${mandatagStage}/api/v1/keys/jwks`);
+  }
   assert.equal(mndJwks.ok, true, `Mandatag JWKS failed: ${mndJwks.status}`);
   assert.ok(Array.isArray(mndJwks.body?.keys) && mndJwks.body.keys.length > 0, 'JWKS must expose >=1 key');
 

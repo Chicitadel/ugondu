@@ -102,13 +102,9 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
     const renderTpl = (relPath: string) => {
       let raw = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
       const vars: Record<string, string> = {
-        ACCOUNT_ID: '971671216490',
-        AWS_REGION: 'eu-west-3',
-        ROOT_IDENTITY_DIGEST: names.identityDigest,
-        ROOT_BOOTSTRAP_ROLE_NAME: names.bootstrapAuthorityRoleName,
-        ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
-        ROOT_REGISTRY_TABLE_NAME: names.registryTableName,
-        ROOT_KMS_ALIAS_NAME: names.kmsAliasName.replace(/^alias\//, ''),
+        ACCOUNT_ID: '971671216490', AWS_REGION: 'eu-west-3', ROOT_IDENTITY_DIGEST: names.identityDigest,
+        ROOT_BOOTSTRAP_ROLE_NAME: names.bootstrapAuthorityRoleName, ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
+        ROOT_REGISTRY_TABLE_NAME: names.registryTableName, ROOT_KMS_ALIAS_NAME: names.kmsAliasName.replace(/^alias\//, ''),
         ROOT_DYNAMODB_ENCRYPTION_KMS_ALIAS_NAME: names.registryEncryptionKmsAliasName.replace(/^alias\//, ''),
         CALLER_PRINCIPAL_ARN: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
       };
@@ -220,20 +216,12 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
 
   it('UG-COR-BOOT-006: fails closed when IAM SimulatePrincipalPolicy returns empty EvaluationResults', async () => {
     const names = RootBootstrapEngine.deriveRootResourceNames({
-      accountId: '971671216490',
-      region: 'eu-west-3',
-      environment: 'staging',
-      organizationNamespace: 'airroofers',
-      transactionId: 'tx-aws-sim-empty-001',
+      accountId: '971671216490', region: 'eu-west-3', environment: 'staging',
+      organizationNamespace: 'airroofers', transactionId: 'tx-aws-sim-empty-001',
     });
     const digests = RootBootstrapEngine.deriveRootBootstrapPolicyDigests({
-      accountId: '971671216490',
-      region: 'eu-west-3',
-      environment: 'staging',
-      organizationNamespace: 'airroofers',
-      callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
-      transactionId: 'tx-aws-sim-empty-001',
-      customRootDir: repoRoot,
+      accountId: '971671216490', region: 'eu-west-3', environment: 'staging', organizationNamespace: 'airroofers',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest', transactionId: 'tx-aws-sim-empty-001', customRootDir: repoRoot,
     });
     const transport = new AwsCliRootBootstrapTransport('eu-west-3', async (args) => {
       const cmd = `${args[0]} ${args[1]}`;
@@ -266,31 +254,19 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
 
   it('UG-COR-BOOTSTRAP-IAM-002..004: passes trust-aligned session tags, target simulation contexts, and fail-closed KMS alias absence checks', async () => {
     const names = RootBootstrapEngine.deriveRootResourceNames({
-      accountId: '971671216490',
-      region: 'eu-west-3',
-      environment: 'staging',
-      organizationNamespace: 'airroofers',
-      transactionId: 'tx-aws-iam-closure-001',
+      accountId: '971671216490', region: 'eu-west-3', environment: 'staging',
+      organizationNamespace: 'airroofers', transactionId: 'tx-aws-iam-closure-001',
     });
     const digests = RootBootstrapEngine.deriveRootBootstrapPolicyDigests({
-      accountId: '971671216490',
-      region: 'eu-west-3',
-      environment: 'staging',
-      organizationNamespace: 'airroofers',
-      callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
-      transactionId: 'tx-aws-iam-closure-001',
-      customRootDir: repoRoot,
+      accountId: '971671216490', region: 'eu-west-3', environment: 'staging', organizationNamespace: 'airroofers',
+      callerPrincipalArn: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest', transactionId: 'tx-aws-iam-closure-001', customRootDir: repoRoot,
     });
     const renderTpl = (relPath: string): unknown => {
       let raw = fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
       const vars: Record<string, string> = {
-        ACCOUNT_ID: '971671216490',
-        AWS_REGION: 'eu-west-3',
-        ROOT_IDENTITY_DIGEST: names.identityDigest,
-        ROOT_BOOTSTRAP_ROLE_NAME: names.bootstrapAuthorityRoleName,
-        ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
-        ROOT_REGISTRY_TABLE_NAME: names.registryTableName,
-        ROOT_KMS_ALIAS_NAME: names.kmsAliasName.replace(/^alias\//, ''),
+        ACCOUNT_ID: '971671216490', AWS_REGION: 'eu-west-3', ROOT_IDENTITY_DIGEST: names.identityDigest,
+        ROOT_BOOTSTRAP_ROLE_NAME: names.bootstrapAuthorityRoleName, ROOT_BOOTSTRAP_POLICY_NAME: names.bootstrapAuthorityPolicyName,
+        ROOT_REGISTRY_TABLE_NAME: names.registryTableName, ROOT_KMS_ALIAS_NAME: names.kmsAliasName.replace(/^alias\//, ''),
         ROOT_DYNAMODB_ENCRYPTION_KMS_ALIAS_NAME: names.registryEncryptionKmsAliasName.replace(/^alias\//, ''),
         CALLER_PRINCIPAL_ARN: 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
       };
@@ -461,10 +437,32 @@ describe('AwsCliRootBootstrapTransport & Detached Bundle Signature Verification'
       deletionProtectionEnabled: true,
     });
     expect(encState.kmsEncrypted).toBe(true);
+    expect(encState.resourcePolicyVerified).toBe(true);
+    expect(encState.resourcePolicyState).toBe('ABSENT_POLICY_NOT_FOUND_CONFIRMED');
+    expect(encState.resourcePolicyRawOutcome).toBe('PolicyNotFoundException');
+    expect(encState.resourcePolicyCheckAttempts).toBe(2);
+    expect(encState.accessBoundaryMode).toBe('SAME_ACCOUNT_IDENTITY_AND_KMS_KEY_POLICY_ONLY');
     expect(pitrCalls).toBe(3);
     const sseCall = updateTableCalls.find((c) => c.includes('--sse-specification'));
     expect(sseCall).toBeDefined();
     expect(sseCall).not.toContain('--deletion-protection-enabled');
+
+    // UG-COR-BOOTSTRAP-RESPOL-008: unexpected attached DynamoDB resource policy fails closed and records SHA-256 digest
+    const unexpectedPolicyTransport = new AwsCliRootBootstrapTransport('eu-west-3', async (args) => {
+      const cmd = `${args[0]} ${args[1]}`;
+      if (cmd === 'dynamodb describe-table') {
+        return { Table: { TableArn: 'arn:aws:dynamodb:eu-west-3:971671216490:table/t-pol', TableStatus: 'ACTIVE', KeySchema: [{ AttributeName: 'scopeKey', KeyType: 'HASH' }, { AttributeName: 'candidate', KeyType: 'RANGE' }], SSEDescription: { Status: 'ENABLED', SSEType: 'KMS', KMSMasterKeyArn: 'arn:aws:kms:eu-west-3:971671216490:key/k-enc' }, DeletionProtectionEnabled: true } };
+      }
+      if (cmd === 'dynamodb describe-continuous-backups') return { ContinuousBackupsDescription: { PointInTimeRecoveryDescription: { PointInTimeRecoveryStatus: 'ENABLED' } } };
+      if (cmd === 'dynamodb list-tags-of-resource') return { Tags: [] };
+      if (cmd === 'dynamodb get-resource-policy') return { Policy: JSON.stringify({ Version: '2012-10-17', Statement: [{ Effect: 'Allow', Principal: '*', Action: 'dynamodb:*', Resource: '*' }] }) };
+      return {};
+    }, 1, 2000);
+    const rejectedPolState = await unexpectedPolicyTransport.describeRegistryTable('t-pol');
+    expect(rejectedPolState.resourcePolicyVerified).toBe(false);
+    expect(rejectedPolState.resourcePolicyState).toBe('REJECTED_UNEXPECTED_POLICY');
+    expect(rejectedPolState.resourcePolicyRawOutcome).toMatch(/^POLICY_PRESENT_SHA256:[a-f0-9]{64}$/);
+    expect(rejectedPolState.accessBoundaryMode).toBe('UNQUALIFIED_RESOURCE_POLICY_PRESENT');
 
     // UG-COR-BOOTSTRAP-KMS-LOCKOUT-007: refuses --bypass-policy-lockout-safety-check when account root admin statement is absent
     await expect(

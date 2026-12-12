@@ -42,6 +42,16 @@ export interface RootResourceNames {
   temporaryGrantName: string;
 }
 
+export type RegistryResourcePolicyState =
+  | 'ABSENT_POLICY_NOT_FOUND_CONFIRMED'
+  | 'REJECTED_UNEXPECTED_POLICY'
+  | 'UNVERIFIED_READBACK_ERROR';
+
+export type RegistryAccessBoundaryMode =
+  | 'SAME_ACCOUNT_IDENTITY_AND_KMS_KEY_POLICY_ONLY'
+  | 'UNQUALIFIED_RESOURCE_POLICY_PRESENT'
+  | 'UNVERIFIED';
+
 export interface RootRegistryTableState {
   exists: boolean;
   tableName: string;
@@ -54,6 +64,10 @@ export interface RootRegistryTableState {
   pitrEnabled: boolean;
   deletionProtectionEnabled: boolean;
   resourcePolicyVerified: boolean;
+  resourcePolicyState?: RegistryResourcePolicyState;
+  resourcePolicyRawOutcome?: string;
+  resourcePolicyCheckAttempts?: number;
+  accessBoundaryMode?: RegistryAccessBoundaryMode;
   ownerIdentityDigest?: string;
   managedBy?: string;
   product?: string;

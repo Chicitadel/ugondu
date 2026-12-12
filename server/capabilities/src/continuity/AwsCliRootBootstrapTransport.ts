@@ -871,16 +871,60 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
       ])) as { Tags?: Array<{ Key: string; Value: string }> };
       const tagMap = new Map((tagsRes.Tags ?? []).map((tag) => [tag.Key, tag.Value]));
       let resourcePolicyVerified = false;
-      try {
-        // The root registry contract requires no resource policy. Treat any
-        // existing policy as unqualified until an explicit, reviewed allowlist
-        // verifier exists; never equate a successful read with safe policy.
-        await this.runner(['dynamodb', 'get-resource-policy', '--region', this.region, '--resource-arn', tableArn]);
-        resourcePolicyVerified = false;
-      } catch (rpErr: unknown) {
-        if (/PolicyNotFoundException/i.test(rpErr instanceof Error ? rpErr.message : String(rpErr))) {
-          resourcePolicyVerified = true;
+      let resourcePolicyState: RootRegistryTableState['resourcePolicyState'] = 'UNVERIFIED_READBACK_ERROR';
+      let resourcePolicyRawOutcome = 'UNCHECKED';
+      let resourcePolicyCheckAttempts = 0;
+      let accessBoundaryMode: RootRegistryTableState['accessBoundaryMode'] = 'UNVERIFIED';
+      const requiredAbsenceConfirmations = 2;
+      let confirmedAbsenceCount = 0;
+      for (let checkIdx = 0; checkIdx < requiredAbsenceConfirmations; checkIdx += 1) {
+        if (checkIdx > 0) {
+          await new Promise((resolve) => setTimeout(resolve, Math.min(this.tableCreationPollIntervalMs, 250)));
         }
+        let attemptDone = false;
+        for (let retry = 0; retry < 3 && !attemptDone; retry += 1) {
+          resourcePolicyCheckAttempts += 1;
+          try {
+            // DynamoDB GetResourcePolicy is eventually consistent. Confirm absence across
+            // two reads; reject any attached resource policy fail-closed and record its digest.
+            const rpRes = (await this.runner([
+              'dynamodb', 'get-resource-policy', '--region', this.region, '--resource-arn', tableArn,
+            ])) as { Policy?: string; RevisionId?: string };
+            const parsedPolicy = typeof rpRes?.Policy === 'string' && rpRes.Policy.trim()
+              ? (() => { try { return JSON.parse(rpRes.Policy); } catch { return rpRes.Policy; } })()
+              : rpRes ?? {};
+            const policySha = sha256Canonical(parsedPolicy);
+            resourcePolicyVerified = false;
+            resourcePolicyState = 'REJECTED_UNEXPECTED_POLICY';
+            resourcePolicyRawOutcome = `POLICY_PRESENT_SHA256:${policySha}`;
+            accessBoundaryMode = 'UNQUALIFIED_RESOURCE_POLICY_PRESENT';
+            attemptDone = true;
+          } catch (rpErr: unknown) {
+            const errMsg = rpErr instanceof Error ? `${rpErr.message} ${(rpErr as { stderr?: string }).stderr ?? ''}` : String(rpErr);
+            if (/PolicyNotFoundException/i.test(errMsg)) {
+              confirmedAbsenceCount += 1;
+              attemptDone = true;
+            } else if (retry < 2 && /ThrottlingException|InternalServerError|RequestLimitExceeded|ServiceUnavailable/i.test(errMsg)) {
+              await new Promise((resolve) => setTimeout(resolve, Math.min(this.tableCreationPollIntervalMs * (retry + 1), 500)));
+            } else {
+              const errCode = (errMsg.match(/\(([A-Za-z0-9]+Exception|[A-Za-z0-9]+Error|AccessDenied)\)/)?.[1]) ?? 'GetResourcePolicyError';
+              resourcePolicyVerified = false;
+              resourcePolicyState = 'UNVERIFIED_READBACK_ERROR';
+              resourcePolicyRawOutcome = `ERROR:${errCode}`;
+              accessBoundaryMode = 'UNVERIFIED';
+              attemptDone = true;
+            }
+          }
+        }
+        if (resourcePolicyState === 'REJECTED_UNEXPECTED_POLICY' || (resourcePolicyState === 'UNVERIFIED_READBACK_ERROR' && confirmedAbsenceCount === 0)) {
+          break;
+        }
+      }
+      if (confirmedAbsenceCount === requiredAbsenceConfirmations) {
+        resourcePolicyVerified = true;
+        resourcePolicyState = 'ABSENT_POLICY_NOT_FOUND_CONFIRMED';
+        resourcePolicyRawOutcome = 'PolicyNotFoundException';
+        accessBoundaryMode = 'SAME_ACCOUNT_IDENTITY_AND_KMS_KEY_POLICY_ONLY';
       }
       return {
         exists: true,
@@ -894,6 +938,10 @@ export class AwsCliRootBootstrapTransport implements RootBootstrapTransport {
         pitrEnabled,
         deletionProtectionEnabled: t.DeletionProtectionEnabled === true,
         resourcePolicyVerified,
+        resourcePolicyState,
+        resourcePolicyRawOutcome,
+        resourcePolicyCheckAttempts,
+        accessBoundaryMode,
         ownerIdentityDigest: tagMap.get('UgonduIdentityDigest'),
         managedBy: tagMap.get('UgonduManagedBy') ?? tagMap.get('ManagedBy'),
         product: tagMap.get('UgonduProduct') ?? tagMap.get('Product'),

@@ -189,7 +189,13 @@ export function packStandaloneBootstrapBundle(options) {
 
   let bundleSignatureBase64;
   let runtimeSignatureBase64;
+  let signingPublicKeyPem;
+  let signingMode = 'UNSIGNED';
+  if (options.privateKeyPem && options.kmsKeyId) {
+    throw new Error('BOOTSTRAP_PACK_AMBIGUOUS_SIGNER_CONFIGURATION');
+  }
   if (options.privateKeyPem) {
+    signingMode = 'LOCAL_PRIVATE_KEY';
     bundleSignatureBase64 = cryptoSign('sha256', Buffer.from(sourceManifestDigest, 'utf8'), {
       key: options.privateKeyPem,
       padding: cryptoConstants.RSA_PKCS1_PSS_PADDING,
@@ -200,6 +206,46 @@ export function packStandaloneBootstrapBundle(options) {
       padding: cryptoConstants.RSA_PKCS1_PSS_PADDING,
       saltLength: 32,
     }).toString('base64');
+  } else if (options.kmsKeyId) {
+    if (!options.kmsRegion) throw new Error('BOOTSTRAP_PACK_KMS_REGION_REQUIRED');
+    signingMode = 'AWS_KMS_RSASSA_PSS_SHA_256';
+    const kmsRunner = options.kmsRunner ?? ((kmsArgs) => {
+      const res = spawnSync('aws', [...kmsArgs, '--output', 'json'], {
+        cwd: rootDir,
+        stdio: 'pipe',
+        encoding: 'utf8',
+        shell: false,
+      });
+      if (res.error || res.status !== 0) {
+        throw new Error(`BOOTSTRAP_PACK_KMS_SIGN_FAILED:${res.stderr || res.error?.message || res.status}`);
+      }
+      return JSON.parse(res.stdout || '{}');
+    });
+    const signViaKms = (digestHex) => {
+      const signed = kmsRunner([
+        'kms', 'sign',
+        '--key-id', options.kmsKeyId,
+        '--region', options.kmsRegion,
+        '--message', Buffer.from(digestHex, 'utf8').toString('base64'),
+        '--message-type', 'RAW',
+        '--signing-algorithm', 'RSASSA_PSS_SHA_256',
+      ]);
+      if (!signed?.Signature) throw new Error('BOOTSTRAP_PACK_KMS_EMPTY_SIGNATURE');
+      return String(signed.Signature).trim();
+    };
+    bundleSignatureBase64 = signViaKms(sourceManifestDigest);
+    runtimeSignatureBase64 = signViaKms(runtimeManifestDigest);
+    const pubRes = kmsRunner([
+      'kms', 'get-public-key',
+      '--key-id', options.kmsKeyId,
+      '--region', options.kmsRegion,
+    ]);
+    if (typeof pubRes?.PublicKey === 'string' && pubRes.PublicKey.trim()) {
+      const wrapped = pubRes.PublicKey.trim().match(/.{1,64}/g)?.join('\n') ?? pubRes.PublicKey.trim();
+      signingPublicKeyPem = `-----BEGIN PUBLIC KEY-----\n${wrapped}\n-----END PUBLIC KEY-----\n`;
+    }
+  }
+  if (bundleSignatureBase64 && runtimeSignatureBase64) {
     writeFileSync(path.join(outDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.sig'), bundleSignatureBase64 + '\n', 'utf8');
     writeFileSync(path.join(outDir, '.governance/platform/bootstrap/standalone-runtime-manifest.sig'), runtimeSignatureBase64 + '\n', 'utf8');
   }
@@ -210,6 +256,8 @@ export function packStandaloneBootstrapBundle(options) {
     runtimeArtifactCount: runtimeArtifacts.length,
     sourceManifestDigest,
     runtimeManifestDigest,
+    signingMode,
+    signingPublicKeyPem,
     bundleSignatureBase64,
     runtimeSignatureBase64,
   };
@@ -230,6 +278,18 @@ function parseCliArgs(argv) {
       opts.privateKeyPem = readFileSync(path.resolve(keyFile), 'utf8');
       continue;
     }
+    if (arg === '--sign-kms-key-id') {
+      const kmsKeyId = argv[++i];
+      if (!kmsKeyId) throw new Error('Missing value for --sign-kms-key-id');
+      opts.kmsKeyId = kmsKeyId;
+      continue;
+    }
+    if (arg === '--sign-kms-region') {
+      const kmsRegion = argv[++i];
+      if (!kmsRegion) throw new Error('Missing value for --sign-kms-region');
+      opts.kmsRegion = kmsRegion;
+      continue;
+    }
     throw new Error(`Unsupported option: ${arg}`);
   }
   return { help: false, opts };
@@ -237,7 +297,7 @@ function parseCliArgs(argv) {
 
 const resolveCliEntry = p => { try { return realpathSync(p); } catch { return path.resolve(p); } };
 if (process.argv[1] && resolveCliEntry(process.argv[1]) === resolveCliEntry(fileURLToPath(import.meta.url))) {
-  const usage = `Usage: npm run bootstrap:pack -- --out-dir <directory> [--clean] [--skip-build] [--sign-private-key-file <pem-path>]\n`;
+  const usage = `Usage: npm run bootstrap:pack -- --out-dir <directory> [--clean] [--skip-build] [--sign-private-key-file <pem-path> | --sign-kms-key-id <key-id-or-arn> --sign-kms-region <aws-region>]\n`;
   try {
     const parsed = parseCliArgs(process.argv.slice(2));
     if (parsed.help) {
@@ -253,6 +313,7 @@ if (process.argv[1] && resolveCliEntry(process.argv[1]) === resolveCliEntry(file
         runtimeArtifactCount: summary.runtimeArtifactCount,
         sourceManifestDigest: summary.sourceManifestDigest,
         runtimeManifestDigest: summary.runtimeManifestDigest,
+        signingMode: summary.signingMode,
         signed: Boolean(summary.bundleSignatureBase64 && summary.runtimeSignatureBase64),
       }, null, 2) + '\n');
     }

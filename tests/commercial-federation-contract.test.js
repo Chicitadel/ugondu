@@ -671,6 +671,15 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
       const bothReady = await httpJson(gatewayPort, 'GET', '/health/ready');
       assert.equal(bothReady.status, 200);
       assert.equal(bothReady.body.status, 'ready');
+
+      const csViaBillingUrl = await httpJson(
+        gatewayPort,
+        'POST',
+        '/v1/checkout/session',
+        { tenantId: 'tenant_fed_baseurl', edition: 'professional' },
+        svcAuthHeader(),
+      );
+      assert.equal(csViaBillingUrl.status, 200, 'BILLING_AUTHORITY_URL with /api/v1 suffix must not double-append /api/v1');
     } finally {
       if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = previousNodeEnv;

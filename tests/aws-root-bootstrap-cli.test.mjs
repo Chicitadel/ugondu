@@ -223,7 +223,7 @@ test('clean-environment offline standalone bootstrap package validates, renders 
     cleanOutDir: true,
     privateKeyPem,
   });
-  assert.equal(packed.requiredArtifactCount, 70);
+  assert.equal(packed.requiredArtifactCount, 71);
   assert.equal(packed.runtimeArtifactCount, 14);
 
   // Clean machine environment: no npm/tsc on PATH, unrelated cwd, no other monorepo workspaces
@@ -240,7 +240,7 @@ test('clean-environment offline standalone bootstrap package validates, renders 
     env: cleanEnv,
   });
   assert.equal(valRes.status, 0, valRes.stderr || valRes.stdout);
-  assert.match(valRes.stdout, /Required manifest artifacts checked: 70/);
+  assert.match(valRes.stdout, /Required manifest artifacts checked: 71/);
 
   const standaloneCli = path.join(standaloneDir, 'scripts/bootstrap/aws-root-bootstrap.mjs');
   const handoffRes = spawnSync(process.execPath, [
@@ -333,4 +333,67 @@ test('clean-environment offline standalone bootstrap package validates, renders 
   });
   assert.equal(tamperedRes.status, 1);
   assert.match(tamperedRes.stderr, /STANDALONE_RUNTIME_ARTIFACT_DIGEST_MISMATCH/);
+});
+
+test('standalone bootstrap packer supports non-exportable AWS KMS RSASSA_PSS_SHA_256 signing without local private key files', (t) => {
+  const cleanRoot = mkdtempSync(path.join(tmpdir(), 'ugondu-kms-pack-'));
+  const standaloneDir = path.join(cleanRoot, 'bundle-kms');
+  const handoffDir = path.join(cleanRoot, 'handoff-kms');
+  t.after(() => rmSync(cleanRoot, { recursive: true, force: true }));
+
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const derBase64 = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  const kmsCalls = [];
+
+  const packed = packStandaloneBootstrapBundle({
+    rootDir: root,
+    outDir: standaloneDir,
+    cleanOutDir: true,
+    skipBuild: true,
+    kmsKeyId: 'arn:aws:kms:eu-west-3:971671216490:key/release-signing-key',
+    kmsRegion: 'eu-west-3',
+    kmsRunner: (args) => {
+      kmsCalls.push(`${args[0]} ${args[1]}`);
+      if (args[1] === 'sign') {
+        const msgB64 = args[args.indexOf('--message') + 1];
+        const sig = cryptoSign('sha256', Buffer.from(msgB64, 'base64'), {
+          key: privateKey,
+          padding: cryptoConstants.RSA_PKCS1_PSS_PADDING,
+          saltLength: 32,
+        }).toString('base64');
+        return { KeyId: 'arn:aws:kms:eu-west-3:971671216490:key/release-signing-key', Signature: sig };
+      }
+      if (args[1] === 'get-public-key') {
+        return { PublicKey: derBase64 };
+      }
+      throw new Error(`Unexpected KMS command: ${args.join(' ')}`);
+    },
+  });
+
+  assert.equal(packed.signingMode, 'AWS_KMS_RSASSA_PSS_SHA_256');
+  assert.equal(packed.requiredArtifactCount, 71);
+  assert.deepEqual(kmsCalls, ['kms sign', 'kms sign', 'kms get-public-key']);
+  assert.ok(packed.signingPublicKeyPem.includes('-----BEGIN PUBLIC KEY-----'));
+
+  const standaloneCli = path.join(standaloneDir, 'scripts/bootstrap/aws-root-bootstrap.mjs');
+  const handoffRes = spawnSync(process.execPath, [
+    standaloneCli,
+    '--mode', 'render-operator-handoff',
+    '--account-id', '971671216490',
+    '--region', 'eu-west-3',
+    '--environment', 'staging',
+    '--organization-namespace', 'airroofers',
+    '--caller-principal-arn', 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+    '--custom-root-dir', standaloneDir,
+    '--handoff-out-dir', handoffDir,
+  ], {
+    cwd: cleanRoot,
+    encoding: 'utf8',
+    env: {
+      PATH: path.dirname(process.execPath),
+      Path: path.dirname(process.execPath),
+      UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM: packed.signingPublicKeyPem,
+    },
+  });
+  assert.equal(handoffRes.status, 0, handoffRes.stderr || handoffRes.stdout);
 });

@@ -1,8 +1,9 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "catalog_id": "ugondu.resource-naming-profile-catalog",
-  "status": "root-bootstrap-naming-catalogue-integrated-provider-adapter-qualification-pending",
+  "status": "aws-eu-west-3-staging-registry-qualified-cross-provider-adapter-qualification-pending",
   "authority": "ugondu-deployer",
+  "coverage_matrix": ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
   "profiles": [
     {
       "profileId": "aws-s3-global",
@@ -36,54 +37,6 @@
       "maxLength": 128,
       "allowedPattern": "^[A-Za-z][A-Za-z0-9-]{0,127}$",
       "normalization": "LOWER_KEBAB",
-      "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED",
-      "immutableAfterCreate": true
-    },
-    {
-      "profileId": "azure-resource-group",
-      "provider": "azure",
-      "resourceType": "Microsoft.Resources/resourceGroups",
-      "uniquenessScope": "SUBSCRIPTION",
-      "maxLength": 90,
-      "allowedPattern": "^[A-Za-z0-9._()\\\\-]{1,90}$",
-      "normalization": "LOWER_KEBAB",
-      "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED",
-      "immutableAfterCreate": true
-    },
-    {
-      "profileId": "kubernetes-dns-label",
-      "provider": "kubernetes",
-      "resourceType": "Kubernetes/DNSLabel",
-      "uniquenessScope": "NAMESPACE",
-      "maxLength": 63,
-      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
-      "normalization": "LOWER_DNS_LABEL",
-      "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED",
-      "immutableAfterCreate": true
-    },
-    {
-      "profileId": "kubernetes-dns-subdomain",
-      "provider": "kubernetes",
-      "resourceType": "Kubernetes/DNSSubdomain",
-      "uniquenessScope": "NAMESPACE",
-      "maxLength": 253,
-      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$",
-      "normalization": "LOWER_DNS_LABEL",
-      "prefix": "ar",
-      "nameAuthority": "DEPLOYER_ASSIGNED",
-      "immutableAfterCreate": true
-    },
-    {
-      "profileId": "gcp-cloud-storage-bucket",
-      "provider": "gcp",
-      "resourceType": "google.storage.bucket",
-      "uniquenessScope": "GLOBAL",
-      "maxLength": 63,
-      "allowedPattern": "^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$",
-      "normalization": "LOWER_DNS_LABEL",
       "prefix": "ar",
       "nameAuthority": "DEPLOYER_ASSIGNED",
       "immutableAfterCreate": true
@@ -161,6 +114,30 @@
       "immutableAfterCreate": true
     },
     {
+      "profileId": "aws-rds-db-subnet-group",
+      "provider": "aws",
+      "resourceType": "AWS::RDS::DBSubnetGroup",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 255,
+      "allowedPattern": "^[a-z][a-z0-9_.-]{1,254}$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "aws-cloudwatch-log-group",
+      "provider": "aws",
+      "resourceType": "AWS::Logs::LogGroup",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 512,
+      "allowedPattern": "^[A-Za-z0-9._/#-]{1,512}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
       "profileId": "aws-budget",
       "provider": "aws",
       "resourceType": "AWS::Budgets::Budget",
@@ -207,6 +184,342 @@
       "prefix": "ugondu",
       "nameAuthority": "DEPLOYER_ASSIGNED",
       "immutableAfterCreate": true
+    },
+    {
+      "profileId": "gcp-cloud-storage-bucket",
+      "provider": "gcp",
+      "resourceType": "google.storage.bucket",
+      "uniquenessScope": "GLOBAL",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "gcp-wif-pool",
+      "provider": "gcp",
+      "resourceType": "google.iam.workloadIdentityPool",
+      "uniquenessScope": "PROJECT",
+      "maxLength": 32,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{2,30}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "gcp-wif-provider",
+      "provider": "gcp",
+      "resourceType": "google.iam.workloadIdentityPoolProvider",
+      "uniquenessScope": "PARENT",
+      "maxLength": 32,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{2,30}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "gcp-service-account",
+      "provider": "gcp",
+      "resourceType": "google.iam.serviceAccount",
+      "uniquenessScope": "PROJECT",
+      "maxLength": 30,
+      "allowedPattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "gcp-vpc-network",
+      "provider": "gcp",
+      "resourceType": "google.compute.network",
+      "uniquenessScope": "PROJECT",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "gcp-compute-instance",
+      "provider": "gcp",
+      "resourceType": "google.compute.instance",
+      "uniquenessScope": "PROJECT",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "gcp-cloud-sql-instance",
+      "provider": "gcp",
+      "resourceType": "google.sql.databaseInstance",
+      "uniquenessScope": "PROJECT",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "azure-resource-group",
+      "provider": "azure",
+      "resourceType": "Microsoft.Resources/resourceGroups",
+      "uniquenessScope": "SUBSCRIPTION",
+      "maxLength": 90,
+      "allowedPattern": "^[A-Za-z0-9._()-]{1,90}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "azure-virtual-machine",
+      "provider": "azure",
+      "resourceType": "Microsoft.Compute/virtualMachines",
+      "uniquenessScope": "PARENT",
+      "maxLength": 64,
+      "allowedPattern": "^[a-zA-Z0-9][a-zA-Z0-9-]{0,62}[a-zA-Z0-9]$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "azure-virtual-network",
+      "provider": "azure",
+      "resourceType": "Microsoft.Network/virtualNetworks",
+      "uniquenessScope": "PARENT",
+      "maxLength": 64,
+      "allowedPattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,62}[a-zA-Z0-9_]$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "azure-postgres-flexible-server",
+      "provider": "azure",
+      "resourceType": "Microsoft.DBforPostgreSQL/flexibleServers",
+      "uniquenessScope": "GLOBAL",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "azure-storage-account",
+      "provider": "azure",
+      "resourceType": "Microsoft.Storage/storageAccounts",
+      "uniquenessScope": "GLOBAL",
+      "maxLength": 24,
+      "allowedPattern": "^[a-z0-9]{3,24}$",
+      "normalization": "LOWER_ALPHANUMERIC",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "azure-blob-container",
+      "provider": "azure",
+      "resourceType": "Microsoft.Storage/storageAccounts/blobServices/containers",
+      "uniquenessScope": "PARENT",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "kubernetes-dns-label",
+      "provider": "kubernetes",
+      "resourceType": "Kubernetes/DNSLabel",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "kubernetes-dns-subdomain",
+      "provider": "kubernetes",
+      "resourceType": "Kubernetes/DNSSubdomain",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "kubernetes-deployment",
+      "provider": "kubernetes",
+      "resourceType": "apps/v1/Deployment",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "kubernetes-statefulset",
+      "provider": "kubernetes",
+      "resourceType": "apps/v1/StatefulSet",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "kubernetes-network-policy",
+      "provider": "kubernetes",
+      "resourceType": "networking.k8s.io/v1/NetworkPolicy",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "kubernetes-pvc",
+      "provider": "kubernetes",
+      "resourceType": "v1/PersistentVolumeClaim",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "kubernetes-service-account",
+      "provider": "kubernetes",
+      "resourceType": "v1/ServiceAccount",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "kubernetes-rbac-role",
+      "provider": "kubernetes",
+      "resourceType": "rbac.authorization.k8s.io/v1/Role",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "vps-linux-systemd-unit",
+      "provider": "vps_private_cloud",
+      "resourceType": "vps.linux.systemdUnit",
+      "uniquenessScope": "PARENT",
+      "maxLength": 64,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "vps-linux-container-workload",
+      "provider": "vps_private_cloud",
+      "resourceType": "vps.linux.containerWorkload",
+      "uniquenessScope": "PARENT",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "vps-linux-network-profile",
+      "provider": "vps_private_cloud",
+      "resourceType": "vps.linux.networkProfile",
+      "uniquenessScope": "PARENT",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "vps-linux-storage-directory",
+      "provider": "vps_private_cloud",
+      "resourceType": "vps.linux.storageDirectory",
+      "uniquenessScope": "PARENT",
+      "maxLength": 64,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "shared-hosting-hosted-app",
+      "provider": "cpanel_directadmin_shared_hosting",
+      "resourceType": "shared_hosting.hostedApp",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "shared-hosting-mysql-database",
+      "provider": "cpanel_directadmin_shared_hosting",
+      "resourceType": "shared_hosting.mysqlDatabase",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9]{3,63}$",
+      "normalization": "LOWER_ALPHANUMERIC",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "shared-hosting-account-directory",
+      "provider": "cpanel_directadmin_shared_hosting",
+      "resourceType": "shared_hosting.accountDirectory",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
     }
   ],
   "invariants": [
@@ -218,7 +531,8 @@
     "provider-generated physical IDs allowed when safer or required",
     "never rename existing resources automatically",
     "provider ownership readback mandatory",
-    "root bootstrap physical names are derived from the same Ugondu deployer naming profiles as normal deployment resources"
+    "root bootstrap physical names are derived from the same Ugondu deployer naming profiles as normal deployment resources",
+    "every resource type in resource-naming-coverage-matrix.json must map 1:1 to a deployer profile or justified exemption"
   ],
   "resourceNameExemptions": [
     {
@@ -277,6 +591,30 @@
     },
     {
       "provider": "aws",
+      "resourceType": "AWS::EC2::EIP",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns Elastic IP allocation ID and IPv4 address; Ugondu controls instance association and ownership tags."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::Snapshot",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns EBS snapshot ID; Ugondu binds source volume ID, transaction correlation and ownership tags."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::RDS::DBSnapshot",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "Snapshot physical ARN and lifecycle state are bound to the target DBInstance and Ugondu transaction tags."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::KMS::Key",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS KMS generates key UUIDs; Ugondu controls deployer-assigned AWS::KMS::Alias names, key policies and UgonduIdentityDigest tags."
+    },
+    {
+      "provider": "aws",
       "resourceType": "AWS::CertificateManager::Certificate",
       "authority": "PROVIDER_GENERATED",
       "reason": "ACM assigns certificate ARN; requested domain/SAN names are immutable caller-approved identifiers."
@@ -307,6 +645,18 @@
     },
     {
       "provider": "aws",
+      "resourceType": "AWS::SecretsManager::Secret",
+      "authority": "EXTERNAL_PREEXISTING_RESOURCE",
+      "reason": "Runtime secrets are pre-provisioned in approved secret custody; Ugondu references secret names/ARNs without serializing secret values or renaming stores."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::SSM::Document",
+      "authority": "EXTERNAL_PREEXISTING_RESOURCE",
+      "reason": "SSM execution binds an explicitly approved pre-existing document ARN and version/content digest."
+    },
+    {
+      "provider": "aws",
       "resourceType": "AWS::Route53::Change",
       "authority": "PROVIDER_GENERATED",
       "reason": "Route53 change batch ID is provider-generated operation metadata, not a persistent named resource."
@@ -334,6 +684,90 @@
       "resourceType": "AWS::ECS::Cluster::Discovery",
       "authority": "NON_RESOURCE_OPERATION",
       "reason": "Read-only ECS cluster inventory operation; no resource is created or assigned a name."
+    },
+    {
+      "provider": "gcp",
+      "resourceType": "google.dns.recordSet",
+      "authority": "CALLER_APPROVED_DOMAIN",
+      "reason": "DNS owner supplies the exact approved FQDN and record type inside a verified Cloud DNS managed zone."
+    },
+    {
+      "provider": "gcp",
+      "resourceType": "google.dns.managedZone",
+      "authority": "EXTERNAL_PREEXISTING_RESOURCE",
+      "reason": "Cloud DNS managed zone is a pre-existing domain ownership boundary verified before record mutations."
+    },
+    {
+      "provider": "gcp",
+      "resourceType": "google.serviceusage.serviceEnablement",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "API service enablement activates canonical Google API identifiers (e.g. iam.googleapis.com) rather than creating named resources."
+    },
+    {
+      "provider": "azure",
+      "resourceType": "Microsoft.Authorization/roleAssignments",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "Azure Resource Manager requires UUID identifiers for roleAssignments; Ugondu binds deterministic scope, roleDefinitionId and principalId metadata."
+    },
+    {
+      "provider": "azure",
+      "resourceType": "Microsoft.Network/dnsZones/recordSets",
+      "authority": "CALLER_APPROVED_DOMAIN",
+      "reason": "DNS owner supplies the exact approved record label and type within a verified Azure DNS zone."
+    },
+    {
+      "provider": "azure",
+      "resourceType": "Microsoft.Network/dnsZones",
+      "authority": "EXTERNAL_PREEXISTING_RESOURCE",
+      "reason": "Azure DNS zone is a pre-existing caller-owned domain boundary verified prior to record updates."
+    },
+    {
+      "provider": "kubernetes",
+      "resourceType": "v1/Namespace",
+      "authority": "EXTERNAL_PREEXISTING_RESOURCE",
+      "reason": "Cluster operator designates the target namespace boundary; Ugondu verifies RBAC scope and never renames existing namespaces."
+    },
+    {
+      "provider": "kubernetes",
+      "resourceType": "networking.k8s.io/v1/IngressHost",
+      "authority": "CALLER_APPROVED_DOMAIN",
+      "reason": "Ingress hostnames and TLS SANs are caller-approved DNS names rather than deployer-synthesized identifiers."
+    },
+    {
+      "provider": "vps_private_cloud",
+      "resourceType": "vps.linux.existingNetwork",
+      "authority": "EXTERNAL_PREEXISTING_RESOURCE",
+      "reason": "LinuxAdapter EXISTING network mode binds a pre-configured host interface/subnet without renaming host networking."
+    },
+    {
+      "provider": "vps_private_cloud",
+      "resourceType": "vps.reverseProxy.virtualHostDomain",
+      "authority": "CALLER_APPROVED_DOMAIN",
+      "reason": "TLS reverse-proxy virtual host FQDNs are caller-approved domain names bound to ACME/certificate verification."
+    },
+    {
+      "provider": "cpanel_directadmin_shared_hosting",
+      "resourceType": "shared_hosting.domainBinding",
+      "authority": "CALLER_APPROVED_DOMAIN",
+      "reason": "Panel virtual-host and TLS bindings use caller-approved domain names verified on the shared-hosting account."
+    },
+    {
+      "provider": "cpanel_directadmin_shared_hosting",
+      "resourceType": "shared_hosting.accountSnapshot",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "cPanel/DirectAdmin backup engines assign timestamped archive identifiers; Ugondu records the returned snapshot ID and digest."
+    },
+    {
+      "provider": "cpanel_directadmin_shared_hosting",
+      "resourceType": "shared_hosting.environmentCapabilityProbe",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "DirectAdmin/cPanel capability discovery probes panel features read-only without creating persistent resources."
+    },
+    {
+      "provider": "generic_hosting",
+      "resourceType": "generic_hosting.capabilityProbe",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "Generic hosting performs read-only capability probing only; unsupported mutating resource types fail closed with typed unavailable / AUTHORITY_GAP."
     }
   ]
 }

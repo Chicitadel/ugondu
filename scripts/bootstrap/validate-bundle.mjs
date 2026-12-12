@@ -36,6 +36,7 @@ const policy = readJson(required[3]);
 const pkg = readJson("package.json");
 const schemas = required.filter(p => p.endsWith(".schema.json")).map(readJson);
 const namingCatalog = readJson(".governance/platform/bootstrap/resource-naming-profile-catalog.json");
+const namingMatrix = readJson(".governance/platform/bootstrap/resource-naming-coverage-matrix.json");
 const validateSchema = (value, schema, at = "$") => {
   const issues = [];
   const types = schema?.type === undefined ? [] : (Array.isArray(schema.type) ? schema.type : [schema.type]);
@@ -115,18 +116,50 @@ if (namingCatalog) {
     if (!profile.profileId || !profile.provider || !profile.resourceType || !profile.prefix ||
         !Number.isInteger(profile.maxLength) || profile.maxLength < 18 ||
         !["GLOBAL","ACCOUNT","ACCOUNT_REGION","SUBSCRIPTION","PROJECT","PARENT","CLUSTER","NAMESPACE"].includes(profile.uniquenessScope) ||
-        !["LOWER_KEBAB","LOWER_DNS_LABEL","PRESERVE_CASE"].includes(profile.normalization) ||
+        !["LOWER_KEBAB","LOWER_DNS_LABEL","LOWER_ALPHANUMERIC","PRESERVE_CASE"].includes(profile.normalization) ||
         typeof profile.allowedPattern !== "string") {
       errors.push(`RESOURCE_NAMING_PROFILE_INVALID: ${profile.profileId ?? "unknown"}`);
       continue;
     }
     try {
-      const pattern = new RegExp(profile.allowedPattern);
-      if (!profile.allowedPattern.startsWith("^") || !profile.allowedPattern.endsWith("$") || !pattern.test(profile.prefix)) {
-        // Prefix is not necessarily a complete physical name; only anchored syntax is mandatory.
-        if (!profile.allowedPattern.startsWith("^") || !profile.allowedPattern.endsWith("$")) errors.push(`RESOURCE_NAMING_PATTERN_NOT_ANCHORED: ${profile.profileId}`);
+      new RegExp(profile.allowedPattern);
+      if (!profile.allowedPattern.startsWith("^") || !profile.allowedPattern.endsWith("$")) {
+        errors.push(`RESOURCE_NAMING_PATTERN_NOT_ANCHORED: ${profile.profileId}`);
       }
     } catch { errors.push(`RESOURCE_NAMING_PATTERN_INVALID: ${profile.profileId}`); }
+  }
+  if (!namingMatrix || namingMatrix.authority !== "ugondu-deployer" || !Array.isArray(namingMatrix.entries)) {
+    errors.push("RESOURCE_NAMING_COVERAGE_MATRIX_INVALID");
+  } else {
+    const profileMap = new Map(profiles.map(p => [`${p.provider}:${p.resourceType}`, p]));
+    const exemptionMap = new Map(exemptions.map(e => [`${e.provider}:${e.resourceType}`, e]));
+    const matrixKeys = new Set();
+    for (const entry of namingMatrix.entries) {
+      const key = `${entry.provider}:${entry.resourceType}`;
+      if (matrixKeys.has(key)) errors.push(`RESOURCE_NAMING_MATRIX_DUPLICATE:${key}`);
+      matrixKeys.add(key);
+      if (entry.classification === "DEPLOYER_PROFILE") {
+        const matched = profileMap.get(key);
+        if (!matched || matched.profileId !== entry.profileId || matched.uniquenessScope !== entry.uniquenessScope) {
+          errors.push(`RESOURCE_NAMING_MATRIX_PROFILE_MISMATCH:${key}`);
+        }
+      } else if (entry.classification === "EXPLICIT_EXEMPTION") {
+        const matched = exemptionMap.get(key);
+        if (!matched || matched.authority !== entry.exemptionAuthority) {
+          errors.push(`RESOURCE_NAMING_MATRIX_EXEMPTION_MISMATCH:${key}`);
+        }
+      } else {
+        errors.push(`RESOURCE_NAMING_MATRIX_CLASSIFICATION_INVALID:${key}`);
+      }
+    }
+    for (const key of [...profileMap.keys(), ...exemptionMap.keys()]) {
+      if (!matrixKeys.has(key)) errors.push(`RESOURCE_NAMING_CATALOG_UNREPRESENTED_IN_MATRIX:${key}`);
+    }
+    for (const providerKey of Object.keys(registry?.providers ?? {})) {
+      if (!namingMatrix.provider_summary?.[providerKey] || ![...matrixKeys].some(k => k.startsWith(`${providerKey}:`))) {
+        errors.push(`RESOURCE_NAMING_MATRIX_PROVIDER_UNCOVERED:${providerKey}`);
+      }
+    }
   }
 }
 if (bundle) {
@@ -162,6 +195,7 @@ if (bundle) {
     "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
     "server/capabilities/src/continuity/PermissionClosureEngine.ts",
     ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+    ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
     "scripts/bootstrap/aws-root-bootstrap.mjs",
     "package.json",
     "package-lock.json",
