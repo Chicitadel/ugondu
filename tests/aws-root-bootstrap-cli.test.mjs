@@ -7,7 +7,7 @@ import { constants as cryptoConstants, createHash, generateKeyPairSync, sign as 
 import { verifyDetachedBundleSignatureBeforeLoad } from '../scripts/bootstrap/aws-root-bootstrap.mjs';
 import { packStandaloneBootstrapBundle } from '../scripts/bootstrap/pack-standalone-bundle.mjs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cli = path.join(root, 'scripts/bootstrap/aws-root-bootstrap.mjs');
@@ -103,7 +103,6 @@ test('AWS root bootstrap CLI recover-expired-lease mode enforces required attest
   assert.match(badGenRes.stderr, /--expected-fencing-generation must be a positive integer/);
 });
 
-
 test('AWS root bootstrap verifies the detached signature before scoped build and module loading', () => {
   const source = readFileSync(cli, 'utf8');
   assert.ok(source.includes('cryptoVerify('));
@@ -113,7 +112,6 @@ test('AWS root bootstrap verifies the detached signature before scoped build and
   const loadCall = source.indexOf('= loadBootstrapClasses(rootDir);');
   assert.ok(verifyCall >= 0 && buildCall > verifyCall && loadCall > buildCall);
 });
-
 
 test('AWS root bootstrap preflight requires every critical runtime dependency in the signed manifest', () => {
   const source = readFileSync(cli, 'utf8');
@@ -372,8 +370,9 @@ test('standalone bootstrap packer supports non-exportable AWS KMS RSASSA_PSS_SHA
 
   assert.equal(packed.signingMode, 'AWS_KMS_RSASSA_PSS_SHA_256');
   assert.equal(packed.requiredArtifactCount, 71);
-  assert.deepEqual(kmsCalls, ['kms sign', 'kms sign', 'kms get-public-key']);
+  assert.deepEqual(kmsCalls, ['kms get-public-key', 'kms sign', 'kms sign']);
   assert.ok(packed.signingPublicKeyPem.includes('-----BEGIN PUBLIC KEY-----'));
+  assert.match(packed.signingPublicKeySha256, /^[a-f0-9]{64}$/);
 
   const standaloneCli = path.join(standaloneDir, 'scripts/bootstrap/aws-root-bootstrap.mjs');
   const handoffRes = spawnSync(process.execPath, [
@@ -394,6 +393,105 @@ test('standalone bootstrap packer supports non-exportable AWS KMS RSASSA_PSS_SHA
       Path: path.dirname(process.execPath),
       UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM: packed.signingPublicKeyPem,
     },
+  });
+  assert.equal(handoffRes.status, 0, handoffRes.stderr || handoffRes.stdout);
+});
+
+test('pack-standalone-bundle CLI completes KMS --public-key-out trust-anchor handoff and fails closed on missing KMS public key or inside-bundle key path', (t) => {
+  const cleanRoot = mkdtempSync(path.join(tmpdir(), 'ugondu-kms-cli-handoff-'));
+  t.after(() => rmSync(cleanRoot, { recursive: true, force: true }));
+
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const derBase64 = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
+  const privKeyPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+
+  const preloadPath = path.join(cleanRoot, 'mock-aws-preload.mjs');
+  writeFileSync(preloadPath, [
+    "import childProcess from 'node:child_process';",
+    "import { constants, sign } from 'node:crypto';",
+    "import { syncBuiltinESMExports } from 'node:module';",
+    "const origSpawnSync = childProcess.spawnSync;",
+    `const derB64 = ${JSON.stringify(derBase64)};`,
+    `const privPem = ${JSON.stringify(privKeyPem)};`,
+    "childProcess.spawnSync = function patchedSpawnSync(cmd, args = [], opts) {",
+    "  if (cmd === 'aws') {",
+    "    if (args[1] === 'get-public-key') {",
+    "      if (process.env.MOCK_KMS_FAIL_PUBKEY === 'error') return { status: 254, stdout: '', stderr: 'AccessDeniedException' };",
+    "      if (process.env.MOCK_KMS_FAIL_PUBKEY === 'empty') return { status: 0, stdout: '{}', stderr: '' };",
+    "      return { status: 0, stdout: JSON.stringify({ PublicKey: derB64 }), stderr: '' };",
+    "    }",
+    "    if (args[1] === 'sign') {",
+    "      const msgB64 = args[args.indexOf('--message') + 1];",
+    "      const sig = sign('sha256', Buffer.from(msgB64, 'base64'), { key: privPem, padding: constants.RSA_PKCS1_PSS_PADDING, saltLength: 32 }).toString('base64');",
+    "      return { status: 0, stdout: JSON.stringify({ Signature: sig }), stderr: '' };",
+    "    }",
+    "  }",
+    "  return origSpawnSync.call(this, cmd, args, opts);",
+    "};",
+    "syncBuiltinESMExports();",
+  ].join('\n'), 'utf8');
+
+  const preloadUrl = pathToFileURL(preloadPath).href;
+  const packerCli = path.join(root, 'scripts/bootstrap/pack-standalone-bundle.mjs');
+
+  // 0. Reject unsupported legacy --output-dir flag fail-closed
+  const legacyFlagRes = spawnSync(process.execPath, [packerCli, '--output-dir', path.join(cleanRoot, 'bad')], {
+    cwd: root, encoding: 'utf8',
+  });
+  assert.equal(legacyFlagRes.status, 1);
+  assert.match(legacyFlagRes.stderr, /Unsupported option: --output-dir/);
+
+  // 1. Reject inside-bundle --public-key-out fail-closed
+  const insideBundleDir = path.join(cleanRoot, 'bundle-inside-reject');
+  const insideRes = spawnSync(process.execPath, [
+    '--import', preloadUrl, packerCli, '--out-dir', insideBundleDir, '--skip-build',
+    '--sign-kms-key-id', 'arn:aws:kms:eu-west-3:971671216490:key/test', '--sign-kms-region', 'eu-west-3',
+    '--public-key-out', path.join(insideBundleDir, 'trust-root.pub.pem'),
+  ], { cwd: root, encoding: 'utf8' });
+  assert.equal(insideRes.status, 1);
+  assert.match(insideRes.stderr, /BOOTSTRAP_PACK_PUBLIC_KEY_OUT_INSIDE_BUNDLE_FORBIDDEN/);
+
+  // 2. Fail closed when KMS get-public-key errors or returns empty PublicKey
+  for (const mode of ['error', 'empty']) {
+    const failDir = path.join(cleanRoot, `bundle-kms-fail-${mode}`);
+    const failPubOut = path.join(cleanRoot, `failed-${mode}.pub.pem`);
+    const failRes = spawnSync(process.execPath, [
+      '--import', preloadUrl, packerCli, '--out-dir', failDir, '--skip-build',
+      '--sign-kms-key-id', 'arn:aws:kms:eu-west-3:971671216490:key/test', '--sign-kms-region', 'eu-west-3',
+      '--public-key-out', failPubOut,
+    ], { cwd: root, encoding: 'utf8', env: { ...process.env, MOCK_KMS_FAIL_PUBKEY: mode } });
+    assert.equal(failRes.status, 1, failRes.stderr || failRes.stdout);
+    assert.match(failRes.stderr, /BOOTSTRAP_PACK_KMS_SIGN_FAILED|BOOTSTRAP_PACK_KMS_PUBLIC_KEY_MISSING/);
+  }
+
+  // 3. Valid KMS --public-key-out exports PEM out-of-band and verifies cleanly in standalone aws-root-bootstrap CLI
+  const okDir = path.join(cleanRoot, 'bundle-kms-cli-ok');
+  const pubOut = path.join(cleanRoot, 'out-of-band-trust-root.pub.pem');
+  const okRes = spawnSync(process.execPath, [
+    '--import', preloadUrl, packerCli, '--out-dir', okDir, '--clean', '--skip-build',
+    '--sign-kms-key-id', 'arn:aws:kms:eu-west-3:971671216490:key/test', '--sign-kms-region', 'eu-west-3',
+    '--public-key-out', pubOut,
+  ], { cwd: root, encoding: 'utf8' });
+  assert.equal(okRes.status, 0, okRes.stderr || okRes.stdout);
+  const cliSummary = JSON.parse(okRes.stdout);
+  assert.equal(cliSummary.signed, true);
+  assert.equal(cliSummary.signingMode, 'AWS_KMS_RSASSA_PSS_SHA_256');
+  assert.equal(cliSummary.publicKeyOut, pubOut);
+  assert.match(cliSummary.signingPublicKeySha256, /^[a-f0-9]{64}$/);
+  const exportedPem = readFileSync(pubOut, 'utf8');
+  assert.equal(exportedPem, cliSummary.signingPublicKeyPem);
+
+  const handoffRes = spawnSync(process.execPath, [
+    path.join(okDir, 'scripts/bootstrap/aws-root-bootstrap.mjs'),
+    '--mode', 'render-operator-handoff',
+    '--account-id', '971671216490', '--region', 'eu-west-3',
+    '--environment', 'staging', '--organization-namespace', 'airroofers',
+    '--caller-principal-arn', 'arn:aws:iam::971671216490:user/UgonduPhysicalTest',
+    '--custom-root-dir', okDir, '--handoff-out-dir', path.join(cleanRoot, 'handoff-cli-ok'),
+  ], {
+    cwd: cleanRoot,
+    encoding: 'utf8',
+    env: { PATH: path.dirname(process.execPath), Path: path.dirname(process.execPath), UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM: exportedPem },
   });
   assert.equal(handoffRes.status, 0, handoffRes.stderr || handoffRes.stdout);
 });

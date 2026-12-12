@@ -23,7 +23,13 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { constants as cryptoConstants, createHash, sign as cryptoSign } from 'node:crypto';
+import {
+  constants as cryptoConstants,
+  createHash,
+  createPublicKey,
+  sign as cryptoSign,
+  verify as cryptoVerify,
+} from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -190,9 +196,31 @@ export function packStandaloneBootstrapBundle(options) {
   let bundleSignatureBase64;
   let runtimeSignatureBase64;
   let signingPublicKeyPem;
+  let signingPublicKeySha256;
+  let publicKeyOutPath;
   let signingMode = 'UNSIGNED';
   if (options.privateKeyPem && options.kmsKeyId) {
     throw new Error('BOOTSTRAP_PACK_AMBIGUOUS_SIGNER_CONFIGURATION');
+  }
+  if (options.publicKeyOut !== undefined) {
+    if (typeof options.publicKeyOut !== 'string' || !options.publicKeyOut.trim()) {
+      throw new Error('BOOTSTRAP_PACK_PUBLIC_KEY_OUT_INVALID');
+    }
+    if (!options.privateKeyPem && !options.kmsKeyId) {
+      throw new Error('BOOTSTRAP_PACK_PUBLIC_KEY_OUT_REQUIRES_SIGNER');
+    }
+    publicKeyOutPath = path.resolve(options.publicKeyOut);
+    const resolvedOutDir = existsSync(outDir) ? realpathSync(outDir) : outDir;
+    let checkAncestor = path.dirname(publicKeyOutPath);
+    while (!existsSync(checkAncestor) && checkAncestor !== path.dirname(checkAncestor)) {
+      checkAncestor = path.dirname(checkAncestor);
+    }
+    const resolvedTarget = existsSync(checkAncestor)
+      ? path.join(realpathSync(checkAncestor), path.relative(checkAncestor, publicKeyOutPath))
+      : publicKeyOutPath;
+    if (isSameOrSubpath(outDir, publicKeyOutPath) || isSameOrSubpath(resolvedOutDir, resolvedTarget)) {
+      throw new Error('BOOTSTRAP_PACK_PUBLIC_KEY_OUT_INSIDE_BUNDLE_FORBIDDEN');
+    }
   }
   if (options.privateKeyPem) {
     signingMode = 'LOCAL_PRIVATE_KEY';
@@ -206,6 +234,15 @@ export function packStandaloneBootstrapBundle(options) {
       padding: cryptoConstants.RSA_PKCS1_PSS_PADDING,
       saltLength: 32,
     }).toString('base64');
+    try {
+      const pubKeyObj = createPublicKey(options.privateKeyPem);
+      if (pubKeyObj.asymmetricKeyType !== 'rsa' && pubKeyObj.asymmetricKeyType !== 'rsa-pss') {
+        throw new Error('NON_RSA_KEY');
+      }
+      signingPublicKeyPem = String(pubKeyObj.export({ type: 'spki', format: 'pem' }));
+    } catch {
+      throw new Error('BOOTSTRAP_PACK_PUBLIC_KEY_INVALID');
+    }
   } else if (options.kmsKeyId) {
     if (!options.kmsRegion) throw new Error('BOOTSTRAP_PACK_KMS_REGION_REQUIRED');
     signingMode = 'AWS_KMS_RSASSA_PSS_SHA_256';
@@ -221,6 +258,25 @@ export function packStandaloneBootstrapBundle(options) {
       }
       return JSON.parse(res.stdout || '{}');
     });
+    const pubRes = kmsRunner([
+      'kms', 'get-public-key',
+      '--key-id', options.kmsKeyId,
+      '--region', options.kmsRegion,
+    ]);
+    if (typeof pubRes?.PublicKey !== 'string' || !pubRes.PublicKey.trim()) {
+      throw new Error('BOOTSTRAP_PACK_KMS_PUBLIC_KEY_MISSING');
+    }
+    const wrapped = pubRes.PublicKey.trim().match(/.{1,64}/g)?.join('\n') ?? pubRes.PublicKey.trim();
+    const rawPem = `-----BEGIN PUBLIC KEY-----\n${wrapped}\n-----END PUBLIC KEY-----\n`;
+    try {
+      const pubKeyObj = createPublicKey(rawPem);
+      if (pubKeyObj.asymmetricKeyType !== 'rsa' && pubKeyObj.asymmetricKeyType !== 'rsa-pss') {
+        throw new Error('NON_RSA_KEY');
+      }
+      signingPublicKeyPem = String(pubKeyObj.export({ type: 'spki', format: 'pem' }));
+    } catch {
+      throw new Error('BOOTSTRAP_PACK_PUBLIC_KEY_INVALID');
+    }
     const signViaKms = (digestHex) => {
       const signed = kmsRunner([
         'kms', 'sign',
@@ -235,19 +291,25 @@ export function packStandaloneBootstrapBundle(options) {
     };
     bundleSignatureBase64 = signViaKms(sourceManifestDigest);
     runtimeSignatureBase64 = signViaKms(runtimeManifestDigest);
-    const pubRes = kmsRunner([
-      'kms', 'get-public-key',
-      '--key-id', options.kmsKeyId,
-      '--region', options.kmsRegion,
-    ]);
-    if (typeof pubRes?.PublicKey === 'string' && pubRes.PublicKey.trim()) {
-      const wrapped = pubRes.PublicKey.trim().match(/.{1,64}/g)?.join('\n') ?? pubRes.PublicKey.trim();
-      signingPublicKeyPem = `-----BEGIN PUBLIC KEY-----\n${wrapped}\n-----END PUBLIC KEY-----\n`;
-    }
   }
   if (bundleSignatureBase64 && runtimeSignatureBase64) {
+    if (!signingPublicKeyPem) throw new Error('BOOTSTRAP_PACK_PUBLIC_KEY_INVALID');
+    for (const [digestHex, sigB64] of [[sourceManifestDigest, bundleSignatureBase64], [runtimeManifestDigest, runtimeSignatureBase64]]) {
+      const ok = cryptoVerify(
+        'sha256',
+        Buffer.from(digestHex, 'utf8'),
+        { key: signingPublicKeyPem, padding: cryptoConstants.RSA_PKCS1_PSS_PADDING, saltLength: 32 },
+        Buffer.from(sigB64, 'base64'),
+      );
+      if (!ok) throw new Error('BOOTSTRAP_PACK_SIGNATURE_SELF_VERIFICATION_FAILED');
+    }
+    signingPublicKeySha256 = createHash('sha256').update(signingPublicKeyPem, 'utf8').digest('hex');
     writeFileSync(path.join(outDir, '.governance/platform/bootstrap/universal-bootstrap-bundle.sig'), bundleSignatureBase64 + '\n', 'utf8');
     writeFileSync(path.join(outDir, '.governance/platform/bootstrap/standalone-runtime-manifest.sig'), runtimeSignatureBase64 + '\n', 'utf8');
+    if (publicKeyOutPath) {
+      mkdirSync(path.dirname(publicKeyOutPath), { recursive: true });
+      writeFileSync(publicKeyOutPath, signingPublicKeyPem, 'utf8');
+    }
   }
 
   return {
@@ -257,10 +319,20 @@ export function packStandaloneBootstrapBundle(options) {
     sourceManifestDigest,
     runtimeManifestDigest,
     signingMode,
+    publicKeyOut: publicKeyOutPath,
+    signingPublicKeySha256,
     signingPublicKeyPem,
     bundleSignatureBase64,
     runtimeSignatureBase64,
   };
+}
+
+function readOptionValue(argv, index, flagName) {
+  const val = argv[index];
+  if (typeof val !== 'string' || !val.trim() || val.startsWith('--')) {
+    throw new Error(`Missing value for ${flagName}`);
+  }
+  return val;
 }
 
 function parseCliArgs(argv) {
@@ -270,24 +342,20 @@ function parseCliArgs(argv) {
     if (arg === '--help' || arg === '-h') return { help: true };
     if (arg === '--clean') { opts.cleanOutDir = true; continue; }
     if (arg === '--skip-build') { opts.skipBuild = true; continue; }
-    if (arg === '--out-dir') { opts.outDir = argv[++i]; continue; }
-    if (arg === '--custom-root-dir') { opts.rootDir = argv[++i]; continue; }
+    if (arg === '--out-dir') { opts.outDir = readOptionValue(argv, ++i, '--out-dir'); continue; }
+    if (arg === '--custom-root-dir') { opts.rootDir = readOptionValue(argv, ++i, '--custom-root-dir'); continue; }
+    if (arg === '--public-key-out') { opts.publicKeyOut = readOptionValue(argv, ++i, '--public-key-out'); continue; }
     if (arg === '--sign-private-key-file') {
-      const keyFile = argv[++i];
-      if (!keyFile) throw new Error('Missing value for --sign-private-key-file');
+      const keyFile = readOptionValue(argv, ++i, '--sign-private-key-file');
       opts.privateKeyPem = readFileSync(path.resolve(keyFile), 'utf8');
       continue;
     }
     if (arg === '--sign-kms-key-id') {
-      const kmsKeyId = argv[++i];
-      if (!kmsKeyId) throw new Error('Missing value for --sign-kms-key-id');
-      opts.kmsKeyId = kmsKeyId;
+      opts.kmsKeyId = readOptionValue(argv, ++i, '--sign-kms-key-id');
       continue;
     }
     if (arg === '--sign-kms-region') {
-      const kmsRegion = argv[++i];
-      if (!kmsRegion) throw new Error('Missing value for --sign-kms-region');
-      opts.kmsRegion = kmsRegion;
+      opts.kmsRegion = readOptionValue(argv, ++i, '--sign-kms-region');
       continue;
     }
     throw new Error(`Unsupported option: ${arg}`);
@@ -297,7 +365,7 @@ function parseCliArgs(argv) {
 
 const resolveCliEntry = p => { try { return realpathSync(p); } catch { return path.resolve(p); } };
 if (process.argv[1] && resolveCliEntry(process.argv[1]) === resolveCliEntry(fileURLToPath(import.meta.url))) {
-  const usage = `Usage: npm run bootstrap:pack -- --out-dir <directory> [--clean] [--skip-build] [--sign-private-key-file <pem-path> | --sign-kms-key-id <key-id-or-arn> --sign-kms-region <aws-region>]\n`;
+  const usage = `Usage: npm run bootstrap:pack -- --out-dir <directory> [--clean] [--skip-build] [--sign-private-key-file <pem-path> | --sign-kms-key-id <key-id-or-arn> --sign-kms-region <aws-region>] [--public-key-out <outside-pem-path>]\n`;
   try {
     const parsed = parseCliArgs(process.argv.slice(2));
     if (parsed.help) {
@@ -307,6 +375,7 @@ if (process.argv[1] && resolveCliEntry(process.argv[1]) === resolveCliEntry(file
       process.exitCode = 2;
     } else {
       const summary = packStandaloneBootstrapBundle(parsed.opts);
+      const signed = Boolean(summary.bundleSignatureBase64 && summary.runtimeSignatureBase64);
       process.stdout.write(JSON.stringify({
         outDir: summary.outDir,
         requiredArtifactCount: summary.requiredArtifactCount,
@@ -314,7 +383,10 @@ if (process.argv[1] && resolveCliEntry(process.argv[1]) === resolveCliEntry(file
         sourceManifestDigest: summary.sourceManifestDigest,
         runtimeManifestDigest: summary.runtimeManifestDigest,
         signingMode: summary.signingMode,
-        signed: Boolean(summary.bundleSignatureBase64 && summary.runtimeSignatureBase64),
+        signed,
+        ...(summary.publicKeyOut ? { publicKeyOut: summary.publicKeyOut } : {}),
+        ...(summary.signingPublicKeySha256 ? { signingPublicKeySha256: summary.signingPublicKeySha256 } : {}),
+        ...(signed && summary.signingPublicKeyPem ? { signingPublicKeyPem: summary.signingPublicKeyPem } : {}),
       }, null, 2) + '\n');
     }
   } catch (err) {

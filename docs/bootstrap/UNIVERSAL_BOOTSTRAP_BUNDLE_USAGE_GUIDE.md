@@ -17,8 +17,8 @@
 | [`aws-host-operations-capability-catalog.json`](../../.governance/platform/bootstrap/aws-host-operations-capability-catalog.json) | Scoped SSM Run Command & Route53 record lifecycle mappings |
 | [`aws-ecs-ecr-discovery-policy.json`](../../.governance/platform/bootstrap/aws-ecs-ecr-discovery-policy.json) | Minimal read-only ECS/ECR discovery policy |
 | [`gcp-bootstrap-profile.json`](../../.governance/platform/bootstrap/gcp-bootstrap-profile.json) | Plan-bound GCP Workload Identity Federation bootstrap contract |
-| [`resource-naming-profile-catalog.json`](../../.governance/platform/bootstrap/resource-naming-profile-catalog.json) | Deployer-assigned naming profiles (`42` profiles) and explicit justified exemptions (`39` exemptions) across all 7 providers |
-| [`resource-naming-coverage-matrix.json`](../../.governance/platform/bootstrap/resource-naming-coverage-matrix.json) | Machine-validated 1:1 provider-by-resource naming coverage matrix (`81` classified resource types across all 7 providers) |
+| [`resource-naming-profile-catalog.json`](../../.governance/platform/bootstrap/resource-naming-profile-catalog.json) | Deployer-assigned naming profiles (`43` profiles) and explicit justified exemptions (`39` exemptions) across all 7 providers |
+| [`resource-naming-coverage-matrix.json`](../../.governance/platform/bootstrap/resource-naming-coverage-matrix.json) | Machine-validated 1:1 provider-by-resource naming coverage matrix (`82` unique classified resource types: `43` profiles + `39` exemptions across all 7 providers) |
 | [`profiles/akpati-staging-deployment-profile.json`](../../.governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json) | Target-bound Akpati `eu-west-3` (`i-09d077ebb3f9dfa83`) profile template |
 | [`UniversalBootstrapTypes.ts`](../../server/capabilities/src/continuity/UniversalBootstrapTypes.ts) | Runtime lifecycle constants and typed bootstrap contract consumed by the runtime/compiler |
 | [`CanonicalPolicyRegistry.ts`](../../server/capabilities/src/continuity/CanonicalPolicyRegistry.ts) | Canonical JSON serializer and policy digest implementation used by the bootstrap compiler |
@@ -127,11 +127,15 @@ Run `PermissionClosureEngine.provePermissionClosure(...)` to:
 Every Ugondu deployment adapter must pass `UpmExecutionGate.assertPermissionClosureBeforeApply(proof, planDigest)` before entering `APPLY`. Any missing, unclosed, or digest-mismatched closure proof fails closed.
 
 ### Step 7: Provider Qualification Matrix
-| Provider | Capability Closure | Physical Qualification Status |
+| Provider | Naming Coverage (`43` Profiles + `39` Exemptions = `82`) | Current Qualification Boundary |
 |---|---|---|
-| `aws` | AWS capability compilation and SSM managed-node discovery | `TARGET_DISCOVERY_VERIFIED_DEPLOYMENT_UNQUALIFIED` (IAM attestation, DNS scope, deployment, rollback and revocation remain unverified) |
-| `gcp` | WIF bootstrap + provider operations | `BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED` |
-| `azure`, `kubernetes`, `vps_private_cloud`, `cpanel_directadmin_shared_hosting`, `generic_hosting` | Capability-operation closure supported | `UNQUALIFIED` (until physical staging receipts are recorded) |
+| `aws` | `15` profiles + `25` exemptions (`40`) | Staging `971671216490/eu-west-3` root registry, separate KMS CMKs, 2-read `GetResourcePolicy` absence confirmation, and 6-process concurrent reservations verified; live workload `APPLY` adapter, effective-IAM workload role attestation (`AwsLiveIamAttestationAdapter`), and Akpati cutover/rollback remain pending |
+| `gcp` | `7` profiles + `3` exemptions (`10`) | WIF/bootstrap source and global Cloud Storage bucket conflict recompilation implemented and unit-tested; physical workload qualification pending |
+| `azure` | `6` profiles + `3` exemptions (`9`) | Profiles (including `LOWER_ALPHANUMERIC` storage accounts) and collision recompilation implemented and unit-tested; physical qualification pending |
+| `kubernetes` | `8` profiles + `2` exemptions (`10`) | Fabric adapter and RFC 1123 `<= 63`-char single-label profiles unit-tested; physical cluster qualification pending |
+| `vps_private_cloud` | `4` profiles + `2` exemptions (`6`) | Fabric Linux adapter and profiles unit-tested; physical host qualification pending |
+| `cpanel_directadmin_shared_hosting` | `3` profiles + `3` exemptions (`6`) | Limited shared-hosting adapter support (`LOWER_ALPHANUMERIC` MySQL identifiers; DirectAdmin compute/DB intentionally unsupported); physical qualification pending |
+| `generic_hosting` | `0` profiles + `1` exemption (`1`) | Read-only capability probe only; mutating operations fail closed (`TYPED_UNAVAILABLE`) |
 
 
 ## Final execution hardening (2026-12-10)
@@ -186,7 +190,7 @@ The root bootstrap CLI must not import the `@ugondu/capabilities` package barrel
 
 The runtime imports localization through the narrow `@ugondu/shared/i18n` subpath rather than the shared package barrel. The scoped build compiles that one shared module first, then the explicit bootstrap continuity dependency set. Run `npm run bootstrap:build`; the release-integrity workflow also runs this command.
 
-The signed manifest now contains **69 required artifacts**, including `PermissionClosureEngine.ts`, workspace package/TypeScript configuration, the root lockfile, the i18n source and all 12 locale dictionaries. It remains a signed control-plane integrity manifest; npm packages are installed from the pinned lockfile and the full repository checkout remains the execution context.
+The signed manifest now contains **71 required artifacts**, including `PermissionClosureEngine.ts`, `resource-naming-coverage-matrix.json`, workspace package/TypeScript configuration, the root lockfile, the i18n source and all 12 locale dictionaries. It remains a signed control-plane integrity manifest; npm packages are installed from the pinned lockfile when running from the repository checkout, or exported into a zero-dependency standalone package via `scripts/bootstrap/pack-standalone-bundle.mjs`.
 
 
 ### Signature-before-load enforcement (2026-12-11)
@@ -196,21 +200,27 @@ For mutating modes, the CLI now verifies the detached RSA-PSS/SHA-256 signature 
 The artifact-path digest sort is code-point lexical and locale-independent. This avoids locale-dependent `localeCompare` ordering between the signing environment and a Windows/Linux deployment host. A fresh detached signature must be generated using this exact digest algorithm. The CLI itself is the minimal trusted bootstrap verifier: execute it from the immutable, reviewed commit and verify that commit independently; do not obtain it from a mutable branch.
 
 
-The CLI preflight also checks a fixed reviewed set of 34 critical runtime/build/localization paths against the manifest before verifying the signature. A signed manifest that omits any of these paths is rejected before the scoped build or module loading. The CLI source itself is part of the signed artifact set and must be executed from the immutable reviewed commit.
+The CLI preflight also checks a fixed reviewed set of 35 critical runtime/build/localization paths against the manifest before verifying the signature. A signed manifest that omits any of these paths is rejected before the scoped build or module loading. The CLI source itself is part of the signed artifact set and must be executed from the immutable reviewed commit.
 
 
-### Clean-environment standalone bootstrap package & deterministic handoff renderer (2026-12-11)
+### Clean-environment standalone bootstrap package & deterministic handoff renderer (2026-12-12)
 
 To run Ugondu bootstrap on a clean client/operator workstation **without** a full monorepo checkout, `npm`, `tsc`, third-party `node_modules`, or internet access during bootstrap:
 
-1. **Export the self-contained standalone bootstrap package** from an audited release build:
+1. **Export and KMS-sign the self-contained standalone bootstrap package** from an audited release build, writing the public trust anchor to an out-of-band path **outside** `--out-dir`:
    ```bash
-   npm run bootstrap:pack -- --out-dir <portable-bundle-dir> --clean
+   node scripts/bootstrap/pack-standalone-bundle.mjs \
+     --out-dir <portable-bundle-dir> \
+     --clean \
+     --sign-kms-key-id <kms-rsa-sign-key-id-or-arn> \
+     --sign-kms-region <aws-region> \
+     --public-key-out <outside-trust-root.pub.pem>
    ```
-   This exports all **71 required signed manifest artifacts** plus the **14 allowlisted zero-dependency compiled runtime files** (`server/shared/dist/i18n.js`, `node_modules/@ugondu/shared/{package.json,i18n.js}`, and the 11 `server/capabilities/dist/continuity/*.js` modules) and `.governance/platform/bootstrap/standalone-runtime-manifest.json` (cryptographically binding `sourceManifestDigest` to every compiled `.js` SHA-256). No unrelated monorepo services or third-party npm packages are included.
-2. **Sign both detached manifests** (`universal-bootstrap-bundle.sig` and `standalone-runtime-manifest.sig`) using the independently governed production AWS KMS / CloudHSM release signing authority (`--sign-kms-key-id <key-id-or-arn> --sign-kms-region <aws-region>`, so private key material never leaves HSM/KMS custody) and distribute the public trust anchor (`UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM`) out-of-band.
+   This exports all **71 required signed manifest artifacts** plus the **14 allowlisted zero-dependency compiled runtime files** (`server/shared/dist/i18n.js`, `node_modules/@ugondu/shared/{package.json,i18n.js}`, and the 11 `server/capabilities/dist/continuity/*.js` modules) and `.governance/platform/bootstrap/standalone-runtime-manifest.json` (cryptographically binding `sourceManifestDigest` to every compiled `.js` SHA-256). The packer retrieves and validates the KMS SPKI public key (`kms get-public-key`), signs both detached manifests (`universal-bootstrap-bundle.sig` and `standalone-runtime-manifest.sig`) via `RSASSA_PSS_SHA_256` without exporting private key material, self-verifies both signatures before writing `.sig` files, rejects any `--public-key-out` inside `--out-dir`, and writes `<outside-trust-root.pub.pem>` plus `signingPublicKeySha256` in its JSON output.
+2. **Distribute `<outside-trust-root.pub.pem>` out-of-band** to the operator workstation and export `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` in the operator shell before invoking `aws-root-bootstrap.mjs`.
 3. **Render the exact target IAM/KMS handoff offline on the clean machine** (requires only `node >= 20`, zero manual name or digest transcription):
    ```bash
+   export UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM="$(cat <outside-trust-root.pub.pem>)"
    node <portable-bundle-dir>/scripts/bootstrap/aws-root-bootstrap.mjs \
      --mode render-operator-handoff \
      --account-id <12-digits> --region <region> \
@@ -220,4 +230,20 @@ To run Ugondu bootstrap on a clean client/operator workstation **without** a ful
      --handoff-out-dir <handoff-dir>
    ```
    The CLI verifies both detached RSA-PSS/SHA-256 signatures and all 14 runtime `.js` file hashes (rejecting any unexpected or modified file) **before** loading any runtime module, then writes all 6 rendered IAM/KMS JSON policy documents and `handoff-manifest.json` (containing exact `rootResourceNames` and all 6 canonical SHA-256 policy digests).
-4. **Execute `ROOT_BOOTSTRAP` from the standalone package** after administrator IAM pre-provisioning using only `node` and the `aws` CLI default credential chain.
+4. **Execute `ROOT_BOOTSTRAP` from the standalone package** after administrator IAM pre-provisioning using only `node`, `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM`, and the `aws` CLI default credential chain:
+   ```bash
+   node <portable-bundle-dir>/scripts/bootstrap/aws-root-bootstrap.mjs \
+     --mode bootstrap \
+     --account-id <12-digits> --region <region> \
+     --environment <name> --organization-namespace <slug> \
+     --caller-principal-arn <arn> \
+     --bootstrap-authority-policy-arn <pre-provisioned-policy-arn> \
+     --transaction-id <unique-transaction-id> \
+     --bootstrap-authority-policy-sha256 <64-hex-from-handoff-manifest> \
+     --caller-activation-policy-sha256 <64-hex-from-handoff-manifest> \
+     --caller-provisioner-policy-sha256 <64-hex-from-handoff-manifest> \
+     --bootstrap-authority-trust-policy-sha256 <64-hex-from-handoff-manifest> \
+     --root-kms-key-policy-sha256 <64-hex-from-handoff-manifest> \
+     --root-dynamodb-encryption-key-policy-sha256 <64-hex-from-handoff-manifest> \
+     --custom-root-dir <portable-bundle-dir>
+   ```

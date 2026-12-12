@@ -133,11 +133,22 @@ test("resource naming catalog explicitly classifies every compiled AWS resource 
 
   const matrix = read(".governance/platform/bootstrap/resource-naming-coverage-matrix.json");
   const capabilities = read(".governance/platform/bootstrap/universal-bootstrap-capabilities.json");
+  assert.equal(catalog.profiles.length, 43);
+  assert.equal(catalog.resourceNameExemptions.length, 39);
   assert.equal(matrix.authority, "ugondu-deployer");
+  assert.equal(matrix.entries.length, 82);
   assert.equal(matrix.entries.length, catalog.profiles.length + catalog.resourceNameExemptions.length);
+  assert.equal(new Set(matrix.entries.map(e => `${e.provider}::${e.resourceType}`)).size, 82);
+  assert.equal(Object.keys(capabilities.providers).length, 7);
   for (const providerKey of Object.keys(capabilities.providers)) {
-    assert.ok(matrix.provider_summary[providerKey], `missing provider_summary for ${providerKey}`);
-    assert.ok(matrix.entries.some(e => e.provider === providerKey), `missing matrix entry for ${providerKey}`);
+    const summary = matrix.provider_summary[providerKey];
+    assert.ok(summary, `missing provider_summary for ${providerKey}`);
+    assert.equal(summary.deployer_profile_count, catalog.profiles.filter(p => p.provider === providerKey).length);
+    assert.equal(summary.exemption_count, catalog.resourceNameExemptions.filter(x => x.provider === providerKey).length);
+    assert.equal(
+      matrix.entries.filter(e => e.provider === providerKey).length,
+      summary.deployer_profile_count + summary.exemption_count,
+    );
   }
 });
 

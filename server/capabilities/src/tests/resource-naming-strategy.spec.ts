@@ -331,38 +331,33 @@ describe('ResourceNamingStrategy', () => {
     expect(preserveCaseCandidate.candidate).toContain('ugondu-AirRoofersCafe3-ugondu-staging-aws-eu-west-3-AWS-DynamoDB-Table-RootNameRegistry-');
   });
 
-  it('validates all 42 multi-provider deployer naming profiles (including LOWER_ALPHANUMERIC Azure Storage & Shared-Hosting MySQL) across collision retries', () => {
+  it('validates all 43 multi-provider deployer naming profiles and 39 exemptions (82 matrix entries) across collision retries', () => {
     const repoRoot = UniversalBootstrapRuntime.resolveRepositoryRoot();
     const catalog = JSON.parse(
       fs.readFileSync(path.join(repoRoot, '.governance/platform/bootstrap/resource-naming-profile-catalog.json'), 'utf8'),
-    ) as { profiles: ResourceNameProfile[] };
-    expect(catalog.profiles.length).toBeGreaterThanOrEqual(42);
+    ) as { profiles: Array<ResourceNameProfile & { nameAuthority?: string; immutableAfterCreate?: boolean }>; resourceNameExemptions: Array<{ provider: string; resourceType: string }> };
+    const matrix = JSON.parse(
+      fs.readFileSync(path.join(repoRoot, '.governance/platform/bootstrap/resource-naming-coverage-matrix.json'), 'utf8'),
+    ) as { entries: Array<{ provider: string; resourceType: string; classification: string }> };
+    expect(catalog.profiles).toHaveLength(43);
+    expect(catalog.resourceNameExemptions).toHaveLength(39);
+    expect(matrix.entries).toHaveLength(82);
+    expect(new Set(matrix.entries.map((e) => `${e.provider}::${e.resourceType}`)).size).toBe(82);
 
     for (const prof of catalog.profiles) {
+      expect(prof.nameAuthority).toBe('DEPLOYER_ASSIGNED');
+      expect(prof.immutableAfterCreate).toBe(true);
       const seenForProfile = new Set<string>();
       for (const attempt of [0, 1, 7]) {
-        const cand = ResourceNamingStrategy.createCandidate(
-          {
-            organizationNamespace: 'airroofers',
-            productSlug: 'ugondu',
-            environment: 'staging',
-            provider: prof.provider,
-            accountOrTenantId: '971671216490',
-            partitionOrCloud: prof.provider,
-            regionOrLocation: 'eu-west-3',
-            parentScope: 'parent-scope-01',
-            resourceType: prof.resourceType,
-            logicalResourceId: 'PrimaryResource01',
-            deploymentKey: 'tx-multiprovider-20261212',
-            profile: prof,
-          },
-          attempt,
-        );
+        const cand = ResourceNamingStrategy.createCandidate({
+          organizationNamespace: 'airroofers', productSlug: 'ugondu', environment: 'staging',
+          provider: prof.provider, accountOrTenantId: '971671216490', partitionOrCloud: prof.provider,
+          regionOrLocation: 'eu-west-3', parentScope: 'parent-scope-01', resourceType: prof.resourceType,
+          logicalResourceId: 'PrimaryResource01', deploymentKey: 'tx-multiprovider-20261212', profile: prof,
+        }, attempt);
         expect(cand.candidate.length).toBeLessThanOrEqual(prof.maxLength);
         expect(new RegExp(prof.allowedPattern).test(cand.candidate)).toBe(true);
-        if (prof.normalization === 'LOWER_ALPHANUMERIC') {
-          expect(cand.candidate.includes('-')).toBe(false);
-        }
+        if (prof.normalization === 'LOWER_ALPHANUMERIC') expect(cand.candidate.includes('-')).toBe(false);
         seenForProfile.add(cand.candidate);
       }
       expect(seenForProfile.size).toBe(3);
