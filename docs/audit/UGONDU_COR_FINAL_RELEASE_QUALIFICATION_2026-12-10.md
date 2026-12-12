@@ -1951,3 +1951,47 @@ The supplied execution record and GitHub Actions read-back show four workflows c
 Job-level inspection confirms that the AWS Physical Qualification Gate, COR signing trust-root verification, final COR authority signing, live AeroBill/Mandatag `FED-007` gate and release publishing were skipped by feature-branch conditions. Green feature-branch CI therefore does not equal final release qualification.
 
 **Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.** PR #86 remains Draft, open and unmerged. The first-use root-bootstrap finding is now supported by a second operator-reported live AWS receipt; remaining commercial blockers in Section 64.2 remain unwaived.
+
+---
+
+## 66. Independent Generation-8 KMS Receipt Verification, Exact-Candidate Production Audit, Post-Reservation ARN Binding Remediation & Clean-Install Live AWS `eu-west-3` Normal-Deployer Qualification (12 December 2026)
+
+- **Execution ID:** `AR-EXEC-UGONDU-20261212-CLEAN-NORMAL-DEPLOYER-09`
+- **Baseline Synchronized Before Changes:** `6f1707b9c1dbff330b95649f2103b76f02652817` (all 4/4 exact-head GitHub Actions runs `#49006726026`, `#49006720838`, `#49006721184`, `#49006720844` `completed / success`).
+- **Canonical Governance Authorities Re-Verified Live (`Chicitadel/airroofers.eu`):** `AR-GOV-EXEC-001` **v1.3.1**, `AR-GOV-UX-001` **v1.0.2**, and `AR-GOV-COR-001` **v1.0.0** (`verify_execution_governance.py --workspace`: `PASS`, Exit Code `0`).
+
+### 66.1 Findings Closed & Physically Evidenced
+
+1. **`UG-BOOTSTRAP-RECEIPT-002` (Independent Live AWS Verification of Generation-8 `tx-root-bootstrap-001` Receipt — VERIFIED):**
+   - Retrieved the live SPKI public key directly from `aws kms get-public-key --region eu-west-3 --key-id arn:aws:kms:eu-west-3:971671216490:key/48dcf90f-a4a6-45d6-9498-07e5871bb75e` (`KeySpec: RSA_2048`, `pubKeySha256: 0ca6d28d72b2020ca9a824a6c278e26777891504a53dc4dde7138027c7c47d5a`) and cryptographically verified the Generation-8 receipt digest `f5da7390dadd06a3d35ffe238ce7293ff3eb1ee9fa42e8d7c90eae445e256e3e` (`RSASSA_PSS_SHA_256`, `RSA_PKCS1_PSS_PADDING`, `saltLength: 32`) -> **`true`**.
+   - Confirmed via strongly consistent DynamoDB `get-item` on `ugondu-airroofers-ugondu-staging-aws-eu-west-3-aws-dynamodb-table-root-name-registry-7cc3d4b22db8e00a`: `fencingGeneration: "8"`, `leaseState: "RELEASED"`, `leaseExpiresAt: "0"`, `leaseToken: "23291ea761dad7c368d393b94adce0bc8c37a79c23476c1eb7434f652052d196"`.
+   - Confirmed via live IAM `list-attached-role-policies` on `ar-airroofers-ugondu-staging-aws-eu-west-3-aws-4d29b37b64cc47d4`: `AttachedPolicies: []` (and `kms:Verify` returning `AccessDeniedException` on `UgonduPhysicalTest`, independently confirming temporary grant revocation).
+
+2. **`UG-BOOTSTRAP-DEPENDENCY-005` (Fresh Exact-Candidate Production vs. Full `npm audit` Evidence — VERIFIED):**
+   - `npm audit --omit=dev --json` (`npm 11.21.3`): **`0` total vulnerabilities** (`info: 0, low: 0, moderate: 0, high: 0, critical: 0` across `215` production dependencies).
+   - Full `npm audit --json`: **`19` dev-only moderate package nodes** (`0` critical, `0` high) solely from `GHSA-c6wh-w8c3-cv3g` (`CVSS: 0.0`, `glob <= 14.0.5` in Jest 29 `devDependencies`, governed under `RISK-DEP-GLOB-JEST29-2026-12-12`).
+
+3. **`UG-BOOTSTRAP-RESERVATION-003` (Post-Reservation Physical ARN Binding Defect Fix & Clean-Installation Standalone Normal-Deployer AWS Qualification — REMEDIATED & LIVE-VERIFIED):**
+   - **Runtime Defect Fixes in [`UniversalBootstrapRuntime.ts`](../../server/capabilities/src/continuity/UniversalBootstrapRuntime.ts):**
+     - Propagated `customRootDir` in `derivePlanOperationGraph` so clean standalone executions from unrelated working directories always load the signed `customRootDir` naming catalog.
+     - Bound reserved `DEPLOYER_ASSIGNED` physical names (`ar-...` / `ugondu-...`) directly into AWS operation `resourceArns` and `passRoleTargetArn` inside `applyNameReservationsToPlan` (eliminating pre-reservation `${projectSlug}-${environment}-*` wildcard mismatches when policy packs are compiled after reservation or collision recompilation).
+     - Fixed `generatePlanBoundPolicyPack` `target_scope.resource_names_or_tags` to emit `PhysicalName=${operation.deployerPhysicalName}` (replacing a broken `logicalResourceId === ownerKey` comparison), covered by [`normal-deployer-plan-binding.spec.ts`](../../server/capabilities/src/tests/normal-deployer-plan-binding.spec.ts).
+   - **Standalone Zero-`npm` Normal-Deployer CLI ([`scripts/bootstrap/aws-normal-deployer-plan.mjs`](../../scripts/bootstrap/aws-normal-deployer-plan.mjs)) & Regression Suite ([`tests/aws-normal-deployer-plan-cli.test.mjs`](../../tests/aws-normal-deployer-plan-cli.test.mjs)):**
+     - Manifested in [`universal-bootstrap-bundle.json`](../../.governance/platform/bootstrap/universal-bootstrap-bundle.json) (**`74` required signed artifacts**, **`35` entrypoints**, **`14` standalone runtime files**; `sourceManifestDigest: 7e9df375259836727e170838f1e9815ad2d23148a6f86414ad5e18360b7917a4`, `runtimeManifestDigest: fdc4db4e16ae5b1cddf21bb13b7982fbd42eba24c63d900c298c1478f770e097`).
+     - Enforces detached bundle & standalone runtime signature verification before `require()`, self-script SHA-256 verification (`NORMAL_DEPLOYER_CLI_SOURCE_MISMATCH`), placeholder/credential guards, and outside-bundle `--out-dir` containment; offline spawned CLI suite exercises air-gapped `preview-plan`, foreign S3 `BucketAlreadyExists` conflict -> `ABORTED` DynamoDB tombstone -> `collisionAttempt: 1` plan/policy recompilation, Pass 2 idempotent adoption, and tamper rejection.
+   - **Live Clean-Installation AWS `eu-west-3` (`971671216490`) Receipt (`tx-clean-normal-euwest3-20261212-01`):**
+     - Executed from an isolated `%TEMP%` working directory (`runtimeExecutionMode: "SIGNED_STANDALONE_RUNTIME"`, `cleanEnvironmentTscOnPath: false`, ephemeral RSA-4096 rehearsal private key shredded before execution).
+     - Verified live CMK-encrypted DynamoDB root name registry (`kmsKeyArn: arn:aws:kms:eu-west-3:971671216490:key/58dc85bb-5a1f-477e-812f-fbea41a82af6`, `ownerIdentityDigest: 014378e15d16835369ffac3cdb125e4e39dd8fbe0248575815d029b3040b3d4e`).
+     - Atomically reserved and strongly-consistently read back `AWS::CloudFormation::Stack` (`ar-airroofers-ugondu-qual-staging-aws-eu-west-3-aws-cloudformation-stack-ugondu-qual-staging-9b3dedf45c37cd80`, `res-24f382c0f403e287`) and `AWS::S3::Bucket` (`ar-airroofers-ugondu-qual-staging-aws-eu-west-09994ebad8f44860`, `res-1091821929c69f73`), transitioning `preReservationPlanDigest` (`52d84cef...`) -> `boundPlanDigest` (`9b64046079d8830485b6e0b9f3c5ab76b4ad6643ddf1a331884dd0d96d31db26`).
+     - Compiled role-isolated `execution_role` (`ef8fd538ec59c491a4933a04dd0e41dc3427937924c04619023beb53034da2f4`) and `iac_service_role` (`47b98e45ab79b2ae907349d4c588b0c11c21aec640d23ecd6406852eddc38fb1`) `PlanBoundPolicyPack`s and validated both live via AWS IAM Access Analyzer `validate-policy` (**`0` findings, `0` errors/security warnings**).
+     - Executed **Pass 1** live AWS S3 bucket creation + `UgonduIdentityDigest` tag & `LocationConstraint=eu-west-3` ownership read-back (`providerStatus: "CREATED"`, `arn:aws:s3:::ar-airroofers-ugondu-qual-staging-aws-eu-west-09994ebad8f44860`), **Pass 2** idempotent re-run (`status: "ALREADY_RESERVED_BY_OWNER"`, `providerStatus: "ALREADY_EXISTS_SAME_OWNER"`), and deterministic rollback (`aws s3api delete-bucket` + verified `NoSuchBucket` read-back -> `teardownVerifiedAbsent: true`).
+
+### 66.2 Remaining Unwaived Commercial Release Blockers
+
+1. **Dedicated Production HSM/KMS Bundle-Signing Custody, Out-of-Band Trust-Root Distribution & Candidate-Bound Signed COR Authority** (feature-branch CI continues to skip `AWS Physical Qualification Gate`, COR signing, live `FED-007`, and release publishing).
+2. **Live Akpati `eu-west-3` Candidate Cutover, Runtime Secret Injection & Verified Rollback Receipt.**
+3. **Upstream AeroBill Machine-to-Machine B2B Staging Deployment (`UG-FED-004` / `FED-007`) & Multi-Replica Durable Outbox Qualification.**
+4. **External Multi-Device Browser UX Matrix (`console.airroofers.eu` / hosted AeroBill) & Physical macOS/Linux CLI Verification (`85 / 100` vs. `90+` commercial release gate).**
+5. **Cross-Provider Physical Adapter Qualification (full multi-resource AWS workload apply + GCP, Azure, Kubernetes, VPS, cPanel/DirectAdmin, generic hosting) & Protected-Branch / Signed-Commit Ruleset Attestation.**
+
+**Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.** PR #86 remains Draft, open and unmerged.

@@ -177,6 +177,7 @@ export class UniversalBootstrapRuntime {
       ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
       ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
       "scripts/bootstrap/aws-root-bootstrap.mjs",
+      "scripts/bootstrap/aws-normal-deployer-plan.mjs",
       "package.json",
       "package-lock.json",
       "server/capabilities/package.json",
@@ -260,6 +261,7 @@ export class UniversalBootstrapRuntime {
   }
 
   public static derivePlanOperationGraph(input: {
+    customRootDir?: string;
     provider?: string; accountId: string; partition?: string; region: string; namingNamespace?: string;
     environment: string; projectSlug: string; transactionId: string;
     callerPrincipalArn: string; executionRoleArn: string; iacServiceRoleArn?: string;
@@ -528,7 +530,7 @@ export class UniversalBootstrapRuntime {
 
     const resourceNameIntents: NonNullable<PlanOperationGraphResult['resourceNameIntents']> = [];
     try {
-      const namingCatalogPath = path.join(UniversalBootstrapRuntime.resolveRepositoryRoot(), '.governance/platform/bootstrap/resource-naming-profile-catalog.json');
+      const namingCatalogPath = path.join(UniversalBootstrapRuntime.resolveRepositoryRoot(input.customRootDir), '.governance/platform/bootstrap/resource-naming-profile-catalog.json');
       if (!fs.existsSync(namingCatalogPath)) throw new Error('RESOURCE_NAMING_PROFILE_CATALOG_MISSING');
       const namingCatalog = JSON.parse(fs.readFileSync(namingCatalogPath, 'utf8')) as {
         authority?: string;
@@ -616,9 +618,49 @@ export class UniversalBootstrapRuntime {
       ResourceNamingStrategy.assertReservationMatches(receipt, intent.request);
       return { ...intent, candidate: { candidate: receipt.candidate, scopeKey: receipt.scopeKey, ownerKey: receipt.ownerKey, identityDigest: receipt.identityDigest, collisionAttempt: receipt.collisionAttempt } };
     });
+    const reservedRoleArns = graph.provider === 'aws'
+      ? updated
+          .filter((item) => item.request.resourceType === 'AWS::IAM::Role')
+          .map((item) => `arn:${graph.partition}:iam::${graph.accountId}:role/${item.candidate.candidate}`)
+      : [];
+    const reservedClusterName = graph.provider === 'aws'
+      ? updated.find((item) => item.request.resourceType === 'AWS::ECS::Cluster')?.candidate.candidate
+      : undefined;
+    const bindAwsPhysicalArns = (resourceType: string, physicalName: string, fallback: string[]): string[] => {
+      if (graph.provider !== 'aws') return fallback;
+      const p = graph.partition, r = graph.region, a = graph.accountId;
+      switch (resourceType) {
+        case 'AWS::CloudFormation::Stack': return [`arn:${p}:cloudformation:${r}:${a}:stack/${physicalName}/*`];
+        case 'AWS::S3::Bucket': return [`arn:${p}:s3:::${physicalName}`];
+        case 'AWS::IAM::Role': return [`arn:${p}:iam::${a}:role/${physicalName}`];
+        case 'AWS::IAM::InstanceProfile': return [`arn:${p}:iam::${a}:instance-profile/${physicalName}`, ...(reservedRoleArns.length ? reservedRoleArns : [`arn:${p}:iam::${a}:role/*`])];
+        case 'AWS::ECR::Repository': return [`arn:${p}:ecr:${r}:${a}:repository/${physicalName}`];
+        case 'AWS::ECS::Cluster': return [`arn:${p}:ecs:${r}:${a}:cluster/${physicalName}`];
+        case 'AWS::ECS::Service': return reservedClusterName ? [`arn:${p}:ecs:${r}:${a}:service/${reservedClusterName}/${physicalName}`, `arn:${p}:ecs:${r}:${a}:cluster/${reservedClusterName}`] : [`arn:${p}:ecs:${r}:${a}:service/*/${physicalName}`, `arn:${p}:ecs:${r}:${a}:cluster/*`];
+        case 'AWS::ECS::TaskDefinition': return [`arn:${p}:ecs:${r}:${a}:task-definition/${physicalName}:*`];
+        case 'AWS::RDS::DBInstance': return [`arn:${p}:rds:${r}:${a}:db:${physicalName}`, `arn:${p}:rds:${r}:${a}:subgrp:*`, `arn:${p}:rds:${r}:${a}:secgrp:*`];
+        case 'AWS::RDS::DBSubnetGroup': return [`arn:${p}:rds:${r}:${a}:subgrp:${physicalName}`];
+        case 'AWS::Logs::LogGroup': return [`arn:${p}:logs:${r}:${a}:log-group:${physicalName}`, `arn:${p}:logs:${r}:${a}:log-group:${physicalName}:*`];
+        case 'AWS::Budgets::Budget': return [`arn:${p}:budgets::${a}:budget/${physicalName}`];
+        case 'AWS::DynamoDB::Table': return [`arn:${p}:dynamodb:${r}:${a}:table/${physicalName}`];
+        case 'AWS::KMS::Alias': return [`arn:${p}:kms:${r}:${a}:alias/${physicalName.replace(/^alias\//, '')}`];
+        case 'AWS::IAM::ManagedPolicy': return [`arn:${p}:iam::${a}:policy/${physicalName}`];
+        default: return fallback;
+      }
+    };
     const operations = graph.operations.map((operation) => {
       const intent = updated.find((item) => item.request.resourceType === operation.resourceType && item.request.logicalResourceId === operation.logicalResourceId);
-      return intent ? { ...operation, deployerPhysicalName: intent.candidate.candidate } : operation;
+      const boundPassRole = operation.passRoleTargetArn && reservedRoleArns.length === 1 && operation.passRoleTargetArn.endsWith(':*') === false && operation.passRoleTargetArn.includes('*')
+        ? reservedRoleArns[0]
+        : operation.passRoleTargetArn;
+      if (!intent) return boundPassRole !== operation.passRoleTargetArn ? { ...operation, passRoleTargetArn: boundPassRole } : operation;
+      const physicalName = intent.candidate.candidate;
+      return {
+        ...operation,
+        deployerPhysicalName: physicalName,
+        resourceArns: bindAwsPhysicalArns(operation.resourceType, physicalName, operation.resourceArns),
+        ...(boundPassRole !== operation.passRoleTargetArn ? { passRoleTargetArn: boundPassRole } : {}),
+      };
     });
     const resourceNameBindings = updated.map((intent) => ({
       profileId: intent.profileId,
@@ -803,7 +845,7 @@ export class UniversalBootstrapRuntime {
         tenant_or_account_or_project: input.graph.accountId, partition_or_cloud: input.graph.partition,
         region_or_location: input.graph.region, environment: input.graph.environment,
         resource_families: Array.from(new Set(roleOperations.map((operation) => operation.resourceFamily))),
-        resource_names_or_tags: [`UgonduTransactionId=${input.graph.transactionId}`, `Project=${input.graph.projectSlug}`, ...(input.graph.resourceNameReservations ?? []).filter((receipt) => roleOperations.some((operation) => operation.logicalResourceId === receipt.ownerKey.split(':').slice(-1)[0])).map((receipt) => `PhysicalName=${receipt.candidate}`)],
+        resource_names_or_tags: [`UgonduTransactionId=${input.graph.transactionId}`, `Project=${input.graph.projectSlug}`, ...Array.from(new Set(roleOperations.filter((operation) => Boolean(operation.deployerPhysicalName)).map((operation) => `PhysicalName=${operation.deployerPhysicalName}`)))],
         operation_ids: roleOperations.map((operation) => operation.operationId), identity_ids: [input.targetRoleArn],
         network_or_namespace_scope_when_applicable: input.graph.region,
       },

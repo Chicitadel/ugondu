@@ -197,6 +197,7 @@ if (bundle) {
     ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
     ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
     "scripts/bootstrap/aws-root-bootstrap.mjs",
+    "scripts/bootstrap/aws-normal-deployer-plan.mjs",
     "package.json",
     "package-lock.json",
     "server/capabilities/package.json",

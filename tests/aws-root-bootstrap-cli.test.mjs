@@ -221,7 +221,7 @@ test('clean-environment offline standalone bootstrap package validates, renders 
     cleanOutDir: true,
     privateKeyPem,
   });
-  assert.equal(packed.requiredArtifactCount, 71);
+  assert.equal(packed.requiredArtifactCount, 74);
   assert.equal(packed.runtimeArtifactCount, 14);
 
   // Clean machine environment: no npm/tsc on PATH, unrelated cwd, no other monorepo workspaces
@@ -238,7 +238,7 @@ test('clean-environment offline standalone bootstrap package validates, renders 
     env: cleanEnv,
   });
   assert.equal(valRes.status, 0, valRes.stderr || valRes.stdout);
-  assert.match(valRes.stdout, /Required manifest artifacts checked: 71/);
+  assert.match(valRes.stdout, /Required manifest artifacts checked: 74/);
 
   const standaloneCli = path.join(standaloneDir, 'scripts/bootstrap/aws-root-bootstrap.mjs');
   const handoffRes = spawnSync(process.execPath, [
@@ -369,7 +369,7 @@ test('standalone bootstrap packer supports non-exportable AWS KMS RSASSA_PSS_SHA
   });
 
   assert.equal(packed.signingMode, 'AWS_KMS_RSASSA_PSS_SHA_256');
-  assert.equal(packed.requiredArtifactCount, 71);
+  assert.equal(packed.requiredArtifactCount, 74);
   assert.deepEqual(kmsCalls, ['kms get-public-key', 'kms sign', 'kms sign']);
   assert.ok(packed.signingPublicKeyPem.includes('-----BEGIN PUBLIC KEY-----'));
   assert.match(packed.signingPublicKeySha256, /^[a-f0-9]{64}$/);

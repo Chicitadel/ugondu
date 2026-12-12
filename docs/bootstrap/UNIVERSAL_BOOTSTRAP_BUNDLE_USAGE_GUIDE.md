@@ -155,6 +155,43 @@ node "/opt/ugondu-bootstrap/bundle/scripts/bootstrap/aws-root-bootstrap.mjs" \
   --custom-root-dir "/opt/ugondu-bootstrap/bundle"
 ```
 
+#### 2D. Execute Standalone Normal-Deployer Name Reservation, Role-Isolated Policy-Pack Compilation & S3 Ownership Read-Back
+Once `ROOT_BOOTSTRAP` reports `READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION`, run [`aws-normal-deployer-plan.mjs`](../../scripts/bootstrap/aws-normal-deployer-plan.mjs) directly from the signed standalone bundle (`zero npm / zero tsc / zero monorepo`). It verifies the live CMK-encrypted DynamoDB root registry table (`ACTIVE`, `KMS` SSE, PITR, deletion protection, 2-read `GetResourcePolicy` `PolicyNotFoundException` absence, and `UgonduIdentityDigest` tag), atomically reserves every `DEPLOYER_ASSIGNED` resource name in the plan (`ugondu-deployer`), performs strongly consistent DynamoDB read-back, binds exact reserved physical resource ARNs into role-isolated `PlanBoundPolicyPack` JSON files (`--out-dir` must reside outside `--custom-root-dir`), and optionally validates rendered IAM policies via AWS IAM Access Analyzer (`--validate-access-analyzer "true"`):
+
+**Windows PowerShell (`reserve-and-compile` for a CloudFormation template or workload plan):**
+```powershell
+$env:UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\trust\outside-trust-root.pub.pem"
+$handoff = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\handoff\handoff-manifest.json" | ConvertFrom-Json
+$execRoleArn = "arn:aws:iam::$($handoff.accountId):role/$($handoff.rootResourceNames.bootstrapAuthorityRoleName)"
+node "D:\ugondu-bootstrap\bundle\scripts\bootstrap\aws-normal-deployer-plan.mjs" --mode reserve-and-compile --account-id $handoff.accountId --region $handoff.region --environment $handoff.environment --organization-namespace $handoff.organizationNamespace --project-slug "akpati" --transaction-id "tx-normal-plan-001" --caller-principal-arn $handoff.callerPrincipalArn --execution-role-arn $execRoleArn --validate-access-analyzer "true" --custom-root-dir "D:\ugondu-bootstrap\bundle" --out-dir "D:\ugondu-bootstrap\normal-plan"
+```
+
+**Windows PowerShell (`qualify-s3-ownership` — live S3 bucket create, `UgonduIdentityDigest` tag read-back, idempotent re-run adoption & verified teardown):**
+```powershell
+$env:UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\trust\outside-trust-root.pub.pem"
+$handoff = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\handoff\handoff-manifest.json" | ConvertFrom-Json
+$execRoleArn = "arn:aws:iam::$($handoff.accountId):role/$($handoff.rootResourceNames.bootstrapAuthorityRoleName)"
+node "D:\ugondu-bootstrap\bundle\scripts\bootstrap\aws-normal-deployer-plan.mjs" --mode qualify-s3-ownership --account-id $handoff.accountId --region $handoff.region --environment $handoff.environment --organization-namespace $handoff.organizationNamespace --project-slug "ugondu-qual" --transaction-id "tx-s3-ownership-001" --caller-principal-arn $handoff.callerPrincipalArn --execution-role-arn $execRoleArn --s3-logical-id "CleanInstallQualificationBucket" --validate-access-analyzer "true" --custom-root-dir "D:\ugondu-bootstrap\bundle" --out-dir "D:\ugondu-bootstrap\s3-qualification"
+```
+
+**POSIX Bash (`reserve-and-compile`):**
+```bash
+export UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM="$(cat "/opt/ugondu-bootstrap/trust/outside-trust-root.pub.pem")"
+node "/opt/ugondu-bootstrap/bundle/scripts/bootstrap/aws-normal-deployer-plan.mjs" \
+  --mode reserve-and-compile \
+  --account-id "YOUR_12_DIGIT_ACCOUNT_ID" \
+  --region "eu-west-3" \
+  --environment "staging" \
+  --organization-namespace "YOUR_ORG_SLUG" \
+  --project-slug "akpati" \
+  --transaction-id "tx-normal-plan-001" \
+  --caller-principal-arn "YOUR_CALLER_PRINCIPAL_ARN" \
+  --execution-role-arn "YOUR_EXECUTION_ROLE_ARN" \
+  --validate-access-analyzer "true" \
+  --custom-root-dir "/opt/ugondu-bootstrap/bundle" \
+  --out-dir "/opt/ugondu-bootstrap/normal-plan"
+```
+
 ### Step 3: Resolve Target Parameters & Derive the Complete Operation Graph
 Never use wildcards or `{{...}}` placeholders at runtime. Resolve account ID, region, instance ID, SSM document ARN, command SHA-256 digest, and Route53 hosted-zone/record scopes first, then compile the operation graph:
 ```ts
@@ -205,7 +242,7 @@ Every Ugondu deployment adapter must pass `UpmExecutionGate.assertPermissionClos
 ### Step 8: Provider Qualification Matrix
 | Provider | Naming Coverage (`43` Profiles + `39` Exemptions = `82`) | Current Qualification Boundary |
 |---|---|---|
-| `aws` | `15` profiles + `25` exemptions (`40`) | Staging `971671216490/eu-west-3` root registry, separate KMS CMKs, 2-read `GetResourcePolicy` absence confirmation, and 6-process concurrent reservations verified; live workload `APPLY` adapter, effective-IAM workload role attestation (`AwsLiveIamAttestationAdapter`), and Akpati cutover/rollback remain pending |
+| `aws` | `15` profiles + `25` exemptions (`40`) | Staging `971671216490/eu-west-3` root registry, separate KMS CMKs, 2-read `GetResourcePolicy` absence confirmation, 6-process concurrent reservations, standalone normal-deployer reservation + exact physical ARN policy-pack binding + IAM Access Analyzer validation, and live S3 bucket create / `UgonduIdentityDigest` ownership read-back / idempotent adoption / teardown verified; full multi-resource workload `APPLY`, live `AwsLiveIamAttestationAdapter` workload-role receipts, and Akpati cutover/rollback remain pending |
 | `gcp` | `7` profiles + `3` exemptions (`10`) | WIF/bootstrap source and global Cloud Storage bucket conflict recompilation implemented and unit-tested; physical workload qualification pending |
 | `azure` | `6` profiles + `3` exemptions (`9`) | Profiles (including `LOWER_ALPHANUMERIC` storage accounts) and collision recompilation implemented and unit-tested; physical qualification pending |
 | `kubernetes` | `8` profiles + `2` exemptions (`10`) | Fabric adapter and RFC 1123 `<= 63`-char single-label profiles unit-tested; physical cluster qualification pending |
@@ -277,7 +314,7 @@ The root bootstrap CLI must not import the `@ugondu/capabilities` package barrel
 
 The runtime imports localization through the narrow `@ugondu/shared/i18n` subpath rather than the shared package barrel. The scoped build compiles that one shared module first, then the explicit bootstrap continuity dependency set. Run `npm run bootstrap:build`; the release-integrity workflow also runs this command.
 
-The signed manifest now contains **71 required artifacts**, including `PermissionClosureEngine.ts`, `resource-naming-coverage-matrix.json`, workspace package/TypeScript configuration, the root lockfile, the i18n source and all 12 locale dictionaries. It remains a signed control-plane integrity manifest; npm packages are installed from the pinned lockfile when running from the repository checkout, or exported into a zero-dependency standalone package via `scripts/bootstrap/pack-standalone-bundle.mjs`.
+The signed manifest now contains **74 required artifacts** (`35` declared entrypoints), including `aws-normal-deployer-plan.mjs`, `PermissionClosureEngine.ts`, `resource-naming-coverage-matrix.json`, workspace package/TypeScript configuration, the root lockfile, the i18n source and all 12 locale dictionaries. It remains a signed control-plane integrity manifest; npm packages are installed from the pinned lockfile when running from the repository checkout, or exported into a zero-dependency standalone package via `scripts/bootstrap/pack-standalone-bundle.mjs`.
 
 
 ### Signature-before-load enforcement (2026-12-11)
@@ -287,9 +324,9 @@ For mutating modes, the CLI now verifies the detached RSA-PSS/SHA-256 signature 
 The artifact-path digest sort is code-point lexical and locale-independent. This avoids locale-dependent `localeCompare` ordering between the signing environment and a Windows/Linux deployment host. A fresh detached signature must be generated using this exact digest algorithm. The CLI itself is the minimal trusted bootstrap verifier: execute it from the immutable, reviewed commit and verify that commit independently; do not obtain it from a mutable branch.
 
 
-The CLI preflight also checks a fixed reviewed set of 35 critical runtime/build/localization paths against the manifest before verifying the signature. A signed manifest that omits any of these paths is rejected before the scoped build or module loading. The CLI source itself is part of the signed artifact set and must be executed from the immutable reviewed commit.
+The CLI preflight also checks a fixed reviewed set of 36 critical runtime/build/localization paths against the manifest before verifying the signature. A signed manifest that omits any of these paths is rejected before the scoped build or module loading. The CLI source itself is part of the signed artifact set and must be executed from the immutable reviewed commit.
 
 
 ### Clean-environment standalone bootstrap package architecture (2026-12-12)
 
-`scripts/bootstrap/pack-standalone-bundle.mjs` exports all **71 required signed manifest artifacts** plus the **14 allowlisted zero-dependency compiled runtime files** (`server/shared/dist/i18n.js`, `node_modules/@ugondu/shared/{package.json,i18n.js}`, and the 11 `server/capabilities/dist/continuity/*.js` modules) and `.governance/platform/bootstrap/standalone-runtime-manifest.json` (cryptographically binding `sourceManifestDigest` to every compiled `.js` SHA-256). No unrelated monorepo services or third-party npm packages are included. When signed via `--sign-kms-key-id` / `--sign-kms-region`, the packer retrieves and SPKI-validates the KMS public key before signing, signs both detached manifests (`universal-bootstrap-bundle.sig` and `standalone-runtime-manifest.sig`) via `RSASSA_PSS_SHA_256` without exporting private key material, self-verifies both signatures before writing `.sig` files, rejects any `--public-key-out` inside `--out-dir`, and writes the validated SPKI PEM public key + `signingPublicKeySha256` for out-of-band operator distribution (see **Steps 2A–2C** above for the canonical Windows PowerShell and POSIX Bash command sequences).
+`scripts/bootstrap/pack-standalone-bundle.mjs` exports all **74 required signed manifest artifacts** plus the **14 allowlisted zero-dependency compiled runtime files** (`server/shared/dist/i18n.js`, `node_modules/@ugondu/shared/{package.json,i18n.js}`, and the 11 `server/capabilities/dist/continuity/*.js` modules) and `.governance/platform/bootstrap/standalone-runtime-manifest.json` (cryptographically binding `sourceManifestDigest` to every compiled `.js` SHA-256). No unrelated monorepo services or third-party npm packages are included. When signed via `--sign-kms-key-id` / `--sign-kms-region`, the packer retrieves and SPKI-validates the KMS public key before signing, signs both detached manifests (`universal-bootstrap-bundle.sig` and `standalone-runtime-manifest.sig`) via `RSASSA_PSS_SHA_256` without exporting private key material, self-verifies both signatures before writing `.sig` files, rejects any `--public-key-out` inside `--out-dir`, and writes the validated SPKI PEM public key + `signingPublicKeySha256` for out-of-band operator distribution (see **Steps 2A–2D** above for the canonical Windows PowerShell and POSIX Bash command sequences).

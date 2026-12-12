@@ -37,6 +37,7 @@
     "aws_cli_root_bootstrap_transport": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
     "root_bootstrap_dynamodb_encryption_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json",
     "aws_root_bootstrap_cli": "scripts/bootstrap/aws-root-bootstrap.mjs",
+    "aws_normal_deployer_plan_cli": "scripts/bootstrap/aws-normal-deployer-plan.mjs",
     "standalone_bootstrap_packer": "scripts/bootstrap/pack-standalone-bundle.mjs"
   },
   "required_package_contents": [
@@ -249,6 +250,24 @@
       "path": "server/capabilities/src/tests/resource-naming-strategy.spec.ts",
       "required": true,
       "purpose": "Deterministic naming, full identity binding, uniqueness-scope isolation, collision retry and tamper rejection."
+    },
+    {
+      "id": "normal-deployer-plan-binding-regression",
+      "path": "server/capabilities/src/tests/normal-deployer-plan-binding.spec.ts",
+      "required": true,
+      "purpose": "Regression coverage proving reserved DEPLOYER_ASSIGNED physical resource names bind directly into AWS operation ARNs and role-isolated PlanBoundPolicyPack documents."
+    },
+    {
+      "id": "aws-normal-deployer-plan-cli",
+      "path": "scripts/bootstrap/aws-normal-deployer-plan.mjs",
+      "required": true,
+      "purpose": "Standalone zero-npm normal-deployer CLI for deterministic plan derivation, live CMK-encrypted DynamoDB atomic name reservation, policy-pack compilation, and AWS provider ownership read-back."
+    },
+    {
+      "id": "aws-normal-deployer-plan-cli-regression",
+      "path": "tests/aws-normal-deployer-plan-cli.test.mjs",
+      "required": true,
+      "purpose": "Clean-machine standalone regression coverage for normal-deployer plan derivation, atomic reservation read-back, S3 ownership read-back, collision tombstone recompilation, and tamper rejection."
     },
     {
       "id": "root-bootstrap-execution-role-policy",
