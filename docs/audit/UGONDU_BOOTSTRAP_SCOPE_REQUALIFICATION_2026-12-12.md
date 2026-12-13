@@ -2,23 +2,24 @@
 
 **Record ID:** UG-COR-BOOTSTRAP-SCOPE-2026-12-12  
 **Repository:** `Chicitadel/ugondu`  
-**Baseline:** `603147455887b90d296aac16f7f66e5fdeb84a91`  
+**Initial Baseline (12 Dec):** `603147455887b90d296aac16f7f66e5fdeb84a91` (`71` required artifacts, `34` entrypoints)  
+**Reconciled Candidate Baseline (13 Dec):** `7717928a4e7f66662bdcc2f72f2c76fb21c658ba` (`74` required artifacts, `35` entrypoints, `14` standalone runtime files)  
 **PR:** #86 — Draft / open / unmerged  
-**Purpose:** Record the latest operator-supplied execution transcript, reconcile bootstrap scope, and prevent structural or first-use bootstrap evidence from being overstated as full commercial deployment qualification.
+**Purpose:** Record operator and workstation execution receipts, reconcile historical (`71/34`) vs. current (`74/35`) bootstrap manifest counts, align Section 6D documentation traceability, and prevent structural or single-family staging evidence from being overstated as full commercial deployment qualification.
 
 ## 1. Authority and source baseline
 
-The canonical AIRROOFERS-COR master prompt requires direct source inspection, implementation of confirmed defects, regression tests, exact-head verification, repository synchronization and honest residual blockers.
+The canonical AIRROOFERS-COR master prompt (`AR-GOV-COR-001` v1.0.0) and universal execution governance policy (`AR-GOV-EXEC-001` v1.4.0, `AR-GOV-UX-001` v1.0.2, `AR-DOC-COR-001` v1.0.0, `AR-DOC-COVERAGE-001` v1.0.0) require direct source inspection, implementation of confirmed defects, regression tests, release-coupled documentation impact mapping, exact-head verification, repository synchronization and honest residual blockers.
 
-The baseline branch already records:
+The current candidate branch (`fix/root-bootstrap-lease-expiry-safety-2026-12-11`) records:
 - Naming authority `ugondu-deployer`.
-- 43 deployer-assigned profiles and 39 explicit exemptions, mapped to 82 provider/resource entries across seven providers.
-- 71 required signed bootstrap artifacts and 33 declared entrypoints.
+- `43` deployer-assigned profiles and `39` explicit exemptions, mapped `1:1` to `82` unique provider/resource entries across `7` providers.
+- **`74` required signed bootstrap artifacts and `35` declared entrypoints** in `.governance/platform/bootstrap/universal-bootstrap-bundle.json` *(expanded from the historical `60314745` baseline of `71` required artifacts and `34` entrypoints — previously misstated in prose as `71/33` — by manifesting `scripts/bootstrap/aws-normal-deployer-plan.mjs`, `tests/aws-normal-deployer-plan-cli.test.mjs`, and `server/capabilities/src/tests/normal-deployer-plan-binding.spec.ts`, plus the `aws_normal_deployer_plan_cli` entrypoint)*.
 - An explicit distinction between structural bundle validation and runtime/physical qualification.
-- A zero-dependency standalone bootstrap export with 14 allowlisted compiled runtime files.
-- A clean-environment offline regression test that validates the standalone package, renders deterministic operator handoff without npm/tsc/the monorepo, and rejects tampered or extra JavaScript.
+- A zero-dependency standalone bootstrap export with **`14` allowlisted compiled runtime files**.
+- Clean-environment offline regression tests (`tests/aws-root-bootstrap-cli.test.mjs` and `tests/aws-normal-deployer-plan-cli.test.mjs`) that validate the `74`-artifact standalone package, render deterministic operator handoff and normal-deployer plan previews without `npm`/`tsc`/the monorepo, exercise S3 collision tombstoning and ARN recompilation, and reject tampered or extra JavaScript.
 
-The current candidate is a documentation descendant of the source candidate. Four exact-head GitHub Actions runs on `603147455887b90d296aac16f7f66e5fdeb84a91` completed successfully: Universal Governance Enforcement, Deployment Manifest Qualification, COR Certification and Ugondu CI/CD. Feature-branch conditions skipped production AWS physical qualification, final COR signing, live federation and release publishing.
+Four exact-head GitHub Actions runs on `7717928a4e7f66662bdcc2f72f2c76fb21c658ba` completed successfully: Universal Governance Enforcement (`#49033500338`), Deployment Manifest Qualification (`#49033494419`), COR Certification (`#49033494301`) and Ugondu CI/CD (`#49033494433`). Feature-branch conditions skipped production AWS physical qualification, final COR signing, live federation and release publishing.
 
 ## 2. Deployer-controlled naming — disposition
 
@@ -38,7 +39,7 @@ The catalogue and coverage matrix are static configuration evidence. The 82-entr
 
 **Disposition: STANDALONE ROOT-BOOTSTRAP PACKAGE STRUCTURALLY QUALIFIED; NOT A COMPLETE COPY OF THE UGONDU DEPLOYMENT PLATFORM.**
 
-The 71-artifact signed manifest is a control-plane integrity manifest. The standalone packer additionally exports 14 allowlisted compiled runtime files and a standalone runtime manifest binding the compiled JavaScript hashes to the source manifest digest. The documented offline regression verifies that the package can validate and render its operator handoff without requiring npm, tsc or the full monorepo at execution time.
+The **74-artifact** signed manifest (`35` entrypoints; expanded from `71` artifacts at historical commit `60314745`) is a control-plane integrity manifest. The standalone packer additionally exports `14` allowlisted compiled runtime files and a standalone runtime manifest binding the compiled JavaScript hashes to the source manifest digest. The documented offline regression suite verifies that the package can validate, render its operator handoff, and preview normal-deployer plans without requiring `npm`, `tsc` or the full monorepo at execution time.
 
 This is meaningful self-bootstrap coverage for the declared root-bootstrap function. It must not be described as packaging every Ugondu workload service, every provider SDK/adapter, the complete monorepo, every third-party dependency, or all deployment-time integration services.
 
@@ -58,8 +59,8 @@ A passing bundle validator is not proof of items 2–5. A successful root-bootst
 The supplied Windows PowerShell transcript reports:
 - Node `v24.17.0`, npm `11.21.3`; `npm ci` installed 627 packages.
 - `npm run bootstrap:build`: completed.
-- `npm run bootstrap:validate`: PASS for 11 baseline files, 71 required manifest artifacts, schemas, manifest uniqueness/path checks and naming catalogue checks. The validator explicitly limits its claim to structural and cross-artifact integrity.
-- `npm run test:bootstrap-fail-closed`: both test commands passed 14/14. Simulated policy-attachment throttling and unverified read-back failures were expected negative-path fixtures; their assertions passed.
+- `npm run bootstrap:validate`: at historical baseline `60314745`, reported `PASS` for `11` baseline files and `71` required manifest artifacts; on the current candidate (`7717928a`+), reports `PASS` for `11` baseline files and **`74` required manifest artifacts** (`35` entrypoints), schemas, manifest uniqueness/path checks and naming catalogue checks. The validator explicitly limits its claim to structural and cross-artifact integrity.
+- `npm run test:bootstrap-fail-closed`: at historical baseline `60314745`, passed `14/14` + `14/14` (`28/28`); on the current candidate (`7717928a`+), passes `14/14` + `14/14` + `2/2` (**`30/30`** serialized across clean zero-`dist` runners). Simulated policy-attachment throttling and unverified read-back failures are expected negative-path fixtures; their assertions passed.
 - A KMS pack command containing the literal `YOUR_KMS_RSA_SIGN_KEY_ARN` was rejected by the intentional placeholder guard. This is correct fail-closed behaviour, not evidence that the KMS signing implementation failed. The subsequent local/staging ephemeral RSA-4096 signing path was used; its private key was removed and the public trust anchor kept outside the bundle.
 - The operator transcript records a second AWS root-bootstrap result with `exitCode: 0`, status `READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION`, lease fencing generation 8, distinct signing and encryption keys, IAM temporary grant revocation and lease release.
 
@@ -86,9 +87,9 @@ The supplied Windows PowerShell transcript reports:
 
 The latest exact-head CI success does not close these skipped feature-branch release gates.
 
-## 7. Local/remote synchronization statement
+## 7. Local/remote synchronization & AR-GOV-EXEC-001 v1.4.0 preflight statement
 
-The hosted session verified the GitHub branch and commit history. It did not have access to the user's Windows working tree or local Git credential manager. Therefore no claim is made that the Windows checkout was fast-forwarded or locally clean after this addendum. The operator must fetch and fast-forward the local branch after the new remote commit is created, then verify `git status --short`, `git rev-parse HEAD` and `git rev-parse origin/fix/root-bootstrap-lease-expiry-safety-2026-12-11` are identical.
+On 13 December 2026, `.agent/rules/airroofers-universal-execution-governance.md` in `d:\ujomor-platform\products\ugondu` was synchronized directly from `Chicitadel/airroofers.eu@master` (`SHA-256: 6d12d5a6b048b85403e792cec4a51872a2f2e633774d420d6fbf289999e919f2`, matching `Chicitadel/ugondu@main` merge commit `ff432c51164c6500ad96b3b956fa42161f0e253e` from merged PR `#89`), and `verify_execution_governance.py --workspace` passed (`Exit Code 0`) against live `AR-GOV-EXEC-001` v1.4.0, `AR-GOV-UX-001` v1.0.2, `AR-DOC-COR-001` v1.0.0, and `AR-DOC-COVERAGE-001` v1.0.0. Product documentation impact mapping is maintained in [`docs/cor/UGONDU_DOCUMENTATION_IMPACT_REGISTER.md`](../cor/UGONDU_DOCUMENTATION_IMPACT_REGISTER.md); independent human documentation review, candidate-build screenshot/diagram capture (`UG-001..UG-012`), public publication (`https://support.airroofers.eu/docs/`), and central `Chicitadel/airroofers.eu` metadata reconciliation (`AR-GOV-EXEC-001` v1.4.0 version-history row and `AR-DOC-COR-001` / `AR-DOC-COVERAGE-001` post-merge status headers) remain explicit release blockers.
 
 ## 8. Release disposition
 

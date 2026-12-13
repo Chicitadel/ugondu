@@ -205,7 +205,9 @@ UGONDU_LOCALE=ja-JP ugondu status
 13. [Release & Certification Guide](docs/guides/13-release-guide.md)
 14. [Operator Runbook](docs/guides/14-operator-runbook.md)
 
-### UPLM Phase 0 Architecture & Baseline (`docs/uplm/`)
+### UPLM Phase 0 Architecture, Universal Bootstrap & Section 6D Governance (`docs/`)
+- [Universal Bootstrap Bundle Usage Guide](docs/bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md)
+- [Ugondu Product Documentation Onboarding & Section 6D Impact Register](docs/cor/UGONDU_DOCUMENTATION_IMPACT_REGISTER.md)
 - [UPLM Repository Discovery](docs/uplm/UPLM_REPOSITORY_DISCOVERY.md)
 - [UPLM Component Mapping](docs/uplm/UPLM_COMPONENT_MAPPING.md)
 - [UPLM Architecture Decision Records](docs/uplm/UPLM_ADR.md)
@@ -225,7 +227,7 @@ Status vocabulary is deliberate. `implemented` means code exists; `tested` means
 | Platform / target | Status | Evidence still required before `qualified` |
 |---|---|---|
 | Go client — Linux amd64/arm64, macOS amd64/arm64, Windows amd64 | `tested` (build + unit matrix in CI) | Native end-to-end deployment per OS |
-| AWS (IAM, EC2/VPC, RDS, S3, ECR, ECS/Fargate) | `implemented` | Live isolated-account run, IAM policy simulation, failure injection, rollback/cleanup |
+| AWS (IAM, EC2/VPC, RDS, S3, ECR, ECS/Fargate) | `implemented` (`staging` `971671216490/eu-west-3` `ROOT_BOOTSTRAP`, CMK-encrypted DynamoDB atomic name reservation, IAM Access Analyzer policy-pack validation, and S3 bucket ownership/idempotent adoption/teardown physically verified) | Full multi-resource workload deployment cutover/rollback (including Akpati staging), live `AwsLiveIamAttestationAdapter` workload-role receipts, and production release-signing custody |
 | Docker/OCI, Kubernetes | `implemented` | Live engine/cluster conformance, upgrade and recovery tests |
 | cPanel / DirectAdmin | `tested` (discovery, honest `UNKNOWN` capabilities) | Real hosted-account deployment and rollback |
 | Azure, GCP, OCI, IBM Cloud | `unavailable` | Provider adapters and capability qualification |

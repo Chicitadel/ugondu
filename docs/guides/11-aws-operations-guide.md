@@ -3,11 +3,11 @@
  * Project        : Ugondu — Universal Delivery Operating System
  * Module         : Developer & Operator Documentation (Guide 11)
  * File           : 11-aws-operations-guide.md
- * Version        : 1.0.0
+ * Version        : 1.1.0
  * Author         : Ujomor Systems Engineering & Governance Authority
- * Organization   : Air Roofers Ltd
+ * Organization   : Air Roofers SASU
  * Created Date   : 2026-10-18
- * Last Modified  : 2026-10-18
+ * Last Modified  : 2026-12-13
  * Classification : ENTERPRISE | INTERNAL
  *
  * Governance:
@@ -98,6 +98,12 @@ If an execution is forcibly terminated outside URRE, run the residual scanner an
 npx ts-node scripts/ci/residual-scanner.ts
 npx ts-node scripts/cor/aws-vpc-orphan-handler.ts
 ```
+
+### 3.4 Universal `ROOT_BOOTSTRAP`, Deployer-Owned Naming (`ugondu-deployer`) & Normal-Deployer Plan CLI
+Before workload deployment on an AWS target, Ugondu resolves the naming-registry bootstrap dependency without `AdministratorAccess` or caller self-elevation (full Windows PowerShell and POSIX Bash procedures in [`docs/bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md`](../bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md)):
+1. **First-Use `ROOT_BOOTSTRAP` ([`scripts/bootstrap/aws-root-bootstrap.mjs`](../../scripts/bootstrap/aws-root-bootstrap.mjs)):** Verifies detached `RSASSA_PSS_SHA_256` bundle and standalone runtime signatures against `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM`, provisions or adopts the deletion-protected, PITR-enabled DynamoDB root name registry (`ugondu-airroofers-ugondu-staging-aws-eu-west-3-aws-dynamodb-table-root-name-registry-7cc3d4b22db8e00a` in `971671216490/eu-west-3`), binds a dedicated `SYMMETRIC_DEFAULT` CMK for registry encryption and a separate `RSA_2048` `SIGN_VERIFY` CMK for bootstrap evidence, verifies two-read `GetResourcePolicy` `PolicyNotFoundException` absence, revokes temporary IAM grants (`AttachedPolicies: []`), and releases the fenced single-writer lease.
+2. **Normal-Deployer Atomic Name Reservation & Role-Isolated Policy-Pack Compilation ([`scripts/bootstrap/aws-normal-deployer-plan.mjs`](../../scripts/bootstrap/aws-normal-deployer-plan.mjs)):** Verifies the live CMK-encrypted root registry table (`UgonduIdentityDigest`), atomically reserves every `DEPLOYER_ASSIGNED` physical name (`43` profiles / `39` exemptions / `82` classified entries in `.governance/platform/bootstrap/resource-naming-profile-catalog.json`), performs strongly consistent DynamoDB read-back, binds exact reserved `ar-...` physical resource ARNs into role-isolated `PlanBoundPolicyPack` JSON files (`--out-dir` outside `--custom-root-dir`), optionally validates rendered policies via `aws accessanalyzer validate-policy` (`--validate-access-analyzer "true"`), and supports live S3 ownership qualification (`--mode qualify-s3-ownership`).
+   > **Qualification Boundary:** Staging `971671216490/eu-west-3` `ROOT_BOOTSTRAP`, atomic DynamoDB reservations, IAM Access Analyzer validation, and S3 bucket ownership/idempotent adoption/teardown are physically verified; full multi-resource AWS workload cutover/rollback (including Akpati staging) and live `AwsLiveIamAttestationAdapter` workload-role receipts remain open release gates.
 
 ---
 

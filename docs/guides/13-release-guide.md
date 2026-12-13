@@ -3,11 +3,11 @@
  * Project        : Ugondu — Universal Delivery Operating System
  * Module         : Developer & Operator Documentation (Guide 13)
  * File           : 13-release-guide.md
- * Version        : 1.0.0
+ * Version        : 1.1.0
  * Author         : Ujomor Systems Engineering & Governance Authority
- * Organization   : Air Roofers Ltd
+ * Organization   : Air Roofers SASU
  * Created Date   : 2026-10-18
- * Last Modified  : 2026-10-18
+ * Last Modified  : 2026-12-13
  * Classification : ENTERPRISE | INTERNAL
  *
  * Governance:
@@ -80,11 +80,29 @@ evidence/
 
 ## 3. Step-by-Step Release Procedure
 
-### Step 1: Pre-Release Cleanliness & Integrity Gate
+### Step 1: Pre-Release Cleanliness, Bootstrap Bundle & Governance Gate
 ```bash
+# Governance preflight (AR-GOV-EXEC-001 v1.4.0, AR-GOV-UX-001 v1.0.2, AR-DOC-COR-001 v1.0.0)
+# Must pass live verify_execution_governance.py --workspace before any release activity.
 npm run verify:release-integrity
+npm run verify:attribution
+node scripts/governance/validate-repository.mjs
 node scripts/validate-locales.js
+
+# Build, structurally validate, and regression-test the 74-artifact universal bootstrap bundle
+npm run bootstrap:build
+npm run bootstrap:validate
+npm run test:bootstrap-fail-closed
+
+# Export and KMS-sign the standalone bootstrap package using a dedicated release-signing KMS CMK
+# (Never substitute a target account's ROOT_BOOTSTRAP evidence key or an ephemeral rehearsal key for production release custody)
+node scripts/bootstrap/pack-standalone-bundle.mjs \
+  --out-dir "/opt/ugondu-release/bootstrap-bundle" --clean \
+  --sign-kms-key-id "YOUR_DEDICATED_RELEASE_KMS_RSA_SIGN_KEY_ARN" \
+  --sign-kms-region "eu-west-3" \
+  --public-key-out "/opt/ugondu-release/trust/ugondu-bootstrap-trust-root.pub.pem"
 ```
+> **Section 6D Release-Coupled Documentation Gate (`AR-GOV-EXEC-001` v1.4.0 / `AR-DOC-COR-001`):** Every feature, CLI entrypoint, or operational change in the candidate must be mapped and verified in [`docs/cor/UGONDU_DOCUMENTATION_IMPACT_REGISTER.md`](../cor/UGONDU_DOCUMENTATION_IMPACT_REGISTER.md) with independent human reviewer approval, candidate-build visual evidence, and 12-locale parity before final COR sign-off or tagging.
 
 ### Step 2: Full Workspace Build & Test Execution
 ```bash

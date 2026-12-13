@@ -3,11 +3,11 @@
  * Project        : Ugondu — Universal Delivery Operating System
  * Module         : Developer & Operator Documentation (Guide 14)
  * File           : 14-operator-runbook.md
- * Version        : 1.0.0
+ * Version        : 1.1.0
  * Author         : Ujomor Systems Engineering & Governance Authority
- * Organization   : Air Roofers Ltd
+ * Organization   : Air Roofers SASU
  * Created Date   : 2026-10-18
- * Last Modified  : 2026-10-18
+ * Last Modified  : 2026-12-13
  * Classification : ENTERPRISE | INTERNAL
  *
  * Governance:
@@ -50,10 +50,10 @@ done
 | Service | Port | Expected Health Response | Critical Dependency |
 |---|---:|---|---|
 | `engine-core` | `4001` | `{"status":"ok","service":"engine-core"}` | `UGONDU_PRIVATE_KEY`, ports `4002`–`4005` |
-| `billing-gateway` | `4002` | `{"status":"ok","service":"billing-gateway"}` | `BILLING_AUTHORITY_URL` / `server/data/billing.json` |
+| `billing-gateway` | `4002` | `{"status":"ok","service":"billing-gateway"}` | Mandatag (`license.airroofers.eu`) / AeroBill (`billing.airroofers.eu`) federation |
 | `plugin-manager` | `4003` | `{"status":"ok","service":"plugin-manager"}` | `config/trust/plugin_authority.pub.pem`, Docker daemon |
 | `event-bus` | `4004` | `{"status":"ok","service":"event-bus"}` | Internal pub/sub queue |
-| `repository-adapter` | `4005` | `{"status":"ok","service":"repository-adapter","cor_level":"A"}` | Outbound HTTPS/SSH (SSRF-guarded) |
+| `repository-adapter` | `4005` | `{"status":"ok","service":"repository-adapter"}` | Outbound HTTPS/SSH (SSRF-guarded; health never asserts synthetic compliance grades per `UG-COR-NO-STUBS-001`) |
 
 ---
 
@@ -105,6 +105,22 @@ aws ecs update-service \
   --force-new-deployment \
   --region eu-west-3
 ```
+
+### 2.5 Root Bootstrap Expired-Lease Recovery & Normal-Deployer Plan Operations
+- **Audited Expired-Lease Recovery (`aws-root-bootstrap.mjs --mode recover-expired-lease`):** An expired `ACTIVE` lease in the DynamoDB root name registry is never automatically stolen. After proving prior worker PID and STS session termination, transition the lease to `RELEASED` and increment `fencingGeneration`:
+  ```bash
+  export UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM="$(cat "/opt/ugondu-bootstrap/trust/outside-trust-root.pub.pem")"
+  node "/opt/ugondu-bootstrap/bundle/scripts/bootstrap/aws-root-bootstrap.mjs" \
+    --mode recover-expired-lease \
+    --account-id "YOUR_12_DIGIT_ACCOUNT_ID" --region "eu-west-3" \
+    --environment "staging" --organization-namespace "YOUR_ORG_SLUG" \
+    --expected-stale-lease-token "YOUR_64_HEX_STALE_LEASE_TOKEN" \
+    --expected-fencing-generation "1" \
+    --operator-attestation "Confirmed prior worker PID and STS session terminated" \
+    --recovery-reason "INC-YYYY-MM-DD" \
+    --custom-root-dir "/opt/ugondu-bootstrap/bundle"
+  ```
+- **Normal-Deployer Name Reservation & Policy-Pack Compilation (`aws-normal-deployer-plan.mjs`):** After `ROOT_BOOTSTRAP` reports `READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION`, run `--mode preview-plan` (offline air-gapped preview) or `--mode reserve-and-compile` (live CMK-encrypted DynamoDB reservation + consistent read-back + role-isolated `PlanBoundPolicyPack` output; see [`docs/bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md`](../bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md)).
 
 ---
 

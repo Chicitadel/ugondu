@@ -1995,3 +1995,44 @@ Job-level inspection confirms that the AWS Physical Qualification Gate, COR sign
 5. **Cross-Provider Physical Adapter Qualification (full multi-resource AWS workload apply + GCP, Azure, Kubernetes, VPS, cPanel/DirectAdmin, generic hosting) & Protected-Branch / Signed-Commit Ruleset Attestation.**
 
 **Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.** PR #86 remains Draft, open and unmerged.
+
+---
+
+## 67. `AR-GOV-EXEC-001` v1.4.0 Section 6D Preflight Synchronization, Multi-Guide Bootstrap CLI Coverage, `74/35` Scope Reconciliation & Central Governance Boundary Record (13 December 2026)
+
+- **Execution ID:** `AR-EXEC-UGONDU-20261213-SECTION-6D-RECONCILIATION-10`
+- **Baseline Before Changes:** `7717928a4e7f66662bdcc2f72f2c76fb21c658ba` (`4/4` exact-head GitHub Actions runs `#49033500338`, `#49033494419`, `#49033494301`, `#49033494433` `completed / success`).
+- **Canonical Governance Authorities Loaded & Verified Live (`Chicitadel/airroofers.eu@master`):**
+  - `AR-GOV-EXEC-001` **v1.4.0**
+  - `AR-GOV-UX-001` **v1.0.2**
+  - `AR-DOC-COR-001` **v1.0.0**
+  - `AR-DOC-COVERAGE-001` **v1.0.0** (`Ugondu` mapped to `Chicitadel/ugondu` / `D:\ujomor-platform\products\ugondu`, state `DISCOVERED`, rollout `PROPOSED_BRANCH_ONLY`)
+  - `AR-GOV-COR-001` **v1.0.0**
+
+### 67.1 Findings Closed & Documented
+
+1. **Fail-Closed Negative-to-Positive `AR-GOV-EXEC-001` v1.4.0 Workspace Preflight & PR `#89` Parity (`UG-GOV-6D-001`):**
+   - Verified PR `#89` (`governance: enforce AR-GOV-EXEC-001 v1.4.0 Section 6D documentation gate`) was already merged to `Chicitadel/ugondu@main` at `2026-12-13T20:33:17Z` (`ff432c51164c6500ad96b3b956fa42161f0e253e`).
+   - Recorded both mandatory workspace runtime checks on `d:\ujomor-platform\products\ugondu`:
+     - **Negative invocation test:** Pre-sync `v1.3.1` `.agent/rules/airroofers-universal-execution-governance.md` on `fix/root-bootstrap-lease-expiry-safety-2026-12-11` failed closed under live `verify_execution_governance.py --workspace` (`Exit Code 1`, `BLOCKED: Always-on adapter does not reference canonical product coverage register`), immediately halting all repository writes.
+     - **Positive invocation test:** Synchronized [`.agent/rules/airroofers-universal-execution-governance.md`](../../.agent/rules/airroofers-universal-execution-governance.md) from `Chicitadel/airroofers.eu@master` (`SHA-256: 6d12d5a6b048b85403e792cec4a51872a2f2e633774d420d6fbf289999e919f2`, content-identical to `Chicitadel/ugondu@main`), after which live `verify_execution_governance.py --workspace` returned **`PASS` (`Exit Code 0`)**.
+
+2. **Bootstrap Manifest Count Reconciliation (`71/34` Historical Baseline vs. `74/35` Current Candidate — `UG-BOOTSTRAP-SCOPE-001`):**
+   - Reconciled Sections 1, 3, 4, and 7 of [`docs/audit/UGONDU_BOOTSTRAP_SCOPE_REQUALIFICATION_2026-12-12.md`](./UGONDU_BOOTSTRAP_SCOPE_REQUALIFICATION_2026-12-12.md) so historical `60314745` (`71` required artifacts / `34` entrypoints — previously misstated as `33`) is explicitly distinguished from the current candidate (`74` required signed artifacts, `35` declared entrypoints, `14` allowlisted standalone compiled runtime files; `sourceManifestDigest: 92ff679fed0cacf23fedf3a50c380066bd79f27317e42172282795d1251f4fe7`, `runtimeManifestDigest: bb8dc8b061ffbef2ba178e30719f12ac6e22557f988e31222b69297d0e709856`).
+
+3. **Multi-Guide CLI, AWS Operations, Release & Operator Runbook Coverage (`AR-GOV-EXEC-001` Section 6D):**
+   - Updated [`docs/guides/09-cli-guide.md`](../guides/09-cli-guide.md) (§2.10 & §4 exit code `2`), [`docs/guides/11-aws-operations-guide.md`](../guides/11-aws-operations-guide.md) (§3.4 two-CMK `ROOT_BOOTSTRAP` + `ugondu-deployer` normal-deployer reservation & S3 ownership boundaries), [`docs/guides/13-release-guide.md`](../guides/13-release-guide.md) (Step 1 `v1.4.0` preflight, 74-artifact bundle validation, dedicated release KMS signing custody boundary, and Section 6D documentation gate), [`docs/guides/14-operator-runbook.md`](../guides/14-operator-runbook.md) (§2.5 expired-lease recovery & normal-deployer diagnostics, plus removal of stale `"cor_level":"A"` health example per `UG-COR-NO-STUBS-001`), and [`README.md`](../../README.md) (documentation index & truthful AWS staging qualification boundary).
+
+4. **Canonical Product-Owned Section 6D Onboarding & Documentation Impact Register:**
+   - Authored [`docs/cor/UGONDU_DOCUMENTATION_IMPACT_REGISTER.md`](../cor/UGONDU_DOCUMENTATION_IMPACT_REGISTER.md) (`UG-DOC-IMPACT-001`) satisfying all `10` onboarding evidence items in `AR-DOC-COVERAGE-001` and Sections 4 & 7.7 of `AR-DOC-COR-001` (`DOC-IMP-UG-001..006` marked **`UPDATED`** — explicitly not `VERIFIED` pending independent human reviewer approval, candidate-build `UG-001..UG-012` visual captures, and `support.airroofers.eu` publication).
+
+### 67.2 Remaining Unwaived Commercial & Governance Blockers
+
+1. **Dedicated Production HSM/KMS Bundle-Signing Custody, Out-of-Band Trust-Root Distribution & Candidate-Bound Signed COR Authority.**
+2. **Live Akpati `eu-west-3` Candidate Cutover, Runtime Secret Injection & Verified Rollback Receipt.**
+3. **Upstream AeroBill Machine-to-Machine B2B Staging Deployment (`UG-FED-004` / `FED-007`) & Multi-Replica Durable Outbox Qualification.**
+4. **External Multi-Device Browser UX Matrix (`console.airroofers.eu` / hosted AeroBill) & Physical macOS/Linux CLI Verification (`85 / 100` vs. `90+` commercial release gate).**
+5. **Cross-Provider Physical Workload Adapter Qualification & Protected-Branch / Signed-Commit Ruleset Attestation.**
+6. **Section 6D Independent Human Documentation Review, Candidate-Build `UG-001..UG-012` Visual Captures, `support.airroofers.eu` Publication & External Central `Chicitadel/airroofers.eu` Metadata Reconciliation** (`AR-GOV-EXEC-001` v1.4.0 version-history table ending at `1.3.1`, and `AR-DOC-COR-001` / `AR-DOC-COVERAGE-001` `Proposed` / `PROPOSED_BRANCH_ONLY` headers in `Chicitadel/airroofers.eu`).
+
+**Disposition remains: `PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.** PR #86 remains Draft, open and unmerged.
