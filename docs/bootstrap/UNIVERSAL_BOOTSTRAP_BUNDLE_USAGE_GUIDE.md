@@ -314,7 +314,7 @@ The root bootstrap CLI must not import the `@ugondu/capabilities` package barrel
 
 The runtime imports localization through the narrow `@ugondu/shared/i18n` subpath rather than the shared package barrel. The scoped build compiles that one shared module first, then the explicit bootstrap continuity dependency set. Run `npm run bootstrap:build`; the release-integrity workflow also runs this command.
 
-The signed manifest now contains **74 required artifacts** (`35` declared entrypoints), including `aws-normal-deployer-plan.mjs`, `PermissionClosureEngine.ts`, `resource-naming-coverage-matrix.json`, workspace package/TypeScript configuration, the root lockfile, the i18n source and all 12 locale dictionaries. It remains a signed control-plane integrity manifest; npm packages are installed from the pinned lockfile when running from the repository checkout, or exported into a zero-dependency standalone package via `scripts/bootstrap/pack-standalone-bundle.mjs`.
+The signed manifest now contains **74 required artifacts** (`34` declared entrypoints), including `aws-normal-deployer-plan.mjs`, `PermissionClosureEngine.ts`, `resource-naming-coverage-matrix.json`, workspace package/TypeScript configuration, the root lockfile, the i18n source and all 12 locale dictionaries. It remains a signed control-plane integrity manifest; npm packages are installed from the pinned lockfile when running from the repository checkout, or exported into a zero-dependency standalone package via `scripts/bootstrap/pack-standalone-bundle.mjs`.
 
 
 ### Signature-before-load enforcement (2026-12-11)
