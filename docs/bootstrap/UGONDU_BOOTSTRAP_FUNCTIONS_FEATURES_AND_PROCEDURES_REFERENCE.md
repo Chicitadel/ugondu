@@ -218,7 +218,7 @@ Behaviour: verifies the root registry table (`ACTIVE`, key schema, KMS, at-rest 
 `npm ci` → `npm run bootstrap:build` → `npm run bootstrap:validate` → `npm run test:bootstrap-fail-closed`. (Full PowerShell/Bash commands: usage guide Steps 1–2.)
 
 ### 7.2 Export, sign and distribute
-Pack with a **dedicated release KMS CMK** (production) or an ephemeral RSA key (rehearsal only; shred immediately). Distribute the public key **out of band**. Never reuse the target account's evidence-signing key or a rehearsal key for release custody.
+Pack with a **dedicated release KMS CMK** (production) or an ephemeral RSA key (rehearsal only; shred immediately). Distribute the public key **out of band**. Draft key policy, signer role and procedure: [`release-signing/`](release-signing/README.md) (not applied anywhere; the KMS signing path is covered by mocked tests only). Never reuse the target account's evidence-signing key or a rehearsal key for release custody.
 
 ### 7.3 First-use `ROOT_BOOTSTRAP`
 1. **Preflight** — verify signature, target identity, naming catalogue.
