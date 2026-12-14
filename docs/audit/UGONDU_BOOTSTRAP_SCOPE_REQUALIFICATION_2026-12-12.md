@@ -2,7 +2,7 @@
 
 **Record ID:** UG-COR-BOOTSTRAP-SCOPE-2026-12-12  
 **Repository:** `Chicitadel/ugondu`  
-**Initial Baseline (12 Dec):** `603147455887b90d296aac16f7f66e5fdeb84a91` (`71` required artifacts, `34` entrypoints)  
+**Initial Baseline (12 Dec):** `603147455887b90d296aac16f7f66e5fdeb84a91` (`71` required artifacts, `33` entrypoints)  
 **Reconciled Candidate Baseline (13 Dec):** `7717928a4e7f66662bdcc2f72f2c76fb21c658ba` (`74` required artifacts, `34` entrypoints, `14` standalone runtime files)  
 **PR:** #86 — Draft / open / unmerged  
 **Purpose:** Record operator and workstation execution receipts, reconcile historical (`71/33`) vs. current (`74/34`) bootstrap manifest counts, align Section 6D documentation traceability, and prevent structural or single-family staging evidence from being overstated as full commercial deployment qualification.
