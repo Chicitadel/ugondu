@@ -28,7 +28,7 @@
     "test:e2e": "npm --workspace=server/tests run test",
     "test:security": "node tests/security-regression.test.js && node tests/ssrf-execution.test.js && node tests/passport-cryptography.test.js",
     "test:policy-pack-boundary": "node --test tests/policy-pack-path-containment.test.mjs",
-    "test:bootstrap-fail-closed": "node --test tests/qualification/bootstrap-fail-closed.test.mjs tests/bootstrap-bundle-integrity.test.mjs && node --test tests/aws-root-bootstrap-cli.test.mjs",
+    "test:bootstrap-fail-closed": "node --test tests/qualification/bootstrap-fail-closed.test.mjs tests/bootstrap-bundle-integrity.test.mjs && node --test tests/aws-root-bootstrap-cli.test.mjs && node --test tests/aws-normal-deployer-plan-cli.test.mjs",
     "test:compatibility": "node tests/language-packs.test.js && node tests/provider-compilation.test.js",
     "test:locales": "node scripts/validate-locales.js",
     "test:aws": "node scripts/run-cor-gates.js",
@@ -63,7 +63,10 @@
     "test:recovery-transaction-failure": "node --test tests/recovery-transaction-failure.test.js",
     "test:deployment:compose": "node --test tests/deployment/compose-network-contract.test.mjs",
     "test:postgres-live": "node --test tests/postgres-passport-live-multiprocess.test.js",
-    "bootstrap:aws-root": "node scripts/bootstrap/aws-root-bootstrap.mjs"
+    "bootstrap:aws-root": "node scripts/bootstrap/aws-root-bootstrap.mjs",
+    "bootstrap:aws-plan": "node scripts/bootstrap/aws-normal-deployer-plan.mjs",
+    "bootstrap:build": "npm run build:bootstrap --workspace=@ugondu/shared && npm run build:bootstrap --workspace=@ugondu/capabilities",
+    "bootstrap:pack": "node scripts/bootstrap/pack-standalone-bundle.mjs"
   },
   "engines": {
     "node": ">=20.0.0",
@@ -76,9 +79,21 @@
     "pg": "^8.13.1",
     "ssh2": "^1.17.0",
     "uuid": "^14.0.2",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
-  "devDependencies": {
-    "@types/uuid": "^11.0.0"
+  "overrides": {
+    "@azure/msal-node": "^7.2.4",
+    "body-parser": "^1.20.9",
+    "cross-spawn": "^7.1.1",
+    "follow-redirects": "^1.16.3",
+    "qs": "^6.16.1",
+    "tar": "^8.1.7",
+    "ws": "^8.23.2"
+  },
+  "allowScripts": {
+    "keytar@7.9.0": true,
+    "cpu-features": false,
+    "protobufjs": false,
+    "ssh2": false
   }
 }

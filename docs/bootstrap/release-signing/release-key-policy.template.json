@@ -1,0 +1,72 @@
+{
+  "Version": "2012-10-17",
+  "Id": "UgonduReleaseSigningKeyPolicy",
+  "Statement": [
+    {
+      "Sid": "AccountRootLockoutProtection",
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::${ACCOUNT_ID}:root" },
+      "Action": "kms:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "KeyAdministratorsManageButCannotSign",
+      "Effect": "Allow",
+      "Principal": { "AWS": "${KEY_ADMIN_ROLE_ARN}" },
+      "Action": [
+        "kms:Create*",
+        "kms:Describe*",
+        "kms:Enable*",
+        "kms:List*",
+        "kms:Put*",
+        "kms:Update*",
+        "kms:Revoke*",
+        "kms:Disable*",
+        "kms:Get*",
+        "kms:Delete*",
+        "kms:TagResource",
+        "kms:UntagResource",
+        "kms:ScheduleKeyDeletion",
+        "kms:CancelKeyDeletion"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "SignerMayReadPublicKey",
+      "Effect": "Allow",
+      "Principal": { "AWS": "${RELEASE_SIGNER_ROLE_ARN}" },
+      "Action": ["kms:GetPublicKey", "kms:DescribeKey"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "SignerMaySignWithPssSha256Only",
+      "Effect": "Allow",
+      "Principal": { "AWS": "${RELEASE_SIGNER_ROLE_ARN}" },
+      "Action": "kms:Sign",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "kms:SigningAlgorithm": "RSASSA_PSS_SHA_256" }
+      }
+    },
+    {
+      "Sid": "DenySignForEveryoneExceptTheReleaseSigner",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "kms:Sign",
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": { "aws:PrincipalArn": "${RELEASE_SIGNER_ROLE_ARN}" }
+      }
+    },
+    {
+      "Sid": "DenySignWithAnyOtherAlgorithm",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "kms:Sign",
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": { "kms:SigningAlgorithm": "RSASSA_PSS_SHA_256" }
+      }
+    }
+  ]
+}

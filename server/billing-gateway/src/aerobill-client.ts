@@ -72,7 +72,7 @@ export class AeroBillAuthorityError extends Error {
 
 export function resolveAeroBillBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
     const raw = (env.AEROBILL_URL || env.BILLING_AUTHORITY_URL || DEFAULT_AEROBILL_BASE_URL).trim();
-    return raw.replace(/\/+$/, '');
+    return raw.replace(/\/+$/, '').replace(/\/api\/v1$/i, '');
 }
 
 function buildAeroBillHeaders(

@@ -3,11 +3,11 @@
  * Project        : Ugondu — Universal Delivery Operating System
  * Module         : Developer & Operator Documentation (Guide 09)
  * File           : 09-cli-guide.md
- * Version        : 1.0.0
+ * Version        : 1.1.0
  * Author         : Ujomor Systems Engineering & Governance Authority
- * Organization   : Air Roofers Ltd
+ * Organization   : Air Roofers SASU
  * Created Date   : 2026-10-18
- * Last Modified  : 2026-10-18
+ * Last Modified  : 2026-12-13
  * Classification : PUBLIC | COMMERCIAL
  *
  * Governance:
@@ -135,6 +135,29 @@ ugondu help
 ```
 > **Fuzzy Typo Assistance:** If an unknown command is entered within Levenshtein edit distance `<= 2` (e.g., `ugondu deply`), the CLI automatically suggests the intended command (`Did you mean "deploy"?`).
 
+### 2.10 Standalone AWS Bootstrap & Normal-Deployer Plan CLIs (`scripts/bootstrap/`)
+In addition to the Go thin-client `ugondu` binary, Ugondu provides zero-`npm` Node.js bootstrap CLIs (`node >= 20.0.0`) packaged inside the signed `74`-artifact control-plane bootstrap bundle (`14` allowlisted compiled continuity runtime files; see [`docs/bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md`](../bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md)):
+
+```bash
+# Structural & schema validation of the 74-artifact bootstrap bundle (does not claim physical qualification)
+npm run bootstrap:validate
+
+# Export & sign a zero-dependency standalone bootstrap bundle with out-of-band SPKI trust anchor
+node scripts/bootstrap/pack-standalone-bundle.mjs \
+  --out-dir "/opt/ugondu-bootstrap/bundle" --clean \
+  --sign-kms-key-id "YOUR_KMS_RSA_SIGN_KEY_ARN" --sign-kms-region "eu-west-3" \
+  --public-key-out "/opt/ugondu-bootstrap/trust/outside-trust-root.pub.pem"
+
+# First-use AWS ROOT_BOOTSTRAP (modes: render-operator-handoff | bootstrap | recover-expired-lease)
+node "/opt/ugondu-bootstrap/bundle/scripts/bootstrap/aws-root-bootstrap.mjs" --help
+
+# Standalone normal-deployer plan derivation, CMK-encrypted DynamoDB atomic name reservation,
+# role-isolated PlanBoundPolicyPack synthesis & S3 ownership read-back
+# (modes: preview-plan | reserve-and-compile | qualify-s3-ownership)
+node "/opt/ugondu-bootstrap/bundle/scripts/bootstrap/aws-normal-deployer-plan.mjs" --help
+```
+> **Boundary & Credential Rules:** AWS credentials are resolved strictly from the AWS CLI default credential chain (`AWS_PROFILE`, SSO, or OIDC). Credential-bearing CLI flags (`--access-key`, `--secret-key`, `--session-token`) and unreplaced placeholders (`YOUR_...`, `<...>`) exit immediately with code `2`.
+
 ---
 
 ## 3. Local Transaction Storage Layout
@@ -156,7 +179,8 @@ ugondu help
 | Exit Code | Condition | Resolution |
 |---:|---|---|
 | `0` | Command succeeded or user safely aborted interactive destructive prompt (`n`) | None required |
-| `1` | Missing command, unknown command, missing `.git`, corrupt `state.json`, or step execution failure | Inspect output or run `ugondu status <txId>` |
+| `1` | Missing command, unknown command, missing `.git`, corrupt `state.json`, step execution failure, `AUTHORITY_GAP`, or failed provider ownership read-back | Inspect output or run `ugondu status <txId>` |
+| `2` | Bootstrap CLI invalid/missing arguments, unreplaced `YOUR_...` / `<...>` placeholder, inside-bundle `--out-dir` / `--public-key-out`, or strict validator missing physical receipts | Fix CLI arguments or supply out-of-band output path before retrying |
 
 ---
 

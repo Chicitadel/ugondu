@@ -120,7 +120,7 @@
         },
         "resource_name_registry": {
           "capability_id": "cap.bootstrap.resource_name_registry",
-          "status": "SOURCE_ADAPTER_AND_IN_MEMORY_TESTS_IMPLEMENTED_PHYSICAL_DYNAMODB_QUALIFICATION_PENDING",
+          "status": "AWS_EU_WEST_3_STAGING_QUALIFIED_CROSS_ACCOUNT_AND_MULTI_PROVIDER_ADAPTER_QUALIFICATION_PENDING",
           "operation_catalog": "dynamodb.atomic_resource_name_registry",
           "runtime_role": "state_artifact_role",
           "bootstrap_role": "bootstrap_authority",
@@ -142,21 +142,22 @@
             "temporary create-table grants revoked after verified bootstrap"
           ],
           "limitations": [
-            "DynamoDB adapter has not been exercised against a real table",
-            "global provider name conflicts still require provider-authoritative conflict handling and plan recompilation",
-            "cross-account concurrency is not guaranteed by an account-local registry"
+            "physically qualified on AWS staging target 971671216490/eu-west-3 (single-process and multi-process concurrent conditional writes); other AWS accounts/regions and non-AWS registry backends require target-specific receipts",
+            "global provider name conflicts (e.g. S3/GCS global buckets) require provider-authoritative conflict detection, immutable reservation tombstoning, and plan/policy recompilation via recompilePlanAfterProviderNameConflict",
+            "cross-account global uniqueness is enforced by provider conflict recompilation rather than an account-local DynamoDB table alone"
           ],
           "naming_profile_catalog": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
-          "naming_coverage": "explicit profile or documented provider-generated/caller-approved exemption required for every planned resource type",
+          "naming_coverage_matrix": ".governance/platform/bootstrap/resource-naming-coverage-matrix.json",
+          "naming_coverage": "1:1 deployer profile or documented exemption required across all 7 providers in resource-naming-coverage-matrix.json",
           "bootstrap_lease_adapter": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
           "bootstrap_lease_regression": "server/capabilities/src/tests/dynamodb-root-bootstrap-lease.spec.ts",
-          "bootstrap_lease_status": "AWS CLI adapter implemented; in-memory port tests only; physical concurrent lease qualification pending",
-          "provider_conflict_recovery": "bounded deterministic retry; exact owner readback after success and ambiguous failure; immutable tombstones; every create attempt requires fresh plan-bound authority callback",
-          "provider_conflict_recovery_status": "generic resolver and regression tests implemented; production provider apply adapter authorization/replan wiring and physical collision qualification pending"
+          "bootstrap_lease_status": "Physically verified on AWS staging 971671216490/eu-west-3 (single-writer acquisition, expired-lease concurrent block, and attested fencing-generation recovery); unverified on other targets",
+          "provider_conflict_recovery": "bounded deterministic retry; exact owner readback after success and ambiguous failure; immutable tombstones; every create attempt requires recompiled plan digest and fresh plan-bound authority callback",
+          "provider_conflict_recovery_status": "generic resolver, recompilePlanAfterProviderNameConflict, and 7-provider collision/recompilation tests implemented; live cross-account provider apply collision qualification pending"
         },
         "root_bootstrap": {
           "capability_id": "cap.bootstrap.root_empty_target",
-          "status": "CONCRETE_AWS_CLI_TRANSPORT_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING",
+          "status": "AWS_EU_WEST_3_STAGING_TARGET_QUALIFIED_PRODUCTION_TRUST_ROOT_AND_OTHER_TARGETS_PENDING",
           "lifecycle": [
             "EMPTY_TARGET",
             "BUNDLE_AND_TARGET_PREFLIGHT",
@@ -164,15 +165,11 @@
             "ROOT_BOOTSTRAP",
             "NORMAL_DEPLOYER_NAME_RESERVATION"
           ],
-          "transport_status": "AwsCliRootBootstrapTransport is exported and the standalone scripts/bootstrap/aws-root-bootstrap.mjs CLI entrypoint invokes RootBootstrapEngine.execute. The CLI requires all six approved target-specific policy digests, checks them against the local validated bundle before mutation, uses the AWS CLI credential chain, and does not accept or persist credentials. The mutating CLI forces UGONDU_REQUIRE_BUNDLE_SIGNATURE=true and requires the independently provisioned public trust root plus detached signature before loading the engine. Live target-account execution and physical qualification remain outstanding.",
+          "transport_status": "AwsCliRootBootstrapTransport and standalone scripts/bootstrap/aws-root-bootstrap.mjs have been physically executed end-to-end against AWS staging account 971671216490 (eu-west-3) from a clean zero-npm standalone package signed with an ephemeral staging RSA-4096 keypair, covering first-use table/KMS creation, CMK re-encryption, PITR, deletion protection, confirmed GetResourcePolicy PolicyNotFoundException absence across retry reads, KMS RSASSA_PSS_SHA_256 receipt signing, temporary grant detachment read-back, idempotent re-run adoption, and expired-lease fencing recovery. Production HSM/KMS bundle-signing trust-root custody and qualification of other AWS targets remain open.",
           "required_next": [
-            "exercise concurrent empty-target initializers to prove registry creation and conditional lease occur before either KMS CreateKey/CreateAlias operation",
-            "execute the concrete AWS CLI transport against a controlled empty AWS account using the approved operator handoff and candidate-bound evidence",
-            "complete effective IAM inspection including SCP, session policy, resource policy and KMS key policy semantics; unsupported constructs must remain fail-closed",
-            "verify caller activation/provisioner policies, pre-provisioned role ownership/trust and exact policy digests in the target account",
-            "physically qualify separate RSA signing and SYMMETRIC_DEFAULT DynamoDB encryption keys, key-policy read-back, registry encryption transition, PITR, deletion protection, resource policy, ACTIVE-state convergence, concurrent lease and cleanup",
-            "verify temporary bootstrap grant revocation and absence by consistent read-back on success and every failure path",
-            "independently distribute the production bundle trust root and detached signature for the exact release candidate, then verify the mutating CLI fails closed when either is absent"
+            "provision and distribute the independently governed production HSM/KMS bundle-signing trust root (UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM) and sign release candidate detached manifests via KMS/HSM custody",
+            "exercise live workload deployment, effective-IAM workload role attestation (AwsLiveIamAttestationAdapter), and rollback qualification on authorized staging targets (including Akpati eu-west-3)",
+            "qualify live cross-account/global provider create-conflict recompilation and non-AWS provider adapters (GCP workloads, Azure, Kubernetes, VPS/private cloud, shared hosting)"
           ],
           "signed_evidence": "RSASSA_PSS_SHA_256 signature must verify against the KMS-returned public key before the bootstrap receipt is accepted",
           "failure_cleanup": "temporary bootstrap grant removal and absence read-back are mandatory after success and all failure paths",

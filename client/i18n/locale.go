@@ -292,7 +292,15 @@ func T(key string, args ...interface{}) string {
 		}
 	}
 
-	// 2. Look in fallback pack (en-US pack)
+	// 2. Look in built-in 12-locale CLI help catalog for active locale
+	if !found {
+		if val, ok := lookupBuiltinHelpToken(loc, key); ok {
+			template = val
+			found = true
+		}
+	}
+
+	// 3. Look in fallback pack (en-US pack)
 	if !found {
 		if pack, exists := installedPacks["en-US"]; exists && pack.Tokens != nil {
 			if val, ok := pack.Tokens[key]; ok {

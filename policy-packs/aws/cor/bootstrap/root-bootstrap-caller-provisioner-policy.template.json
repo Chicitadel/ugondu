@@ -2,9 +2,23 @@
   "Version": "2012-10-17",
   "Statement": [
     {
+      "Sid": "DescribeOnlyExactTargetRootNameRegistry",
+      "Effect": "Allow",
+      "Action": "dynamodb:DescribeTable",
+      "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/${ROOT_REGISTRY_TABLE_NAME}",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}"
+        }
+      }
+    },
+    {
       "Sid": "CreateOnlyTargetBoundRootNameRegistry",
       "Effect": "Allow",
-      "Action": "dynamodb:CreateTable",
+      "Action": [
+        "dynamodb:CreateTable",
+        "dynamodb:TagResource"
+      ],
       "Resource": "arn:aws:dynamodb:${AWS_REGION}:${ACCOUNT_ID}:table/${ROOT_REGISTRY_TABLE_NAME}",
       "Condition": {
         "StringEquals": {
@@ -26,7 +40,6 @@
       "Sid": "ManageOnlyTargetBoundRootNameRegistry",
       "Effect": "Allow",
       "Action": [
-        "dynamodb:DescribeTable",
         "dynamodb:ListTagsOfResource",
         "dynamodb:UpdateTable",
         "dynamodb:DescribeContinuousBackups",
@@ -101,6 +114,30 @@
       }
     },
     {
+      "Sid": "TagOnlyTargetBoundRootKmsKeysDuringCreate",
+      "Effect": "Allow",
+      "Action": "kms:TagResource",
+      "Resource": "arn:aws:kms:${AWS_REGION}:${ACCOUNT_ID}:key/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}",
+          "aws:RequestTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
+          "aws:RequestTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
+          "aws:RequestTag/UgonduProduct": "ugondu"
+        },
+        "StringEqualsIfExists": {
+          "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}"
+        },
+        "ForAllValues:StringEquals": {
+          "aws:TagKeys": [
+            "UgonduManagedBy",
+            "UgonduIdentityDigest",
+            "UgonduProduct"
+          ]
+        }
+      }
+    },
+    {
       "Sid": "AuthorizeRootAliasOnlyOnTargetTaggedKey",
       "Effect": "Allow",
       "Action": "kms:CreateAlias",
@@ -152,6 +189,20 @@
           "aws:ResourceTag/UgonduIdentityDigest": "${ROOT_IDENTITY_DIGEST}",
           "aws:ResourceTag/UgonduManagedBy": "UgonduRootBootstrapEngine",
           "aws:ResourceTag/UgonduProduct": "ugondu"
+        }
+      }
+    },
+    {
+      "Sid": "ListRegionalKmsKeysAndAliasesForOrphanRecovery",
+      "Effect": "Allow",
+      "Action": [
+        "kms:ListKeys",
+        "kms:ListAliases"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "${AWS_REGION}"
         }
       }
     }

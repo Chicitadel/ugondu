@@ -181,3 +181,78 @@ The Ugondu Universal Deployment Intelligence Platform candidate on branch `fix/g
 3. **Has achieved 100% translation and verification parity** across all 12 platform languages.
 4. **Has maintained architectural compliance** with Air Roofers portability governance (DirectAdmin launch target, VPS/AWS migration readiness) and federated billing sovereignty (Aerobill & Mandatag).
 5. **Maintains honest, fail-closed release gate accounting**: Staging safety checks are passed; live commercial release remains blocked until live physical cloud qualification and authorized signing root keys are executed on the declared target environment.
+
+---
+
+## 2026-12-11 Ugondu Bootstrap & Deployer-Naming Requalification Addendum
+
+**Product:** Ugondu  
+**Repository:** `Chicitadel/ugondu`  
+**Working branch:** `fix/root-bootstrap-lease-expiry-safety-2026-12-11`  
+**PR:** [#86](https://github.com/Chicitadel/ugondu/pull/86) — Draft, unmerged  
+**Last recorded remote head:** `a329e6b521d66e469fa2a0420b5e0272fd4ff338`  
+**Last supplied local baseline:** `f61d3a4a1f660d882abf34310f52db8d14c365ed`
+
+### Implemented in source and pushed to PR #86
+
+- [x] Ugondu is the authoritative deployer for managed physical resource names; root bootstrap derives DynamoDB, KMS alias and IAM names from the canonical `ugondu-deployer` catalogue.
+- [x] Ambiguous provider-create outcomes preserve the owner-bound name reservation; only a confirmed provider name conflict with completed negative ownership read-back may tombstone and advance.
+- [x] The bootstrap manifest now contains 48 required artifacts, including the previously omitted `UniversalBootstrapTypes.ts` and `CanonicalPolicyRegistry.ts` runtime/compiler dependencies.
+- [x] Runtime bundle loading validates manifest structure, duplicate IDs/paths, path containment, required artifact existence, entrypoint membership and critical runtime dependency coverage.
+- [x] Bundle and schema require the runtime-dependency-closure and ambiguous-create-reservation invariants.
+- [x] Naming regression tests, bootstrap bundle tests, standalone validator, usage guide, naming audit and COR qualification record updated.
+- [x] PR #86 description reconciled with current source changes; protected/default branch not modified.
+
+### Verification status — do not overstate
+
+- [x] Deployment Manifest Qualification passed on intermediate code candidate `085662c5aa9be84bc1bb8ea92a3a3ebc80d87cc5`.
+- [x] CI/CD Release Integrity & Governance job completed its bootstrap fail-closed and related repository/security checks successfully on that intermediate candidate.
+- [ ] Final exact-head CI/CD, workspace builds, T04/governance stages and COR Certification on `a329e6b521d66e469fa2a0420b5e0272fd4ff338`.
+- [ ] Local Windows fast-forward and clean-tree verification; no local execution is claimed for the new remote commits.
+- [ ] Local rerun of build, typecheck, naming tests, bootstrap fail-closed tests, bundle validation and workspace tests.
+- [ ] Fresh detached bootstrap-bundle signature from the independently controlled production trust root.
+- [ ] Controlled target-account AWS physical qualification and independent stale-worker/session termination proof.
+- [ ] Candidate-bound evidence freshness and final COR authority signature.
+
+### Release ruling
+
+`PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED`.
+
+Keep PR #86 Draft and unmerged. Do not execute live AWS bootstrap or publish a commercial release from this source/CI evidence alone.
+
+
+### Scoped bootstrap dependency closure and CLI isolation — 2026-12-11
+
+- [x] Add `PermissionClosureEngine.ts` to the signed runtime dependency set.
+- [x] Replace the CLI `@ugondu/capabilities` barrel import with direct compiled bootstrap entrypoints.
+- [x] Replace the shared package-root import with `@ugondu/shared/i18n`.
+- [x] Add scoped shared/capabilities bootstrap TypeScript configurations and root `npm run bootstrap:build`.
+- [x] Bind root package lock, workspace manifests/configurations, i18n source and 12 locale dictionaries in the signed bundle; total **69 required artifacts**.
+- [x] Add CI coverage for the scoped bootstrap build and static CLI import isolation.
+- [ ] Complete exact-head CI and COR Certification on the resulting candidate.
+- [ ] Fast-forward local Windows checkout and run scoped bootstrap build, bundle validation and full regression suite.
+- [ ] Generate and verify a fresh detached bundle signature from the independent production trust root.
+- [ ] Complete controlled AWS physical qualification and final COR authority signature.
+
+
+### Signature-before-load and reproducible build gate — 2026-12-11
+
+- [x] Verify detached bundle signature with Node built-ins before loading compiled bootstrap modules.
+- [x] Validate required artifact paths/IDs, entrypoints and executing CLI hash before module loading.
+- [x] Rebuild scoped bootstrap modules from the signed source only after signature verification.
+- [x] Re-verify signature inside runtime before provider mutation.
+- [x] Use locale-independent code-point ordering for the artifact digest.
+- [ ] Obtain fresh detached signature for the updated 69-artifact manifest and verify it using the independently distributed trust root.
+- [ ] Complete exact-head GitHub Actions and COR Certification.
+- [ ] Fast-forward local checkout and rerun scoped build, validator and regression tests.
+- [ ] Complete controlled AWS physical qualification and final COR authority signature.
+
+
+### Pre-load critical dependency-set enforcement — 2026-12-11
+
+- [x] Define the reviewed 34-path critical bootstrap dependency set in the minimal CLI verifier.
+- [x] Require all critical paths in the signed manifest before signature verification, scoped build or module import.
+- [x] Add and enforce `bootstrap_cli_enforces_required_runtime_dependency_set` in manifest, schema, runtime, validator and tests.
+- [ ] Complete exact-head CI and COR Certification.
+- [ ] Fast-forward local checkout and rerun scoped build, bundle validation and full regression suite.
+- [ ] Obtain fresh detached production signature and complete AWS physical qualification.

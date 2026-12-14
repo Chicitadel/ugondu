@@ -64,7 +64,15 @@
       "required": [
         "fail_closed",
         "unknown_or_missing_artifact_is_fatal",
-        "runtime_permissions_must_not_exceed_approved_plan"
+        "runtime_permissions_must_not_exceed_approved_plan",
+        "bootstrap_runtime_dependencies_must_be_manifested",
+        "ambiguous_provider_create_must_preserve_reservation",
+        "bootstrap_cli_uses_direct_bootstrap_entrypoints",
+        "bootstrap_build_uses_scoped_workspace_configs",
+        "bootstrap_cli_verifies_bundle_before_loading_runtime",
+        "bootstrap_build_runs_only_after_signature_verification",
+        "bundle_artifact_sort_is_locale_independent",
+        "bootstrap_cli_enforces_required_runtime_dependency_set"
       ],
       "properties": {
         "fail_closed": {
@@ -74,6 +82,30 @@
           "const": true
         },
         "runtime_permissions_must_not_exceed_approved_plan": {
+          "const": true
+        },
+        "bootstrap_runtime_dependencies_must_be_manifested": {
+          "const": true
+        },
+        "ambiguous_provider_create_must_preserve_reservation": {
+          "const": true
+        },
+        "bootstrap_cli_uses_direct_bootstrap_entrypoints": {
+          "const": true
+        },
+        "bootstrap_build_uses_scoped_workspace_configs": {
+          "const": true
+        },
+        "bootstrap_cli_verifies_bundle_before_loading_runtime": {
+          "const": true
+        },
+        "bootstrap_build_runs_only_after_signature_verification": {
+          "const": true
+        },
+        "bundle_artifact_sort_is_locale_independent": {
+          "const": true
+        },
+        "bootstrap_cli_enforces_required_runtime_dependency_set": {
           "const": true
         }
       }

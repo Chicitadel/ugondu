@@ -38,7 +38,7 @@ Do not apply one universal regex or length limit to every provider resource. A v
 
 The AWS capability catalogue includes a DynamoDB atomic name-registry contract, and `DynamoDbResourceNameRegistry` plus `AwsCliDynamoDbTransport` are now implemented in source. The adapter uses conditional `PutItem`, strongly consistent read-back, owner-bound idempotent re-entry, collision signaling and permanent `ABORTED` tombstones. Its regression tests use an in-memory transport; **the live DynamoDB adapter/table is not yet physically qualified**. The first-use table must be provisioned with the exact `scopeKey` HASH + `candidate` RANGE schema, KMS encryption, PITR, ownership tags, recovery and concurrency verification before it can be treated as operational.
 
-The registry is itself a bootstrap dependency and must be created/verified before ordinary reservations. The current `RootBootstrapEngine` is an orchestration engine with an abstract `RootBootstrapTransport` interface; the repository still lacks a concrete AWS transport that executes the KMS, DynamoDB and IAM operations. Therefore the engine's unit tests are not evidence that first-use AWS bootstrap can run. No physical deployment is authorized from the source implementation alone.
+The registry is itself a bootstrap dependency and must be created/verified before ordinary reservations. The repository now includes a concrete AWS CLI implementation in `AwsCliRootBootstrapTransport.ts`, wired to `RootBootstrapEngine` and the operator-controlled `aws-root-bootstrap.mjs` entrypoint. This closes the earlier source-wiring gap, but unit tests and successful builds do not qualify the live AWS account. The physical DynamoDB/KMS/IAM lifecycle, effective policies, lease recovery and cleanup still require controlled target-account evidence. No physical deployment is authorized from source implementation alone.
 
 ### Required evidence
 
@@ -77,11 +77,11 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 
 ## Remaining naming/first-use qualification gaps
 
-1. No concrete AWS `RootBootstrapTransport` exists yet; implement and test the actual CLI/SDK calls before attempting the empty-account bootstrap.
-2. The DynamoDB adapter has not been run against the real table; qualify key schema, KMS encryption, PITR, TTL/retention policy, concurrency, retries, throttling and recovery.
-3. An account-local DynamoDB registry cannot guarantee global uniqueness across separate AWS accounts/organizations. Provider create conflicts must be caught, recorded, and cause a new deterministic reservation plus plan/policy digest recompilation before retry. This end-to-end retry path remains to be physically qualified.
+1. The concrete AWS CLI `RootBootstrapTransport` is now implemented and wired to the engine. Its source-level regression coverage does not replace a controlled empty-account execution.
+2. The DynamoDB adapter has not been qualified against the real target table; qualify key schema, KMS encryption, PITR, deletion protection, retention, concurrency, retries, throttling, lease recovery and ownership read-back.
+3. An account-local DynamoDB registry cannot guarantee global uniqueness across separate AWS accounts/organizations. Provider create conflicts must cause a tombstoned candidate, a new deterministic reservation, fresh plan/policy digest recompilation and new authority approval before retry. This end-to-end path remains to be physically qualified.
 4. Provider deployment adapters and IaC renderers must be verified for every explicit-name profile. Provider-generated resources and DNS records must preserve their respective ownership rules.
-5. The root transport must verify ownership tags on existing aliases/tables/roles and must not adopt a same-name resource without exact owner identity and trust-policy read-back.
+5. The implemented root transport must be physically verified for exact ownership tags, KMS key/alias adoption, registry state, role trust, policy attachments and temporary-grant cleanup.
 
 
 ## Root bootstrap IAM and first-use serialization hardening (2026-12-10)
@@ -96,18 +96,18 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 
 ### Root bootstrap remaining blockers
 
-1. The repository still has no concrete end-to-end AWS `RootBootstrapTransport` implementing the engine contract. The lease component exists, but the complete KMS/DynamoDB/IAM transport is not yet wired or physically exercised.
-2. The root execution, caller activation and caller provisioner policy templates have not been rendered or attached. The discovery-only policy attached to `UgonduPhysicalTest` does not grant root bootstrap actions.
-3. No live test has verified the AWS policy conditions, KMS RSA key policy, DynamoDB deletion protection/PITR, role trust, role policy hash, policy attach/detach or lease concurrency.
-4. The caller provisioner/activation policies must be detached by an administrator after the one-time root bootstrap; the role execution policy must be detached by the transport and read back absent.
-5. The 30-minute lease expiry is a recovery bound, not a substitute for live heartbeat/lease-extension qualification if an execution may exceed that duration.
+1. The concrete end-to-end AWS CLI transport is now wired in source. It has not been physically exercised against the production-like target account.
+2. The root execution, caller activation and caller provisioner policy templates still require target-specific rendering, independent digest review, approved installation and read-back. The discovery-only policy attached to `UgonduPhysicalTest` does not grant root bootstrap actions.
+3. No live test has yet verified the effective AWS policy conditions, KMS key policies, DynamoDB deletion protection/PITR, role trust, policy attach/detach or lease concurrency/recovery.
+4. Caller provisioner/activation policies must be removed by the approved operator after one-time bootstrap; the transport must detach its exact temporary role policy and read back absence.
+5. Lease renewal, fencing, expired-lease operator recovery and the in-flight provider RPC boundary require physical qualification. An external DynamoDB fencing generation cannot atomically cancel an already-issued KMS RPC.
 
 
 ## Provider-side collision recovery (2026-12-10)
 
 - `ResourceNamingStrategy.createWithCollisionRecovery` now owns the full deployer-controlled create path: deterministic candidate generation, conditional registry reservation, provider create attempt, exact owner verification for `AlreadyExists`, permanent tombstoning of rejected reservations, and bounded deterministic retry.
-- A provider-existing resource is adopted only when the provider adapter proves the exact target identity digest. Unknown or foreign ownership is never adopted; the reservation is tombstoned and the next deterministic collision attempt is used.
-- Non-collision provider failures tombstone the reservation and fail closed. If the registry cannot prove the tombstone write, the resolver stops rather than reusing a possibly ambiguous name.
+- A provider-existing resource is adopted only when the provider adapter proves the exact target identity digest. A completed negative read-back proving foreign ownership or absence may tombstone the reservation and advance; unavailable or ambiguous read-back preserves the same owner's reservation for reconciliation. Unknown/foreign resources are never adopted.
+- Confirmed provider name conflicts with a completed negative ownership read-back tombstone the reservation and advance to the next candidate. Non-conflict failures and ambiguous provider outcomes must preserve the reservation for same-owner reconciliation.
 - The default collision budget is eight attempts (hard maximum 32). Each retry changes the deterministic candidate suffix while preserving the target identity and provider-specific normalization profile.
 - The DynamoDB registry exposes `abortReservation` as a permanent ABORTED tombstone operation; legacy `releaseReservation` delegates to it and never deletes/recycles the name.
 
@@ -116,8 +116,8 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 
 ## Mandatory post-create ownership readback (2026-12-10)
 
-- A provider `CREATED` response is no longer treated as proof of ownership. The resolver calls `verifyOwnership(candidate, identityDigest)` after every create and accepts success only when the target account confirms the exact identity digest; failed verification tombstones the reservation and stops.
-- Any provider create error, including a timeout or lost response, now triggers an ownership read-back before abort/retry. If the provider committed the resource before the response was lost, the resolver adopts it only after exact identity proof. If ownership cannot be read, it tombstones and fails closed; if the name conflict is proven and ownership is foreign/absent, it tombstones and advances the deterministic collision attempt.
+- A provider `CREATED` response is not proof of ownership. The resolver calls `verifyOwnership(candidate, identityDigest)` after every create and accepts success only when the target account confirms the exact identity digest. If read-back fails or ownership does not match, the reservation remains held by the same owner; it is not tombstoned while a provider resource may exist.
+- Any provider create error, including a timeout or lost response, triggers an ownership read-back. If the provider committed the resource before the response was lost, the resolver adopts it only after exact identity proof. If ownership read-back is unavailable, the reservation remains reserved and the operation fails closed for same-owner reconciliation. Only a confirmed provider name conflict plus a completed negative ownership read-back permits tombstoning and deterministic retry.
 - Regression tests cover response-lost-after-create adoption and create-success-without-owner-readback rejection.
 
 **Qualification boundary:** The generic resolver contract is unit-tested; provider adapters must implement bounded eventual-consistency read-back and physical collision tests for each supported provider before production qualification.
@@ -129,3 +129,23 @@ Each reservation receipt must bind candidate name, uniqueness scope, owner key, 
 - Before every provider create attempt, including the first candidate and every collision retry, the authorization port must return an approved plan digest and authority-receipt digest. Both must be 64-character SHA-256 values.
 - A registry collision or provider-side name conflict changes the candidate. The resolver tombstones the rejected reservation and invokes authorization again for the next candidate before attempting another provider create. A denied/missing/invalid approval stops before provider mutation.
 - The production authorization callback must rebuild the candidate-bound plan, regenerate the policy pack, rerun effective IAM closure and obtain a fresh authority receipt. The generic resolver enforces the callback boundary; integration into each live provider apply adapter remains a release gate.
+
+
+## Ambiguous provider-create outcomes — reservation safety correction (2026-12-11)
+
+**Finding:** UG-NAME-002  
+**Status:** SOURCE REMEDIATION IMPLEMENTED; EXACT-HEAD CI AND PROVIDER PHYSICAL QUALIFICATION PENDING
+
+A reservation must not be tombstoned whenever a provider mutation may have succeeded. A timeout, lost response, unavailable ownership API, or successful create response followed by unavailable/mismatched read-back can leave a real resource behind. Releasing that candidate can cause the next deployment to allocate a different name and orphan the first resource.
+
+The resolver now follows these rules:
+
+1. Authorization denial before provider mutation may tombstone the reservation because no create was attempted.
+2. A confirmed provider name conflict plus a completed negative ownership read-back may tombstone the candidate and advance to the next deterministic suffix.
+3. A non-conflict provider error preserves the reservation, even when a read-back currently reports no owner; the provider outcome is not sufficiently definitive to release the name.
+4. An unavailable ownership read-back after a create exception preserves the reservation and fails closed.
+5. A provider `CREATED` response followed by unavailable or mismatched ownership evidence preserves the reservation and fails closed.
+6. A provider `ALREADY_EXISTS` response with unavailable ownership evidence preserves the reservation. A completed negative read-back permits tombstoning and collision retry.
+7. Same-owner retries reuse the same candidate and must reconcile provider state before any new physical name is allocated.
+
+Regression tests now assert reservation retention for ambiguous timeout/read-back failures and successful-create/read-back failures. The provider-specific adapters still require physical tests for eventual consistency, idempotency, throttling, and cross-account/global collision behavior.

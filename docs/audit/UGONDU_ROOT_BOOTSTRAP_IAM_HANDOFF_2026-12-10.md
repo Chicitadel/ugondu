@@ -62,11 +62,11 @@ The templates intentionally do **not** grant:
 - `iam:CreatePolicy`, `iam:CreatePolicyVersion`, `iam:SetDefaultPolicyVersion`
 - KMS key deletion, DynamoDB table deletion, or general AdministratorAccess/PowerUserAccess.
 
-The role/policy document hash, owner tags, trust principal, empty inline-policy inventory, empty unexpected managed-policy inventory and policy attachment state must all be verified before provisioning. An already-attached root execution policy is a preflight failure; do not silently reuse a potentially stale grant. The 30-minute registry lease serializes the temporary attach/detach interval; a lease-release failure blocks retries until owner-token read-back or expiry is verified.
+The role/policy document hash, owner tags, trust principal, empty inline-policy inventory, empty unexpected managed-policy inventory and policy attachment state must all be verified before provisioning. An already-attached root execution policy is a preflight failure; do not silently reuse a potentially stale grant. The registry lease now uses a monotonic `fencingGeneration`, conditional renewal and expected-generation release. An expired `ACTIVE` lease cannot be automatically taken over; `recover-expired-lease` requires an audited operator attestation and independent confirmation that the prior worker and STS session cannot mutate. A DynamoDB fencing generation cannot cancel an already in-flight KMS RPC.
 
 ## Remaining implementation/qualification gate
 
-The AWS CLI `RootBootstrapTransport` is implemented in source. It still requires physical qualification for policy-version hash readback, role tag/trust/inline-policy/attached-policy verification, policy attach/detach readback, DynamoDB conditional lease acquire/release with consistent read-back, separate RSA_2048 SIGN_VERIFY and SYMMETRIC_DEFAULT ENCRYPT_DECRYPT KMS keys, target-scoped key-policy verification, DynamoDB schema/default-encryption-to-CMK transition/PITR/deletion-protection verification, concurrent initialization, crash recovery and failure-path cleanup. These templates and mock tests do not prove physical AWS execution. Keep PR #85 Draft and do not run a real deployment until exact-head CI and controlled-account physical qualification are complete.
+The AWS CLI `RootBootstrapTransport` is implemented in source. It still requires physical qualification for policy-version hash readback, role tag/trust/inline-policy/attached-policy verification, policy attach/detach readback, DynamoDB conditional lease acquire/release with consistent read-back, separate RSA_2048 SIGN_VERIFY and SYMMETRIC_DEFAULT ENCRYPT_DECRYPT KMS keys, target-scoped key-policy verification, DynamoDB schema/default-encryption-to-CMK transition/PITR/deletion-protection verification, concurrent initialization, crash recovery and failure-path cleanup. These templates and mock tests do not prove physical AWS execution. Keep PR #86 Draft and do not run a real deployment until exact-head CI, fresh detached bundle signature verification and controlled-account physical qualification are complete.
 
 
 ## Least-privilege and policy-digest closure update (2026-12-10)
@@ -76,5 +76,34 @@ The AWS CLI `RootBootstrapTransport` is implemented in source. It still requires
 - Root registry table ARNs and KMS alias ARNs are now rendered to exact deterministic names, not prefix wildcards. Table and key permissions require the expected identity digest, `UgonduRootBootstrapEngine` manager tag and `ugondu` product tag. Create requests require the corresponding request tags.
 - The role trust template now renders the exact `callerPrincipalArn`; it is not hardcoded to one IAM username.
 - `RootBootstrapEngine.deriveRootBootstrapPolicyDigests` renders all six policy templates (caller activation, caller provisioner, role trust, role execution, KMS key policy) for the target identity, canonicalizes JSON by recursively sorting object keys while preserving arrays, and computes SHA-256. The supplied expected digests must match these derived values before any AWS mutation.
-- The runtime performs structural bundle validation and target-specific template hash pinning. It does **not** yet verify a detached cryptographic signature over the entire bundle; this is explicitly recorded as a remaining integrity enhancement.
+- The root-bootstrap CLI now requires detached bundle-signature verification against an independently distributed production trust root before AWS mutation. The runtime validates the signed artifact manifest and target-specific template hashes. The manifest has since been expanded from 46 to 48 required artifacts and the runtime validator has been strengthened; therefore any prior detached signature is stale and a fresh signature over the current bundle digest is mandatory before execution.
 - Bundle regression tests compare caller/role action arrays against their policy templates, assert no self-elevation actions, assert exact table/alias ARNs, verify target tag conditions and enforce the detached-signature non-claim.
+
+
+## 2026-12-11 detached-signature and lease-safety update
+
+- The CLI enforces detached bootstrap-bundle signature verification before any AWS mutation; the trust root must be independently distributed and verified.
+- The signed manifest now contains 48 required artifacts, including the runtime lifecycle/type constants and canonical policy serializer. The runtime rejects unsafe manifest paths, duplicate artifact identifiers/paths, missing required dependencies and entrypoints not included in the required signed artifact set.
+- The new manifest and source artifacts change the signed digest. The existing signature must not be reused; obtain a fresh signature from the independently controlled production trust root.
+- Lease acquisition, renewal and release are generation-bound. Expired ACTIVE leases require explicit operator recovery; the operator must independently establish that the previous worker and STS session cannot mutate. Physical AWS qualification is still outstanding.
+
+
+## Scoped bootstrap build and entrypoint isolation — 2026-12-11
+
+The CLI no longer imports the `@ugondu/capabilities` package barrel. It uses `createRequire` to load only the compiled continuity entrypoints `RootBootstrapEngine.js` and `AwsCliRootBootstrapTransport.js`. The runtime uses the narrow `@ugondu/shared/i18n` subpath.
+
+Run `npm run bootstrap:build` to compile the shared i18n module first and then the explicit bootstrap continuity dependency set using dedicated scoped TypeScript configurations. The CI Release Integrity job runs this command. The signed manifest binds the workspace package/TypeScript configs, root lockfile, i18n source, all 12 locale dictionaries and `PermissionClosureEngine.ts`; the required artifact count is 69.
+
+The bundle digest has changed again. Do not reuse a previous detached signature. Re-sign with the independently distributed production trust root and verify it before any AWS mutation.
+
+
+## Pre-load detached signature verification — 2026-12-11
+
+The AWS root bootstrap CLI now verifies the detached RSA-PSS/SHA-256 bundle signature with Node built-ins before loading any compiled bootstrap module. It validates required artifact paths/IDs and entrypoints, confirms the executing CLI hash matches the signed artifact, then runs the scoped build from the signed root and imports only the direct continuity modules. The runtime repeats signature verification before provider mutation.
+
+The artifact digest uses code-point lexical path ordering to remain stable across locales and deployment hosts. The CLI itself is the minimal trusted verifier and must be obtained from the immutable reviewed commit. The current 69-artifact manifest has a new digest; all prior detached signatures must be discarded and regenerated from the independent production trust root.
+
+
+## Critical dependency-set enforcement — 2026-12-11
+
+Before the detached signature is accepted, the CLI now requires every path in the reviewed critical bootstrap dependency set to appear in the signed manifest's required artifacts. This prevents a manifest omission from allowing an unsigned transitive dependency into the scoped build. The check is duplicated in the runtime, standalone validator and tests through the `bootstrap_cli_enforces_required_runtime_dependency_set` invariant.

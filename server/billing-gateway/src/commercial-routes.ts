@@ -71,25 +71,29 @@ commercialRouter.get('/health/live', (_req: Request, res: Response) => {
 commercialRouter.get('/health/ready', (_req: Request, res: Response) => {
     const production = process.env.NODE_ENV === 'production';
     const storeReady = tokenStore.isReady();
+    const usageLedgerReady = usageLedger.isReady();
     const mandatagConfigured = Boolean(
-        (process.env.MANDATAG_AUTHORITY_URL || process.env.MANDATAG_URL || process.env.BILLING_AUTHORITY_URL || process.env.IDENTITY_AUTHORITY_URL || '').trim()
+        (process.env.MANDATAG_AUTHORITY_URL || process.env.MANDATAG_URL || process.env.IDENTITY_AUTHORITY_URL || '').trim()
     );
     const aerobillConfigured = Boolean(
-        (process.env.AEROBILL_URL || process.env.BILLING_AUTHORITY_URL || process.env.IDENTITY_AUTHORITY_URL || '').trim()
+        (process.env.AEROBILL_URL || process.env.BILLING_AUTHORITY_URL || '').trim()
     );
-    const authorityConfigured = mandatagConfigured || aerobillConfigured;
+    const authorityConfigured = mandatagConfigured && aerobillConfigured;
 
-    if ((production && !authorityConfigured) || (!production && !storeReady)) {
+    if ((production && (!authorityConfigured || !usageLedgerReady)) || (!production && !storeReady)) {
         return res.status(503).json({
             status: 'not_ready',
             service: 'billing-gateway',
             code: production && !authorityConfigured
                 ? BillingHealthErrorCode.UPSTREAM_UNAVAILABLE
-                : BillingHealthErrorCode.LICENSE_STORE_UNAVAILABLE,
+                : production && !usageLedgerReady
+                    ? 'USAGE_LEDGER_UNAVAILABLE'
+                    : BillingHealthErrorCode.LICENSE_STORE_UNAVAILABLE,
             checks: {
                 tokenStore: production ? 'not_authoritative' : (storeReady ? 'ok' : 'failed'),
                 billingAuthority: aerobillConfigured ? 'configured' : 'missing',
                 mandatagAuthority: mandatagConfigured ? 'configured' : 'missing',
+                usageLedger: production ? (usageLedgerReady ? 'ok' : 'failed') : 'development_only',
             },
         });
     }
@@ -101,6 +105,7 @@ commercialRouter.get('/health/ready', (_req: Request, res: Response) => {
             tokenStore: production ? 'bypassed_in_production' : 'ok',
             billingAuthority: aerobillConfigured ? 'configured' : 'offline_dev_mode',
             mandatagAuthority: mandatagConfigured ? 'configured' : 'offline_dev_mode',
+            usageLedger: production ? 'ok' : (usageLedgerReady ? 'ok' : 'unavailable'),
         },
         timestamp: new Date().toISOString(),
     });
@@ -263,11 +268,21 @@ commercialRouter.post('/v1/metering/usage', billingServiceIdentityGuard, async (
         return res.status(400).json({ error: __t('auth_rejected'), code: 'INVALID_USAGE_METER_EVENT' });
     }
 
-    const result = await usageLedger.recordAndDispatch(
-        { eventId, tenantId, metric, quantity, timestamp, metadata: body.metadata },
-        defaultAeroBillClient,
-        (req as any).correlationId
-    );
+    let result: Awaited<ReturnType<typeof usageLedger.recordAndDispatch>>;
+    try {
+        result = await usageLedger.recordAndDispatch(
+            { eventId, tenantId, metric, quantity, timestamp, metadata: body.metadata },
+            defaultAeroBillClient,
+            (req as any).correlationId
+        );
+    } catch {
+        return res.status(503).json({
+            error: __t('auth_rejected'),
+            code: 'USAGE_LEDGER_UNAVAILABLE',
+            outcome: 'upstream_unavailable',
+            correlationId: (req as any).correlationId,
+        });
+    }
     if (result.outcome === 'CONFLICT') {
         return res.status(409).json({ error: __t('auth_rejected'), code: 'REPLAY_DETECTED', entry: result.entry });
     }
@@ -276,8 +291,16 @@ commercialRouter.post('/v1/metering/usage', billingServiceIdentityGuard, async (
 });
 
 commercialRouter.post('/v1/metering/flush', billingServiceIdentityGuard, async (req: Request, res: Response) => {
-    const summary = await usageLedger.flushPending(defaultAeroBillClient, (req as any).correlationId);
-    return res.status(200).json(summary);
+    try {
+        const summary = await usageLedger.flushPending(defaultAeroBillClient, (req as any).correlationId);
+        return res.status(200).json(summary);
+    } catch {
+        return res.status(503).json({
+            error: __t('auth_rejected'),
+            code: 'USAGE_LEDGER_UNAVAILABLE',
+            correlationId: (req as any).correlationId,
+        });
+    }
 });
 
 commercialRouter.post('/v1/keys/mandatag/sync', billingServiceIdentityGuard, async (req: Request, res: Response) => {
