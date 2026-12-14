@@ -56,3 +56,11 @@ export * from './UniversalPlacementResolver';
 
 // Universal Bootstrap & Cloud Provisioning Runtime (UG-UPLM-BOOTSTRAP-UNIVERSAL-001)
 export * from './UniversalBootstrapRuntime';
+export * from './PermissionClosureEngine';
+export * from './DynamoDbResourceNameRegistry';
+export * from './AwsLiveIamAttestationAdapter';
+export * from './RootBootstrapEngine';
+export * from './AwsCliRootBootstrapTransport';
+
+// Deployer-controlled deterministic naming and atomic collision reservations
+export * from './ResourceNamingStrategy';

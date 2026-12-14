@@ -1246,7 +1246,12 @@
       "failed_to_compile_compliance_evidence": "コンプライアンス証拠パッケージのコンパイルに失敗しました。",
       "checkpoint_storage_endpoint_not_configured": "チェックポイントストレージエンドポイントが設定されていません。",
       "unknown_action_type": "トランザクションステップで未知のアクションタイプが指定されました。",
-      "directadmin_unverified_instance_state": "DirectAdmin アダプターは本番環境で {id} の未検証のインスタンス状態を返すことを防止しました。"
+      "directadmin_unverified_instance_state": "DirectAdmin アダプターは本番環境で {id} の未検証のインスタンス状態を返すことを防止しました。",
+      "replay_ledger_unreadable": "リプレイ台帳を読み取れません。リプレイに関する判定を拒否します。",
+      "replay_ledger_malformed": "リプレイ台帳の形式が不正です。リプレイに関する判定を拒否します。",
+      "replay_ledger_invalid_structure": "リプレイ台帳の構造が無効です。リプレイに関する判定を拒否します。",
+      "replay_ledger_invalid_expiry": "リプレイ台帳に無効な有効期限が含まれています。リプレイに関する判定を拒否します。",
+      "replay_ledger_lock_timeout": "リプレイ台帳のロック取得がタイムアウトしました。操作を拒否します。"
     },
     "system": {
       "unknown_passport_subcommand": "不明な passport subcommand",

@@ -2,8 +2,8 @@
   "schema_version": "1.0.0",
   "bundle_id": "ugondu.universal-bootstrap.bundle",
   "task_id": "UG-UPLM-BOOTSTRAP-UNIVERSAL-001",
-  "status": "specification-bundle-runtime-integration-required",
-  "description": "Canonical dependency-closed manifest for universal bootstrap role and policy execution artifacts. This manifest describes required package contents; it does not assert runtime support or grant permissions.",
+  "status": "permission-closure-and-role-isolation-implementation-in-progress",
+  "description": "Dependency-closed universal bootstrap package with deployer-owned resource naming, explicit per-resource naming authority, owner-bound atomic reservations, non-circular root bootstrap, pre-APPLY permission closure and role-isolated policy packs. Structural completeness does not prove a concrete provider transport, effective permissions or physical qualification.",
   "entrypoints": {
     "registry": ".governance/platform/bootstrap/universal-bootstrap-capabilities.json",
     "role_catalog": ".governance/platform/bootstrap/role-catalog.json",
@@ -15,7 +15,27 @@
     "universal_bootstrap_compiler": "server/capabilities/src/continuity/UniversalBootstrapCompiler.ts",
     "universal_bootstrap_runtime": "server/capabilities/src/continuity/UniversalBootstrapRuntime.ts",
     "aws_ecs_ecr_discovery_policy": ".governance/platform/bootstrap/aws-ecs-ecr-discovery-policy.json",
-    "dynamic_ecs_ecr_remediation": "docs/audit/UGONDU_DYNAMIC_ECS_ECR_BOOTSTRAP_REMEDIATION_2026-11-30.md"
+    "dynamic_ecs_ecr_remediation": "docs/audit/UGONDU_DYNAMIC_ECS_ECR_BOOTSTRAP_REMEDIATION_2026-11-30.md",
+    "permission_closure_specification": "docs/audit/UGONDU_PERMISSION_CLOSURE_AND_FIRST_USE_BOOTSTRAP_2026-12-10.md",
+    "aws_host_operations_catalog": ".governance/platform/bootstrap/aws-host-operations-capability-catalog.json",
+    "akpati_staging_profile": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json",
+    "resource_naming_strategy": "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
+    "resource_naming_profile_catalog": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+    "aws_physical_test_readonly_discovery_policy": "policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json",
+    "durable_resource_name_registry_adapter": "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+    "root_bootstrap_engine": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+    "root_bootstrap_transport_contract": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+    "aws_live_iam_attestation_adapter": "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
+    "root_bootstrap_execution_role_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
+    "root_bootstrap_caller_activation_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
+    "root_bootstrap_caller_provisioner_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
+    "root_bootstrap_role_trust_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
+    "root_bootstrap_iam_handoff": "docs/audit/UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md",
+    "dynamodb_root_bootstrap_lease": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+    "root_bootstrap_kms_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
+    "aws_cli_root_bootstrap_transport": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
+    "root_bootstrap_dynamodb_encryption_key_policy": "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json",
+    "aws_root_bootstrap_cli": "scripts/bootstrap/aws-root-bootstrap.mjs"
   },
   "required_package_contents": [
     {
@@ -143,6 +163,156 @@
       "path": "docs/audit/UGONDU_DYNAMIC_ECS_ECR_BOOTSTRAP_REMEDIATION_2026-11-30.md",
       "required": true,
       "purpose": "Audit record and IAM operator handoff for dynamic ECS/ECR client application bootstrap."
+    },
+    {
+      "id": "permission-closure-specification",
+      "path": "docs/audit/UGONDU_PERMISSION_CLOSURE_AND_FIRST_USE_BOOTSTRAP_2026-12-10.md",
+      "required": true,
+      "purpose": "Architecture and acceptance contract for pre-handoff operation closure and one-time first-use bootstrap."
+    },
+    {
+      "id": "aws-host-operations-catalog",
+      "path": ".governance/platform/bootstrap/aws-host-operations-capability-catalog.json",
+      "required": true,
+      "purpose": "Reusable AWS SSM Run Command and Route53 record lifecycle capability mappings with IAM scope constraints."
+    },
+    {
+      "id": "akpati-staging-deployment-profile",
+      "path": ".governance/platform/bootstrap/profiles/akpati-staging-deployment-profile.json",
+      "required": true,
+      "purpose": "Target-bound sample deployment profile covering Akpati staging host, SSM command access, DNS record changes, prerequisites and unresolved target bindings."
+    },
+    {
+      "id": "resource-naming-strategy",
+      "path": "server/capabilities/src/continuity/ResourceNamingStrategy.ts",
+      "required": true,
+      "purpose": "Deterministic deployer-controlled naming with provider profiles and atomic collision reservations."
+    },
+    {
+      "id": "resource-naming-profile-catalog",
+      "path": ".governance/platform/bootstrap/resource-naming-profile-catalog.json",
+      "required": true,
+      "purpose": "Versioned resource-specific naming rules and uniqueness scopes."
+    },
+    {
+      "id": "root-bootstrap-engine",
+      "path": "server/capabilities/src/continuity/RootBootstrapEngine.ts",
+      "required": true,
+      "purpose": "Non-circular ROOT_BOOTSTRAP lifecycle for empty targets prior to deployer-controlled name reservation."
+    },
+    {
+      "id": "aws-physical-test-readonly-discovery-policy",
+      "path": "policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json",
+      "required": true,
+      "purpose": "Least-privilege read-only discovery policy for four observed physical qualification IAM denials; attachment requires an authorized AWS administrator."
+    },
+    {
+      "id": "aws-readonly-discovery-iam-handoff",
+      "path": "docs/audit/UGONDU_AWS_READONLY_DISCOVERY_IAM_HANDOFF_2026-12-10.md",
+      "required": true,
+      "purpose": "Administrator attachment instructions, exact scope rationale, read-only verification commands and physical qualification gate."
+    },
+    {
+      "id": "durable-resource-name-registry-adapter",
+      "path": "server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts",
+      "required": true,
+      "purpose": "AWS CLI DynamoDB conditional reservation adapter with consistent readback and permanent abort tombstones; physical table qualification remains separate."
+    },
+    {
+      "id": "aws-live-iam-attestation-adapter",
+      "path": "server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts",
+      "required": true,
+      "purpose": "Live IAM readback and asymmetric authority attestation; missing inspection layers must fail closed."
+    },
+    {
+      "id": "root-bootstrap-regression",
+      "path": "server/capabilities/src/tests/root-bootstrap-engine.spec.ts",
+      "required": true,
+      "purpose": "Regression tests for empty-target bootstrap, ownership conflicts, trust verification, partial failures and temporary grant cleanup."
+    },
+    {
+      "id": "durable-registry-and-attestation-regression",
+      "path": "server/capabilities/src/tests/dynamodb-registry-and-iam-attestation.spec.ts",
+      "required": true,
+      "purpose": "Reservation atomicity/idempotency/tombstone tests and live-attestation fail-closed coverage; in-memory transport is not physical AWS evidence."
+    },
+    {
+      "id": "resource-naming-regression",
+      "path": "server/capabilities/src/tests/resource-naming-strategy.spec.ts",
+      "required": true,
+      "purpose": "Deterministic naming, full identity binding, uniqueness-scope isolation, collision retry and tamper rejection."
+    },
+    {
+      "id": "root-bootstrap-execution-role-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-execution-role-policy.template.json",
+      "required": true,
+      "purpose": "Hash-pinned customer-managed policy for the pre-provisioned root role; narrowly scoped KMS/DynamoDB root resources and no IAM mutation."
+    },
+    {
+      "id": "root-bootstrap-caller-activation-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-activation-policy.template.json",
+      "required": true,
+      "purpose": "Caller may assume/inspect the exact pre-provisioned role and attach/detach only the exact pinned managed policy; no role or policy creation."
+    },
+    {
+      "id": "root-bootstrap-caller-provisioner-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-caller-provisioner-policy.template.json",
+      "required": true,
+      "purpose": "Scoped caller KMS/DynamoDB root provisioning permissions with tag, region and approved signing-algorithm conditions."
+    },
+    {
+      "id": "root-bootstrap-role-trust-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-role-trust-policy.template.json",
+      "required": true,
+      "purpose": "Administrator-created role trust limited to UgonduPhysicalTest and tagged transaction sessions."
+    },
+    {
+      "id": "root-bootstrap-iam-handoff",
+      "path": "docs/audit/UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md",
+      "required": true,
+      "purpose": "Admin pre-provisioning sequence, pinned policy digest, role ownership tags, permission boundaries and remaining physical adapter gate."
+    },
+    {
+      "id": "dynamodb-root-bootstrap-lease-adapter",
+      "path": "server/capabilities/src/continuity/DynamoDbRootBootstrapLease.ts",
+      "required": true,
+      "purpose": "Conditional single-writer bootstrap lease on the encrypted root registry table, with expiry, opaque transaction token and consistent owner read-back."
+    },
+    {
+      "id": "dynamodb-root-bootstrap-lease-regression",
+      "path": "server/capabilities/src/tests/dynamodb-root-bootstrap-lease.spec.ts",
+      "required": true,
+      "purpose": "Concurrency, expiry recovery, target isolation, owner-token release and invalid input regression coverage."
+    },
+    {
+      "id": "root-bootstrap-kms-key-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-kms-key-policy.template.json",
+      "required": true,
+      "purpose": "KMS key policy pinned by canonical SHA-256; account root administration plus target-tagged pre-provisioned bootstrap role signing and readback only."
+    },
+    {
+      "id": "aws-cli-root-bootstrap-transport",
+      "path": "server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts",
+      "required": true,
+      "purpose": "Concrete AWS CLI RootBootstrapTransport implementation with SimulatePrincipalPolicy, KMS key policy application, and IAM read-back verification."
+    },
+    {
+      "id": "root-bootstrap-dynamodb-encryption-key-policy",
+      "path": "policy-packs/aws/cor/bootstrap/root-bootstrap-dynamodb-encryption-key-policy.template.json",
+      "required": true,
+      "purpose": "Separate symmetric KMS customer-managed key policy for DynamoDB registry encryption, scoped to the exact table, caller account and regional DynamoDB service path."
+    },
+    {
+      "id": "aws-root-bootstrap-cli",
+      "path": "scripts/bootstrap/aws-root-bootstrap.mjs",
+      "required": true,
+      "purpose": "Explicit operator-invoked AWS root-bootstrap CLI that validates all six independently supplied policy digests before calling the canonical engine; uses AWS CLI credential chain and never accepts credentials as arguments."
+    },
+    {
+      "id": "aws-root-bootstrap-cli-regression",
+      "path": "tests/aws-root-bootstrap-cli.test.mjs",
+      "required": true,
+      "purpose": "Regression coverage for CLI help, required target/digest inputs, unknown options and rejection of credential-bearing arguments without invoking AWS."
     }
   ],
   "bundle_invariants": {
@@ -159,21 +329,64 @@
     "permission_denials_must_emit_AUTHORITY_GAP_and_stop": true,
     "post_mutation_readback_and_evidence_required": true,
     "unsupported_or_unqualified_adapters_must_not_report_success": true,
-    "master_and_protected_branches_must_not_be_mutated_directly": true
+    "master_and_protected_branches_must_not_be_mutated_directly": true,
+    "permission_closure_before_client_handoff": true,
+    "policy_documents_must_be_partitioned_by_logical_role": true,
+    "no_runtime_privilege_escalation_or_client_bundle_adjustment": true,
+    "deployer_owns_resource_naming": true,
+    "atomic_name_reservation_before_apply": true,
+    "never_rename_existing_resources_automatically": true,
+    "root_bootstrap_resolves_empty_target_before_name_reservation": true,
+    "every_planned_resource_requires_naming_profile_or_explicit_exemption": true,
+    "root_resource_adoption_requires_owner_identity_readback": true,
+    "root_bootstrap_temporary_privileges_must_be_revoked_on_all_failure_paths": true,
+    "abstract_transport_contract_does_not_equal_physical_provider_implementation": true,
+    "root_bootstrap_evidence_signature_must_verify_against_returned_public_key": true,
+    "root_bootstrap_must_not_create_roles_or_write_inline_policies": true,
+    "root_bootstrap_role_must_be_preprovisioned_and_trust_verified": true,
+    "root_bootstrap_policy_must_be_customer_managed_hash_pinned_and_target_scoped": true,
+    "caller_can_attach_only_the_exact_approved_root_policy": true,
+    "root_bootstrap_requires_single_writer_registry_lease": true,
+    "root_bootstrap_lease_release_requires_owner_token_readback": true,
+    "root_registry_requires_deletion_protection": true,
+    "root_signing_key_requires_rsa_sign_verify_key_policy_verification": true,
+    "root_signing_key_policy_must_be_target_role_and_algorithm_pinned": true,
+    "root_registry_resource_policy_must_be_verified_and_nonpublic": true,
+    "provider_side_name_conflicts_require_owner_verification_and_tombstones": true,
+    "unknown_provider_owner_must_never_be_adopted": true,
+    "provider_collision_retries_are_bounded_and_deterministic": true,
+    "root_policy_hashes_must_be_derived_from_validated_target_rendered_templates": true,
+    "root_caller_and_role_policy_hashes_must_be_derived_from_validated_target_rendered_templates": true,
+    "provider_create_success_requires_exact_owner_readback": true,
+    "ambiguous_provider_create_failure_requires_owner_readback_before_abort_or_retry": true,
+    "every_provider_create_attempt_requires_fresh_plan_bound_authority": true,
+    "provider_collision_retry_must_recompile_plan_and_policy_before_retry": true,
+    "assumed_root_bootstrap_role_is_kms_signer_only": true
   },
   "execution_order": [
     "verify-bundle-integrity",
     "load-and-schema-validate-registry",
     "resolve-provider-capability",
     "discover-target-and-principal",
-    "resolve-role-and-policy-profile",
-    "build-scope-bound-policy-plan",
+    "verify-root-bootstrap-authority",
+    "root-bootstrap-create-or-verify-naming-registry-and-signing-infrastructure",
+    "root-bootstrap-verify-encryption-pitr-and-revoke-temporary-privileges",
+    "resolve-all-resource-identifiers-and-prerequisites",
+    "derive-complete-lifecycle-operation-graph",
+    "derive-provider-specific-resource-name-intents",
+    "atomically-reserve-all-deployer-controlled-resource-names",
+    "read-back-resource-ownership-and-existing-resource-adoption",
+    "prove-operation-to-role-and-permission-closure",
+    "build-scope-bound-policy-plan-per-role",
     "render-provider-native-artifacts",
     "validate-policy-semantics-and-boundaries",
-    "emit-reviewable-diff",
+    "emit-complete-reviewable-per-role-diff",
     "obtain-required-approval",
-    "apply-through-authorized-adapter",
+    "perform-first-use-bootstrap-or-complete-operator-handoff",
+    "read-back-effective-permissions-and-trust",
+    "execute-approved-plan-only",
     "read-back-and-verify",
+    "revoke-temporary-bootstrap-grants",
     "write-candidate-bound-evidence",
     "checkpoint-or-handoff"
   ],
@@ -188,13 +401,46 @@
     "execution-ledger-without-secrets",
     "mutation-readback",
     "verification-receipt-or-typed-failure",
-    "resume-checkpoint"
+    "resume-checkpoint",
+    "permission-closure-matrix",
+    "per-role-policy-pack-set",
+    "first-use-bootstrap-receipt-or-complete-operator-handoff",
+    "effective-permission-readback"
   ],
   "non_claims": [
     "This specification bundle does not contain live credentials.",
     "This manifest alone does not prove each provider adapter exists.",
     "A policy document is not proof that it is attached or effective.",
-    "Physical qualification requires fresh evidence for the exact candidate and target."
+    "Physical qualification requires fresh evidence for the exact candidate and target.",
+    "Root bootstrap mocks and unit tests do not prove AWS KMS/DynamoDB/IAM provisioning, resource ownership readback, policy effectiveness, or temporary-grant cleanup in a real account.",
+    "The resource-name registry's in-memory regression transport does not prove DynamoDB table schema, KMS encryption, PITR, cross-account/global collision handling, or concurrent physical reservations.",
+    "Provider-generated physical IDs and caller-approved DNS identifiers are explicit exemptions, not deployer-assigned names; all other planned resource types require a profile.",
+    "The root IAM templates are handoff artifacts only; they have not been rendered, attached or physically tested in the AWS account.",
+    "The RootBootstrapEngine requires a pre-provisioned role and pinned managed policy. It must not be granted iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy or iam:PassRole.",
+    "DynamoDbRootBootstrapLeaseAdapter and AwsCliDynamoDbRootBootstrapLeasePort are implemented in source and unit-tested; live concurrent DynamoDB lease execution has not yet been physically qualified.",
+    "The role policy, caller activation policy and caller provisioner policy are templates only and have not been rendered, attached or physically qualified.",
+    "The lease adapter is AWS CLI-backed source with in-memory port tests; no live DynamoDB concurrent lease test has been executed.",
+    "DynamoDB resource-policy absence/allowlist verification is an orchestration contract; no live GetResourcePolicy response has been qualified.",
+    "Generic provider collision recovery is implemented and unit-tested; provider-specific create/error/ownership adapters are not physically qualified.",
+    "AwsCliRootBootstrapTransport is implemented in source and unit-tested with mocked CLI runners; live AWS execution against an empty account has not yet been physically qualified.",
+    "Detached cryptographic signature verification (verifyDetachedBundleSignature) is implemented and enforced when UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM is configured; trusted production signing-key distribution and signed release bundle distribution are not yet provisioned.",
+    "Generic provider naming requires a concrete provider adapter whose ownership read-back is strongly consistent or safely retried to a verified terminal result; this is not yet physically qualified for each provider.",
+    "The generic resolver requires a fresh authorization callback for every provider create attempt; the production callback must regenerate the plan-bound policy pack and obtain a new effective-IAM authority receipt. That callback is not yet connected to each live provider apply adapter.",
+    "DynamoDB root table creation, configuration and lease management execute under the caller provisioner policy; the assumed root role is not used for DynamoDB operations.",
+    "The root registry uses a dedicated SYMMETRIC_DEFAULT customer-managed KMS key for DynamoDB encryption and a separate RSA_2048 SIGN_VERIFY key for evidence signatures; source tests do not prove the target account's KMS grants or DynamoDB key transition."
   ],
-  "schema_uri": "https://json-schema.org/draft/2020-12/schema"
+  "schema_uri": "https://json-schema.org/draft/2020-12/schema",
+  "policy_digest_contract": {
+    "canonicalization": "Recursively sort object keys, preserve array order, JSON.stringify without whitespace, then SHA-256 lowercase hex.",
+    "inputs": [
+      "rendered root-bootstrap-execution-role-policy",
+      "rendered root-bootstrap-caller-activation-policy",
+      "rendered root-bootstrap-caller-provisioner-policy",
+      "rendered root-bootstrap-role-trust-policy",
+      "rendered root-bootstrap-kms-key-policy",
+      "rendered root-bootstrap-dynamodb-encryption-key-policy"
+    ],
+    "source": "RootBootstrapEngine loads the structurally validated bundle, renders all six policy templates for the exact target account, region, caller and root identity, canonicalizes JSON, and derives SHA-256. Caller-provided expected digests must match those computed values exactly. The sixth template is a dedicated symmetric DynamoDB registry encryption-key policy; the RSA signing-key policy remains separate. Detached cryptographic signature verification (verifyDetachedBundleSignature) is enforced when UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM is configured.",
+    "aws_readback": "Decode IAM GetPolicyVersion and KMS GetKeyPolicy documents, canonicalize using the same algorithm, and compare exact digests before authority activation."
+  }
 }

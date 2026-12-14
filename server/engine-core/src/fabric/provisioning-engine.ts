@@ -78,12 +78,33 @@ export class ProvisioningEngine {
   }
 
   public async executePlan(ir: ArchitectureIR, auth?: ExecutionAuthorization): Promise<ProvisioningReport> {
-    if (!auth) {
-      throw new Error(__t('messages.error.missing_execution_authorization'));
-    }
-    UpmExecutionGate.verifyAuthorization(auth!, ir);
+    if (!auth) throw new Error(__t('messages.error.missing_execution_authorization'));
+    UpmExecutionGate.verifyAuthorization(auth, ir);
+    UpmExecutionGate.assertPermissionClosureBeforeApply(auth.permissionClosureProof);
+    const bindings = auth.resourceNameBindings ?? {};
     const checked = preflight(ir, this.registry, this.policy);
     if (checked.rejections.length > 0) await this.reject(checked.rejections);
+    for (const n of checked.nodes) {
+      const boundName = bindings[n.node.id];
+      if (boundName !== undefined) {
+        if (typeof boundName !== 'string' || boundName.trim() === '') {
+          throw new Error(`RESOURCE_NAME_BINDING_INVALID:${n.node.id}`);
+        }
+        const cfg = (n.node as unknown as { config?: Record<string, unknown> }).config;
+        if (!cfg) throw new Error(`RESOURCE_NAME_BINDING_CONFIG_MISSING:${n.node.id}`);
+        const nameFields = ['name', 'instanceName'].filter((field) => Object.prototype.hasOwnProperty.call(cfg, field));
+        if (nameFields.length !== 1) throw new Error(`RESOURCE_NAME_BINDING_FIELD_UNSUPPORTED:${n.node.id}`);
+        const field = nameFields[0];
+        const existingDeployerName = cfg.deployerPhysicalName;
+        if (typeof existingDeployerName === 'string' && existingDeployerName !== boundName) {
+          throw new Error(`RESOURCE_NAME_BINDING_CONFLICT:${n.node.id}:${existingDeployerName}!=${boundName}`);
+        }
+        const requestedName = cfg[field];
+        if (typeof requestedName === 'string' && requestedName !== boundName) cfg.requestedLogicalName = requestedName;
+        cfg[field] = boundName;
+        cfg.deployerPhysicalName = boundName;
+      }
+    }
     const waves = provisioningWaves(ir);
     const checkedById = new Map(checked.nodes.map((n) => [n.node.id, n]));
     const resources = new Map<string, string>();
@@ -147,6 +168,12 @@ export class ProvisioningEngine {
     }
 
     const typed = handler.validate(node.id, config);
+    if (typeof config.requestedLogicalName === 'string') {
+      (typed as Record<string, unknown>).requestedLogicalName = config.requestedLogicalName;
+    }
+    if (typeof config.deployerPhysicalName === 'string') {
+      (typed as Record<string, unknown>).deployerPhysicalName = config.deployerPhysicalName;
+    }
     await this.journal.log({ nodeId: node.id, action: 'provision', status: 'pending', timestamp: now() });
     let outcome: { resourceId: string; resolved: Record<string, string | number | boolean> };
     try {

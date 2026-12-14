@@ -37,6 +37,13 @@ describe('ProvisioningRollback Reverse Execution & Fail-Closed Handling', () => 
       policyVersion: '1.0.0',
       envelope: { edition: 'ENTERPRISE', allowedActions: ['aws'], tenantId: 'tenant-rb' },
       activePolicies: [],
+      permissionClosureProof: {
+        closureId: 'closure-rb',
+        status: 'CLOSED',
+        planDigest: 'a'.repeat(64),
+        roleIsolationVerified: true,
+        operationCoveragePercent: 100,
+      },
     });
 
   it('rolls back created resources in strict reverse dependency order when a downstream wave fails', async () => {

@@ -28,7 +28,7 @@
     "test:e2e": "npm --workspace=server/tests run test",
     "test:security": "node tests/security-regression.test.js && node tests/ssrf-execution.test.js && node tests/passport-cryptography.test.js",
     "test:policy-pack-boundary": "node --test tests/policy-pack-path-containment.test.mjs",
-    "test:bootstrap-fail-closed": "node --test tests/qualification/bootstrap-fail-closed.test.mjs tests/bootstrap-bundle-integrity.test.mjs",
+    "test:bootstrap-fail-closed": "node --test tests/qualification/bootstrap-fail-closed.test.mjs tests/bootstrap-bundle-integrity.test.mjs && node --test tests/aws-root-bootstrap-cli.test.mjs",
     "test:compatibility": "node tests/language-packs.test.js && node tests/provider-compilation.test.js",
     "test:locales": "node scripts/validate-locales.js",
     "test:aws": "node scripts/run-cor-gates.js",
@@ -62,7 +62,8 @@
     "test:cor-locale-objective-verifiers": "node --test tests/cor-locale-objective-verifiers.test.js",
     "test:recovery-transaction-failure": "node --test tests/recovery-transaction-failure.test.js",
     "test:deployment:compose": "node --test tests/deployment/compose-network-contract.test.mjs",
-    "test:postgres-live": "node --test tests/postgres-passport-live-multiprocess.test.js"
+    "test:postgres-live": "node --test tests/postgres-passport-live-multiprocess.test.js",
+    "bootstrap:aws-root": "node scripts/bootstrap/aws-root-bootstrap.mjs"
   },
   "engines": {
     "node": ">=20.0.0",

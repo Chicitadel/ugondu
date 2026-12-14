@@ -35,10 +35,104 @@ const roles = readJson(required[2]);
 const policy = readJson(required[3]);
 const pkg = readJson("package.json");
 const schemas = required.filter(p => p.endsWith(".schema.json")).map(readJson);
+const namingCatalog = readJson(".governance/platform/bootstrap/resource-naming-profile-catalog.json");
+const validateSchema = (value, schema, at = "$") => {
+  const issues = [];
+  const types = schema?.type === undefined ? [] : (Array.isArray(schema.type) ? schema.type : [schema.type]);
+  const matchesType = (v, type) => ({
+    object: v !== null && typeof v === "object" && !Array.isArray(v),
+    array: Array.isArray(v),
+    string: typeof v === "string",
+    boolean: typeof v === "boolean",
+    integer: Number.isInteger(v),
+    number: typeof v === "number" && Number.isFinite(v),
+    null: v === null
+  })[type] === true;
+  if (types.length && !types.some(type => matchesType(value, type))) {
+    issues.push(`${at}: expected ${types.join("|")}`);
+    return issues;
+  }
+  if (Object.hasOwn(schema ?? {}, "const") && value !== schema.const) issues.push(`${at}: const mismatch`);
+  if (Array.isArray(schema?.required) && value && typeof value === "object" && !Array.isArray(value)) {
+    for (const key of schema.required) if (!Object.hasOwn(value, key)) issues.push(`${at}.${key}: required`);
+  }
+  if (typeof value === "string") {
+    if (Number.isInteger(schema?.minLength) && value.length < schema.minLength) issues.push(`${at}: minLength ${schema.minLength}`);
+    if (schema?.pattern && !(new RegExp(schema.pattern)).test(value)) issues.push(`${at}: pattern mismatch`);
+    if (schema?.format === "date-time" && (!/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value) || Number.isNaN(Date.parse(value)))) issues.push(`${at}: invalid date-time`);
+  }
+  if (Array.isArray(value)) {
+    if (Number.isInteger(schema?.minItems) && value.length < schema.minItems) issues.push(`${at}: minItems ${schema.minItems}`);
+    if (schema?.items) value.forEach((item, index) => issues.push(...validateSchema(item, schema.items, `${at}[${index}]`)));
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    if (Number.isInteger(schema?.minProperties) && Object.keys(value).length < schema.minProperties) issues.push(`${at}: minProperties ${schema.minProperties}`);
+    for (const [key, child] of Object.entries(value)) {
+      const childSchema = schema?.properties?.[key];
+      if (childSchema) issues.push(...validateSchema(child, childSchema, `${at}.${key}`));
+      else if (schema?.additionalProperties === false) issues.push(`${at}.${key}: additional property`);
+      else if (schema?.additionalProperties && typeof schema.additionalProperties === "object") {
+        issues.push(...validateSchema(child, schema.additionalProperties, `${at}.${key}`));
+      }
+    }
+  }
+  return issues;
+};
+
 for (const file of required.slice(4)) if (!fs.existsSync(path.join(root, file))) errors.push(`MISSING_REQUIRED_ARTIFACT: ${file}`);
 
+
+if (bundle && schemas[0]) {
+  for (const issue of validateSchema(bundle, schemas[0], "bundle")) errors.push(`BUNDLE_SCHEMA_INVALID: ${issue}`);
+}
+if (roles && schemas[1]) {
+  for (const issue of validateSchema(roles, schemas[1], "roles")) errors.push(`ROLE_SCHEMA_INVALID: ${issue}`);
+}
 if (bundle) {
-  if (bundle.status !== "specification-bundle-runtime-integration-required") errors.push("BUNDLE_STATUS_UNEXPECTED");
+  const ids = (bundle.required_package_contents ?? []).map(item => item.id);
+  const paths = (bundle.required_package_contents ?? []).map(item => item.path);
+  if (new Set(ids).size !== ids.length) errors.push("BUNDLE_MANIFEST_DUPLICATE_ARTIFACT_ID");
+  if (new Set(paths).size !== paths.length) errors.push("BUNDLE_MANIFEST_DUPLICATE_ARTIFACT_PATH");
+  for (const item of bundle.required_package_contents ?? []) {
+    if (typeof item.path !== "string" || item.path.startsWith("/") || item.path.split(/[\\/]/).includes("..")) {
+      errors.push(`BUNDLE_MANIFEST_UNSAFE_PATH: ${String(item.path)}`);
+    }
+  }
+}
+if (namingCatalog) {
+  if (namingCatalog.authority !== "ugondu-deployer") errors.push("RESOURCE_NAMING_AUTHORITY_INVALID");
+  if (!Array.isArray(namingCatalog.profiles) || !Array.isArray(namingCatalog.resourceNameExemptions)) errors.push("RESOURCE_NAMING_CATALOG_INVALID");
+  const profiles = namingCatalog.profiles ?? [];
+  const exemptions = namingCatalog.resourceNameExemptions ?? [];
+  const profileIds = profiles.map(item => item.profileId);
+  const resourceKeys = [...profiles, ...exemptions].map(item => `${item.provider}:${item.resourceType}`);
+  if (new Set(profileIds).size !== profileIds.length) errors.push("RESOURCE_NAMING_DUPLICATE_PROFILE_ID");
+  if (new Set(resourceKeys).size !== resourceKeys.length) errors.push("RESOURCE_NAMING_DUPLICATE_RESOURCE_CLASSIFICATION");
+  for (const profile of profiles) {
+    if (!profile.profileId || !profile.provider || !profile.resourceType || !profile.prefix ||
+        !Number.isInteger(profile.maxLength) || profile.maxLength < 18 ||
+        !["GLOBAL","ACCOUNT","ACCOUNT_REGION","SUBSCRIPTION","PROJECT","PARENT","CLUSTER","NAMESPACE"].includes(profile.uniquenessScope) ||
+        !["LOWER_KEBAB","LOWER_DNS_LABEL","PRESERVE_CASE"].includes(profile.normalization) ||
+        typeof profile.allowedPattern !== "string") {
+      errors.push(`RESOURCE_NAMING_PROFILE_INVALID: ${profile.profileId ?? "unknown"}`);
+      continue;
+    }
+    try {
+      const pattern = new RegExp(profile.allowedPattern);
+      if (!profile.allowedPattern.startsWith("^") || !profile.allowedPattern.endsWith("$") || !pattern.test(profile.prefix)) {
+        // Prefix is not necessarily a complete physical name; only anchored syntax is mandatory.
+        if (!profile.allowedPattern.startsWith("^") || !profile.allowedPattern.endsWith("$")) errors.push(`RESOURCE_NAMING_PATTERN_NOT_ANCHORED: ${profile.profileId}`);
+      }
+    } catch { errors.push(`RESOURCE_NAMING_PATTERN_INVALID: ${profile.profileId}`); }
+  }
+}
+if (bundle) {
+  if (!["specification-bundle-runtime-integration-required","permission-closure-and-role-isolation-implementation-in-progress"].includes(bundle.status)) errors.push("BUNDLE_STATUS_UNEXPECTED");
+  if (bundle.bundle_invariants?.permission_closure_before_client_handoff !== true) errors.push("PERMISSION_CLOSURE_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.deployer_owns_resource_naming !== true) errors.push("DEPLOYER_NAMING_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.atomic_name_reservation_before_apply !== true) errors.push("ATOMIC_NAME_RESERVATION_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.never_rename_existing_resources_automatically !== true) errors.push("NO_AUTOMATIC_RENAME_INVARIANT_MISSING");
+  if (bundle.bundle_invariants?.policy_documents_must_be_partitioned_by_logical_role !== true) errors.push("ROLE_POLICY_ISOLATION_INVARIANT_MISSING");
   if (bundle.bundle_invariants?.fail_closed !== true) errors.push("BUNDLE_FAIL_CLOSED_INVARIANT_MISSING");
   for (const item of bundle.required_package_contents ?? []) {
     if (item.required && !fs.existsSync(path.join(root, item.path))) errors.push(`MANIFEST_ARTIFACT_MISSING: ${item.path}`);
@@ -73,7 +167,10 @@ if (errors.length) {
   process.exitCode = 1;
 } else {
   console.log("UNIVERSAL BOOTSTRAP BUNDLE: PASS — structural and cross-artifact integrity only");
-  console.log(`Required files checked: ${required.length}`);
+  console.log(`Required baseline files checked: ${required.length}`);
+  console.log(`Required manifest artifacts checked: ${bundle.required_package_contents.filter(item => item.required).length}`);
+  console.log("Bundle and role catalogue JSON Schema validation: PASS");
+  console.log("Manifest uniqueness/path and resource-naming catalogue checks: PASS");
   console.log(`Provider definitions: ${Object.keys(registry.providers).length}`);
   console.log(`Logical role definitions: ${roles.roles.length}`);
   console.log(`Policy lifecycle stages: ${policy.generation_pipeline.length}`);

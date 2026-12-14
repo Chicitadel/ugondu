@@ -1,0 +1,323 @@
+{
+  "schema_version": "1.0.0",
+  "catalog_id": "ugondu.resource-naming-profile-catalog",
+  "status": "root-bootstrap-naming-catalogue-integrated-provider-adapter-qualification-pending",
+  "authority": "ugondu-deployer",
+  "profiles": [
+    {
+      "profileId": "aws-s3-global",
+      "provider": "aws",
+      "resourceType": "AWS::S3::Bucket",
+      "uniquenessScope": "GLOBAL",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "aws-iam-role",
+      "provider": "aws",
+      "resourceType": "AWS::IAM::Role",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 64,
+      "allowedPattern": "^[a-zA-Z0-9+=,.@_-]{1,64}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "aws-cloudformation-stack",
+      "provider": "aws",
+      "resourceType": "AWS::CloudFormation::Stack",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 128,
+      "allowedPattern": "^[A-Za-z][A-Za-z0-9-]{0,127}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "azure-resource-group",
+      "provider": "azure",
+      "resourceType": "Microsoft.Resources/resourceGroups",
+      "uniquenessScope": "SUBSCRIPTION",
+      "maxLength": 90,
+      "allowedPattern": "^[A-Za-z0-9._()\\\\-]{1,90}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar"
+    },
+    {
+      "profileId": "kubernetes-dns-label",
+      "provider": "kubernetes",
+      "resourceType": "Kubernetes/DNSLabel",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar"
+    },
+    {
+      "profileId": "kubernetes-dns-subdomain",
+      "provider": "kubernetes",
+      "resourceType": "Kubernetes/DNSSubdomain",
+      "uniquenessScope": "NAMESPACE",
+      "maxLength": 253,
+      "allowedPattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar"
+    },
+    {
+      "profileId": "gcp-cloud-storage-bucket",
+      "provider": "gcp",
+      "resourceType": "google.storage.bucket",
+      "uniquenessScope": "GLOBAL",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar"
+    },
+    {
+      "profileId": "aws-iam-instance-profile",
+      "provider": "aws",
+      "resourceType": "AWS::IAM::InstanceProfile",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 128,
+      "allowedPattern": "^[A-Za-z0-9+=,.@_-]{1,128}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-ecr-repository",
+      "provider": "aws",
+      "resourceType": "AWS::ECR::Repository",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 256,
+      "allowedPattern": "^[a-z0-9]+(?:[._/-][a-z0-9]+)*$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-ecs-cluster",
+      "provider": "aws",
+      "resourceType": "AWS::ECS::Cluster",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 255,
+      "allowedPattern": "^[A-Za-z0-9_-]{1,255}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-ecs-service",
+      "provider": "aws",
+      "resourceType": "AWS::ECS::Service",
+      "uniquenessScope": "PARENT",
+      "maxLength": 255,
+      "allowedPattern": "^[A-Za-z0-9_-]{1,255}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-ecs-task-family",
+      "provider": "aws",
+      "resourceType": "AWS::ECS::TaskDefinition",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 255,
+      "allowedPattern": "^[A-Za-z0-9_-]{1,255}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-rds-instance",
+      "provider": "aws",
+      "resourceType": "AWS::RDS::DBInstance",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 63,
+      "allowedPattern": "^[a-z][a-z0-9-]{0,61}[a-z0-9]$",
+      "normalization": "LOWER_DNS_LABEL",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-budget",
+      "provider": "aws",
+      "resourceType": "AWS::Budgets::Budget",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 100,
+      "allowedPattern": "^[A-Za-z0-9._-]{1,100}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ar",
+      "nameAuthority": "DEPLOYER_ASSIGNED"
+    },
+    {
+      "profileId": "aws-dynamodb-table-root",
+      "provider": "aws",
+      "resourceType": "AWS::DynamoDB::Table",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 255,
+      "allowedPattern": "^[A-Za-z0-9_.-]{3,255}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ugondu",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "aws-kms-alias-root",
+      "provider": "aws",
+      "resourceType": "AWS::KMS::Alias",
+      "uniquenessScope": "ACCOUNT_REGION",
+      "maxLength": 250,
+      "allowedPattern": "^[A-Za-z0-9/_-]{1,250}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ugondu",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    },
+    {
+      "profileId": "aws-iam-managed-policy-root",
+      "provider": "aws",
+      "resourceType": "AWS::IAM::ManagedPolicy",
+      "uniquenessScope": "ACCOUNT",
+      "maxLength": 128,
+      "allowedPattern": "^[A-Za-z0-9+=,.@_-]{1,128}$",
+      "normalization": "LOWER_KEBAB",
+      "prefix": "ugondu",
+      "nameAuthority": "DEPLOYER_ASSIGNED",
+      "immutableAfterCreate": true
+    }
+  ],
+  "invariants": [
+    "resource type specific profile required",
+    "deployer controls physical naming",
+    "deterministic identity tuple and stable hash suffix",
+    "atomic durable reservation before apply",
+    "collision retry changes deterministic suffix and recompiles digest",
+    "provider-generated physical IDs allowed when safer or required",
+    "never rename existing resources automatically",
+    "provider ownership readback mandatory",
+    "root bootstrap physical names are derived from the same Ugondu deployer naming profiles as normal deployment resources"
+  ],
+  "resourceNameExemptions": [
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::VPC",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns the immutable VPC physical ID; Ugondu controls logical ID, tags and ownership metadata."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::InternetGateway",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns the immutable gateway physical ID; Ugondu controls logical ID, tags and attachment mapping."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::VPCGatewayAttachment",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns attachment identity; Ugondu controls the referenced VPC and gateway identities."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::Subnet",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns subnet physical ID; Ugondu controls logical ID, tags, VPC and CIDR bindings."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::RouteTable",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns route-table physical ID; Ugondu controls logical ID, tags and VPC binding."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::Route",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "Route identity is defined by the target route table and destination, not a separately assignable physical name."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::SubnetRouteTableAssociation",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns association identity; Ugondu controls subnet and route-table bindings."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::SecurityGroup",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns security-group ID; Ugondu controls GroupName, VPC binding, tags and ownership metadata."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::EC2::Instance",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "AWS assigns instance ID; Ugondu controls the Name tag, instance profile, subnet and deployment ownership tags."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::CertificateManager::Certificate",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "ACM assigns certificate ARN; requested domain/SAN names are immutable caller-approved identifiers."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::CloudFront::Distribution",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "CloudFront assigns distribution ID; Ugondu controls origin, aliases, tags and configuration digest."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::Route53::RecordSet",
+      "authority": "CALLER_APPROVED_DOMAIN",
+      "reason": "DNS owner supplies the exact FQDN/type/value; Ugondu must validate zone ownership and approval, never synthesize or rename the domain."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "Terraform::Backend::S3DynamoDB",
+      "authority": "EXTERNAL_PREEXISTING_RESOURCE",
+      "reason": "The Terraform backend bucket, lock table and KMS key are pre-existing caller-selected state infrastructure; Ugondu verifies exact ARNs and never creates or renames them from this operation."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::Route53::HostedZone",
+      "authority": "EXTERNAL_PREEXISTING_RESOURCE",
+      "reason": "Hosted zone is an existing DNS ownership boundary; the caller must supply the exact zone ID and Ugondu verifies it before record changes."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::Route53::Change",
+      "authority": "PROVIDER_GENERATED",
+      "reason": "Route53 change batch ID is provider-generated operation metadata, not a persistent named resource."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::SSM::SendCommand",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "SendCommand is an execution operation scoped to an approved instance and document, not a persistent named resource."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::SSM::CommandInvocation",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "CommandInvocation is an execution/readback record identified by provider command and instance IDs."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::ECR::Repository::Discovery",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "Read-only repository inventory operation; no resource is created or assigned a name."
+    },
+    {
+      "provider": "aws",
+      "resourceType": "AWS::ECS::Cluster::Discovery",
+      "authority": "NON_RESOURCE_OPERATION",
+      "reason": "Read-only ECS cluster inventory operation; no resource is created or assigned a name."
+    }
+  ]
+}

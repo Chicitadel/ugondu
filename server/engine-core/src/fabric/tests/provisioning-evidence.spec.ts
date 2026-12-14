@@ -40,6 +40,13 @@ describe('ProvisioningEvidence Capture, Digest & Receipt Verification', () => {
       policyVersion: '1.0.0',
       envelope: { edition: 'ENTERPRISE', allowedActions: ['aws'], tenantId: 'tenant-ev' },
       activePolicies: [],
+      permissionClosureProof: {
+        closureId: 'closure-ev',
+        status: 'CLOSED',
+        planDigest: 'a'.repeat(64),
+        roleIsolationVerified: true,
+        operationCoveragePercent: 100,
+      },
     });
 
   it('captures requested and resolved evidence in dry-run previews, reports, and journal entries', async () => {

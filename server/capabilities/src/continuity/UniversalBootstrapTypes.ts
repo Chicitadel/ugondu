@@ -1,3 +1,4 @@
+import type { ResourceNameCandidate, ResourceNameReservationReceipt, ResourceNamingRequest } from './ResourceNamingStrategy';
 /******************************************************************************
  * Project        : Ugondu — Universal Delivery Operating System
  * Module         : Capabilities / Universal Bootstrap & Cloud Provisioning Types
@@ -167,6 +168,7 @@ export interface PlannedCloudOperation {
   conditions?: Record<string, Record<string, string | string[]>>;
   passRoleTargetArn?: string;
   passRoleService?: string;
+  deployerPhysicalName?: string;
 }
 
 export interface AuthorityGapDiagnosis {
@@ -201,6 +203,20 @@ export interface AuthorityGapDiagnosis {
   };
 }
 
+export interface ResourceNameIntent {
+  profileId: string;
+  request: ResourceNamingRequest;
+  candidate: ResourceNameCandidate;
+}
+
+export interface ResourceNameBinding {
+  profileId: string;
+  resourceType: string;
+  logicalResourceId: string;
+  physicalName: string;
+  uniquenessScope: string;
+}
+
 export interface PlanOperationGraphResult {
   status: 'READY' | 'AUTHORITY_GAP';
   exitCode: 0 | 1;
@@ -215,6 +231,9 @@ export interface PlanOperationGraphResult {
   capabilityIds: string[];
   resourceFamilies: string[];
   operations: PlannedCloudOperation[];
+  resourceNameIntents?: ResourceNameIntent[];
+  resourceNameReservations?: ResourceNameReservationReceipt[];
+  resourceNameBindings?: ResourceNameBinding[];
   authorityGap?: AuthorityGapDiagnosis;
 }
 
@@ -268,3 +287,135 @@ export const POLICY_PACK_LIFECYCLE_STAGES: readonly PolicyPackLifecycleStage[] =
   'derive', 'constrain', 'render', 'validate', 'review',
   'install', 'read_back', 'execute', 'verify_and_revoke',
 ]);
+
+export type SupportedClosureProvider =
+  | 'aws'
+  | 'gcp'
+  | 'azure'
+  | 'kubernetes'
+  | 'vps_private_cloud'
+  | 'cpanel_directadmin_shared_hosting'
+  | 'generic_hosting';
+
+export type ProviderQualificationStatus =
+  | 'TARGET_DISCOVERY_VERIFIED_DEPLOYMENT_UNQUALIFIED'
+  | 'PHYSICAL_VERIFIED'
+  | 'BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED'
+  | 'UNQUALIFIED';
+
+export interface SsmRunCommandOperationInput {
+  operationId?: string;
+  instanceId: string;
+  documentArn: string;
+  commandDigestSha256?: string;
+  requiresCommandDigestApproval?: boolean;
+  runtimeSecretNames?: string[];
+}
+
+export interface Route53DnsOperationInput {
+  hostedZoneId: string;
+  recordName: string;
+  recordType: 'A' | 'AAAA' | 'CNAME' | 'TXT';
+  action: 'UPSERT' | 'CREATE' | 'DELETE';
+  normalizedRecordNames?: string[];
+  recordTypes?: string[];
+  allowedChangeActions?: string[];
+}
+
+export interface EffectiveIamStatement {
+  Effect: 'Allow' | 'Deny';
+  Action?: string | string[];
+  NotAction?: string | string[];
+  Resource?: string | string[];
+  NotResource?: string | string[];
+  Principal?: string | { AWS?: string | string[]; Service?: string | string[]; Federated?: string | string[] };
+  NotPrincipal?: unknown;
+  Condition?: Record<string, Record<string, string | string[] | number | boolean>>;
+}
+
+export interface EffectiveIamPolicyDocument {
+  Version?: string;
+  Statement: EffectiveIamStatement[];
+}
+
+export interface EffectiveIamEvaluationInput {
+  callerPrincipalArn: string;
+  targetRoleArn: string;
+  identityPolicies?: EffectiveIamPolicyDocument[];
+  trustPolicy?: EffectiveIamPolicyDocument;
+  permissionsBoundary?: EffectiveIamPolicyDocument;
+  serviceControlPolicies?: EffectiveIamPolicyDocument[];
+  serviceControlPolicyLevels?: EffectiveIamPolicyDocument[][];
+  sessionPolicies?: EffectiveIamPolicyDocument[];
+  /** KMS asymmetric-signed receipt emitted only by a trusted provider read-back adapter. */
+  authorityReceipt?: {
+    provider: string; planDigest: string; roleArn: string; decision: 'ALLOWED' | 'DENIED';
+    policySnapshotDigest: string; inspectionCoverageDigest: string; verifiedAt: string; expiresAt: string;
+    signatureAlgorithm: 'RSASSA_PSS_SHA_256'; signingKeyId: string; signature: string;
+  };
+}
+
+export interface EffectiveIamEvaluationResult {
+  status: 'EFFECTIVE' | 'AUTHORITY_GAP' | 'UNVERIFIED';
+  readBackVerified: boolean;
+  allowedActions: string[];
+  deniedActions: Array<{ action: string; resource: string; layer: string; reason: string }>;
+  trustPolicyValid: boolean;
+  boundarySatisfied: boolean;
+  scpSatisfied: boolean;
+  sessionPolicySatisfied: boolean;
+  explicitDeniesFound: number;
+  authorityReceiptVerified?: boolean;
+}
+
+export interface PermissionClosureCheck {
+  gate:
+    | 'OPERATION_TO_PERMISSION_COVERAGE'
+    | 'LIFECYCLE_STAGE_COVERAGE'
+    | 'LOGICAL_ROLE_ISOLATION'
+    | 'RESOURCE_SCOPE_RESOLUTION'
+    | 'PREREQUISITES_AND_ROLLBACK'
+    | 'EFFECTIVE_IAM_AUTHORITY'
+    | 'FIRST_USE_BOOTSTRAP_OR_HANDOFF'
+    | 'RESOURCE_NAME_RESERVATIONS';
+  passed: boolean;
+  detail: string;
+}
+
+export interface FirstUseBootstrapHandoffPackage {
+  mode: 'DELEGATED_BOOTSTRAP_TRANSACTION' | 'COMPLETE_OPERATOR_HANDOFF';
+  planDigest: string;
+  provider: SupportedClosureProvider;
+  qualificationStatus: ProviderQualificationStatus;
+  rolePolicyPacks: PlanBoundPolicyPack[];
+  trustPolicyPrerequisites: string[];
+  runtimePrerequisites: string[];
+  secretNamesRequired: string[];
+  temporaryGrantRevocationSteps: string[];
+  readBackVerificationCommands: string[];
+  rollbackPlan: string[];
+  noIncrementalAdjustment: true;
+}
+
+export interface PermissionClosureReport {
+  schemaVersion: '1.0.0';
+  closureId: string;
+  status: 'CLOSED' | 'AUTHORITY_GAP';
+  exitCode: 0 | 1;
+  provider: SupportedClosureProvider;
+  qualificationStatus: ProviderQualificationStatus;
+  planDigest: string;
+  transactionId: string;
+  operationCoveragePercent: number;
+  lifecycleStageCoveragePercent: number;
+  roleIsolationVerified: boolean;
+  unresolvedPlaceholders: string[];
+  unmappedOperations: string[];
+  wildcardExceptions: Array<{ operationId: string; action: string; justification: string }>;
+  checks: PermissionClosureCheck[];
+  effectiveIam: EffectiveIamEvaluationResult;
+  rolePolicyPacks: PlanBoundPolicyPack[];
+  firstUseBootstrap: FirstUseBootstrapHandoffPackage;
+  authorityGap?: AuthorityGapDiagnosis;
+  generatedAt: string;
+}

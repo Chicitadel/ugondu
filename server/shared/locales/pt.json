@@ -1246,7 +1246,12 @@
       "failed_to_compile_compliance_evidence": "Falha ao compilar o pacote de evidências de conformidade.",
       "checkpoint_storage_endpoint_not_configured": "O endpoint de armazenamento do ponto de verificação não está configurado.",
       "unknown_action_type": "Tipo de ação desconhecido especificado na etapa de transação.",
-      "directadmin_unverified_instance_state": "O adaptador DirectAdmin impediu o retorno de um estado de instância não verificado para {id} em produção."
+      "directadmin_unverified_instance_state": "O adaptador DirectAdmin impediu o retorno de um estado de instância não verificado para {id} em produção.",
+      "replay_ledger_unreadable": "Não foi possível ler o registro antirrepetição; as decisões de repetição são recusadas.",
+      "replay_ledger_malformed": "O registro antirrepetição está malformado; as decisões de repetição são recusadas.",
+      "replay_ledger_invalid_structure": "O registro antirrepetição tem uma estrutura inválida; as decisões de repetição são recusadas.",
+      "replay_ledger_invalid_expiry": "O registro antirrepetição contém uma data de expiração inválida; as decisões de repetição são recusadas.",
+      "replay_ledger_lock_timeout": "O tempo limite para bloquear o registro antirrepetição foi excedido; a operação é recusada."
     },
     "system": {
       "unknown_passport_subcommand": "Desconhecido passaporte subcommand",

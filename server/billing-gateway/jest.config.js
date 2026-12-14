@@ -9,6 +9,7 @@ module.exports = {
     '^@ugondu/shared/(.*)$': '<rootDir>/../shared/dist/$1',
     '^@ugondu/shared$': '<rootDir>/../shared/dist/index.js',
   },
+  setupFilesAfterEnv: ['<rootDir>/tests/isolated-replay-ledger.setup.js'],
   testTimeout: 10000,
   coverageDirectory: 'coverage',
   collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts', '!src/__tests__/**'],

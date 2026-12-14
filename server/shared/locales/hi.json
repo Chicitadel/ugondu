@@ -1246,7 +1246,12 @@
       "failed_to_compile_compliance_evidence": "अनुपालन साक्ष्य पैकेज संकलित करने में विफल।",
       "checkpoint_storage_endpoint_not_configured": "चेकपॉइंट संग्रहण एंडपॉइंट कॉन्फ़िगर नहीं किया गया है।",
       "unknown_action_type": "लेन-देन चरण में अज्ञात क्रिया प्रकार निर्दिष्ट किया गया है।",
-      "directadmin_unverified_instance_state": "DirectAdmin एडाप्टर ने प्रोडक्शन में {id} के लिए असत्यापित इंस्टेंस स्थिति लौटाने से रोक दिया।"
+      "directadmin_unverified_instance_state": "DirectAdmin एडाप्टर ने प्रोडक्शन में {id} के लिए असत्यापित इंस्टेंस स्थिति लौटाने से रोक दिया।",
+      "replay_ledger_unreadable": "रीप्ले लेजर पढ़ा नहीं जा सकता; रीप्ले संबंधी निर्णय अस्वीकार किए जा रहे हैं।",
+      "replay_ledger_malformed": "रीप्ले लेजर विकृत है; रीप्ले संबंधी निर्णय अस्वीकार किए जा रहे हैं।",
+      "replay_ledger_invalid_structure": "रीप्ले लेजर की संरचना अमान्य है; रीप्ले संबंधी निर्णय अस्वीकार किए जा रहे हैं।",
+      "replay_ledger_invalid_expiry": "रीप्ले लेजर में समाप्ति समय अमान्य है; रीप्ले संबंधी निर्णय अस्वीकार किए जा रहे हैं।",
+      "replay_ledger_lock_timeout": "रीप्ले लेजर लॉक प्राप्त करने की समय-सीमा समाप्त हो गई; कार्रवाई अस्वीकार की गई।"
     },
     "system": {
       "unknown_passport_subcommand": "अज्ञात passport subcommand",

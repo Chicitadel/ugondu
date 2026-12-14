@@ -1,0 +1,1146 @@
+# Ugondu — COR Final Release Qualification Record
+
+**Assessment ID:** UG-COR-FINAL-2026-12-10  
+**Governance:** AR-GOV-COR-001 v1.0.0  
+**Assessment date:** 2026-12-10  
+**Repository:** https://github.com/Chicitadel/ugondu  
+**Working branch:** `feat/universal-bootstrap-preflight-closure-2026-12-10`  
+**Latest source implementation commit before this audit record:** `fff7ac2488d52c0ff9efd031458c3c31d1774a5b`  
+**Audit record commit:** `df157eccf6c0c12629b2d12448faee1e6f982ba1`  
+**Base:** `main` at `86455b5eba7d0c8dbf64c9a4e3e902a57fb75bcf`  
+**Disposition:** PARTIAL / RELEASE BLOCKED / NOT COR CERTIFIED
+
+## 1. Executive decision
+
+Ugondu has materially improved its bootstrap architecture, but it is not ready for final COR certification. The key design defect—treating generic bootstrap policy documents as sufficient proof of every deployment permission—has been addressed in the source design. The runtime now models permission closure, provider-specific naming intents, atomic reservation receipts, role-specific policy packs, and a mandatory pre-APPLY gate.
+
+The remaining blockers are not minor. There is no production-qualified durable name-registry adapter, no trusted live provider attestation adapter producing HMAC-signed effective-authority receipts, no provider-specific policy compiler/physical qualification for non-AWS providers, and no completed Akpati staging deployment/rollback. The latest candidate code was not rebuilt or tested in this execution environment; prior local test results supplied by the user refer to earlier commit `e8f1ce89`, not the current branch head.
+
+## 2. Baseline and synchronization
+
+- User-reported local working copy: `D:\ujomor-platform\products\ugondu`, branch `feat/universal-bootstrap-preflight-closure-2026-12-10`, clean at `e8f1ce89f75e1a6aa54f32f218de2cd47935df1b`.
+- GitHub comparison after audit delivery: branch is 60 commits ahead of `main`, 0 behind.
+- GitHub comparison from the user-reported local commit: branch is 42 commits ahead, 0 behind.
+- PR #83 is closed and unmerged at the earlier head `e8f1ce89`; it does not represent the latest branch state. New Draft PR #85 tracks the current branch head.
+- The current execution environment did not contain the Windows local working directory; local checkout status, uncommitted changes and synchronization could not be independently inspected. Do not overwrite or reset local work. Fetch and review the remote branch, then reconcile the 42 additional commits into the local working copy.
+- The protected `main` branch was not modified.
+
+## 3. Implemented changes in the current branch
+
+### UG-PERM-CLOSURE-001 — permission closure and first-use bootstrap
+
+- Added `PermissionClosureEngine.provePermissionClosure`.
+- Added role-specific policy-pack generation and fail-closed checks for unmapped operations, unresolved scopes, wildcard grants, missing role packs, missing prerequisites and rollback gaps.
+- Added HMAC verification of effective-authority receipts bound to provider, plan digest, role ARN, policy snapshot digest, verification time and expiry. Static policy JSON or a caller-supplied Boolean no longer qualifies as effective IAM evidence.
+- Changed AWS qualification from `PHYSICAL_VERIFIED` to `TARGET_DISCOVERY_VERIFIED_DEPLOYMENT_UNQUALIFIED`. An online SSM node is discovery evidence, not proof of deployment permission, successful deployment or rollback.
+- UPM now denies execution when the permission-closure proof is missing, unclosed, below 100% operation coverage or not role-isolated.
+- Azure closure without provider-native policy packs and evidence no longer reports `CLOSED`.
+
+### UG-NAME-001 — deployer-controlled naming and collision management
+
+- Added `ResourceNamingStrategy` with deterministic identity hashing, provider/resource profiles, collision attempts, owner-bound idempotent reservation receipts and receipt-digest verification.
+- Added `resource-naming-profile-catalog.json` with initial AWS, Azure, Kubernetes and GCP examples.
+- `derivePlanOperationGraph` now emits resource-name intents from the canonical profile catalogue.
+- `applyNameReservationsToPlan` validates reservation receipts, binds the reserved physical names to operations, emits resource-name bindings and recomputes the plan digest.
+- Permission closure now requires every deployer-controlled name intent to have a matching reservation and operation binding before APPLY.
+- Added a DynamoDB atomic name-registry capability contract, including first-use bootstrap and least-privilege permission requirements.
+- Existing resources are not automatically renamed or adopted without ownership proof.
+
+### UG-AKPATI-001 — Akpati staging profile
+
+- Added account `971671216490`, region `eu-west-3`, host `i-09d077ebb3f9dfa83`, and the reported SSM managed-node observations.
+- Added target-scoped SSM and Route53 policy templates.
+- Added explicit rollback command digest and pre-change DNS snapshot requirements.
+- Kept runtime secrets as names only: `AKPATI_MANDATAG_API_KEY` and `AEROBILL_API_KEY`.
+- The profile intentionally remains non-authoritative until unresolved parameters are obtained from AWS and approved.
+
+### Governance, validation and documentation
+
+- Updated universal bootstrap manifest, capability registry, policy-pack contract and bundle validator with mandatory naming and closure invariants.
+- Added the bundle usage guide, permission-closure report and resource-naming/collision-control design record.
+- Added regression tests for role isolation, signed authority receipts, naming determinism, collision retries, idempotent reservations, tampered receipts and reservation-to-plan binding.
+
+## 4. Fresh evidence and evidence limitations
+
+### Verified directly against GitHub in this assessment
+
+- Canonical COR master prompt was retrieved from the requested Air Roofers governance branch.
+- GitHub branch comparison: 59 commits ahead of `main`, 0 behind; 42 commits ahead of the user-reported local commit.
+- Latest branch commit at this assessment: `fff7ac2488d52c0ff9efd031458c3c31d1774a5b`.
+- Five canonical JSON artifacts parsed successfully: bootstrap manifest, capability registry, naming profile catalogue, AWS host-operation catalogue and Akpati deployment profile.
+- Source inspection confirmed the naming intent compiler, reservation-to-plan binding method, reservation closure gate, HMAC receipt verification and mandatory UPM missing-proof denial are present in the branch.
+- GitHub Actions lookup for the latest candidate returned no workflow runs; commit status lookup returned no status checks. This is not a CI pass.
+
+### Earlier test evidence supplied by the user (not fresh for current HEAD)
+
+The user-provided local execution record reports commit `e8f1ce89` with:
+- `npm run build`: PASS, 9 workspaces.
+- `server/capabilities`: PASS, 13 suites / 159 tests.
+- `server/engine-core`: PASS, 44 suites / 284 tests.
+- `server/uppie`: PASS, 18 suites / 281 tests.
+- `npm run test:bootstrap-fail-closed`: PASS, 11/11.
+- `permission-closure-apply-gate.test.mjs`: PASS, 1/1.
+- `npm run bootstrap:validate`: PASS; strict mode intentionally exits 2 without physical receipts.
+- `npm run verify:attribution`: PASS, 0 prohibited phrases across 4,767 files.
+
+These results predate 42 additional commits on the current branch. They are retained as historical evidence only and must not be used to certify the current head. The latest candidate is tracked by Draft PR #85; PR #83 was closed unmerged at the earlier head.
+
+## 5. Confirmed blockers
+
+### P0 — production name registry is not implemented
+
+The code contains the naming strategy and a registry port contract. The AWS catalogue describes a DynamoDB implementation and first-use permissions, but no production DynamoDB registry adapter/table, conditional-write integration, encryption/backup configuration, concurrency qualification or recovery test has been physically deployed. The name-binding fields must also be consumed by each provider deployment adapter and IaC template renderer. Until that is done, naming is not end-to-end operational.
+
+### P0 — trusted live authority attestation is not implemented
+
+The closure engine verifies HMAC-signed receipts, but no live AWS provider adapter has been deployed to inspect role trust, identity policies, attached/inline policies, permission boundaries, SCPs, session policies, resource policies, KMS key policies and actual assume-role/operation canaries, then sign a candidate-bound receipt. Do not inject a test receipt or static policy document into a live deployment.
+
+### P0 — Akpati AWS permissions and physical deployment remain blocked
+
+The user-provided live probe reports:
+- `UgonduPhysicalTest` is `arn:aws:iam::971671216490:user/UgonduPhysicalTest`.
+- EC2 instance `i-09d077ebb3f9dfa83` is running.
+- SSM reports `Online`, agent `3.3.5390.0`, Amazon Linux 2023.
+- `route53:ListHostedZones` returns `AccessDenied`.
+- `iam:ListAttachedUserPolicies` returns `AccessDenied`.
+
+Therefore hosted-zone ID, exact record names/types, SSM document ARN/version, effective role policy state and the live PR #13 deployment cannot be verified. No Route53 mutation, candidate deployment, rollback rehearsal or secret retrieval was performed by this assessment.
+
+### P1 — provider parity remains incomplete
+
+AWS has capability compilation and target discovery but not full physical deployment qualification. GCP remains `BOOTSTRAP_VERIFIED_WORKLOAD_UNQUALIFIED`. Azure, Kubernetes, VPS/private cloud, cPanel/DirectAdmin shared hosting and generic hosting remain `UNQUALIFIED`. Provider-specific native policy generation, identity/trust models, name reservation backends, rollback and physical receipts are still required.
+
+### P1 — current branch is not freshly built or tested
+
+The local Windows checkout was unavailable to this execution environment. No GitHub Actions run or status check was returned for the latest commit. Rebuild, typecheck, unit/integration suites, bundle validation, governance validation and exact-head CI must run after the latest branch updates.
+
+## 6. Required next qualification sequence
+
+1. Reconcile the 42 remote commits into the user's local working copy without reset or force-push; inspect any local changes first.
+2. Run current-head build, typecheck, all capability/engine-core/UPPIE suites, naming tests, bootstrap fail-closed tests, bundle validation and governance checks. Publish logs against the exact head SHA.
+3. Implement the durable AWS DynamoDB name registry adapter with atomic conditional writes, encryption, PITR, ownership readback, concurrent reservation tests and recovery. Implement equivalent transactional adapters before claiming other providers.
+4. Implement provider name-binding consumption in CloudFormation/Terraform and each supported provider adapter; verify the exact physical names and ownership metadata after apply.
+5. Implement the trusted AWS effective-authority readback/attestation adapter; test positive, explicit-deny, boundary, SCP, session-policy, trust, resource-policy and KMS cases.
+6. Obtain the authorized AWS staging role and all target-specific data. Complete the one-time first-use bootstrap, read back every policy/trust/boundary, revoke temporary bootstrap grants, and verify no incremental permission adjustment is needed.
+7. Deploy Akpati PR #13 commit `238d26c4` only after approval and complete closure. Verify service health, live Mandatag/AeroBill secret resolution without exposure, DNS propagation/readback, candidate revision and rollback to the preserved previous revision.
+8. Complete provider-specific physical qualification and independent security review. Only then reconsider COR certification.
+
+## 7. Final disposition
+
+**PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+The architecture and code controls have materially improved, but the durable name registry, live authority attestation, provider adapter execution, fresh exact-head tests and Akpati physical staging deployment remain open. No production deployment is authorized by this report.
+
+---
+
+## 8. Continuation remediation & exact-head verification (2026-12-10)
+
+### Implemented in this continuation
+1. **Durable DynamoDB Name Registry Adapter (`server/capabilities/src/continuity/DynamoDbResourceNameRegistry.ts`)**:
+   - Implements `ResourceNameRegistryPort` with atomic conditional writes (`attribute_not_exists(scopeKey)`), consistent read-back verification (`--consistent-read`), idempotent owner re-entry (`ALREADY_RESERVED_BY_OWNER`), collision retry signaling (`COLLISION`), and owner-guarded compensation (`releaseReservation`).
+2. **Trusted Live IAM Readback & HMAC Attestation Adapter (`server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts`)**:
+   - Inspects live AWS STS/IAM role trust policy, attached managed policies, inline policies, permissions boundary, and `SimulatePrincipalPolicy`, evaluates effective authority via `PermissionClosureEngine`, and signs a candidate-bound HMAC-SHA256 `LiveAuthorityReceipt` only when zero denies exist; fails closed on `AccessDenied`.
+3. **Provider Physical-Name Binding & Pre-`APPLY` Gate (`server/engine-core/src/fabric/provisioning-engine.ts`, `server/engine-core/src/upm/policy-gate.ts`)**:
+   - `ProvisioningEngine.executePlan` enforces `UpmExecutionGate.assertPermissionClosureBeforeApply` when `permissionClosureProof` is attached and binds `auth.resourceNameBindings` (`deployerPhysicalName`) onto IR nodes while rejecting conflicting physical names.
+4. **Test Fixes**:
+   - Fixed `async` test signature in `server/capabilities/src/tests/universal-bootstrap-runtime.spec.ts:90`, updated `tests/bootstrap-bundle-integrity.test.mjs:42` to match the full 40-char `existing_service_revision` SHA, and updated `server/engine-core` fabric/UPM tests to supply valid `permissionClosureProof` objects.
+
+### Fresh Exact-Head Test & Validation Evidence
+- `npm run build` (all 9 workspaces): **PASS**
+- `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm --workspace=server/capabilities run test`: **PASS** (15 suites, 167 tests)
+- `npm --workspace=server/engine-core run test`: **PASS** (44 suites, 284 tests)
+- `npm --workspace=server/uppie run test`: **PASS** (18 suites, 281 tests)
+- `npm run test:bootstrap-fail-closed`: **PASS** (11/11 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS** (`--strict` exits `2` as expected without physical receipts)
+- `npm run verify:attribution`: **PASS** (0 prohibited AI phrases across 4,775 tracked files)
+
+### Remaining External & Physical Blockers
+- Live AWS `UgonduPhysicalTest` IAM `AccessDenied` on `route53:ListHostedZones` and `iam:ListAttachedUserPolicies` (blocks live DynamoDB table provisioning, live IAM attestation run, Akpati PR #13 `238d26c4` deployment, and rollback rehearsal).
+- Physical qualification of GCP workloads, Azure, Kubernetes, VPS, and shared hosting.
+
+
+## 9. Continuation security hardening after the reported 3d8e43ee baseline
+
+**Source findings corrected in subsequent branch commits:**
+
+1. **UG-UPM-SEAL-002 — mutable authorization evidence:** authorization sealing now includes the permission-closure proof, deployer resource-name bindings, authorization ID and expiry. Added adversarial tests proving proof/name tampering invalidates the seal.
+2. **UG-FABRIC-NAME-003 — name not reaching provider:** provisioning now maps the signed reserved name into the provider handler's actual `name` or `instanceName` field. Original caller name is retained as `requestedLogicalName`; unsupported config shapes fail closed. Regression tests assert actual provider create calls receive the reserved name.
+3. **UG-NAME-004 — reservation deletion/reuse:** DynamoDB rollback compensation now marks a reservation `ABORTED` instead of deleting it. An aborted name remains tombstoned; retries use the next deterministic suffix.
+4. **UG-IAM-ATTEST-005 — incomplete IAM layers:** attestation requires explicit inspection coverage for trust, identity policies, boundary, SCPs, session policies, resource policies, KMS key policies, AssumeRole canary and complete simulation. Missing coverage returns `AUTHORITY_GAP` before receipt issuance. The current AWS CLI transport explicitly marks unsupported layers false; this prevents a false positive.
+5. **UG-IAM-TRUST-006 — trust-policy model mismatch:** trust policy evaluation now uses `Principal` and `Action`, not a nonexistent `Resource` field. Only exact AWS principal ARNs without unsupported conditions are accepted; unsupported principal forms/conditions fail closed.
+6. **UG-IAM-SIGN-007 — symmetric signer trust:** replaced process-shared HMAC authority receipts with AWS KMS asymmetric `RSASSA_PSS_SHA_256` signing and pinned-public-key verification. Private key material remains in KMS.
+
+### Current exact-head CI evidence (GitHub)
+
+The branch currently has 97 commits ahead of `main`, 0 behind. The latest branch head is `7bd7a1e71247ac1e6667ac08c9a03c51bde8b890`. It is 35 commits ahead of the user's last reported local HEAD `3d8e43eea2d91025564173d8571aef8896b5f441`; local sync is no longer current.
+
+- Ugondu CI run #177 failed during `npm run build`; its checked-out PR merge ref was `90a8f8a250b438258bed580a43c80ccbc926040f` (PR head ancestor `700b19eda3ed456af4bf658d40042d41f7413b20`). TypeScript errors showed the provider-name binding loop had been inserted into `preview()` rather than `executePlan()`, plus two type-narrowing errors in the IAM/KMS code. Workspace tests were skipped after build failure.
+- The follow-up commits restored `preview()` and `executePlan()`, moved name binding into `executePlan()`, narrowed IAM action/resource fields and KMS key ID. The latest head has not yet been rebuilt by CI; the corrections are not yet independently verified.
+- COR Certification run #1671 failed at Build. The AWS Physical Qualification Gate job was skipped; the COR final gate failed because mandatory checks did not pass; evidence upload failed after earlier stages were skipped.
+- CI/CD run #1789 was cancelled after the foundational workspace build failed. Linux Go thin-client jobs passed; most downstream build/test jobs were cancelled or skipped.
+- Deployment Manifest Qualification run #540 completed successfully: ECS task-definition rendering and fail-closed validation, CloudFormation lint and missing-identifier rejection passed.
+- No combined commit status checks were returned for latest head `7bd7a1e7`.
+- Earlier local test evidence reported for `3d8e43ee` predates the 35 subsequent commits and does not qualify the current head.
+
+### Additional physical blockers
+
+- The AWS CLI inspection transport currently reports Organizations SCP, session policy, resource policy, KMS key policy and AssumeRole canary coverage as incomplete. This is intentional fail-closed behavior; provider-specific readback adapters must implement and verify those layers before AWS attestation can succeed.
+- A dedicated KMS asymmetric signing key, pinned public key, key policy and least-privilege signing role must be provisioned and physically verified.
+- The DynamoDB table, encryption, PITR, schema and concurrency/recovery behavior still require live provisioning and physical qualification. The adapter's unit test uses an in-memory conditional transport and is not proof of a deployed DynamoDB table.
+- AWS Route53/IAM access denials and Akpati deployment/rollback blockers remain unresolved.
+
+
+## 10. CI failure analysis and corrective follow-up (2026-12-10)
+
+### GitHub evidence for candidate ancestor `700b19eda3ed456af4bf658d40042d41f7413b20`
+
+- Ugondu CI run #177 failed during the monorepo build. Attribution governance passed (0 prohibited phrases across 4,778 tracked files), T03 tokenization audit passed (0 raw string violations, 0 parameter mismatches), and repository anti-stub validation passed (4,778 tracked files, 0 violations).
+- Build errors exposed an integration-edit defect: the resource-name binding loop had been inserted into `preview()` rather than `executePlan()`, removing the latter method; additional TypeScript narrowing errors existed in the KMS signer and IAM policy matcher. Tests after the build were skipped.
+- Corrective commits restored `preview()`, restored `executePlan()` with the signed binding loop in the correct method, narrowed KMS `KeyId` after response validation, and narrowed optional IAM action/resource fields.
+- Deployment Manifest Qualification run #540 completed successfully: ECS task-definition rendering/fail-closed validation and CloudFormation template lint passed.
+- COR Certification run #1671 and CI/CD run #1789 were still in progress at last inspection. The AWS Physical Qualification Gate job was skipped.
+- The corrections were pushed after run #177; there is no completed exact-head CI evidence for corrected commit `2806a2c4` at this time. Do not report the failed build as resolved until fresh CI passes.
+
+### Repository synchronization
+
+The user reported local HEAD and remote HEAD both at `3d8e43eea2d91025564173d8571aef8896b5f441`, with a clean working tree. GitHub now shows the working branch 32 commits ahead of that reported local commit and 0 behind. The local checkout has not been updated by this execution environment; local synchronization is therefore no longer current. Reconcile the latest remote branch using a reviewed fast-forward after inspecting local status.
+
+
+## 11. Latest exact-head synchronization and CI disposition (2026-12-10)
+
+- Current branch head: `d91fcfc2e42ac93d49cc1ae18ba32cb4096ec299`.
+- Branch comparison: 98 commits ahead of `main`, 0 behind.
+- Relative to the user's reported local HEAD `3d8e43eea2d91025564173d8571aef8896b5f441`, remote branch is 36 commits ahead and 0 behind. The local checkout was clean and synchronized at the reported SHA, but this execution continued on GitHub after that point; the local checkout is no longer current.
+- PR #85 remains open and Draft. PR #83 remains closed and unmerged.
+- Fresh exact-head Actions runs have now been queued for candidate `d91fcfc2`: COR Certification #1676, Deployment Manifest Qualification #545 and CI/CD #1794. At last inspection, Deployment Manifest Qualification was starting and the other runs were queued/pending; no combined commit status checks were returned. The earlier failed CI/COR runs remain tied to ancestor merge ref `90a8f8a` at `700b19ed`, not this corrected head.
+- Workflow dependency warning: `canonicalize@5.1.0` declares Node `>=22`, while the observed CI runner used Node 20.20.2. The same install reported 32 dependency vulnerabilities (24 moderate, 7 high, 1 critical). Resolve the Node engine mismatch and triage the audit findings before release.
+
+### Final current blockers
+1. Latest branch requires fresh build/typecheck/tests after the corrective commits; the previous CI build failed.
+2. Live AWS IAM inspection coverage is intentionally incomplete for SCPs, session policies, resource policies, KMS key policies and AssumeRole canary; no AWS attestation can pass until those adapters are implemented and verified.
+3. KMS signing key, pinned public key, key policy and signer role have not been provisioned/read back.
+4. DynamoDB registry table, encryption, PITR, schema, conditional concurrency and recovery remain unqualified in AWS.
+5. AWS Route53/IAM access denials and Akpati staging/rollback remain unresolved.
+6. GCP, Azure, Kubernetes, VPS and shared-hosting physical qualification remains outstanding.
+
+**Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 12. Local synchronization, exact-head monorepo verification & AWS probe (2026-12-10)
+
+### Repository & Fixes
+- Synchronized local `feat/universal-bootstrap-preflight-closure-2026-12-10` with `origin` at `559b2a57e7a97a9b8b1f6f91404752f587a1049a`.
+- Fixed `ProvisioningEngine.provisionNode` (`server/engine-core/src/fabric/provisioning-engine.ts`) to preserve `requestedLogicalName` and `deployerPhysicalName` after `handler.validate(node.id, config)`.
+- Updated trust policy test fixtures in `server/capabilities/src/tests/universal-bootstrap-runtime.spec.ts` to use AWS `Principal: { AWS: ... }` format matching `evaluateTrustPolicy`.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` (all 9 workspaces): **PASS**
+- `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm test` (all workspaces): **PASS**
+  - `@ugondu/shared`: 2 suites, 63 tests
+  - `@airroofers/ugondu-engine-core`: 44 suites, 284 tests
+  - `@airroofers/ugondu-billing-gateway`: PASS
+  - `@airroofers/ugondu-plugin-manager`: PASS
+  - `@airroofers/ugondu-event-bus`: PASS
+  - `@airroofers/ugondu-repository-adapter`: 1 suite, 17 tests
+  - `@ugondu/uppie`: 18 suites, 281 tests
+  - `@ugondu/capabilities`: 15 suites, 168 tests
+  - `@ugondu/e2e-tests`: 2 suites, 7 tests
+- `npm run test:bootstrap-fail-closed`: **PASS** (11/11 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS** (`--strict` exits `2` without physical receipts)
+- `npm run verify:attribution`: **PASS**
+- `npm run verify:t03`: **PASS** (0 raw string violations across 718 files / 1,570 token call sites)
+- `npm run verify:t04`: **PASS** (5/5 microservice conformance gates)
+
+### Fresh AWS `eu-west-3` Read-Only Probe (`2026-12-10`)
+- Caller `arn:aws:iam::971671216490:user/UgonduPhysicalTest` returned `AccessDenied` / `AccessDeniedException` on:
+  - `dynamodb:ListTables` (`eu-west-3`)
+  - `kms:ListKeys` (`eu-west-3`)
+  - `route53:ListHostedZones`
+  - `iam:ListAttachedUserPolicies`
+- Physical AWS qualification (DynamoDB table, KMS signing key, Route53/IAM readback, Akpati PR `#13` `238d26c4` deployment, and rollback rehearsal) remains **BLOCKED** pending external AWS IAM authorization.
+
+**Disposition: PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 13. Root-Bootstrap Lifecycle & Bundle Reconciliation (2026-12-10)
+
+### Implemented Controls
+1. **Non-Circular `ROOT_BOOTSTRAP` Lifecycle ([`RootBootstrapEngine.ts`](../../server/capabilities/src/continuity/RootBootstrapEngine.ts))**:
+   - Resolves the empty-target circular dependency by running `EMPTY_TARGET` -> `BUNDLE_AND_TARGET_PREFLIGHT` -> `ROOT_AUTHORITY_VERIFICATION` -> `ROOT_BOOTSTRAP` (KMS signing infrastructure, deterministic DynamoDB naming registry table, KMS encryption + PITR verification, minimum `bootstrap_authority`, signed `RSASSA_PSS_SHA_256` evidence, and verified temporary privilege revocation) before `NORMAL_DEPLOYER_NAME_RESERVATION`.
+2. **Root-Bootstrap Regression Suite ([`root-bootstrap-engine.spec.ts`](../../server/capabilities/src/tests/root-bootstrap-engine.spec.ts))**:
+   - Covers all 9 required scenarios: empty cloud account, existing registry, partially provisioned registry (reconciles encryption + PITR), interrupted bootstrap resume, concurrent first-time initialization, insufficient root authority (`AUTHORITY_GAP`), corrupt registry with PITR recovery guidance, unavailable signing key, and temporary privilege revocation failure.
+3. **Manifest, Capability & Guide Reconciliation**:
+   - Updated [`universal-bootstrap-bundle.json`](../../.governance/platform/bootstrap/universal-bootstrap-bundle.json) `execution_order` and `bundle_invariants` to enforce `ROOT_BOOTSTRAP` before `NORMAL_DEPLOYER_NAME_RESERVATION`.
+   - Updated [`universal-bootstrap-capabilities.json`](../../.governance/platform/bootstrap/universal-bootstrap-capabilities.json) to distinguish source-implemented adapters (`SOURCE_ADAPTER_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING`) from physically qualified capabilities.
+   - Reconciled [`UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md`](../bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md) to document `RootBootstrapEngine` and reflect that `DynamoDbResourceNameRegistry` is implemented in source.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` (all 9 workspaces): **PASS**
+- `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm test` (all 9 workspaces including `root-bootstrap-engine.spec.ts`): **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS**
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS**
+- `npm run bootstrap:validate`: **PASS**
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+### Remaining External & Physical Blockers
+- Live AWS `UgonduPhysicalTest` IAM `AccessDenied` on `dynamodb:ListTables`, `kms:ListKeys`, `route53:ListHostedZones`, and `iam:ListAttachedUserPolicies`.
+- Live empty-account AWS root-bootstrap execution, DynamoDB table + KMS key physical qualification, complete IAM inspection layers (SCP, session, resource, KMS key policies, AssumeRole canary), Akpati PR `#13` (`238d26c4`) staging deployment/rollback, and non-AWS provider physical qualifications remain **BLOCKED** pending AWS IAM authorization.
+
+**Disposition: PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+
+## 14. AWS Read-Only Discovery Denial Remediation Handoff (2026-12-10)
+
+### Implemented in repository
+- Added `policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json` with only the four observed read-only actions:
+  - `dynamodb:ListTables`, restricted by `aws:RequestedRegion=eu-west-3` because the list action does not support table-level resource scoping.
+  - `kms:ListKeys`, restricted by `aws:RequestedRegion=eu-west-3`; no key-use or key-administration permissions are included.
+  - `route53:ListHostedZones`, with `Resource: "*"` because the hosted-zone listing API is account-wide and does not support resource-level scoping.
+  - `iam:ListAttachedUserPolicies`, restricted to `arn:aws:iam::971671216490:user/UgonduPhysicalTest`.
+- Added `docs/audit/UGONDU_AWS_READONLY_DISCOVERY_IAM_HANDOFF_2026-12-10.md` with authorized-administrator attachment instructions, identity verification, read-only probes and explicit-deny troubleshooting.
+- Registered both artifacts as required bootstrap-bundle contents.
+- Added a regression test asserting the exact four-action allowlist, regional conditions, exact IAM user ARN, absence of mutation/privilege actions and manifest registration.
+
+### Verification boundary
+- GitHub source artifacts and JSON syntax are verified.
+- AWS policy attachment has **not** been executed: the current UgonduPhysicalTest identity is denied and cannot grant itself IAM permissions. An AWS administrator/delegated IAM administrator must attach the policy.
+- Live readback of all four commands remains pending. If an SCP, permissions boundary, session policy or explicit deny applies, the identity-policy grant alone will not override it.
+- This read-only discovery policy does not grant RootBootstrap provisioning permissions or Akpati deployment permissions.
+
+**Finding UG-AWS-DISCOVERY-IAM-001: IMPLEMENTED IN SOURCE / AWS ATTACHMENT BLOCKED.**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 15. AWS Discovery Policy Attachment & Live Read-Back Verified (2026-12-10)
+
+- Created customer-managed IAM policy `arn:aws:iam::971671216490:policy/UgonduPhysicalTestDiscoveryReadOnly` using the exact unmodified JSON from `policy-packs/aws/cor/bootstrap/ugondu-physical-test-discovery-readonly.json` and attached it directly to `UgonduPhysicalTest` in the authenticated AWS IAM Console (inline attachment hit the 2,048-char per-user inline quota).
+- Verified all four read-only discovery commands under `arn:aws:iam::971671216490:user/UgonduPhysicalTest`:
+  - `aws dynamodb list-tables --region eu-west-3 --max-items 1` -> **PASS** (`TableNames: []`, confirming empty `eu-west-3` DynamoDB state for `ROOT_BOOTSTRAP`)
+  - `aws kms list-keys --region eu-west-3 --limit 1` -> **PASS** (returned KMS key `a330e0bc-e4f0-4910-8ffa-c6baa26c9e06`)
+  - `aws route53 list-hosted-zones --max-items 1` -> **PASS** (`HostedZones: []`, confirming no Route53 hosted zones in account `971671216490`)
+  - `aws iam list-attached-user-policies --user-name UgonduPhysicalTest` -> **PASS** (confirmed `UgonduPhysicalTestDiscoveryReadOnly` attached)
+- **Finding UG-AWS-DISCOVERY-IAM-001: VERIFIED.**
+- **Remaining Blockers:** Physical `ROOT_BOOTSTRAP` execution (DynamoDB table + KMS signing key provisioning), complete IAM inspection layer adapters (SCP, session, resource, KMS key policies, AssumeRole canary), Akpati PR `#13` (`238d26c4`) staging deployment + DNS/rollback qualification (note: `HostedZones: []` in account `971671216490`), and non-AWS provider physical qualifications.
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+
+---
+
+## 16. Final continuation — naming authority, root bootstrap safety and AWS discovery closure (2026-12-10)
+
+> This is the current authoritative status snapshot and supersedes earlier contradictory/pending statements in this record.
+
+### Latest repository state
+
+- Repository: `Chicitadel/ugondu`
+- Branch: `feat/universal-bootstrap-preflight-closure-2026-12-10`
+- Current branch head at this record update: `1a227c6cb988ad0e84a06fde47ed9c77be3c7827`
+- PR: [#85](https://github.com/Chicitadel/ugondu/pull/85), open and Draft.
+- The user reported the local Windows checkout synchronized and clean at `310af174f9069ef7bd1b82d584877b79a949abaf`. The remote branch is now 22 commits ahead of that reported local SHA and 0 behind it. The local checkout therefore requires a reviewed fast-forward/reconciliation; this execution environment cannot inspect or update the Windows working tree.
+- The latest exact-head Actions runs were queued/in progress when recorded: Ugondu CI #210, Deployment Manifest Qualification #573, COR Certification #1704 and CI/CD #1822. These are not yet pass evidence. Earlier successful CI #188 and Deployment Manifest #551 were for ancestor SHA `310af174`, not this latest head.
+
+### Implemented source and bundle changes
+
+1. **Deployer-owned naming strengthened**
+   - Full canonical identity tuple is serialized unambiguously and hashed with SHA-256; reservation owner key binds provider, account/tenant, partition, region, parent, resource type, logical resource and deployment identity.
+   - Scope keys now include account identity for account/parent/cluster/namespace scopes and project identity for project/namespace scopes; components are length-prefixed.
+   - Profiles validate required identity, length bounds, pattern compilation and full-string matching. Candidate suffix is 64-bit; full identity digest remains 256-bit.
+   - Runtime now requires exactly one resource-specific profile or one explicit, reasoned exemption. Unknown provider/resource combinations produce `AUTHORITY_GAP` before APPLY.
+   - Catalog now classifies all AWS resource types present in `UniversalBootstrapCompiler.ts` as deployer-assigned profiles, provider-generated physical IDs, or caller-approved DNS identifiers. ECS service naming scope binds to its cluster ARN.
+   - Regression coverage added for full-identity ownership, project/parent scope isolation, malformed profiles, and unknown-resource fail-closed behavior.
+
+2. **Root bootstrap safety strengthened**
+   - Root table, KMS alias and IAM role names are deterministic, length-bounded and include a target-identity suffix.
+   - Existing root resources must expose matching `ownerIdentityDigest` and `managedBy` metadata; IAM bootstrap role must also pass trust-policy verification. Foreign same-name resources are not adopted.
+   - DynamoDB registry must be ACTIVE, have the expected key schema, KMS encryption bound to the exact root signing key ARN, and PITR enabled.
+   - Temporary bootstrap grant cleanup is attempted even when role-policy setup may have succeeded remotely but the client failed, or when evidence signing fails. Cleanup must be idempotent and verify absence by read-back.
+   - Regression suite expanded to 17 root-bootstrap scenarios, including foreign-resource rejection, trust failure, signer failure cleanup, uncertain grant-setup cleanup, KMS-key mismatch and bounded root naming.
+
+3. **Bundle and capability inventory expanded**
+   - Required package contents now include the durable registry adapter, live IAM attestation adapter, root-bootstrap contract, and naming/root/registry regression suites.
+   - Bundle invariants require profile-or-exemption coverage for every planned resource, owner-identity readback before adoption, and temporary-grant cleanup on all failure paths.
+   - The bundle explicitly records that an abstract transport interface and mock tests are not a concrete provider implementation or physical qualification.
+
+4. **AWS discovery permission closure**
+   - Customer-managed policy `arn:aws:iam::971671216490:policy/UgonduPhysicalTestDiscoveryReadOnly` is reported attached to `UgonduPhysicalTest`.
+   - User-supplied live CLI read-back records PASS for `dynamodb:ListTables` (empty table list in `eu-west-3`), `kms:ListKeys` (one key returned), `route53:ListHostedZones` (empty hosted-zone list) and `iam:ListAttachedUserPolicies` (policy visible among attached policies).
+   - Finding `UG-AWS-DISCOVERY-IAM-001` is **VERIFIED**. CloudTrail event IDs and an independently captured managed-policy version document were not included in the supplied evidence; retain them as supplementary audit evidence.
+
+### Remaining release blockers — not waived
+
+1. **P0 — no concrete AWS RootBootstrapTransport adapter.** `RootBootstrapEngine` is an orchestration engine plus abstract interface; the repository still has no concrete AWS implementation for KMS key/alias operations, DynamoDB create/describe/encryption/PITR, IAM bootstrap role/trust/policy setup and verified cleanup. The empty-account bootstrap cannot yet be physically executed by this code.
+2. **P0 — physical DynamoDB registry qualification.** The AWS CLI registry adapter exists in source, but tests use an in-memory transport. Real table schema, KMS encryption, PITR, ownership tags, conditional concurrency, throttling/retry and recovery are unverified.
+3. **P0 — live effective-IAM inspection remains incomplete.** The AWS CLI attestation transport explicitly reports SCP, session policy, resource policy, KMS key policy and AssumeRole-canary coverage as false. It therefore fails closed and cannot issue a production authority receipt. Implement and verify those layers.
+4. **P1 — provider conflict retry and global uniqueness.** The account-local DynamoDB registry cannot guarantee globally unique names across accounts. Provider-side conflict must be captured, followed by deterministic re-reservation and plan/policy digest recompilation before retry; this end-to-end path is not yet physically qualified.
+5. **P0 — Akpati deployment gate.** No Akpati PR #13 (`238d26c4`) staging deployment, health verification, DNS mutation or rollback rehearsal has been performed. The reported Route 53 list was empty, so an approved hosted-zone binding is still needed.
+6. **P1 — provider parity.** GCP workload deployment, Azure, Kubernetes, VPS/private cloud and shared hosting remain physically unqualified.
+7. **P1 — exact-head verification.** The four Actions runs listed above must complete successfully on the final commit. Earlier ancestor checks and earlier local tests do not certify this revision.
+
+### Current disposition
+
+**PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Keep PR #85 Draft. The four AWS read-only discovery denials are closed, and source-level naming/root-bootstrap safeguards have been strengthened. Do not execute a real deployment until the concrete AWS root transport, complete effective-authority inspection, physical registry qualification and exact-head CI are complete.
+
+---
+
+## 17. AST Regression Fix, AWS Root Transport & Detached Bundle Signature Verification (2026-12-10)
+
+### Implemented Controls
+1. **`UG-COR-BOOT-001` — AST-Based Root Bootstrap Action Extraction ([`tests/bootstrap-bundle-integrity.test.mjs`](../../tests/bootstrap-bundle-integrity.test.mjs))**:
+   - Replaced the brittle regex extractor with TypeScript AST parsing (`ts.createSourceFile`) for `REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS` and `REQUIRED_ROOT_BOOTSTRAP_ROLE_ACTIONS`, asserting zero duplicates and exact set equality against the five root bootstrap policy templates.
+2. **`UG-COR-BOOT-002` — Concrete AWS CLI Root Bootstrap Transport ([`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts))**:
+   - Implements `RootBootstrapTransport` over `aws` CLI with injectable `AwsCliJsonRunner`, covering STS caller verification, IAM role/tag/trust/inline/managed-policy hash verification, KMS key inspection/creation/tagging/signing (`RSASSA_PSS_SHA_256`), DynamoDB registry table creation/encryption/PITR/deletion-protection/resource-policy readback, 900s tagged `sts:AssumeRole` session isolation, temporary grant detachment + readback, and `DynamoDbRootBootstrapLeaseAdapter` delegation.
+3. **`UG-COR-SEC-001` — Detached Bundle Signature Verification ([`UniversalBootstrapRuntime.ts`](../../server/capabilities/src/continuity/UniversalBootstrapRuntime.ts))**:
+   - Added `computeBundleArtifactManifestDigest` and `verifyDetachedBundleSignature` (`RSASSA_PSS_SHA_256` and `ED25519`) over the canonical bundle manifest and all required package artifact SHA-256 digests.
+4. **Unit Coverage ([`aws-root-transport-and-bundle-sig.spec.ts`](../../server/capabilities/src/tests/aws-root-transport-and-bundle-sig.spec.ts))**:
+   - Exercises `AwsCliRootBootstrapTransport` end-to-end with a mocked AWS CLI runner and tests valid/tampered detached bundle signatures.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` (all 9 workspaces): **PASS**
+- `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS**
+- `npm test` (all 9 workspaces): **PASS**
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+### Remaining Physical & Multi-Provider Blockers
+- Live AWS `ROOT_BOOTSTRAP` execution (provisioning the DynamoDB registry table, KMS signing key, and pre-provisioned IAM roles/policies per [`UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md`](UGONDU_ROOT_BOOTSTRAP_IAM_HANDOFF_2026-12-10.md)).
+- Complete AWS effective-IAM inspection adapters (`UG-COR-BOOT-003`), physical DynamoDB encryption/PITR/lease concurrency qualification (`UG-COR-BOOT-004`), Akpati PR `#13` (`238d26c4`) staging deployment + rollback (`UG-COR-DEP-001`), and multi-provider physical qualification (`UG-COR-MULTI-001`).
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 18. CI/CD Root Dependency Removal, Transport Read-Back Hardening & Bundle Signature Enforcement (2026-12-10)
+
+### Implemented Controls
+1. **CI/CD Root Test Fix ([`tests/bootstrap-bundle-integrity.test.mjs`](../../tests/bootstrap-bundle-integrity.test.mjs))**:
+   - Removed the undeclared root `typescript` module dependency (`ERR_MODULE_NOT_FOUND` in CI/CD #1961) by implementing a zero-dependency comment-stripping balanced-bracket extractor that enforces literal-only elements, zero duplicates, and exact set equality against the five root bootstrap policy templates.
+2. **AWS Root Transport Read-Back & Isolation ([`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts))**:
+   - `verifyRootAuthority` now runs `iam simulate-principal-policy` on `callerPrincipalArn` for `requiredCallerActions` and fails closed on any non-`allowed` evaluation.
+   - `ensureMinimumBootstrapAuthority` replaces hardcoded `true` flags with actual AWS read-back of `iam get-role` (trust policy), `iam list-role-policies` (zero inline policies), `iam list-attached-role-policies`, and `iam get-policy-version` (canonical SHA-256 comparison against `policySha256`), and isolates STS session credentials per transaction in `sessionEnvs`.
+   - `provisionSigningKey` applies `keyPolicyDocument` via `--policy` / `kms put-key-policy` and verifies `kms get-key-policy` SHA-256 read-back against `keyPolicySha256`.
+3. **Detached Bundle Signature Enforcement & Manifest Reconciliation ([`UniversalBootstrapRuntime.ts`](../../server/capabilities/src/continuity/UniversalBootstrapRuntime.ts), [`universal-bootstrap-bundle.json`](../../.governance/platform/bootstrap/universal-bootstrap-bundle.json))**:
+   - `loadUniversalBootstrapBundle` enforces `verifyDetachedBundleSignature` whenever `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` is configured (without recursion), and `universal-bootstrap-bundle.json` `required_package_contents` and `non_claims` are reconciled with the implemented source controls.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` (all 9 workspaces): **PASS**
+- `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests, without `typescript` at root)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS**
+- `npm test` (all 9 workspaces: `shared` 63, `engine-core` 284, `repository-adapter` 17, `uppie` 281, `capabilities` 18 suites / 216 tests, `e2e-tests` 7): **PASS**
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 19. Remediation of `UG-COR-BOOT-005..008`, `UG-COR-SEC-002`, and `UG-COR-GOV-001` (2026-12-10)
+
+### Implemented Controls
+1. **`UG-COR-BOOT-005` & `UG-COR-BOOT-006` ([`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts))**:
+   - `verifyRootAuthority` enforces 1-to-1 `EvaluationResults` coverage (empty/incomplete/duplicate simulation results fail closed), evaluates `requiredRoleActions` via `iam simulate-principal-policy`, and verifies `callerActivationPolicySha256` and `callerProvisionerPolicySha256` against caller-attached policies.
+2. **`UG-COR-BOOT-007` ([`RootBootstrapEngine.ts`](../../server/capabilities/src/continuity/RootBootstrapEngine.ts), [`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts))**:
+   - `RootBootstrapEngine` renders `root-bootstrap-kms-key-policy.template.json` via `renderRootKmsKeyPolicyDocument` and passes `keyPolicyDocument` into `provisionSigningKey`, which applies it via `--policy` + `kms put-key-policy` and verifies `kms get-key-policy` SHA-256 read-back.
+3. **`UG-COR-BOOT-008` ([`RootBootstrapEngine.ts`](../../server/capabilities/src/continuity/RootBootstrapEngine.ts), [`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts))**:
+   - Removed mutable `latestSessionKey`; `signDigest` requires explicit transaction-bound `sessionKey` lookup in `sessionEnvs` and fails closed with `ROOT_BOOTSTRAP_SESSION_CREDENTIALS_MISSING` if absent.
+4. **`UG-COR-SEC-002` ([`UniversalBootstrapRuntime.ts`](../../server/capabilities/src/continuity/UniversalBootstrapRuntime.ts))**:
+   - `loadUniversalBootstrapBundle` enforces detached bundle signature verification in production (`NODE_ENV=production`), when `UGONDU_REQUIRE_BUNDLE_SIGNATURE=true`, or when `requireDetachedSignature: true` is passed, throwing `BUNDLE_TRUST_ANCHOR_MISSING` if `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` is absent.
+5. **`UG-COR-GOV-001` ([`universal-bootstrap-bundle.json`](../../.governance/platform/bootstrap/universal-bootstrap-bundle.json))**:
+   - Reconciled `non_claims` to accurately distinguish source-implemented, unit-tested adapters from physically qualified live AWS infrastructure.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` & `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS**
+- `npm test` (all 9 workspaces: `shared` 63, `engine-core` 284, `repository-adapter` 17, `uppie` 281, `capabilities` 18 suites / 217 tests, `e2e-tests` 7): **PASS**
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 20. Bundle `non_claims` Reconciliation & Permissions-Boundary Simulation (`UG-COR-GOV-002`, `UG-COR-BOOT-009`) (2026-12-10)
+
+### Implemented Controls
+1. **`UG-COR-GOV-002` ([`universal-bootstrap-bundle.json`](../../.governance/platform/bootstrap/universal-bootstrap-bundle.json))**:
+   - Removed the stale `non_claims` entry claiming no concrete AWS `RootBootstrapTransport` adapter existed, reconciling `non_claims` with `AwsCliRootBootstrapTransport.ts` and `DynamoDbRootBootstrapLease.ts`.
+2. **`UG-COR-BOOT-009` ([`AwsCliRootBootstrapTransport.ts`](../../server/capabilities/src/continuity/AwsCliRootBootstrapTransport.ts), [`aws-root-transport-and-bundle-sig.spec.ts`](../../server/capabilities/src/tests/aws-root-transport-and-bundle-sig.spec.ts))**:
+   - `verifyRootAuthority` now inspects caller and role `PermissionsBoundary` ARNs (`iam get-user` / `iam get-role`), fetches the boundary policy documents, and forwards `--permissions-boundary-policy-input-list` into `iam simulate-principal-policy`.
+   - Note: Organizations SCPs, session policies, and resource-based policies remain subject to live AWS account inspection during physical qualification.
+
+### Fresh Exact-Head Verification Evidence
+- `npm run build` & `npm run typecheck` (all 9 workspaces): **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS**
+- `npm --workspace=server/capabilities run test`: **PASS** (18 suites, 217 tests)
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 21. Complete 9-Layer Effective-IAM Inspection in `AwsCliIamStsTransport` (2026-12-10)
+
+### Implemented Controls
+- **`UG-COR-BOOT-003` ([`AwsLiveIamAttestationAdapter.ts`](../../server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts), [`dynamodb-registry-and-iam-attestation.spec.ts`](../../server/capabilities/src/tests/dynamodb-registry-and-iam-attestation.spec.ts))**:
+  - Upgraded `AwsCliIamStsTransport` with an injectable `AwsIamJsonRunner` and implemented live inspection for all 9 required coverage layers: `trustPolicy`, `identityPolicies`, `permissionsBoundary` (forwarded to `iam simulate-principal-policy`), `organizationSCPs` (`organizations list-policies-for-target` + `describe-policy`), `sessionPolicies` (rejects uninspected `:assumed-role/` callers), `resourcePolicies` (`dynamodb get-resource-policy`), `kmsKeyPolicies` (`kms get-key-policy`), `assumeRoleCanary` (`sts assume-role`), and `simulationComplete`.
+  - Any `AccessDenied` or missing layer leaves its coverage flag `false` and fails closed with `AUTHORITY_GAP`.
+
+### Fresh Exact-Head Verification Evidence
+- `npm --workspace=server/capabilities run build && npm --workspace=server/capabilities run typecheck`: **PASS**
+- `npm --workspace=server/capabilities run test`: **PASS** (18 suites, 218 tests)
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `npm run verify:attribution`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 22. SCP Inheritance, Resource/KMS Policy Evaluation & Simulation Pair Integrity (2026-12-10)
+
+### Implemented Controls ([`AwsLiveIamAttestationAdapter.ts`](../../server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts), [`dynamodb-registry-and-iam-attestation.spec.ts`](../../server/capabilities/src/tests/dynamodb-registry-and-iam-attestation.spec.ts))
+1. **Inherited SCP Hierarchy Walk (`organizationSCPs`)**: Recursively walks `organizations list-parents` from account through all ancestor OUs to Root (with cycle guard) and evaluates SCPs at every level.
+2. **Resource & KMS Key Policy Evaluation (`resourcePolicies`, `kmsKeyPolicies`)**: Parses `dynamodb get-resource-policy` and `kms get-key-policy` documents, includes them in `policySnapshotDigest`, and denies attestation on any matching `Effect: 'Deny'`.
+3. **Strict Resource-Policy Coverage**: Fails closed (`resourcePolicies: false`) when target `resourceArns` include resource-policy-bearing services without an active inspector (e.g. `:s3:::`, `:sqs:`, `:secretsmanager:`, `:sns:`, `:apigateway:`, `:efs:`).
+4. **Unique `(action, resource)` Simulation Pair Integrity (`simulationComplete`)**: Verifies every expected `(EvalActionName, EvalResourceName)` pair is present without duplicate/substituted entries.
+5. **Adversarial Tests**: Added regression coverage for inherited OU SCP deny, DynamoDB resource policy deny, KMS key policy deny, unsupported S3 resource ARN, and duplicate simulation pairs.
+
+### Fresh Exact-Head Verification Evidence
+- `npm --workspace=server/capabilities run build && npm --workspace=server/capabilities run typecheck`: **PASS**
+- `npm --workspace=server/capabilities run test`: **PASS** (18 suites, 219 tests)
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `npm run verify:attribution`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 23. SCP Intersection, Complete Root Proof, `NotAction`/`Condition`/KMS Allow & Simulation Pair Count (2026-12-10)
+
+### Implemented Controls ([`AwsLiveIamAttestationAdapter.ts`](../../server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts), [`PermissionClosureEngine.ts`](../../server/capabilities/src/continuity/PermissionClosureEngine.ts), [`UniversalBootstrapTypes.ts`](../../server/capabilities/src/continuity/UniversalBootstrapTypes.ts))
+1. **Per-Level SCP Intersection (`serviceControlPolicyLevels`)**: Stores SCPs per hierarchy node (`[account, ...OUs, root]`) and requires **every** hierarchy level to independently allow `(action, resource)` with zero explicit denies.
+2. **Complete Hierarchy Proof (`reachedRoot`)**: Requires `organizations list-parents` to reach Root (`Parents: []`) with empty pending queue; incomplete/truncated traversals fail closed (`organizationSCPs: false`).
+3. **`NotAction` / `NotResource` / `Condition` & Positive KMS Key-Policy Allow**: Conservatively denies conditioned `Deny` statements, refuses to treat conditioned `Allow` statements as unconditional, evaluates `NotAction`/`NotResource` semantics, and positively verifies a matching `Allow` for the target role (or account `:root`) in KMS key policies.
+4. **Strict Simulation Pair Count (`simulationComplete`)**: Requires `seenPairs.size === requiredActions.length * resourceArns.length`, rejecting unexpected extra pairs in addition to missing or duplicate pairs.
+5. **Adversarial Tests ([`dynamodb-registry-and-iam-attestation.spec.ts`](../../server/capabilities/src/tests/dynamodb-registry-and-iam-attestation.spec.ts))**: Added regression assertions for narrow-account + permissive-OU SCP intersection, truncated hierarchy traversal, `NotAction` deny, missing KMS role allow, and extra simulation pairs.
+
+### Fresh Exact-Head Verification Evidence
+- `npm --workspace=server/capabilities run build && npm --workspace=server/capabilities run typecheck`: **PASS**
+- `npm --workspace=server/capabilities run test`: **PASS** (18 suites, 219 tests)
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `npm run verify:attribution`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+
+---
+
+## 24. SCP Evaluator Fail-Closed Semantics and Root-Path Validation (2026-12-10)
+
+- Central policy matching now handles `NotAction` and `NotResource` for identity, boundary, SCP and session-policy layers.
+- Conditions are not guessed: a conditioned Allow cannot establish permission; a conditioned Deny is conservatively treated as denial until a provider-native condition evaluator is used.
+- SCP inspection retains every hierarchy level, including empty policy attachment sets.
+- Root traversal requires typed ROOT/ORGANIZATIONAL_UNIT parent evidence, exactly one parent for each non-root node, a ROOT node with no parent, and a drained traversal queue. Parent lookup errors other than AWSOrganizationsNotInUseException no longer prove root reachability.
+- Adversarial fixture now models account -> OU -> Root explicitly.
+
+**Validation:** changes are committed for exact-head CI validation. No test outcome is claimed until workflows complete. Live AWS organization/SCP semantics remain unqualified.
+
+
+---
+
+## 25. AWS Organizations Root API Contract and Trust-Policy Fail-Closed Handling (2026-12-10)
+
+- Corrected hierarchy traversal to inspect SCPs attached to the typed ROOT target but never call `ListParents` with a Root ID; AWS documents that ListParents accepts account or OU child IDs and explicitly says not to specify a root.
+- A Root is considered reached only after an account/OU response returns a parent with `Type: ROOT`; the Root target is then inspected and traversal terminates.
+- Unsupported trust-policy `Condition` and `NotPrincipal` constructs now fail closed rather than being skipped, preventing a conditional Deny from being bypassed by another Allow.
+- Regression fixtures use a valid account -> OU -> Root path, reject any ListParents call on the Root, and cover empty SCP attachment levels and conditional trust Deny.
+
+**Validation:** exact-head workflows for the resulting candidate are pending. No new test pass or physical AWS qualification is claimed.
+
+---
+
+## 26. Exact-Head Remediation & Local Verification (`06ebb239` Continuation, 2026-12-10)
+
+### Remediations Applied
+1. **[`dynamodb-registry-and-iam-attestation.spec.ts`](../../server/capabilities/src/tests/dynamodb-registry-and-iam-attestation.spec.ts)**: Moved `opts.conditionalTrustDeny` from `mkTransport` (where `opts` was out of scope, causing `TS2304`) to `runScenario(opts)`.
+2. **[`AwsLiveIamAttestationAdapter.ts`](../../server/capabilities/src/continuity/AwsLiveIamAttestationAdapter.ts)**: Corrected account ID regex literal from `/^\\d{12}$/` to `/^\d{12}$/` so Organizations SCP hierarchy inspection executes for 12-digit AWS account IDs.
+3. **[`PermissionClosureEngine.ts`](../../server/capabilities/src/continuity/PermissionClosureEngine.ts)**: Updated `statementMatches` and `evaluatePolicyLayer` so `identityPolicy` `Allow` statements carrying a `Condition` match only when canonically equal to the planned operation's own bound `Condition` (`op.conditions` or `iam:PassRole` `iam:PassedToService`), while SCP, permissions-boundary, and session-policy layers continue to reject conditioned `Allow` statements fail-closed.
+
+### Fresh Verification Evidence (Local)
+- `npm run build` & `npm run typecheck`: **PASS**
+- `npm run test:bootstrap-fail-closed`: **PASS** (14/14 tests)
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (1/1 test)
+- `npm run bootstrap:validate`: **PASS** (11 required files, 7 providers, 8 logical roles, 10 lifecycle stages)
+- Workspace tests: `@ugondu/capabilities` **PASS** (18/18 suites, 219/219 tests), `@ugondu/uppie` **PASS** (18/18 suites, 281/281 tests), `@ugondu/shared` **PASS** (2/2 suites, 63/63 tests), `@airroofers/ugondu-repository-adapter` **PASS** (1/1 suite, 17/17 tests), `@ugondu/e2e-tests` **PASS** (2/2 suites, 7/7 tests), `@airroofers/ugondu-billing-gateway` **PASS** sequentially (`--runInBand`, 3/3 suites, 21/21 tests; parallel run failed `commercial-edition.spec.ts:269` with `401`).
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS**
+
+**Release disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Live AWS root bootstrap, KMS signing/trust-root qualification, DynamoDB registry physical verification, Akpati PR `#13` (`238d26c4`) staging deployment/rollback, and multi-provider physical qualification remain outstanding.
+
+---
+
+## 27. Bootstrap Manifest and Schema-Validation Closure (2026-12-10)
+
+### Confirmed findings and remediation
+1. **UG-COR-BUNDLE-001 — duplicate manifest paths:** The 45-entry manifest contained two repeated artifact paths (RootBootstrapEngine.ts and universal-bootstrap-runtime.spec.ts). Removed duplicate entries; the manifest now contains 43 unique required artifact paths and unique artifact IDs.
+2. **UG-COR-BUNDLE-002 — schemas were read but not applied:** validate-bundle.mjs previously checked schema-file presence/shape without validating the bundle manifest or role catalogue against their declared schemas. Added recursive validation for the schema keywords used by the checked artifacts (type, const, required, properties, additionalProperties, items, cardinality/string constraints, pattern, and date-time).
+3. **UG-COR-BUNDLE-003 — naming catalogue integrity was not part of the validator:** Added deployer-authority, duplicate profile/resource classification, profile shape, scope/normalization enum, anchored-regex and regex-compilation checks.
+4. **Regression coverage:** bootstrap-bundle-integrity.test.mjs now asserts manifest ID/path uniqueness and requires the validator to report schema validation and all 43 manifest artifacts checked.
+
+### Static repository evidence (GitHub tree at this continuation)
+- 43/43 required manifest paths are present in the repository tree.
+- Duplicate artifact IDs: 0. Duplicate artifact paths: 0.
+- Bundle-manifest schema validation: 0 reported issues.
+- Role-catalogue schema validation: 0 reported issues.
+- Resource naming catalogue: 14 profiles, 19 explicit exemptions; all profile regexes compile and are anchored.
+- The validator remains a structural/schema-integrity check, not a proof of live IAM effectiveness, physical naming reservation, provider-side ownership readback or deployment qualification.
+
+### Verification status and synchronization
+- Source changes are committed on the feature branch. The current local Windows checkout reported by the user was synchronized only through 75a04575; these subsequent remote commits must be fetched and reconciled locally. No local synchronization claim is made for this newer head.
+- GitHub Actions for the earlier 75a04575 candidate are not evidence for the new validator/manifest changes. New exact-head CI and COR runs must complete before these changes are considered test-verified.
+- Live AWS root bootstrap, production signing trust-root distribution, DynamoDB encryption/PITR/deletion protection and concurrency/lease qualification, assumed-role session policy evidence, Akpati staging/DNS/rollback, live AeroBill/Mandatag federation and non-AWS provider physical qualification remain external release gates.
+
+**Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+---
+
+## 28. `47967246` Local Reconciliation & `validate-bundle.mjs` Syntax Fix (2026-12-10)
+
+### Remediations Applied
+1. **Local Synchronization**: Fast-forwarded local `feat/universal-bootstrap-preflight-closure-2026-12-10` from `75a04575` to `47967246819257b4815cd2940eb073d37ca35e37`.
+2. **[`validate-bundle.mjs`](../../scripts/bootstrap/validate-bundle.mjs#L170-L173)**: Replaced literal `\n` characters on line 170 (introduced at `59cec393` / present at `47967246`, which caused `SyntaxError: Invalid or unexpected token` in `bootstrap:validate` and `test:bootstrap-fail-closed`) with actual line breaks.
+
+### Fresh Local Verification Evidence (working tree based on `47967246`, after syntax correction)
+- `npm run build` & `npm run typecheck`: **PASS** (all workspaces; operator-reported).
+- `npm run test:bootstrap-fail-closed`: **PASS** (`14/14`; operator-reported).
+- `node --test tests/qualification/permission-closure-apply-gate.test.mjs`: **PASS** (`1/1`; operator-reported).
+- `npm run bootstrap:validate`: **PASS** (`11` baseline files, `43` manifest artifacts, bundle/role schema validation, manifest uniqueness/path and resource-naming catalogue checks; operator-reported after correcting the validator syntax).
+- `npm test` (`--workspaces`): **PASS** (exit code `0`; operator-reported).
+- `npm run verify:attribution`, `npm run verify:t03`, `npm run verify:t04`: **PASS** (operator-reported).
+- The syntax correction and this evidence record were committed together as `ae21d8ce`; therefore these local results must not be attributed to the uncorrected Git commit `47967246`.
+
+**Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Exact-head GitHub Actions for the resulting commit, live AWS root bootstrap, KMS signing/trust-root distribution, DynamoDB registry physical verification, Akpati PR `#13` (`238d26c4`) staging deployment/rollback, and multi-provider physical qualification remain outstanding.
+
+---
+
+## 29. Exact-Head CI Confirmation & Validator Syntax Closure (`ae21d8ce`, 2026-12-10)
+
+### Source and local-state reconciliation
+- Operator reports local branch fast-forwarded from `75a04575` to `47967246`, then corrected the validator's literal-newline syntax defect in the working tree and committed the correction plus Section 28 as `ae21d8ced39b462946d7b199c4bdf0a86fde8c4c`.
+- Remote branch tip independently verified as `ae21d8ced39b462946d7b199c4bdf0a86fde8c4c` at the time of this record. The local working-tree/HEAD equality is operator-reported; this execution environment cannot inspect the Windows checkout.
+- Remote `scripts/bootstrap/validate-bundle.mjs` at `ae21d8ce` contains actual newline-delimited JavaScript and no literal `\\n` token causing the previously reported parser failure.
+
+### Exact-head GitHub Actions
+- Ugondu CI run `48619833403`: **SUCCESS** at exact head `ae21d8ce`.
+- Deployment Manifest Qualification run `48619833378`: **SUCCESS** at exact head `ae21d8ce`.
+- CI/CD Pipeline run `48619833753`: at last inspection, release integrity/governance and most platform/workspace jobs had passed; the `uppie` workspace job remained in progress. Do not mark the aggregate workflow passed until its final conclusion is successful.
+- COR Certification run `48619833381`: **IN PROGRESS** at last inspection. AWS Physical Qualification Gate was **SKIPPED**, not passed.
+
+### Release disposition
+- Code-level and local monorepo checks are materially improved; the earlier `47967246` validator syntax defect is corrected in `ae21d8ce`.
+- The exact-head CI/CD aggregate and COR Certification are not yet fully complete at this evidence timestamp.
+- Live AWS root bootstrap, production signing trust-root distribution, DynamoDB physical configuration/concurrency, assumed-role session policy evidence, Akpati staging/DNS/rollback, live AeroBill/Mandatag federation and non-AWS provider physical qualification remain external blockers.
+
+**Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.**
+
+
+---
+
+## 30. Exact-Head GitHub Workflow Closure and Remaining Skipped Physical Gates (2026-12-10)
+
+### Candidate and synchronization evidence
+- Candidate source head independently verified: `405a81bb7b03845d085d3379a2583d0afd839dbc`.
+- PR #85 is open, Draft, and unmerged; branch is `feat/universal-bootstrap-preflight-closure-2026-12-10`.
+- Operator reports the Windows local branch was fast-forwarded to `405a81bb`, with `HEAD == origin/<branch>` and a clean working tree. This local state is operator-reported and was not independently inspected by this execution environment.
+- Canonical AIRROOFERS-COR master prompt retrieved from the requested governance branch and applied as the execution standard.
+
+### Exact-head GitHub Actions — independently verified
+All four candidate workflow runs for `405a81bb` completed with conclusion `success`:
+- Ugondu CI — run `48620595027`: Build and Test passed, including repository governance, attribution, T03, T04, monorepo build and workspace tests.
+- Deployment Manifest Qualification — run `48620595026`: ECS task-definition rendering, fail-closed deployment identifier checks and CloudFormation lint passed.
+- COR Certification — run `48620595080`: exact-SHA and clean-checkout assertions, build, typecheck, workspace tests, model lifecycle and COR regression suites, pinned policy/evidence integrity, stream registry and fresh qualification steps passed.
+- CI/CD Pipeline — run `48620595210`: release-integrity/governance gates, all workspace build/typecheck/test jobs, cross-service integration tests, PostgreSQL multi-process qualification and COR remediation tests passed. Billing-gateway workspace and integration test steps passed on this exact-head CI run.
+
+### Successful workflow wrappers do not close skipped release gates
+The following steps/jobs were explicitly skipped in the exact-head runs and are NOT passes:
+- COR Certification: evidence-freshness verification, signing trust-root verification and final COR authority signing were skipped.
+- AWS Physical Qualification Gate was skipped.
+- CI/CD integration: required live AeroBill/Mandatag federation gate was skipped.
+- Docker image validation and Build & Publish Release were skipped.
+Accordingly, the successful workflow conclusions establish code/CI qualification for this candidate, not live production authorization, physical cloud qualification or a signed COR certificate.
+
+### Local test evidence — operator-reported
+Operator reports local checkout synchronized at `405a81bb` and clean. Reported results:
+- Build and typecheck: PASS across workspaces.
+- Bootstrap fail-closed: PASS (14/14).
+- Permission-closure apply gate: PASS (1/1).
+- Bundle validation: PASS (11 baseline files; 43 manifest artifacts; bundle and role schemas, manifest uniqueness/path checks and naming catalogue checks).
+- Workspace suites and governance checks: PASS on rerun; billing-gateway passed sequentially (3 suites/21 tests) after the parallel all-workspaces run exited 1 on a 401 in `commercial-edition.spec.ts`.
+These are operator-reported local results, not independently executed in this environment. The exact-head CI run independently passed the billing-gateway workspace and integration test steps.
+
+### Release blockers retained
+1. Live AWS root bootstrap and physical read-back remain unqualified: IAM effective permissions, Organizations/SCP/session/resource policy evidence, KMS key policy/signing key, DynamoDB registry encryption/PITR/deletion protection, concurrency/lease/tombstone behaviour, provider-side ownership read-back and temporary privilege revocation.
+2. Production signing trust-root distribution/verification and final signed COR authority are not established; related exact-head workflow steps were skipped.
+3. Akpati PR #13 staging parity, scoped SSM permissions, Route53 record replacement, live Mandatag/AeroBill credentials, end-to-end federation, DNS propagation and rollback rehearsal remain outstanding.
+4. Physical qualification for GCP, Azure, Kubernetes, VPS/private cloud, cPanel/DirectAdmin shared hosting and generic hosting remains outstanding.
+5. The parallel local billing-gateway 401 failure remains a reproducibility/concurrency observation despite sequential local and exact-head CI passes; investigate before treating local parallel execution as stable.
+6. Independent security review and final candidate-bound evidence freshness remain outstanding.
+
+### Disposition
+**PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Keep PR #85 Draft. Do not merge, publish, activate production ROOT_BOOTSTRAP or authorize customer deployments until skipped signing/freshness gates and all applicable live physical qualification gates have actual evidence. Workflow wrapper success must not be represented as physical or signed COR certification.
+
+
+---
+
+## 31. Billing Replay-Ledger Concurrency Remediation (2026-12-10)
+
+### Finding
+- **UG-BILL-REPLAY-001 — shared file contention and non-atomic cross-process replay claims.**
+- The billing-gateway Jest workers inherited the same default `.service_replay_ledger.json` path through `DurableTokenReplayStore`. Independent workers could overwrite or clear shared replay state, explaining the intermittent parallel authorization `401` and temporary-file artifacts.
+- Source inspection also identified that atomic file rename alone did not make the read/check/write sequence atomic across processes. A process-local in-memory map could be stale relative to another process.
+
+### Source remediation committed on the feature branch
+1. `server/billing-gateway/jest.config.js` now loads a test setup that allocates a unique temporary replay ledger per Jest worker/test runtime and removes it after the suite. Production environment configuration is unchanged.
+2. `server/shared/identity.ts` now serializes durable replay read-modify-write transactions with an exclusive lock file, reloads the durable ledger while holding the lock, fails closed on lock timeout or persistence errors, and refreshes reads from the atomically replaced file. Lock recovery only removes an aged lock when its owner process is demonstrably absent.
+3. Added `server/shared/tests/durable-replay-store.concurrent.spec.ts`, which launches eight child processes against one ledger and asserts exactly one process can claim a shared replay key; malformed-ledger input is also required to fail closed.
+
+### Commits
+- `4691b3d3db392ea10be8cd53493a7e5f568a4890` — isolate Jest worker ledger configuration.
+- `4ec13ff2b4912d3afed2ea8c831600fc6e0e718b` — add per-worker temporary ledger setup.
+- `691485c4793d2133eed976327b7943639aeb3b78` — serialize cross-process replay ledger claims.
+- `a105d42f14ada12bae8476eab4f5603e3b9637ea` — add cross-process concurrency regression test.
+- `a1bc3491ce42ce717f8a5337626ffcec828254ef` — ensure failed lock initialization closes the descriptor and removes its partial lock file.\n- `9f3b4743419e3c18a6145ef10f3f05772c8359a9` — fail closed when the durable replay ledger is unreadable, malformed or structurally invalid.\n- `90936e35044abb88c5e4aa2f8d85387489c790a3` — add malformed-ledger fail-closed regression coverage.
+
+### Verification status and limitations
+- The previous candidate `cabd22ffd140ad0987f2cade8697c4cffe2f0439` had all four GitHub workflows conclude successfully. Its COR workflow nevertheless skipped evidence freshness, trust-root verification and final authority signing; AWS Physical Qualification was skipped; and live AeroBill/Mandatag federation was skipped.
+- The source changes in this section are newer than `cabd22ff`. They have not yet received exact-head CI or local execution evidence at this record's creation time. The concurrency test depends on the shared workspace build producing `server/shared/dist/identity.js` before Jest execution; confirm that order in CI.
+- Operator-reported local checkout was synchronized through `cabd22ff`; the subsequent commits above are remote-only until the operator fast-forwards and verifies the local branch.
+- The new file-lock transaction protects processes sharing the same local filesystem path. It is not a distributed lock across hosts or network filesystems. Production deployments spanning multiple hosts must use a shared transactional replay authority (or another provider-backed atomic store); the file adapter must not be presented as a distributed replay service.
+
+### Disposition
+**PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Treat the replay-ledger code and regression test as implemented but unverified until exact-head workflows pass. Live AWS root bootstrap, signing trust-root, physical provider, Akpati staging/rollback, centralized billing federation and multi-provider gates remain open.
+
+---
+
+## 32. `e63b16ba` Local Reconciliation & Track T03 Tokenization Remediation (2026-12-10)
+
+### Findings & Remediations
+1. **Local Synchronization**: Fast-forwarded local `feat/universal-bootstrap-preflight-closure-2026-12-10` from `cabd22ff` to `e63b16ba6dd3749342607ddc3a53b7dd8df53dbe`.
+2. **Track T03 Failure Caught at `e63b16ba`**: `npm run verify:t03` failed on `server/shared/identity.ts` due to 5 un-tokenized error strings (`Replay ledger cannot be read...`, `Replay ledger is malformed...`, `Replay ledger has an invalid structure...`, `Replay ledger contains an invalid expiry...`, `Replay ledger lock acquisition timed out...`).
+3. **Tokenization Fix ([`identity.ts`](../../server/shared/identity.ts#L84-L158), `server/shared/locales/*.json`)**: Replaced all 5 raw strings with `__t('messages.error.replay_ledger_*')` and added the corresponding keys across all 12 locale dictionaries (`ar`, `de`, `en`, `es`, `fr`, `hi`, `it`, `ja`, `ko`, `pt`, `ru`, `zh`).
+
+### Fresh Local Verification Evidence
+- `e63b16ba` baseline before T03 fix: `npm run build`, `npm run typecheck`, `npm run test:bootstrap-fail-closed` (`14/14`), `node --test tests/qualification/permission-closure-apply-gate.test.mjs` (`1/1`), `npm run bootstrap:validate`, and `npm test` (`--workspaces`) all **PASS** (`verify:t03` failed with 5 violations).
+- Post-T03 fix:
+  - `npm run build` (all workspaces): **PASS**
+  - `npm test --workspace=@ugondu/shared`: **PASS** (`3/3` suites, `65/65` tests including `locales.spec.ts` and `durable-replay-store.concurrent.spec.ts`)
+  - `npm test --workspace=@airroofers/ugondu-billing-gateway`: **PASS** (`3/3` suites, `21/21` tests)
+  - `npm run verify:t03`: **PASS** (`718` files, `0` raw string violations)
+  - `npm run verify:attribution`: **PASS** (`0` prohibited phrases across `4792` tracked files)
+  - `npm run verify:t04`: **PASS** (`5/5` microservice conformance gates)
+
+**Disposition remains PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Exact-head GitHub Actions for the resulting commit, live AWS root bootstrap, KMS signing/trust-root distribution, DynamoDB registry physical verification, Akpati PR `#13` (`238d26c4`) staging deployment/rollback, multi-host replay authority, and multi-provider physical qualification remain outstanding.
+
+
+---
+
+## 33. Exact-Head CI Failure — Locale Translation Closure (2026-12-10)
+
+### Candidate and independently observed workflow evidence
+- Candidate at the failed exact-head run: `75fd5fc5596ae2cc9591dfeb856cc5489ebe548f`.
+- Ugondu CI run `48628291298`: **SUCCESS**.
+- Deployment Manifest Qualification run `48628291295`: **SUCCESS**.
+- COR Certification run `48628291314`: **FAILURE**. The first failing gate was `Validate locales`; it rejected the unchanged English value for `messages.error.replay_ledger_unreadable` in `server/shared/locales/ar.json`. Evidence upload then also failed because the failed early gate did not create `.cor_evidence/`; that upload failure is downstream, not the root defect.
+- CI/CD Pipeline run `48628291301`: **FAILURE**. `Release Integrity & Governance Gates` failed in `tests/governance-verifiers.test.mjs`; the B12 positive locale validation regression reproduced the same unchanged-English locale defect. All listed workspace build jobs, including `shared` and `billing-gateway`, completed successfully. Docker validation, integration tests and release publication were skipped after the required gate failed.
+- AWS Physical Qualification Gate was **SKIPPED**, not passed.
+
+### Root cause and remediation
+- The five replay-ledger error keys had been added to all locale dictionaries, but the English source values had been copied unchanged into the 11 non-English dictionaries. The local shared-locale test and T03 checks did not enforce the repository's stronger unchanged-English translation rule.
+- Translated all five replay-ledger messages in each of the 11 non-English dictionaries (`ar`, `de`, `es`, `fr`, `hi`, `it`, `ja`, `ko`, `pt`, `ru`, `zh`). No validator exception or weakened localization rule was introduced.
+- Remote translation commits: Arabic–Portuguese updates were committed as part of the locale remediation sequence; Russian commit `bfb2b0f6b5e2e27dbf03331d42766ab421fff2e5`; Chinese commit `58030a09f3bf04b099fe7a75ca922f96e605bff3`.
+- A subsequent remote source inspection of all 11 dictionaries confirmed that all five replay-ledger keys have non-empty translated values and no longer contain the English source strings. This is static content verification only; the locale validator and COR regression suite must rerun on the new exact head.
+
+### Verification status and disposition
+- The previous exact-head COR and CI/CD failures are confirmed and must not be reported as passes.
+- Fresh exact-head GitHub Actions for the translation-fix head are required. The Windows local checkout and local working-tree cleanliness cannot be independently inspected from this execution environment.
+- Existing blockers remain: AWS physical root bootstrap and account-bound read-back; production signing trust-root and final authority signing; Akpati staging/DNS/rollback and live AeroBill/Mandatag federation; distributed replay authority for multi-host deployments; non-AWS provider/host physical qualification; and independent security review.
+
+**Disposition: PARTIAL — RELEASE BLOCKED — NOT COR CERTIFIED.** Keep PR #85 Draft. Do not merge, publish, or activate production root bootstrap based on the earlier successful CI wrapper jobs.
+
+
+---
+
+## 34. Exact-Head Qualification Results — Locale Closure Verified (2026-12-10)
+
+### Candidate identity and synchronization
+- Exact candidate: `50699f346979a58946f5e35c9fed5a2d6f3d80c4`.
+- PR #85 remains open, Draft and unmerged.
+- Operator reports the Windows local branch `feat/universal-bootstrap-preflight-closure-2026-12-10` is fast-forward synchronized to this SHA, with `HEAD == origin` and a clean working tree. This local state is operator-reported, not independently inspected by this execution.
+- Operator reports exact-head local checks exited zero: build/typecheck, 14/14 bootstrap fail-closed tests, 1/1 permission-closure gate, bootstrap validator (11 baseline files/43 manifest artifacts), full workspace tests, attribution (0 prohibited phrases / 4,792 files), T03 (718 files/0 raw-string violations) and T04 (5/5 conformance gates).
+
+### Independently verified GitHub Actions
+All four workflows were queried by exact commit SHA and completed successfully:
+- Ugondu CI run `48629383941`: **SUCCESS**.
+- Deployment Manifest Qualification run `48629383992`: **SUCCESS**.
+- CI/CD Pipeline run `48629383829`: **SUCCESS**.
+- COR Certification run `48629384342`: **SUCCESS**.
+
+The CI/CD pipeline's Release Integrity & Governance Gates passed, including repository policy, capability/product registries, workspace gate, path containment, AWS fail-closed tests, externally pinned AWS policy-pack signature, release evidence bundle, attribution, T03, T04 and governance-verifier regression tests. All listed workspace build jobs passed, including shared, capabilities and billing-gateway. Integration tests passed, including billing gateway, commercial federation contract tests, multi-process PostgreSQL passport qualification, COR remediation and adversarial evidence-pipeline tests.
+
+The COR Certification job passed build, locale validation, I18N audit, architecture-depth scan, import scan, type check, workspace tests, model lifecycle qualification, COR remediation regression suite, pinned policy/evidence checks, release integrity, stream registry, fresh COR qualification, independent COR finalization, final candidate integrity and evidence upload. The locale defect recorded in Section 33 is therefore closed for this exact candidate.
+
+### Important skipped gates — workflow success is not production certification
+- COR candidate-bound evidence freshness: **SKIPPED**.
+- COR signing trust-root verification: **SKIPPED**.
+- Final COR authority signature: **SKIPPED**.
+- AWS Physical Qualification Gate: **SKIPPED**.
+- Live AeroBill/Mandatag federation: **SKIPPED**.
+- Docker image validation: **SKIPPED**.
+- Build & Publish Release: **SKIPPED**.
+
+Accordingly, the successful COR workflow and its independent finalization step do not constitute a signed COR certificate, AWS physical qualification, live commercial-federation qualification, or a published release.
+
+### Final disposition
+**CODE / CI QUALIFICATION: PASS. COMMERCIAL OPERATIONAL READINESS: BLOCKED. NOT SIGNED COR CERTIFIED.**
+
+Keep PR #85 Draft. Do not merge as a production-ready release, publish binaries, enable production `ROOT_BOOTSTRAP`, or authorize customer deployment until:
+1. Candidate-bound evidence freshness and production signing trust-root verification are executed, and the final COR authority is signed.
+2. Live AWS root bootstrap and account-bound IAM/KMS/DynamoDB/lease/ownership/revocation read-back are physically qualified.
+3. Akpati PR #13 staging, DNS replacement, live credentials, federation and rollback rehearsal are completed.
+4. Live AeroBill/Mandatag federation is qualified.
+5. A shared transactional replay authority is implemented and qualified before multi-host billing-gateway deployment; the file-lock adapter is local-filesystem scoped only.
+6. Provider-specific physical naming, ownership and deployment qualification is completed for each advertised non-AWS provider/host class.
+7. Independent security review and final evidence review are complete.
+
+No source or test gate was weakened to obtain the successful exact-head result.
+
+
+---
+
+## 35. Exact-Head GitHub Workflow Completion — Documentation Candidate `ae490a37` (2026-12-10)
+
+### Candidate and PR state
+- Exact candidate: `ae490a376b3c322fca2f65e7850b59b78090e569`.
+- Repository: `Chicitadel/ugondu`; branch: `feat/universal-bootstrap-preflight-closure-2026-12-10`.
+- PR #85 remains open, Draft and unmerged.
+- Operator reports local `HEAD == origin` at this SHA and a clean working tree. This local state is operator-reported; GitHub checks below were independently queried by exact SHA.
+
+### Exact-head GitHub Actions
+All four workflows completed successfully for `ae490a37`:
+- Ugondu CI run `48631646714`: **SUCCESS**.
+- Deployment Manifest Qualification run `48631646732`: **SUCCESS**.
+- COR Certification run `48631646739`: **SUCCESS**.
+- CI/CD Pipeline run `48631646876`: **SUCCESS**.
+
+The COR Certification job passed build, locale validation, I18N audit, architecture/import scans, type checking, workspace tests, model lifecycle qualification, COR remediation regression suite, externally pinned AWS policy-pack and release-evidence checks, release integrity, stream registry validation, fresh COR qualification and the COR Final Release Gate job.
+
+CI/CD passed Release Integrity & Governance Gates, all listed microservice/workspace builds, Go thin-client builds/tests for the configured targets, and Integration Tests. The CI/CD integration job completed successfully, but its required live AeroBill/Mandatag federation step was skipped.
+
+### Explicitly skipped gates — not passes
+- COR candidate-bound evidence freshness: **SKIPPED**.
+- COR signing trust-root verification: **SKIPPED**.
+- Final COR authority signature: **SKIPPED**.
+- AWS Physical Qualification Gate: **SKIPPED**.
+- Required live AeroBill/Mandatag federation: **SKIPPED**.
+- Docker image validation: **SKIPPED**.
+- Build & Publish Release: **SKIPPED**.
+
+Therefore, the green workflow conclusions establish exact-head code/CI qualification only. They do not establish signed COR certification, physical AWS qualification, live commercial-federation qualification, Docker image qualification or a published release.
+
+### Local evidence reported by operator
+On exact head `ae490a37`, operator reports:
+- `npm run bootstrap:validate`: **PASS** (11 baseline files, 43 manifest artifacts, bundle/role schema, manifest uniqueness/path and resource-naming catalogue checks).
+- `npm run verify:attribution`: **PASS** (0 prohibited phrases across 4,794 tracked files).
+
+On code-identical ancestor `50699f34`, operator reports build, typecheck, bootstrap fail-closed tests (14/14), permission-closure apply gate (1/1), full workspace tests, T03 (718 files, 0 violations) and T04 (5/5 gates) all passed. These broader local commands were not independently rerun on `ae490a37`.
+
+### Disposition and remaining release blockers
+**EXACT-HEAD WORKFLOW QUALIFICATION: PASS. COMMERCIAL OPERATIONAL READINESS: BLOCKED. NOT SIGNED COR CERTIFIED.**
+
+Keep PR #85 Draft. Do not merge as production-ready, publish a release, enable production `ROOT_BOOTSTRAP` or authorize customer deployment until:
+1. Candidate-bound evidence freshness, production signing trust-root verification and final COR authority signing are completed.
+2. Live AWS root bootstrap and account-bound IAM/SCP/session/resource-policy, KMS, DynamoDB, lease/concurrency, ownership read-back and temporary-privilege-revocation checks are physically qualified.
+3. Akpati PR #13 staging parity, scoped SSM access, Route53 change, live credentials, DNS propagation and rollback rehearsal are completed.
+4. Live AeroBill/Mandatag billing and entitlement federation is qualified.
+5. A shared transactional replay authority is implemented and qualified before multi-host replay deployment; the current file-lock adapter is local-filesystem scoped.
+6. Provider-specific physical qualification is completed for each advertised GCP, Azure, Kubernetes, VPS/private-cloud and cPanel/DirectAdmin hosting profile.
+7. Docker image validation, independent security review and final evidence review are complete.
+
+No security control or validation gate was weakened to obtain these workflow results.
+
+
+---
+
+## 36. Root Bootstrap Naming Authority Closure — Implementation Candidate `7a7306cd` (2026-12-10)
+
+### Finding: UG-COR-NAMING-ROOT-001
+- Severity: **HIGH** — root-bootstrap naming authority divergence and incomplete canonical profile coverage.
+- Baseline: candidate `5b0e711b83db9bce77a4c6613db5c38a680365b8`.
+- Confirmed condition: `ResourceNamingStrategy` was the declared deployer naming authority, but `RootBootstrapEngine.deriveRootResourceNames` separately constructed physical names. The naming catalogue did not define dedicated profiles for the first-use DynamoDB registry table, KMS alias, bootstrap IAM role or managed policy.
+- Impact: root bootstrap could drift from the canonical resource naming rules, making first-use names inconsistent with normal Ugondu deployment names and complicating ownership/collision controls.
+
+### Implemented on PR #85
+- Added three new AWS root-bootstrap profiles, reusing the existing IAM role profile to `.governance/platform/bootstrap/resource-naming-profile-catalog.json`: `aws-dynamodb-table-root`, `aws-kms-alias-root`, existing `aws-iam-role` and `aws-iam-managed-policy-root`. The catalogue now contains **17 resource profiles**; the existing 19 explicit provider-generated/caller-owned/non-resource exemptions remain.
+- Replaced the independent root naming algorithm in `RootBootstrapEngine.ts` with `ResourceNamingStrategy.createCandidate` using the canonical catalogue. Missing, duplicate or invalid authority/profile data fails closed.
+- The root registry table is the intentional first-use exception to durable reservation: it cannot reserve its own name before it exists. Its deterministic candidate is derived from the same Ugondu-owned profile catalogue; the bootstrap must verify exact ownership and serialize first-use initialization. All ordinary resources continue to require durable atomic reservation before permission closure and `APPLY`.
+- Added a regression test that compares all five derived root names (registry table, KMS alias, authority role, authority policy and transaction-specific temporary grant) with candidates generated by the canonical naming engine.
+- Updated the universal bootstrap usage guide to explain the single naming authority and the non-circular first-use exception.
+
+### Remote change record
+- Catalogue: `166330fb3c7e9ceccb34b159dee283f69dcf616f`.
+- Root naming integration: `84ce58ae634106d47eee0f2f36a33b618f152d1a`.
+- Regression test: `78a8e8f569c6c4e56823f50a0e4df7ab593022bf`.
+- Usage guide: `7a7306cd34bec4f35895818fa66b5f9a149991cc`.
+- PR #85 remains open, Draft and unmerged. Its remote head is `7a7306cd34bec4f35895818fa66b5f9a149991cc`.
+
+### Verification disposition
+- The four GitHub Actions workflows previously passed on baseline `5b0e711b`; those results do **not** verify the new implementation candidate.
+- No workflow runs or combined status checks were returned for `7a7306cd` at the time this record was written.
+- The Windows local working tree is not accessible to this execution. Local build, typecheck, unit tests and bootstrap validation have therefore **not** been independently rerun on this candidate.
+- Static review confirms the new profiles use provider-specific length/character constraints and the implementation resolves names through the declared catalogue. This is source inspection, not executable test evidence.
+
+**Finding status: IMPLEMENTED — EXACT-HEAD VERIFICATION PENDING.**
+
+**Release disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.** Keep PR #85 Draft. Do not enable production `ROOT_BOOTSTRAP`, merge as production-ready, publish or authorize customer deployment until exact-head build/typecheck/tests and physical qualification gates pass.
+
+
+### Follow-up correction — duplicate provider/resource classification
+
+A post-remediation static catalogue audit detected that the first implementation candidate had introduced `aws-iam-role-root` alongside the existing `aws-iam-role` profile for the same `aws:AWS::IAM::Role` resource class. This violated the catalogue's one-classification-per-provider/resource invariant even though profile IDs and paths were unique.
+
+Corrected before release:
+- Removed the duplicate `aws-iam-role-root` profile.
+- Reused the existing `aws-iam-role` profile and explicitly declared `nameAuthority: DEPLOYER_ASSIGNED` and `immutableAfterCreate: true`.
+- Updated `RootBootstrapEngine`, its regression test and the usage guide to consume the single canonical role profile.
+- Catalogue count is now **17 profiles** and **19 exemptions**. Exact-head static duplicate-classification recheck is pending the correction commit; no CI result is claimed for the previous duplicate-containing candidate.
+
+Finding `UG-COR-NAMING-ROOT-001` remains **IMPLEMENTED — EXACT-HEAD VERIFICATION PENDING** until the corrected candidate passes executable validation and tests.
+
+
+### Pre-execution source review correction — account identifier regex
+
+A final source-level review of the remediation patch found that the account-ID regular expression had been over-escaped in the generated TypeScript source. That would have rejected valid 12-digit AWS account IDs before bootstrap. Corrected the expression to match exactly 12 decimal digits and added an explicit positive regression assertion for the valid baseline target alongside the existing malformed-account rejection test.
+
+This correction is included in the next candidate. It has not yet been executed by TypeScript/Jest or GitHub Actions; exact-head verification remains mandatory.
+
+
+---
+
+## 37. P0 Root Registry Ownership Read-Back — AWS Transport Defect (2026-12-10)
+
+### Finding: UG-COR-BOOTSTRAP-OWNERSHIP-READBACK-001
+- Severity: **P0 / RELEASE BLOCKER**.
+- Confirmed source defect: `RootBootstrapEngine.execute` requires `ownerIdentityDigest`, `managedBy` and `product` when it reads back the DynamoDB root naming registry. The real `AwsCliRootBootstrapTransport.describeRegistryTable` used `dynamodb describe-table` but did not call `dynamodb list-tags-of-resource`; consequently the returned state omitted all three ownership fields. A newly created registry could therefore be rejected by the engine as an ownership conflict.
+- The in-memory root bootstrap transport populated these fields directly, so the existing lifecycle tests did not exercise this real-transport contract.
+
+### Implemented remediation
+- `describeRegistryTable` now calls `dynamodb list-tags-of-resource` against the exact table ARN and maps `UgonduIdentityDigest`, `ManagedBy` and `Product` into `RootRegistryTableState`.
+- Tag-readback permission is already included in `REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS` and the root bootstrap caller policy template; no broader permission was added.
+- Added real-transport regression coverage for successful tag read-back and fail-closed behavior when `dynamodb:ListTagsOfResource` is denied.
+
+### Verification
+- Source and test updates are synchronized to the Ugondu PR #85 branch.
+- The test suite and AWS CLI transport have not yet been executed on the resulting exact head. GitHub Actions and local Windows test execution remain pending.
+
+**Finding status: IMPLEMENTED — EXACT-HEAD EXECUTION PENDING.** Release remains blocked; no physical AWS qualification is inferred.
+
+
+### Additional first-use lifecycle hardening — table creation race and ACTIVE wait
+
+The real AWS transport also returned immediately after `CreateTable`, although DynamoDB creates tables asynchronously. The root engine requires an `ACTIVE` table before it can establish the lease. Updated `createRegistryTable` to tolerate only the expected concurrent `ResourceInUseException`, poll the exact table until `ACTIVE` within a bounded timeout, and then perform the full tag/policy/schema read-back. Other create errors still fail closed.
+
+Added a transport regression test simulating a competing initializer, an initial `CREATING` state and eventual `ACTIVE` read-back. Exact-head execution remains pending.
+
+
+### Existing-table convergence hardening
+
+The first-use race also applies when a second process observes a table already in `CREATING`, or when a previous table update is still `UPDATING`. The initial `describeRegistryTable` path now waits for either transient state to reach `ACTIVE` before ownership-tag, resource-policy, encryption and PITR read-back. The wait is bounded by the same configured timeout and fails closed if the table disappears or never becomes active.
+
+Added regression coverage for the already-visible `CREATING` case. This prevents a transient provider state from being misreported as a corrupt registry. Exact-head test execution remains pending.
+
+
+---
+
+## 38. Bootstrap Bundle Entry-Point and Capability-Status Reconciliation (2026-12-10)
+
+The bundle already required `AwsCliRootBootstrapTransport.ts`, and the capabilities package exported it, but the manifest's `entrypoints` map did not expose it. The AWS capability registry also retained the stale statement that no concrete AWS transport existed.
+
+Corrected:
+- Added `aws_cli_root_bootstrap_transport` to the canonical bundle entrypoints.
+- Updated `providers.aws.capabilities.root_bootstrap.status` to `CONCRETE_AWS_CLI_TRANSPORT_IMPLEMENTED_PHYSICAL_QUALIFICATION_PENDING`.
+- Corrected the transport description: the adapter is programmatically exported and invoked by `RootBootstrapEngine.execute`; a standalone CLI wrapper is not included.
+- Replaced the obsolete implementation tasks with concrete live-account, effective-IAM, signing, registry, lease, cleanup and trust-root qualification requirements.
+- Updated the usage guide to state the actual invocation mode and the absence of a standalone CLI command.
+
+This is a metadata/contract reconciliation, not proof of physical readiness. The root bootstrap remains blocked until all listed target-account and cryptographic qualification gates pass.
+
+
+### Exact-head CI compile failure and correction — DynamoDB table ARN narrowing
+
+GitHub CI at the intermediate candidate `91b312b8` exposed two TypeScript strict-null errors in the new registry ACTIVE-state polling path. The refreshed DynamoDB table response made `TableArn` optional again from the compiler's perspective. Added an explicit post-poll ARN guard and a narrowed local `tableArn` value used for tag/resource-policy read-back and the returned state.
+
+This correction is committed on the branch after the failed candidate. The earlier CI failure remains recorded as a failure; the corrected head must pass fresh workflows before the remediation is qualified.
+
+
+### Runtime naming-catalogue integrity enforcement
+
+The root bootstrap name resolver now validates the entire resource classification for each root resource type, not just the selected profile ID. It fails closed unless there is exactly one matching provider/resource profile, no competing exemption, and the profile explicitly declares `DEPLOYER_ASSIGNED` authority plus `immutableAfterCreate: true`. The regression test asserts the IAM role resource class has exactly one canonical profile with those authority attributes.
+
+This prevents a malformed or duplicate catalogue from being accepted by root bootstrap even if the standalone bundle validator was not run immediately beforehand. Exact-head build/test execution remains pending.
+
+
+---
+
+## 39. P0 KMS Caller-Permission Mismatch — Redundant Policy Mutation Removed
+
+### Finding: UG-COR-BOOTSTRAP-KMS-POLICY-AUTH-001
+- Severity: **P0 / RELEASE BLOCKER**.
+- Confirmed mismatch: `AwsCliRootBootstrapTransport.provisionSigningKey` called `kms:PutKeyPolicy` after `kms:CreateKey`, but `kms:PutKeyPolicy` was deliberately absent from both `REQUIRED_ROOT_BOOTSTRAP_CALLER_ACTIONS` and the approved caller-provisioner policy.
+- The complete approved key policy is already supplied in the `kms create-key --policy` request, and the transport performs a subsequent `GetKeyPolicy` read-back with canonical SHA-256 verification. The extra mutation was unnecessary and would fail under the intended least-privilege caller policy after creating a key.
+
+### Remediation
+- Removed the redundant `kms put-key-policy` call. Key creation still submits the pinned policy in the create request, and the returned key policy is read back and digest-verified before acceptance.
+- No `kms:PutKeyPolicy` permission was added.
+- Added a transport regression test asserting that `CreateKey` receives the policy, read-back verifies its digest, and no `PutKeyPolicy` command is issued.
+
+**Finding status: IMPLEMENTED — EXACT-HEAD CI/REGRESSION VERIFICATION PASS AT `9525e0b0`; PHYSICAL AWS VERIFICATION PENDING.**
+
+
+---
+
+## 40. Pre-Lease KMS First-Use Concurrency Risk — OPEN RELEASE BLOCKER
+
+### Finding: UG-COR-BOOTSTRAP-KMS-CONCURRENCY-001
+- Severity: **HIGH / RELEASE BLOCKER**.
+- Source condition: `RootBootstrapEngine.execute` provisions or verifies the root KMS key and alias before it creates/verifies the DynamoDB registry and acquires the registry-backed bootstrap lease.
+- Risk: two simultaneous empty-target initializers can both observe an absent alias and race `kms:CreateKey` / `kms:CreateAlias`. The alias is globally unique within the account/region, so one attempt may fail after creating a second tagged but unaliased key. The later DynamoDB lease does not serialize this earlier KMS operation.
+- Evidence class: **source-ordering analysis**, not an observed live AWS race. No concurrent physical test has been run.
+
+### Required closure
+- Introduce a single-writer first-use coordination mechanism that exists before KMS alias creation, or redesign first-use table creation so an encrypted-by-default bootstrap registry can be created and leased before the customer-managed KMS key is provisioned and bound.
+- If an alias-conflict recovery path is chosen, it must read back the winning alias and prove exact owner identity, policy digest and key usage; any losing key must be rendered non-usable and safely reconciled without granting broad key-deletion authority.
+- Add deterministic concurrent-initializer regression tests and prove one root key/alias, one registry, one lease owner, no orphan signer and complete cleanup.
+- Repeat the concurrency qualification in a controlled AWS account before production use.
+
+**Finding status: REMEDIATED IN SOURCE — EXACT-HEAD VERIFICATION AND PHYSICAL QUALIFICATION PENDING.** Section 43 moves the AWS-owned-default-encrypted DynamoDB coordination registry and its conditional lease ahead of both KMS key/alias creations. The lease serializes ordinary concurrent initializers. Crash recovery between KMS CreateKey and CreateAlias, stale-worker fencing and live concurrency remain separate open gates.
+
+
+---
+
+## 41. P0 DynamoDB Resource-Policy Verification — Fail-Closed Correction
+
+### Finding: UG-COR-BOOTSTRAP-DDB-RESOURCE-POLICY-001
+- Severity: **P0 / RELEASE BLOCKER**.
+- Confirmed source defect: `AwsCliRootBootstrapTransport.describeRegistryTable` previously set `resourcePolicyVerified=true` whenever `GetResourcePolicy` returned successfully. It did not inspect the policy principal, actions or resource scope. An existing public or cross-account resource policy could therefore be treated as verified.
+- The root registry does not require a resource policy; the caller policy is read-only for this API.
+
+### Remediation
+- `PolicyNotFoundException` is the only successful verification outcome.
+- If any resource policy exists, the transport now returns `resourcePolicyVerified=false`; the root engine rejects the registry rather than accepting an unreviewed policy.
+- Added regression coverage with a public-principal `dynamodb:*` policy and asserted it is not accepted.
+- No resource-policy mutation or broader IAM permission was introduced.
+
+**Finding status: IMPLEMENTED — EXACT-HEAD BUILD/TEST VERIFICATION PENDING.**
+
+
+---
+
+## 42. DynamoDB Protection-Update Convergence — Bounded Read-Back
+
+The real transport previously returned immediately after `UpdateTable` and `UpdateContinuousBackups`. DynamoDB protection changes are asynchronous; an immediate read could still report SSE `UPDATING` or PITR `ENABLING`, causing a false bootstrap failure or incomplete protection evidence.
+
+Updated `enableRegistryEncryptionAndPitr` to support the two-stage bootstrap: before lease acquisition it can establish PITR/deletion protection while retaining DynamoDB's AWS-owned default encryption; after lease acquisition it can transition to the exact symmetric customer-managed key and poll until the table is `ACTIVE`, the requested key ARN is enabled, PITR is `ENABLED`, deletion protection is enabled, and resource-policy verification remains valid. The wait is bounded and fails closed on disappearance, key mismatch, policy uncertainty or timeout.
+
+Added regression coverage for transient SSE/PITR states followed by successful exact read-back. The exact-head GitHub CI, capabilities workspace build/typecheck/tests and bootstrap regression gates pass at `9525e0b0`. Physical AWS timing and behavior remain unqualified.
+
+
+---
+
+## 43. P0 KMS Key-Type Separation and First-Use Lease Ordering — Corrective Architecture (2026-12-11)
+
+### Findings
+- **UG-COR-BOOTSTRAP-KMS-KEYTYPE-001 — P0:** the previous engine passed its `RSA_2048 / SIGN_VERIFY` asymmetric evidence-signing key ARN to DynamoDB's server-side encryption configuration. AWS DynamoDB supports only symmetric KMS keys; asymmetric KMS keys are explicitly unsupported. The previous mock transport did not enforce AWS key-type constraints.
+- **UG-COR-BOOTSTRAP-KMS-CONCURRENCY-001 — HIGH:** the previous engine created the KMS key and alias before acquiring the DynamoDB registry lease, so concurrent empty-target initializers were not serialized at the first KMS mutation.
+
+### Implementation
+- Added a separate deployer-derived registry-encryption alias using the existing unique AWS KMS Alias naming profile and distinct logical resource ID.
+- Added a dedicated `SYMMETRIC_DEFAULT / ENCRYPT_DECRYPT` key state and AWS CLI describe/create/alias/read-back transport.
+- Added a dedicated target-rendered symmetric DynamoDB key policy. It permits the exact caller principal to use the key only through regional DynamoDB for the exact root registry table and account encryption context; account-root administration remains separate.
+- Added a sixth canonical policy digest input for the DynamoDB encryption key policy.
+- Changed first-use ordering: create the registry using DynamoDB's AWS-owned default at-rest encryption; verify ownership, schema, resource-policy absence, PITR and deletion protection; acquire the conditional single-writer lease; only then create/verify the asymmetric signing key and symmetric encryption key; update the registry to the symmetric customer-managed key and verify exact ARN, ACTIVE, PITR and deletion protection.
+- This avoids the previous impossible asymmetric-key/table-encryption pairing and moves both KMS key/alias mutations behind the durable first-use lease.
+
+### Research basis
+AWS documents that DynamoDB encrypts all table data at rest by default, that an AWS-owned key is used when no customer-managed key is specified, that table encryption can be changed through `UpdateTable`, and that DynamoDB supports only symmetric KMS keys. The symmetric key policy follows AWS's documented customer-managed-key pattern: `kms:Encrypt`, `Decrypt`, `ReEncrypt*`, `GenerateDataKey*`, `DescribeKey` and `CreateGrant`, constrained through DynamoDB's regional `kms:ViaService`, caller account and table encryption context.
+
+### Verification status
+- Implementation is committed in the current branch; exact-head build, typecheck, unit tests, bundle validation and exact-head GitHub Actions remain pending.
+- No live AWS key creation, DynamoDB encryption transition or concurrent physical bootstrap is claimed.
+- KMS create/alias crash recovery and stale-worker fencing still require adversarial tests and controlled-account qualification; the lease closes the ordinary concurrent initializer race but does not by itself prove crash-safe recovery after a process dies between CreateKey and CreateAlias.
+
+**Finding disposition: IMPLEMENTED IN SOURCE — EXACT-HEAD VERIFICATION PENDING.** Physical AWS qualification remains blocked.
+
+
+### Standalone AWS root-bootstrap CLI entrypoint
+
+Added `scripts/bootstrap/aws-root-bootstrap.mjs` and the root npm command `npm run bootstrap:aws-root`. The CLI accepts explicit target identity, the pre-provisioned policy ARN, transaction ID and all six approved policy digests. It independently derives the six digests from the checked-out bundle and refuses to invoke the engine if any supplied digest differs. AWS credentials are obtained only through the AWS CLI credential chain; the CLI rejects unknown options, does not accept credential flags, and emits no credential material. Help and missing-input validation return before importing the provider runtime or invoking AWS.
+
+The CLI is a concrete invocation entrypoint, not physical AWS qualification. The controlled-account execution and detached bundle-signature/trust-root gates remain open.
+
+
+### Detached bundle signature is now a mandatory CLI precondition
+
+The standalone mutating CLI now sets `UGONDU_REQUIRE_BUNDLE_SIGNATURE=true` before importing the provider runtime or deriving policy digests. Therefore it fails before AWS access unless both `UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM` and a valid `UGONDU_BOOTSTRAP_SIGNATURE_BASE64` (or the detached bundle `.sig` file) are available. The public trust root must be distributed independently of the bundle. Added a CLI regression assertion for this mandatory fail-closed precondition.
+
+The verifier already exists in `UniversalBootstrapRuntime`; the remaining release blocker is provisioning and independently verifying the production trust root and detached signature for the exact candidate. Programmatic callers must also set `UGONDU_REQUIRE_BUNDLE_SIGNATURE=true` (or run with `NODE_ENV=production`).
+
+
+---
+
+## 44. Exact-Head Requalification Evidence — 2026-12-11
+
+**Candidate:** `9525e0b08849fd4dace0c40e191afe199320a5a5`  
+**PR:** `Chicitadel/ugondu#85`, Draft, open, unmerged.
+
+### Exact-head GitHub workflow results
+- `Ugondu CI`: **PASS** — monorepo build, T03, T04, all-workspace typecheck and workspace tests.
+- `Ugondu Deployment Manifest Qualification`: **PASS**.
+- `Ugondu CI/CD Pipeline`: **PASS** — all workspace/microservice builds, Go thin-client builds, release-integrity gates and integration-test job passed.
+- `COR Certification` workflow: **PASS as a qualification workflow**, including workspace tests, model lifecycle, COR remediation, fresh COR qualification, independent finalization, final integrity check and evidence upload.
+- Bootstrap fail-closed and bundle-integrity tests: **PASS**; CLI safety and mandatory signature-precondition regression tests included.
+- Capabilities workspace build, lint, typecheck and unit tests: **PASS**.
+- Required manifest artifact count: **46**; policy digest inputs: **6**; resource naming catalogue: 17 profiles, 19 exemptions, no duplicate provider/resource profile classifications.
+
+### Explicitly skipped gates — not passes
+- AWS Physical Qualification Gate: **SKIPPED**; no live target-account ROOT_BOOTSTRAP was executed.
+- Docker image validation: **SKIPPED**; release build/publish: **SKIPPED**.
+- Required live AeroBill/Mandatag federation gate: **SKIPPED**; the commercial federation contract tests passed, but live external federation is not proven.
+- COR signing trust-root verification: **SKIPPED**.
+- Candidate-bound evidence-freshness verification: **SKIPPED**.
+- Final COR authority signature: **SKIPPED**.
+
+Therefore the COR workflow's PASS is not a signed COR certificate. The mutating AWS CLI now enforces the detached bundle signature and external trust root; the production trust root/signature must be supplied and independently verified before it can proceed.
+
+### Remaining release blockers
+1. Controlled-account physical AWS verification of effective IAM/SCP/session policies, signing and symmetric KMS policies, DynamoDB encryption transition, ownership, leases, privilege revocation and cleanup.
+2. KMS orphan recovery after a crash between `CreateKey` and `CreateAlias`, and stale-worker fencing/lease-expiry adversarial qualification.
+3. Independently distributed production bundle trust root and detached signature; final COR authority signing.
+4. Docker image validation and release publication.
+5. Live AeroBill/Mandatag federation, Akpati `eu-west-3` staging parity, rollback rehearsal and multi-provider physical qualification (GCP/Azure/Kubernetes/VPS/shared hosting).
+6. Main-branch protection, commit-signing enforcement and independent security review.
+7. Full commercial product COR must separately evidence the master prompt's centralized billing/entitlement/federation requirements; this requalification is specifically the bootstrap and deployment-readiness workstream.
+
+**Disposition remains: PARTIAL — RELEASE BLOCKED — NOT SIGNED COR CERTIFIED.** No production deployment is authorized by these source-level and CI results.
