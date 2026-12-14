@@ -207,6 +207,7 @@ UGONDU_LOCALE=ja-JP ugondu status
 
 ### UPLM Phase 0 Architecture, Universal Bootstrap & Section 6D Governance (`docs/`)
 - [Universal Bootstrap Bundle Usage Guide](docs/bootstrap/UNIVERSAL_BOOTSTRAP_BUNDLE_USAGE_GUIDE.md)
+- [Bootstrap Functions, Features & Procedures Reference](docs/bootstrap/UGONDU_BOOTSTRAP_FUNCTIONS_FEATURES_AND_PROCEDURES_REFERENCE.md)
 - [Ugondu Product Documentation Onboarding & Section 6D Impact Register](docs/cor/UGONDU_DOCUMENTATION_IMPACT_REGISTER.md)
 - [UPLM Repository Discovery](docs/uplm/UPLM_REPOSITORY_DISCOVERY.md)
 - [UPLM Component Mapping](docs/uplm/UPLM_COMPONENT_MAPPING.md)

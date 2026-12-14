@@ -162,7 +162,10 @@ Once `ROOT_BOOTSTRAP` reports `READY_FOR_NORMAL_DEPLOYER_NAME_RESERVATION`, run 
 ```powershell
 $env:UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\trust\outside-trust-root.pub.pem"
 $handoff = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\handoff\handoff-manifest.json" | ConvertFrom-Json
-$execRoleArn = "arn:aws:iam::$($handoff.accountId):role/$($handoff.rootResourceNames.bootstrapAuthorityRoleName)"
+# Supply the administrator-provisioned EXECUTION role that the generated policy pack will target
+# (for example arn:aws:iam::<account>:role/UgonduCORExecutionRole). Do NOT use the root bootstrap authority
+# role: that role is a KMS evidence-signer only and is never a workload execution identity.
+$execRoleArn = "YOUR_EXECUTION_ROLE_ARN"
 node "D:\ugondu-bootstrap\bundle\scripts\bootstrap\aws-normal-deployer-plan.mjs" --mode reserve-and-compile --account-id $handoff.accountId --region $handoff.region --environment $handoff.environment --organization-namespace $handoff.organizationNamespace --project-slug "akpati" --transaction-id "tx-normal-plan-001" --caller-principal-arn $handoff.callerPrincipalArn --execution-role-arn $execRoleArn --validate-access-analyzer "true" --custom-root-dir "D:\ugondu-bootstrap\bundle" --out-dir "D:\ugondu-bootstrap\normal-plan"
 ```
 
@@ -170,7 +173,10 @@ node "D:\ugondu-bootstrap\bundle\scripts\bootstrap\aws-normal-deployer-plan.mjs"
 ```powershell
 $env:UGONDU_BOOTSTRAP_PUBLIC_KEY_PEM = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\trust\outside-trust-root.pub.pem"
 $handoff = Get-Content -Raw -LiteralPath "D:\ugondu-bootstrap\handoff\handoff-manifest.json" | ConvertFrom-Json
-$execRoleArn = "arn:aws:iam::$($handoff.accountId):role/$($handoff.rootResourceNames.bootstrapAuthorityRoleName)"
+# Supply the administrator-provisioned EXECUTION role that the generated policy pack will target
+# (for example arn:aws:iam::<account>:role/UgonduCORExecutionRole). Do NOT use the root bootstrap authority
+# role: that role is a KMS evidence-signer only and is never a workload execution identity.
+$execRoleArn = "YOUR_EXECUTION_ROLE_ARN"
 node "D:\ugondu-bootstrap\bundle\scripts\bootstrap\aws-normal-deployer-plan.mjs" --mode qualify-s3-ownership --account-id $handoff.accountId --region $handoff.region --environment $handoff.environment --organization-namespace $handoff.organizationNamespace --project-slug "ugondu-qual" --transaction-id "tx-s3-ownership-001" --caller-principal-arn $handoff.callerPrincipalArn --execution-role-arn $execRoleArn --s3-logical-id "CleanInstallQualificationBucket" --validate-access-analyzer "true" --custom-root-dir "D:\ugondu-bootstrap\bundle" --out-dir "D:\ugondu-bootstrap\s3-qualification"
 ```
 
