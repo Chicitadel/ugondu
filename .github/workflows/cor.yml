@@ -36,7 +36,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
 
     env:
       NODE_VERSION: "20"
@@ -104,6 +103,7 @@ jobs:
           node tests/qualification/cor-workflow-gates.test.js
           node tests/qualification/cor-final-signer-workflow.test.js
           node --test tests/qualification/aws-physical-opt-in-contract.test.mjs tests/qualification/release-gate-scope.test.mjs
+          node --test tests/cor-kms-signer.test.js
 
       - name: Verify externally pinned AWS policy-pack signature
         env:
@@ -133,20 +133,11 @@ jobs:
       - name: Release integrity
         run: npm run verify:release-integrity
 
-      - name: Configure KMS Release Signing OIDC Credentials
-        if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening') && vars.UGONDU_COR_KMS_SIGNER_ROLE_ARN != ''
-        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
-        with:
-          role-to-assume: ${{ vars.UGONDU_COR_KMS_SIGNER_ROLE_ARN }}
-          aws-region: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
-
       - name: Verify COR signing trust root
         if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening')
         env:
           COR_SIGNING_KEY: ${{ secrets.COR_SIGNING_KEY }}
           COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
-          COR_KMS_KEY_ID: ${{ vars.UGONDU_COR_KMS_KEY_ID }}
-          COR_KMS_REGION: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
         run: node scripts/ci/verify-trust-root.js
 
       - name: Validate stream registry
@@ -163,8 +154,6 @@ jobs:
         env:
           COR_SIGNING_KEY: ${{ secrets.COR_SIGNING_KEY }}
           COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
-          COR_KMS_KEY_ID: ${{ vars.UGONDU_COR_KMS_KEY_ID }}
-          COR_KMS_REGION: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
         run: node scripts/cor-signer.js
 
       - name: Final candidate integrity check
@@ -330,6 +319,83 @@ jobs:
         run: npx ts-node -T --project scripts/tsconfig.json scripts/ci/residual-scanner.ts
 
 
+  cor-kms-signing:
+    name: Protected KMS COR Release Signing
+    runs-on: ubuntu-latest
+    needs:
+      - cor
+      - aws-physical-gate
+    if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening') && vars.UGONDU_COR_KMS_KEY_ID != '' && vars.UGONDU_COR_KMS_SIGNER_ROLE_ARN != ''
+    environment:
+      name: release-signing
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Download qualified COR evidence
+        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
+        with:
+          name: ugondu-cor-evidence-${{ github.sha }}
+          path: .cor_evidence/
+
+      - name: Configure KMS Release Signing OIDC Credentials
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
+        with:
+          role-to-assume: ${{ vars.UGONDU_COR_KMS_SIGNER_ROLE_ARN }}
+          aws-region: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
+
+      - name: Verify KMS COR signing trust root
+        env:
+          COR_KMS_KEY_ID: ${{ vars.UGONDU_COR_KMS_KEY_ID }}
+          COR_KMS_REGION: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
+          COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
+        run: node scripts/ci/verify-trust-root.js
+
+      - name: Sign final COR authority with AWS KMS
+        env:
+          COR_KMS_KEY_ID: ${{ vars.UGONDU_COR_KMS_KEY_ID }}
+          COR_KMS_REGION: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
+          COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
+        run: node scripts/cor-signer.js
+
+      - name: Verify KMS COR signature offline
+        env:
+          COR_KMS_KEY_ID: ${{ vars.UGONDU_COR_KMS_KEY_ID }}
+          COR_KMS_REGION: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const { resolveKmsPublicKey, verifyCorBundleSignature } = require('./scripts/cor-kms-adapter');
+            const bundle = JSON.parse(fs.readFileSync('.cor_evidence/FINAL_COR_BUNDLE.json', 'utf8'));
+            const resolved = resolveKmsPublicKey(process.env.COR_KMS_KEY_ID, process.env.COR_KMS_REGION);
+            if (!verifyCorBundleSignature(bundle, resolved.publicKey)) {
+              throw new Error('KMS_COR_OFFLINE_VERIFICATION_FAILED');
+            }
+            console.log('KMS_COR_OFFLINE_VERIFIED:', bundle.candidateSHA, bundle.signatureAlgorithm);
+          "
+
+      - name: Upload KMS-signed COR evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ugondu-cor-kms-evidence-${{ github.sha }}
+          path: .cor_evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
   cor-final-release-gate:
     name: COR Final Release Gate
     runs-on: ubuntu-latest
@@ -340,22 +406,24 @@ jobs:
     needs:
       - cor
       - aws-physical-gate
+      - cor-kms-signing
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Require every mandatory gate to have succeeded
         shell: bash
         env:
           COR_RESULT: ${{ needs.cor.result }}
           AWS_RESULT: ${{ needs.aws-physical-gate.result }}
+          KMS_SIGNING_RESULT: ${{ needs.cor-kms-signing.result }}
+          KMS_SIGNING_CONFIGURED: ${{ vars.UGONDU_COR_KMS_KEY_ID != '' && vars.UGONDU_COR_KMS_SIGNER_ROLE_ARN != '' }}
           EVENT_NAME: ${{ github.event_name }}
           AWS_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening') }}
           CANDIDATE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          echo "candidate=${CANDIDATE_SHA} event=${EVENT_NAME} aws_required=${AWS_REQUIRED}"
-          echo "cor=${COR_RESULT} aws-physical-gate=${AWS_RESULT}"
+          echo "candidate=${CANDIDATE_SHA} event=${EVENT_NAME} aws_required=${AWS_REQUIRED} kms_configured=${KMS_SIGNING_CONFIGURED}"
+          echo "cor=${COR_RESULT} aws-physical-gate=${AWS_RESULT} cor-kms-signing=${KMS_SIGNING_RESULT}"
           # Pull requests and non-opt-in runs are non-production validation only.
           # The AWS physical gate is deliberately disabled to prevent
           # live infrastructure mutation from an unmerged candidate. Do not
@@ -381,6 +449,10 @@ jobs:
           fi
           if [ "${AWS_RESULT}" != "success" ]; then
             echo "::error::AWS_PHYSICAL_GATE_NOT_SUCCESS: explicitly requested AWS qualification returned '${AWS_RESULT}' (failure, skipped, cancelled and missing all block certification). NOT RELEASE CERTIFIED."
+            exit 1
+          fi
+          if [ "${KMS_SIGNING_CONFIGURED}" = "true" ] && [ "${KMS_SIGNING_RESULT}" != "success" ]; then
+            echo "::error::COR_KMS_SIGNING_NOT_SUCCESS: configured KMS release signing returned '${KMS_SIGNING_RESULT}'."
             exit 1
           fi
           echo "::notice::COR and AWS physical qualification gates passed for ${CANDIDATE_SHA}; this is not, by itself, final commercial COR certification."

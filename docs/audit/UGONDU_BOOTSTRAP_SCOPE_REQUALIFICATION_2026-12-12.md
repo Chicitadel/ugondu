@@ -4,7 +4,7 @@
 **Repository:** `Chicitadel/ugondu`  
 **Initial Baseline (12 Dec):** `603147455887b90d296aac16f7f66e5fdeb84a91` (`71` required artifacts, `33` entrypoints)  
 **Reconciled Candidate Baseline (13 Dec):** `7717928a4e7f66662bdcc2f72f2c76fb21c658ba` (`74` required artifacts, `34` entrypoints, `14` standalone runtime files)  
-**PR:** #86 — Draft / open / unmerged  
+**PR History:** PR `#85` (`edf0de126827429aefa3d74f2974e147a336ac50`) and PR `#86` (`5948648583906bb603065752495b98ed33741240`) merged into `main`; active remediation PR `#90` (`fix/kms-cor-signer-and-fed007-diagnostics-2026-12-15`)  
 **Purpose:** Record operator and workstation execution receipts, reconcile historical (`71/33`) vs. current (`74/34`) bootstrap manifest counts, align Section 6D documentation traceability, and prevent structural or single-family staging evidence from being overstated as full commercial deployment qualification.
 
 ## 1. Authority and source baseline

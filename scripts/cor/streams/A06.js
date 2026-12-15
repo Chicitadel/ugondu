@@ -85,21 +85,27 @@ async function run(context) {
 
 async function verifyObjective(context, observations, artifacts) {
     const sourcePath = path.join(context.root, 'scripts/cor-signer.js');
+    const adapterSourcePath = path.join(context.root, 'scripts/cor-kms-adapter.js');
     if (!fs.existsSync(sourcePath)) {
         throw new Error('COR_OBJECTIVE_TARGET_MISSING: scripts/cor-signer.js');
+    }
+    if (!fs.existsSync(adapterSourcePath)) {
+        throw new Error('COR_OBJECTIVE_TARGET_MISSING: scripts/cor-kms-adapter.js');
     }
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-cor-a06-'));
     const evidenceDir = path.join(root, '.cor_evidence');
     const signerPath = path.join(root, 'scripts', 'cor-signer.js');
+    const adapterPath = path.join(root, 'scripts', 'cor-kms-adapter.js');
     const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
     try {
         fs.mkdirSync(path.dirname(signerPath), { recursive: true });
         fs.copyFileSync(sourcePath, signerPath);
+        fs.copyFileSync(adapterSourcePath, adapterPath);
         fs.writeFileSync(path.join(root, '.gitignore'), '.cor_evidence/\n', 'utf8');
         git(['init', '-b', 'main']);
         git(['config', 'user.name', 'COR Verifier']);
         git(['config', 'user.email', 'cor-verifier@example.invalid']);
-        git(['add', '.gitignore', 'scripts/cor-signer.js']);
+        git(['add', '.gitignore', 'scripts/cor-signer.js', 'scripts/cor-kms-adapter.js']);
         git(['commit', '-m', 'isolated signer runtime fixture']);
         const commitSHA = git(['rev-parse', 'HEAD']);
         const treeSHA = git(['rev-parse', 'HEAD^{tree}']);
@@ -156,7 +162,7 @@ async function verifyObjective(context, observations, artifacts) {
             pair.publicKey,
             Buffer.from(bundle.signature, 'base64')
         );
-        if (!verified || bundle.candidateSHA !== commitSHA || bundle.candidateTree !== treeSHA) {
+        if (!verified || bundle.signatureAlgorithm !== 'RSA-SHA256' || bundle.candidateSHA !== commitSHA || bundle.candidateTree !== treeSHA) {
             throw new Error('A06_SIGNATURE_BUNDLE_VERIFICATION_FAILED');
         }
 
