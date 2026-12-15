@@ -59,6 +59,32 @@ function httpJson(port, method, reqPath, body, headers = {}) {
   });
 }
 
+function redactValue(value) {
+  if (typeof value !== 'string') return value;
+  return value
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
+    .replace(/https?:\/\/\S+/gi, '[URL_REDACTED]')
+    .replace(/\b(?:ab|mnd|air|sk|pk)_[A-Za-z0-9_]{8,}\b/g, '[TOKEN_REDACTED]');
+}
+
+function formatRedactedHttpDiagnostic(res) {
+  const status = res?.status ?? 'unknown';
+  const body = res?.body;
+  if (!body || typeof body !== 'object') {
+    const raw = typeof body === 'string' ? redactValue(body.slice(0, 240)) : '';
+    return raw ? `status=${status} detail=${raw}` : `status=${status}`;
+  }
+  const picked = {};
+  for (const key of ['error', 'code', 'message', 'reason', 'detail', 'correlationId', 'requestId']) {
+    if (body[key] !== undefined && body[key] !== null) {
+      picked[key] = redactValue(String(body[key]).slice(0, 200));
+    }
+  }
+  return Object.keys(picked).length > 0
+    ? `status=${status} ${JSON.stringify(picked)}`
+    : `status=${status} keys=${Object.keys(body).slice(0, 8).join(',')}`;
+}
+
 async function fetchJson(url, options = {}) {
   const res = await fetch(url, options);
   const text = await res.text();
@@ -126,7 +152,7 @@ async function runLiveStagingFederationAcceptance(t) {
     headers: { ...aeroHeaders, 'Idempotency-Key': checkoutIdemp },
     body: JSON.stringify({ tenantId: tenantA, edition: 'professional' }),
   });
-  assert.ok(chk1.status === 200 || chk1.status === 201, `Checkout failed: ${chk1.status}`);
+  assert.ok(chk1.status === 200 || chk1.status === 201, `Checkout failed (${formatRedactedHttpDiagnostic(chk1)})`);
   assert.ok(chk1.body?.sessionId && chk1.body?.checkoutUrl, 'Checkout must return sessionId and checkoutUrl');
   assert.equal(chk1.body?.status, 'open', 'Non-charging staging checkout must remain open (unpaid)');
 
