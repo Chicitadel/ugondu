@@ -36,6 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
 
     env:
       NODE_VERSION: "20"
@@ -132,11 +133,20 @@ jobs:
       - name: Release integrity
         run: npm run verify:release-integrity
 
+      - name: Configure KMS Release Signing OIDC Credentials
+        if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening') && vars.UGONDU_COR_KMS_SIGNER_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@e3dd6a429d7300a6a4c196c26e071d42e0343502 # v4.0.2
+        with:
+          role-to-assume: ${{ vars.UGONDU_COR_KMS_SIGNER_ROLE_ARN }}
+          aws-region: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
+
       - name: Verify COR signing trust root
         if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening')
         env:
           COR_SIGNING_KEY: ${{ secrets.COR_SIGNING_KEY }}
           COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
+          COR_KMS_KEY_ID: ${{ vars.UGONDU_COR_KMS_KEY_ID }}
+          COR_KMS_REGION: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
         run: node scripts/ci/verify-trust-root.js
 
       - name: Validate stream registry
@@ -153,6 +163,8 @@ jobs:
         env:
           COR_SIGNING_KEY: ${{ secrets.COR_SIGNING_KEY }}
           COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
+          COR_KMS_KEY_ID: ${{ vars.UGONDU_COR_KMS_KEY_ID }}
+          COR_KMS_REGION: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
         run: node scripts/cor-signer.js
 
       - name: Final candidate integrity check
@@ -330,6 +342,7 @@ jobs:
       - aws-physical-gate
     permissions:
       contents: read
+      id-token: write
     steps:
       - name: Require every mandatory gate to have succeeded
         shell: bash

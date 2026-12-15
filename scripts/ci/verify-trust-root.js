@@ -1,27 +1,62 @@
 const crypto = require('crypto');
+const {
+    KMS_SIGNING_ALGORITHM,
+    resolveKmsPublicKey,
+    signViaKms,
+    verifyRsaPssSha256,
+} = require('../cor-kms-adapter');
 
-async function main() {
-    const privKeyRaw = process.env.COR_SIGNING_KEY;
-    const pubKeyRaw = process.env.COR_PUBLIC_KEY;
+async function verifyTrustRoot(env = process.env, kmsRunner) {
+    const kmsKeyId = (env.COR_KMS_KEY_ID || env.UGONDU_COR_KMS_KEY_ID || '').trim();
+    const kmsRegion = (env.COR_KMS_REGION || env.UGONDU_COR_KMS_REGION || env.AWS_REGION || '').trim();
+    const privKeyRaw = env.COR_SIGNING_KEY;
+    const pubKeyRaw = env.COR_PUBLIC_KEY;
+
+    if (kmsKeyId) {
+        try {
+            const resolved = resolveKmsPublicKey(kmsKeyId, kmsRegion || 'eu-west-3', kmsRunner);
+            if (pubKeyRaw) {
+                const expectedPublicKey = crypto.createPublicKey(pubKeyRaw);
+                const expectedDer = expectedPublicKey.export({ type: 'spki', format: 'der' });
+                const actualDer = resolved.publicKey.export({ type: 'spki', format: 'der' });
+                if (!expectedDer.equals(actualDer)) {
+                    throw new Error('COR_PUBLIC_KEY does not match AWS KMS public key');
+                }
+            }
+
+            const testPayload = Buffer.from('ugondu-cor-trust-root-test', 'utf8');
+            const signature = signViaKms(testPayload, kmsKeyId, kmsRegion || 'eu-west-3', kmsRunner);
+            const isValid = verifyRsaPssSha256(testPayload, resolved.publicKey, signature);
+            if (!isValid) {
+                throw new Error(`KMS ${KMS_SIGNING_ALGORITHM} self-verification failed`);
+            }
+
+            return {
+                mode: `AWS_KMS_${KMS_SIGNING_ALGORITHM}`,
+                kmsKeyId,
+                kmsRegion: kmsRegion || 'eu-west-3',
+                fingerprint: resolved.fingerprintDerSha256,
+            };
+        } catch (err) {
+            throw new Error(`COR_TRUST_ROOT_KMS_ERROR: ${err.message}`);
+        }
+    }
 
     if (!privKeyRaw || !pubKeyRaw) {
-        console.error("::error::COR_TRUST_ROOT_MISSING: The COR signing trust root is not configured in the GitHub Actions environment.");
-        process.exit(1);
+        const missingErr = new Error('COR_TRUST_ROOT_MISSING: The COR signing trust root is not configured in the GitHub Actions environment.');
+        missingErr.code = 'COR_TRUST_ROOT_MISSING';
+        throw missingErr;
     }
 
     try {
-        // Parse keys to ensure they are valid PEMs
         const privateKey = crypto.createPrivateKey(privKeyRaw);
         const publicKey = crypto.createPublicKey(pubKeyRaw);
-        
-        // Ensure expected algorithm / format (RSA or EC typically)
+
         if (privateKey.type !== 'private' || publicKey.type !== 'public') {
             throw new Error('Key types mismatch');
         }
 
-        // Test Cryptographic Correlation
         const testPayload = Buffer.from('ugondu-cor-trust-root-test');
-        
         const sign = crypto.createSign('SHA256');
         sign.update(testPayload);
         sign.end();
@@ -33,24 +68,42 @@ async function main() {
         const isValid = verify.verify(publicKey, signature);
 
         if (!isValid) {
-            console.error("::error::COR_TRUST_ROOT_INVALID: The provided COR_SIGNING_KEY and COR_PUBLIC_KEY do not cryptographically correspond.");
-            process.exit(1);
+            const invalidErr = new Error('COR_TRUST_ROOT_INVALID: The provided COR_SIGNING_KEY and COR_PUBLIC_KEY do not cryptographically correspond.');
+            invalidErr.code = 'COR_TRUST_ROOT_INVALID';
+            throw invalidErr;
         }
-        
-        // Create public key fingerprint
+
         const pubKeyDer = publicKey.export({ type: 'spki', format: 'der' });
         const fingerprint = crypto.createHash('sha256').update(pubKeyDer).digest('hex');
 
-        console.log("Trust root configuration detected and cryptographically validated.");
-        console.log(`Public Key Fingerprint (SHA256): ${fingerprint}`);
-        
+        return {
+            mode: 'PEM_RSA_SHA256',
+            fingerprint,
+        };
     } catch (err) {
-        console.error(`::error::COR_TRUST_ROOT_ERROR: Failed to parse or validate trust root keys. ${err.message}`);
+        if (err.code) throw err;
+        const parseErr = new Error(`COR_TRUST_ROOT_ERROR: Failed to parse or validate trust root keys. ${err.message}`);
+        parseErr.code = 'COR_TRUST_ROOT_ERROR';
+        throw parseErr;
+    }
+}
+
+async function main() {
+    try {
+        const result = await verifyTrustRoot(process.env);
+        console.log(`Trust root configuration detected and cryptographically validated (${result.mode}).`);
+        console.log(`Public Key Fingerprint (SHA256): ${result.fingerprint}`);
+    } catch (err) {
+        console.error(`::error::${err.message}`);
         process.exit(1);
     }
 }
 
-main().catch(err => {
-    console.error(err);
-    process.exit(1);
-});
+if (require.main === module) {
+    main().catch(err => {
+        console.error(err);
+        process.exit(1);
+    });
+}
+
+module.exports = { verifyTrustRoot };
