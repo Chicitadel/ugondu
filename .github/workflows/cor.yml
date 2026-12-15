@@ -134,7 +134,7 @@ jobs:
         run: npm run verify:release-integrity
 
       - name: Verify COR signing trust root
-        if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening')
+        if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening') && !(vars.UGONDU_COR_KMS_KEY_ID != '' && vars.UGONDU_COR_KMS_SIGNER_ROLE_ARN != '')
         env:
           COR_SIGNING_KEY: ${{ secrets.COR_SIGNING_KEY }}
           COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
@@ -150,7 +150,7 @@ jobs:
         run: node scripts/cor-finalize.js
 
       - name: Sign final COR authority
-        if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening')
+        if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening') && !(vars.UGONDU_COR_KMS_KEY_ID != '' && vars.UGONDU_COR_KMS_SIGNER_ROLE_ARN != '')
         env:
           COR_SIGNING_KEY: ${{ secrets.COR_SIGNING_KEY }}
           COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
@@ -361,6 +361,7 @@ jobs:
           COR_KMS_KEY_ID: ${{ vars.UGONDU_COR_KMS_KEY_ID }}
           COR_KMS_REGION: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
           COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
+          COR_PUBLIC_KEY_FINGERPRINT: ${{ vars.UGONDU_COR_PUBLIC_KEY_FINGERPRINT }}
         run: node scripts/ci/verify-trust-root.js
 
       - name: Sign final COR authority with AWS KMS
@@ -368,22 +369,26 @@ jobs:
           COR_KMS_KEY_ID: ${{ vars.UGONDU_COR_KMS_KEY_ID }}
           COR_KMS_REGION: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
           COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
+          COR_PUBLIC_KEY_FINGERPRINT: ${{ vars.UGONDU_COR_PUBLIC_KEY_FINGERPRINT }}
         run: node scripts/cor-signer.js
 
       - name: Verify KMS COR signature offline
         env:
           COR_KMS_KEY_ID: ${{ vars.UGONDU_COR_KMS_KEY_ID }}
           COR_KMS_REGION: ${{ vars.UGONDU_COR_KMS_REGION || vars.AWS_REGION || 'eu-west-3' }}
+          COR_PUBLIC_KEY: ${{ secrets.COR_PUBLIC_KEY }}
+          COR_PUBLIC_KEY_FINGERPRINT: ${{ vars.UGONDU_COR_PUBLIC_KEY_FINGERPRINT }}
         run: |
           node -e "
             const fs = require('fs');
-            const { resolveKmsPublicKey, verifyCorBundleSignature } = require('./scripts/cor-kms-adapter');
+            const { resolveKmsPublicKey, assertKmsPublicTrustAnchor, verifyCorBundleSignature } = require('./scripts/cor-kms-adapter');
             const bundle = JSON.parse(fs.readFileSync('.cor_evidence/FINAL_COR_BUNDLE.json', 'utf8'));
             const resolved = resolveKmsPublicKey(process.env.COR_KMS_KEY_ID, process.env.COR_KMS_REGION);
+            assertKmsPublicTrustAnchor(resolved, process.env);
             if (!verifyCorBundleSignature(bundle, resolved.publicKey)) {
               throw new Error('KMS_COR_OFFLINE_VERIFICATION_FAILED');
             }
-            console.log('KMS_COR_OFFLINE_VERIFIED:', bundle.candidateSHA, bundle.signatureAlgorithm);
+            console.log('KMS_COR_OFFLINE_VERIFIED:', bundle.candidateSHA, bundle.signatureAlgorithm, resolved.fingerprintDerSha256);
           "
 
       - name: Upload KMS-signed COR evidence

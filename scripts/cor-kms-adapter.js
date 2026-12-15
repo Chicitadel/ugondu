@@ -154,6 +154,38 @@ function verifyCorBundleSignature(bundle, publicKeyInput) {
   return false;
 }
 
+function assertKmsPublicTrustAnchor(resolved, env = process.env) {
+  const pubKeyRaw = (env.COR_PUBLIC_KEY || '').trim();
+  const fpRaw = (env.COR_PUBLIC_KEY_FINGERPRINT || env.UGONDU_COR_PUBLIC_KEY_FINGERPRINT || '').trim();
+
+  if (!pubKeyRaw && !fpRaw) {
+    throw new Error(
+      'COR_TRUST_ROOT_ANCHOR_MISSING: Independent COR_PUBLIC_KEY or COR_PUBLIC_KEY_FINGERPRINT is required for AWS KMS signing.',
+    );
+  }
+
+  if (pubKeyRaw) {
+    const expectedPublicKey = crypto.createPublicKey(pubKeyRaw);
+    const expectedDer = expectedPublicKey.export({ type: 'spki', format: 'der' });
+    const actualDer = resolved.publicKey.export({ type: 'spki', format: 'der' });
+    if (!expectedDer.equals(actualDer)) {
+      throw new Error('COR_PUBLIC_KEY does not match AWS KMS public key');
+    }
+  }
+
+  if (fpRaw) {
+    const normalizedExpected = fpRaw.replace(/^sha256:/i, '').toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(normalizedExpected)) {
+      throw new Error('COR_PUBLIC_KEY_FINGERPRINT_INVALID');
+    }
+    if (normalizedExpected !== resolved.fingerprintDerSha256.toLowerCase()) {
+      throw new Error('COR_PUBLIC_KEY_FINGERPRINT does not match AWS KMS public key');
+    }
+  }
+
+  return resolved.fingerprintDerSha256;
+}
+
 module.exports = {
   KMS_SIGNING_ALGORITHM,
   PSS_SALT_LENGTH,
@@ -161,6 +193,7 @@ module.exports = {
   spkiFingerprint,
   spkiDerSha256Hex,
   resolveKmsPublicKey,
+  assertKmsPublicTrustAnchor,
   signViaKms,
   verifyRsaPssSha256,
   verifyCorBundleSignature,

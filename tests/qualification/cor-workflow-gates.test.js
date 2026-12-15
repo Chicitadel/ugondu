@@ -471,7 +471,9 @@ test('COR-WF-018 release-only evidence checks require explicit opt-in on a trust
   const releaseCondition = "if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening')";
   assert.ok(text.includes(releaseCondition), 'release qualification condition must be explicit and identical');
   const coreMatches = (text.match(new RegExp(releaseCondition.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'gm')) || []).length;
-  assert.equal(coreMatches, 4, 'AWS physical gate, freshness, trust-root and signing must share the exact opt-in boundary');
+  assert.equal(coreMatches, 2, 'AWS physical gate and freshness must share the exact opt-in boundary');
+  const legacyPemMatches = (text.match(new RegExp(releaseCondition.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + " && !\\(vars\\.UGONDU_COR_KMS_KEY_ID != '' && vars\\.UGONDU_COR_KMS_SIGNER_ROLE_ARN != ''\\)", 'g')) || []).length;
+  assert.equal(legacyPemMatches, 2, 'legacy PEM steps must skip when KMS is configured');
   assert.match(text, /Fix\/audit branch[\s\S]{0,80}pushes are validation runs/);
   assert.match(text, /VALIDATION PASSED for \$\{CANDIDATE_SHA\}/);
 });
@@ -489,7 +491,6 @@ test('COR-WF-019 ordinary remediation branch pushes do not enforce frozen releas
     assert.ok(block.includes(releaseCondition), name + ' must require explicit release opt-in');
   }
 });
-
 
 test('COR-WF-011 trust-root verifier receives both private signing and public verification keys', () => {
   const trust = step(jobs.cor, 'Verify COR signing trust root');

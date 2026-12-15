@@ -9,6 +9,7 @@ const {
     sha256Hex,
     spkiFingerprint,
     resolveKmsPublicKey,
+    assertKmsPublicTrustAnchor,
     signViaKms,
     verifyRsaPssSha256,
     verifyCorBundleSignature,
@@ -80,14 +81,7 @@ function signCorPayload({ payload, env = process.env, kmsRunner, cwd = ROOT }) {
 
     if (kmsKeyId) {
         const resolved = resolveKmsPublicKey(kmsKeyId, kmsRegion, kmsRunner, cwd);
-        if (env.COR_PUBLIC_KEY) {
-            const expectedPub = crypto.createPublicKey(env.COR_PUBLIC_KEY);
-            const expectedDer = expectedPub.export({ type: 'spki', format: 'der' });
-            const actualDer = resolved.publicKey.export({ type: 'spki', format: 'der' });
-            if (!expectedDer.equals(actualDer)) {
-                throw new Error('COR_PUBLIC_KEY does not correspond to AWS KMS public key');
-            }
-        }
+        assertKmsPublicTrustAnchor(resolved, env);
         const testSig = signViaKms(TEST_PAYLOAD, kmsKeyId, kmsRegion, kmsRunner, cwd);
         if (!verifyRsaPssSha256(TEST_PAYLOAD, resolved.publicKey, testSig)) {
             throw new Error('AWS KMS key self-test verification failed');

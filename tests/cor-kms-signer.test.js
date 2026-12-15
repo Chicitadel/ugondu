@@ -68,7 +68,7 @@ test('COR KMS adapter signs and verifies RSASSA_PSS_SHA_256 payloads and bundles
 
   const bundle = signCorPayload({
     payload,
-    env: { COR_KMS_KEY_ID: kmsKeyId, COR_KMS_REGION: 'eu-west-3' },
+    env: { COR_KMS_KEY_ID: kmsKeyId, COR_KMS_REGION: 'eu-west-3', COR_PUBLIC_KEY: spkiPem },
     kmsRunner: runner,
   });
 
@@ -76,6 +76,19 @@ test('COR KMS adapter signs and verifies RSASSA_PSS_SHA_256 payloads and bundles
   assert.equal(bundle.signingMode, 'AWS_KMS_RSASSA_PSS_SHA_256');
   assert.equal(bundle.kmsKeyId, kmsKeyId);
   assert.equal(verifyCorBundleSignature(bundle, spkiPem), true);
+
+  // KMS-only mode (no COR_SIGNING_KEY PEM) succeeds with pinned fingerprint trust anchor
+  const kmsOnlyBundle = signCorPayload({
+    payload,
+    env: {
+      COR_KMS_KEY_ID: kmsKeyId,
+      COR_KMS_REGION: 'eu-west-3',
+      COR_PUBLIC_KEY_FINGERPRINT: resolved.fingerprintDerSha256,
+    },
+    kmsRunner: runner,
+  });
+  assert.equal(kmsOnlyBundle.signatureAlgorithm, 'RSASSA_PSS_SHA_256');
+  assert.equal(verifyCorBundleSignature(kmsOnlyBundle, spkiPem), true);
 
   // Tampered payload must fail verification
   assert.equal(verifyCorBundleSignature({ ...bundle, candidateSHA: 'deadbeef' }, spkiPem), false);
@@ -88,8 +101,38 @@ test('COR KMS adapter signs and verifies RSASSA_PSS_SHA_256 payloads and bundles
   assert.equal(verifyCorBundleSignature({ ...bundle, signatureAlgorithm: 'RSA-SHA256' }, spkiPem), false);
 });
 
-test('COR trust root fails closed on mismatched COR_PUBLIC_KEY', async () => {
+test('COR trust root and signer fail closed when independent trust anchor is missing or mismatched', async () => {
   const runner = createMockKmsRunner();
+  const kmsKeyId = '8cdec826-cc7c-4d32-85a1-29e63e89d3ed';
+
+  await assert.rejects(
+    () => verifyTrustRoot({ COR_KMS_KEY_ID: kmsKeyId, COR_KMS_REGION: 'eu-west-3' }, runner),
+    /COR_TRUST_ROOT_ANCHOR_MISSING/,
+  );
+
+  assert.throws(
+    () =>
+      signCorPayload({
+        payload: { schemaVersion: '3.0.0', candidateSHA: 'abc' },
+        env: { COR_KMS_KEY_ID: kmsKeyId, COR_KMS_REGION: 'eu-west-3' },
+        kmsRunner: runner,
+      }),
+    /COR_TRUST_ROOT_ANCHOR_MISSING/,
+  );
+
+  await assert.rejects(
+    () =>
+      verifyTrustRoot(
+        {
+          COR_KMS_KEY_ID: kmsKeyId,
+          COR_KMS_REGION: 'eu-west-3',
+          COR_PUBLIC_KEY_FINGERPRINT: '0'.repeat(64),
+        },
+        runner,
+      ),
+    /COR_PUBLIC_KEY_FINGERPRINT does not match AWS KMS public key/,
+  );
+
   const otherKey = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const otherPem = otherKey.publicKey.export({ type: 'spki', format: 'pem' }).toString();
 
@@ -97,7 +140,7 @@ test('COR trust root fails closed on mismatched COR_PUBLIC_KEY', async () => {
     () =>
       verifyTrustRoot(
         {
-          COR_KMS_KEY_ID: '8cdec826-cc7c-4d32-85a1-29e63e89d3ed',
+          COR_KMS_KEY_ID: kmsKeyId,
           COR_KMS_REGION: 'eu-west-3',
           COR_PUBLIC_KEY: otherPem,
         },
@@ -107,13 +150,16 @@ test('COR trust root fails closed on mismatched COR_PUBLIC_KEY', async () => {
   );
 
   const rawBuf = Buffer.from('direct-pss-check', 'utf8');
-  const sig = signViaKms(rawBuf, '8cdec826-cc7c-4d32-85a1-29e63e89d3ed', 'eu-west-3', runner);
+  const sig = signViaKms(rawBuf, kmsKeyId, 'eu-west-3', runner);
   assert.equal(verifyRsaPssSha256(rawBuf, rsa3072.publicKey, sig), true);
 });
 
-test('cor.yml isolates KMS signing in protected release-signing environment', () => {
+test('cor.yml isolates KMS signing in protected release-signing environment and enforces it at final gate', () => {
   const corYml = fs.readFileSync(path.resolve(__dirname, '..', '.github', 'workflows', 'cor.yml'), 'utf8');
+  assert.match(corYml, /Verify COR signing trust root[\s\S]*?!\(vars\.UGONDU_COR_KMS_KEY_ID != '' && vars\.UGONDU_COR_KMS_SIGNER_ROLE_ARN != ''\)/);
+  assert.match(corYml, /Sign final COR authority[\s\S]*?!\(vars\.UGONDU_COR_KMS_KEY_ID != '' && vars\.UGONDU_COR_KMS_SIGNER_ROLE_ARN != ''\)/);
   assert.match(corYml, /cor-kms-signing:[\s\S]*?environment:\s*\r?\n\s*name:\s*release-signing/);
   assert.match(corYml, /cor-kms-signing:[\s\S]*?permissions:[\s\S]*?id-token:\s*write/);
   assert.match(corYml, /cor-kms-signing:[\s\S]*?github\.event_name == 'workflow_dispatch' && inputs\.run_aws_physical_qualification == true/);
+  assert.match(corYml, /KMS_SIGNING_CONFIGURED.*= "true" \].*"\$\{KMS_SIGNING_RESULT\}" != "success"/);
 });

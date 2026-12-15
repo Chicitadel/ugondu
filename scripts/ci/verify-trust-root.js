@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const {
     KMS_SIGNING_ALGORITHM,
     resolveKmsPublicKey,
+    assertKmsPublicTrustAnchor,
     signViaKms,
     verifyRsaPssSha256,
 } = require('../cor-kms-adapter');
@@ -15,14 +16,7 @@ async function verifyTrustRoot(env = process.env, kmsRunner) {
     if (kmsKeyId) {
         try {
             const resolved = resolveKmsPublicKey(kmsKeyId, kmsRegion || 'eu-west-3', kmsRunner);
-            if (pubKeyRaw) {
-                const expectedPublicKey = crypto.createPublicKey(pubKeyRaw);
-                const expectedDer = expectedPublicKey.export({ type: 'spki', format: 'der' });
-                const actualDer = resolved.publicKey.export({ type: 'spki', format: 'der' });
-                if (!expectedDer.equals(actualDer)) {
-                    throw new Error('COR_PUBLIC_KEY does not match AWS KMS public key');
-                }
-            }
+            assertKmsPublicTrustAnchor(resolved, env);
 
             const testPayload = Buffer.from('ugondu-cor-trust-root-test', 'utf8');
             const signature = signViaKms(testPayload, kmsKeyId, kmsRegion || 'eu-west-3', kmsRunner);
