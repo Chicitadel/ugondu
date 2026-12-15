@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -107,4 +109,11 @@ test('COR trust root fails closed on mismatched COR_PUBLIC_KEY', async () => {
   const rawBuf = Buffer.from('direct-pss-check', 'utf8');
   const sig = signViaKms(rawBuf, '8cdec826-cc7c-4d32-85a1-29e63e89d3ed', 'eu-west-3', runner);
   assert.equal(verifyRsaPssSha256(rawBuf, rsa3072.publicKey, sig), true);
+});
+
+test('cor.yml isolates KMS signing in protected release-signing environment', () => {
+  const corYml = fs.readFileSync(path.resolve(__dirname, '..', '.github', 'workflows', 'cor.yml'), 'utf8');
+  assert.match(corYml, /cor-kms-signing:[\s\S]*?environment:\s*\r?\n\s*name:\s*release-signing/);
+  assert.match(corYml, /cor-kms-signing:[\s\S]*?permissions:[\s\S]*?id-token:\s*write/);
+  assert.match(corYml, /cor-kms-signing:[\s\S]*?github\.event_name == 'workflow_dispatch' && inputs\.run_aws_physical_qualification == true/);
 });

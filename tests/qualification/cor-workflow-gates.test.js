@@ -470,17 +470,8 @@ test('COR-WF-017 non-opt-in validation never claims release certification', () =
 test('COR-WF-018 release-only evidence checks require explicit opt-in on a trusted release branch', () => {
   const releaseCondition = "if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening')";
   assert.ok(text.includes(releaseCondition), 'release qualification condition must be explicit and identical');
-  const exactCoreMatches = (text.match(new RegExp(releaseCondition.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'gm')) || []).length;
-  assert.equal(exactCoreMatches, 4,
-    'AWS physical gate plus freshness, trust-root verification and signing must share the exact opt-in boundary');
-  const kmsSigningJob = jobs['cor-kms-signing'];
-  assert.ok(kmsSigningJob, 'dedicated cor-kms-signing job must exist');
-  assert.ok(String(kmsSigningJob.if || '').includes("github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true'"),
-    'cor-kms-signing must enforce the same release opt-in boundary');
-  assert.match(text, /cor-kms-signing:[\s\S]*?environment:\s*\r?\n\s*name:\s*release-signing/,
-    'cor-kms-signing must run in the protected release-signing environment for OIDC trust matching');
-  assert.match(text, /cor-kms-signing:[\s\S]*?permissions:[\s\S]*?id-token:\s*write/,
-    'cor-kms-signing must request id-token: write');
+  const coreMatches = (text.match(new RegExp(releaseCondition.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'gm')) || []).length;
+  assert.equal(coreMatches, 4, 'AWS physical gate, freshness, trust-root and signing must share the exact opt-in boundary');
   assert.match(text, /Fix\/audit branch[\s\S]{0,80}pushes are validation runs/);
   assert.match(text, /VALIDATION PASSED for \$\{CANDIDATE_SHA\}/);
 });
