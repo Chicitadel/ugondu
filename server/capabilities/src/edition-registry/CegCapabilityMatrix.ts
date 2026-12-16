@@ -136,7 +136,6 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
     capabilityClass: 'EDITION' as const,
   })),
   ...[
-    'SCIM_PROVISIONING',
     'SCIM_DIRECTORY_SYNC',
     'COMPLIANCE_FRAMEWORK_MAPPING',
     'ADVANCED_AUDIT_FORENSIC_LOGS',
