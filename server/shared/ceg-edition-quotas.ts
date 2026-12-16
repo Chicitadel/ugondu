@@ -20,19 +20,19 @@ export interface CegEditionLimits {
   maxScimDirectories: EditionQuota;
 }
 
-const limited = (value: number): EditionQuota => ({ kind: 'LIMITED', value });
-const unavailable: EditionQuota = { kind: 'NOT_INCLUDED' };
-const unlimited: EditionQuota = { kind: 'UNLIMITED' };
-const negotiated: EditionQuota = { kind: 'NEGOTIATED' };
-const policyDefined: EditionQuota = { kind: 'POLICY_DEFINED' };
-const fixedRetention = (iso8601: 'P30D' | 'P90D' | 'P1Y' | 'P7Y'): EditionRetention => ({
+const limited = (value: number): EditionQuota => Object.freeze({ kind: 'LIMITED', value });
+const unavailable: EditionQuota = Object.freeze({ kind: 'NOT_INCLUDED' });
+const unlimited: EditionQuota = Object.freeze({ kind: 'UNLIMITED' });
+const negotiated: EditionQuota = Object.freeze({ kind: 'NEGOTIATED' });
+const policyDefined: EditionQuota = Object.freeze({ kind: 'POLICY_DEFINED' });
+const fixedRetention = (iso8601: 'P30D' | 'P90D' | 'P1Y' | 'P7Y'): EditionRetention => Object.freeze({
   kind: 'FIXED',
   iso8601,
 });
 
 /** Single source of truth for the authoritative CEG Section 20 quotas. */
 export const CEG_EDITION_LIMITS: Readonly<Record<CanonicalCegEdition, CegEditionLimits>> = Object.freeze({
-  COMMUNITY: {
+  COMMUNITY: Object.freeze({
     maxWorkspaces: limited(1),
     maxEnvironments: limited(1),
     maxTargets: limited(3),
@@ -43,8 +43,8 @@ export const CEG_EDITION_LIMITS: Readonly<Record<CanonicalCegEdition, CegEdition
     auditLogRetention: fixedRetention('P30D'),
     maxSsoIntegrations: unavailable,
     maxScimDirectories: unavailable,
-  },
-  PROFESSIONAL: {
+  }),
+  PROFESSIONAL: Object.freeze({
     maxWorkspaces: limited(5),
     maxEnvironments: limited(10),
     maxTargets: limited(25),
@@ -56,7 +56,7 @@ export const CEG_EDITION_LIMITS: Readonly<Record<CanonicalCegEdition, CegEdition
     maxSsoIntegrations: unavailable,
     maxScimDirectories: unavailable,
   },
-  BUSINESS: {
+  BUSINESS: Object.freeze({
     maxWorkspaces: limited(50),
     maxEnvironments: limited(500),
     maxTargets: unlimited,
@@ -68,7 +68,7 @@ export const CEG_EDITION_LIMITS: Readonly<Record<CanonicalCegEdition, CegEdition
     maxSsoIntegrations: limited(3),
     maxScimDirectories: unavailable,
   },
-  ENTERPRISE: {
+  ENTERPRISE: Object.freeze({
     maxWorkspaces: negotiated,
     maxEnvironments: negotiated,
     maxTargets: unlimited,
@@ -79,8 +79,8 @@ export const CEG_EDITION_LIMITS: Readonly<Record<CanonicalCegEdition, CegEdition
     auditLogRetention: fixedRetention('P7Y'),
     maxSsoIntegrations: unlimited,
     maxScimDirectories: unlimited,
-  },
-  SOVEREIGN: {
+  }),
+  SOVEREIGN: Object.freeze({
     maxWorkspaces: policyDefined,
     maxEnvironments: policyDefined,
     maxTargets: policyDefined,
@@ -88,8 +88,8 @@ export const CEG_EDITION_LIMITS: Readonly<Record<CanonicalCegEdition, CegEdition
     maxFleetNodes: policyDefined,
     maxAiRequestsPerMonth: policyDefined,
     maxPluginSlots: policyDefined,
-    auditLogRetention: { kind: 'POLICY_DEFINED' },
+    auditLogRetention: Object.freeze({ kind: 'POLICY_DEFINED' }),
     maxSsoIntegrations: policyDefined,
     maxScimDirectories: policyDefined,
-  },
+  }),
 });
