@@ -115,7 +115,7 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
     capabilityId,
     group: 'COLLABORATION' as const,
     minimumEdition: 'COMMUNITY' as const,
-    capabilityClass: 'CORE' as const,
+    capabilityClass: 'EDITION' as const,
   })),
   {
     capabilityId: 'MULTI_WORKSPACE',
@@ -151,7 +151,7 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
     capabilityId: 'UPPIE_BASIC_AUTH_READINESS_CHECK',
     group: 'UPPIE',
     minimumEdition: 'COMMUNITY',
-    capabilityClass: 'CORE',
+    capabilityClass: 'EDITION',
   },
   {
     capabilityId: 'UPPIE_AUTHORITY_GRAPH_READ',
