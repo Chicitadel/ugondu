@@ -33,6 +33,7 @@
 
 export * from './i18n';
 export * from './edition-quota';
+export * from './ceg-edition-quotas';
 export * from './ssrf';
 export * from './identity';
 export * from './actions';
