@@ -30,6 +30,9 @@
  * OEM and MSP are commercial overlays — NOT ranked editions.
  * They MUST NOT appear in EDITION_RANK or capability inheritance.
  */
+import { CEG_EDITION_QUOTAS, CegEdition, legacyNumericQuota } from '@ugondu/shared';
+export { CEG_EDITION_QUOTAS };
+
 export const CANONICAL_UGONDU_EDITIONS = [
   'COMMUNITY',
   'PROFESSIONAL',
@@ -95,61 +98,39 @@ export function parseEdition(value: string): UgonduEdition | undefined {
 
 /**
  * @interface EditionLimits
- * @description Corporate Governed interface implementation for EditionLimits
- * @classification ENTERPRISE
+ * @deprecated Compatibility projection only. Authorization must use EDITION_QUOTAS
+ * and evaluateEditionQuota; null does not encode unlimited, negotiated,
+ * policy-defined or not-included semantics.
  */
 export interface EditionLimits {
-  maxWorkspaces:          number | null;   // null = negotiated/policy-defined
-  maxEnvironments:        number | null;
-  maxTargets:             number | null;
+  maxWorkspaces: number | null;
+  maxEnvironments: number | null;
+  maxTargets: number | null;
   maxDeploymentsPerMonth: number | null;
-  maxFleetNodes:          number | null;
-  maxAiRequestsPerMonth:  number | null;
+  maxFleetNodes: number | null;
+  maxAiRequestsPerMonth: number | null;
 }
 
-const COMMUNITY_LIMITS: EditionLimits = {
-  maxWorkspaces:          1,
-  maxEnvironments:        1,
-  maxTargets:             3,
-  maxDeploymentsPerMonth: 10,
-  maxFleetNodes:          0,
-  maxAiRequestsPerMonth:  0,
-};
+export const EDITION_QUOTAS = CEG_EDITION_QUOTAS;
 
-/** Server-enforced limits per edition. All limits are enforced server-side. */
+function legacyLimitsFor(edition: CegEdition): EditionLimits {
+  const quota = CEG_EDITION_QUOTAS[edition];
+  return {
+    maxWorkspaces: legacyNumericQuota(quota.workspaces),
+    maxEnvironments: legacyNumericQuota(quota.environments),
+    maxTargets: legacyNumericQuota(quota.targets),
+    maxDeploymentsPerMonth: legacyNumericQuota(quota.deploymentsPerMonth),
+    maxFleetNodes: legacyNumericQuota(quota.fleetNodes),
+    maxAiRequestsPerMonth: legacyNumericQuota(quota.aiRequestsPerMonth),
+  };
+}
+
+/** @deprecated Use EDITION_QUOTAS for every entitlement decision. */
 export const EDITION_LIMITS: Record<UgonduEdition, EditionLimits> = {
-  FREE: COMMUNITY_LIMITS,
-  COMMUNITY: COMMUNITY_LIMITS,
-  PROFESSIONAL: {
-    maxWorkspaces:          5,
-    maxEnvironments:        10,
-    maxTargets:             25,
-    maxDeploymentsPerMonth: 100,
-    maxFleetNodes:          0,
-    maxAiRequestsPerMonth:  100,
-  },
-  BUSINESS: {
-    maxWorkspaces:          50,
-    maxEnvironments:        500,
-    maxTargets:             null,
-    maxDeploymentsPerMonth: null,
-    maxFleetNodes:          50,
-    maxAiRequestsPerMonth:  1000,
-  },
-  ENTERPRISE: {
-    maxWorkspaces:          250,
-    maxEnvironments:        2500,
-    maxTargets:             null,
-    maxDeploymentsPerMonth: null,
-    maxFleetNodes:          500,
-    maxAiRequestsPerMonth:  10000,
-  },
-  SOVEREIGN: {
-    maxWorkspaces:          null,
-    maxEnvironments:        null,
-    maxTargets:             null,
-    maxDeploymentsPerMonth: null,
-    maxFleetNodes:          null,
-    maxAiRequestsPerMonth:  null,
-  },
+  FREE: legacyLimitsFor('COMMUNITY'),
+  COMMUNITY: legacyLimitsFor('COMMUNITY'),
+  PROFESSIONAL: legacyLimitsFor('PROFESSIONAL'),
+  BUSINESS: legacyLimitsFor('BUSINESS'),
+  ENTERPRISE: legacyLimitsFor('ENTERPRISE'),
+  SOVEREIGN: legacyLimitsFor('SOVEREIGN'),
 };
