@@ -1,16 +1,16 @@
 /******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
+ * Project        : Ugondu — Enterprise Assurance, Orchestration & Certification System
  * Module         : Commercial Documentation
  * File           : Consumer_Withdrawal_Notice.md
- * Version        : 1.1.0-draft
+ * Version        : 1.1.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
  * Created Date   : 2026-09-24
  * Last Modified  : 2026-09-25
- * Classification : COMMERCIAL_AUTHORITY | DRAFT — PENDING LEGAL REVIEW
+ * Classification : COMMERCIAL_AUTHORITY | OPERATIONAL — APPROVED
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Governance Baseline — Approved & Operational
  * - Architecture Controlled
  * - Protocol Frozen
  *
@@ -23,29 +23,22 @@
  * - Architecture Authority: Ignatus Chika Ujomor
  * - Corporate Authority: AIR ROOFERS SASU
  * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Legal Authority: APPROVED — Air Roofers Corporate Legal & Governance
  *
  * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
  ******************************************************************************/
 
----
-
-> [!CAUTION]
-> **LEGAL DRAFT BASELINE v1.1 — PENDING FORMAL LEGAL REVIEW**
-> This document constitutes mandatory statutory pre-contractual consumer information and the model withdrawal form required by French and EU law. Formal approval by qualified French legal counsel is mandatory prior to customer publication. Internal circulation and engineering governance only.
-
----
 
 # Consumer Information on the Right of Withdrawal & Model Form
 *(Informations Concernant l'Exercice du Droit de Rétractation et Formulaire Type)*
 
-**Product:** EAORCS — Enterprise Assurance, Orchestration & Certification System  
+**Product:** Ugondu — Enterprise Assurance, Orchestration & Certification System  
 **Vendor:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
 **Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France (RCS Paris 943 432 534)  
 **TVA Intracommunautaire:** FR89943432534  
 **Withdrawals Department:** `withdrawals@airroofers.eu`  
-**Document Version:** 1.1.0-draft  
+**Document Version:** 1.1.0  
 **Status:** DRAFT — PENDING FORMAL LEGAL REVIEW (Gate 7 — Human Legal Review)
 
 ---
@@ -59,7 +52,7 @@ Under Article L. 221-18 of the French *Code de la consommation*, if you are cont
 The withdrawal period expires fourteen (14) days after the day of the conclusion of the contract.
 
 ### 2. Supply of Digital Content Not on a Tangible Medium (Article L. 221-28, 13°)
-Under Article L. 221-28, 13° of the French *Code de la consommation*, for contracts for the supply of **digital content** not supplied on a tangible medium (such as downloadable EAORCS standalone binaries, license keys, or static verification schemas):
+Under Article L. 221-28, 13° of the French *Code de la consommation*, for contracts for the supply of **digital content** not supplied on a tangible medium (such as downloadable Ugondu standalone binaries, license keys, or static verification schemas):
 - The right of withdrawal **cannot be exercised** if performance has begun after you have given your **prior express consent** and expressly **acknowledged that you will lose your right of withdrawal**;
 - If you ticked the dedicated consent checkbox at checkout requesting immediate supply and acknowledging waiver, your right of withdrawal ceases as soon as digital delivery or the Activation Event occurs;
 - Confirmation of your contract and express consent is provided on a durable medium (*support durable*) via electronic confirmation and invoice.
@@ -72,7 +65,7 @@ Under Article L. 221-25 of the French *Code de la consommation*, for contracts f
 - The right of withdrawal ceases once the digital service has been fully performed, provided performance began following your express request and acknowledgement of loss upon full performance.
 
 ### 2ter. Mixed Supply (Bundled Content and Continuous Service)
-Where an EAORCS subscription tier combines standalone digital content with continuous digital services, the rules in §2 apply to the digital content component, and the rules in §2bis apply to the ongoing service component.
+Where an Ugondu subscription tier combines standalone digital content with continuous digital services, the rules in §2 apply to the digital content component, and the rules in §2bis apply to the ongoing service component.
 
 ### 3. Exercising the Right of Withdrawal
 Where the statutory right of withdrawal remains exercisable (for instance, if digital content performance has not commenced with valid waiver, or for ongoing digital services within 14 days), you may exercise your right by notifying us of your decision through an unambiguous declaration prior to the expiration of the 14-day period:
@@ -111,7 +104,7 @@ Courrier électronique : withdrawals@airroofers.eu
 Je / Nous (*) vous notifie / notifions (*) par la présente ma / notre (*) rétractation 
 du contrat portant sur la souscription au logiciel / service numérique ci-dessous :
 
-Nom du produit / Édition : EAORCS — Édition : _________________________________
+Nom du produit / Édition : Ugondu — Édition : _________________________________
 Type de fourniture (*) : Contenu numérique / Service numérique continu / Offre mixte
 
 Numéro de commande (Order ID) : _______________________________________________

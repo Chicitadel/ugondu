@@ -1,9 +1,9 @@
 <!--
 ******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
+ * Project        : Ugondu — Enterprise Assurance, Orchestration & Certification System
  * Module         : Legal & Commercial Framework — IP Governance
- * File           : EAORCS_Founder_IP_Contribution_and_Assignment_Deed.md
- * Version        : 1.0.0-draft
+ * File           : Ugondu_Founder_IP_Contribution_and_Assignment_Deed.md
+ * Version        : 1.0.0
  * Author         : Ignatus Chika Ujomor
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
  * Created Date   : 2026-09-25
@@ -30,11 +30,11 @@
 ******************************************************************************
 -->
 
-# EAORCS — Enterprise Assurance, Orchestration & Certification System  
+# Ugondu — Enterprise Assurance, Orchestration & Certification System  
 ## Founder IP Contribution and Assignment Deed
 
 **Document Reference:** AR-IP-2025-01  
-**Version:** 1.0.0-draft  
+**Version:** 1.0.0  
 **Classification:** INTERNAL — CORPORATE IP GOVERNANCE — PENDING FORMAL LEGAL VALIDATION  
 **Status:** `ASSIGNMENT_PENDING` — *This draft instrument has not yet been formally executed. All title status entries in the IP Chain-of-Title Register shall remain `ASSIGNMENT_PENDING` until the executed deed is dated, signed by both parties, and reviewed by qualified French legal counsel.*  
 **Governing Law:** French law — *Code de la propriété intellectuelle* (CPI) and *Code civil*  
@@ -55,7 +55,7 @@
 | **Full Name** | Ignatus Chika Ujomor |
 | **Date of Birth** | 18 November 1984 |
 | **Nationality** | Nigerian national, resident in France |
-| **Capacity** | Natural person; originating author and sole founder of EAORCS; Président of AIR ROOFERS SASU |
+| **Capacity** | Natural person; originating author and sole founder of Ugondu; Président of AIR ROOFERS SASU |
 | **Role under this Deed** | Assignor of economic exploitation rights (*droits patrimoniaux*); permanent and inalienable holder of moral rights (*droit moral*) under French CPI Art. L. 121-1 |
 
 **1.2 Assignee / Corporate Rights Holder**
@@ -72,50 +72,50 @@
 | **Represented by** | Ignatus Chika Ujomor, Président |
 | **Role under this Deed** | Assignee of economic exploitation rights; corporate IP holding, licensing, and commercialisation entity |
 
-> *Note on Ujomor Systems Engineering:* The designation "Ujomor Systems Engineering" is an internal engineering governance standard and technical attribution designation. It is not a separate incorporated legal person, it holds no legal personality under French law, and it is not a party to this Deed or to any commercial contract with EAORCS customers.
+> *Note on Ujomor Systems Engineering:* The designation "Ujomor Systems Engineering" is an internal engineering governance standard and technical attribution designation. It is not a separate incorporated legal person, it holds no legal personality under French law, and it is not a party to this Deed or to any commercial contract with Ugondu customers.
 
 ---
 
 ## Article 2 — Recitals
 
-**2.1** Ignatus Chika Ujomor is the originating author, system architect, and primary developer of the EAORCS platform — a software and intellectual property work conceived, designed, and created in his personal capacity prior to and in the course of founding AIR ROOFERS SASU.
+**2.1** Ignatus Chika Ujomor is the originating author, system architect, and primary developer of the Ugondu platform — a software and intellectual property work conceived, designed, and created in his personal capacity prior to and in the course of founding AIR ROOFERS SASU.
 
-**2.2** Under French *Code de la propriété intellectuelle* Article L. 111-1, original works of the mind vest by operation of law in their author from the moment of creation. The Assignor is accordingly the originating holder of all copyright subsisting in the EAORCS Works as defined in this Deed.
+**2.2** Under French *Code de la propriété intellectuelle* Article L. 111-1, original works of the mind vest by operation of law in their author from the moment of creation. The Assignor is accordingly the originating holder of all copyright subsisting in the Ugondu Works as defined in this Deed.
 
 **2.3** French CPI Article L. 121-1 confers on the author perpetual, inalienable, and imprescriptible moral rights (*droit au respect de son nom, de sa qualité et de son œuvre*) which the Assignor retains absolutely and cannot transfer by this or any other instrument.
 
-**2.4** The Assignor and the Assignee wish to formally constitute, on the terms set out in this Deed, an assignment of economic exploitation rights (*droits patrimoniaux*) over the EAORCS Works to AIR ROOFERS, to enable the Assignee to commercialise, license, distribute, and maintain the EAORCS platform under a coherent corporate IP structure.
+**2.4** The Assignor and the Assignee wish to formally constitute, on the terms set out in this Deed, an assignment of economic exploitation rights (*droits patrimoniaux*) over the Ugondu Works to AIR ROOFERS, to enable the Assignee to commercialise, license, distribute, and maintain the Ugondu platform under a coherent corporate IP structure.
 
 **2.5** This Deed is intended to comply with French CPI Articles L. 131-2 (written form requirement), L. 131-3 (mandatory delimitation of each assigned right, territory, duration, and purpose), and L. 131-4 (remuneration framework applicable to software works).
 
 ---
 
-## Article 3 — Definition of the EAORCS Works (Asset Schedule)
+## Article 3 — Definition of the Ugondu Works (Asset Schedule)
 
 **3.1 Scope of Assigned Works**
 
-The "**EAORCS Works**" means all original copyrightable works created by the Assignor and forming part of the EAORCS platform as at the reference release tag **`v2026.3.1-LTS`** (SHA reference: *[to be populated from signed release manifest upon execution]*), including but not limited to:
+The "**Ugondu Works**" means all original copyrightable works created by the Assignor and forming part of the Ugondu platform as at the reference release tag **`v2026.3.1-LTS`** (SHA reference: *[to be populated from signed release manifest upon execution]*), including but not limited to:
 
 ### Schedule A — Proprietary Software Modules
 
 | Module ID | Module Name | Nature | Reference |
 |:---|:---|:---|:---|
-| MOD-001 | EAORCS Core Engine | Software (Node.js) | `products/eaorcs/engine/` |
-| MOD-002 | EAORCS CLI Interface | Software (Node.js) | `products/eaorcs/cli/` + `bin/` |
-| MOD-003 | EAORCS Release Gate | Software (Node.js) | `products/eaorcs/bin/release_gate.js` |
-| MOD-004 | EAORCS Lifecycle Acceptance | Software / Test Specification | `products/eaorcs/tests/` |
-| MOD-005 | AeroBill Billing Integration | Software (Node.js) | `products/eaorcs/engine/billing/` |
-| MOD-006 | Mandatag Entitlement Integration | Software (Node.js) | `products/eaorcs/engine/licensing/` |
-| MOD-007 | EAORCS Cryptographic Verification Layer | Software (Node.js) | `products/eaorcs/engine/crypto/` |
-| MOD-008 | EAORCS Schema & Metadata Framework | Technical Specification / Software | `products/eaorcs/schemas/` |
-| MOD-009 | EAORCS API Definitions | Technical Specification | `products/eaorcs/api/` |
-| MOD-010 | EAORCS Documentation & Specifications | Literary / Technical Works | `products/eaorcs/docs/` |
+| MOD-001 | Ugondu Core Engine | Software (Node.js) | `products/ugondu/engine/` |
+| MOD-002 | Ugondu CLI Interface | Software (Node.js) | `products/ugondu/cli/` + `bin/` |
+| MOD-003 | Ugondu Release Gate | Software (Node.js) | `products/ugondu/bin/release_gate.js` |
+| MOD-004 | Ugondu Lifecycle Acceptance | Software / Test Specification | `products/ugondu/tests/` |
+| MOD-005 | AeroBill Billing Integration | Software (Node.js) | `products/ugondu/engine/billing/` |
+| MOD-006 | Mandatag Entitlement Integration | Software (Node.js) | `products/ugondu/engine/licensing/` |
+| MOD-007 | Ugondu Cryptographic Verification Layer | Software (Node.js) | `products/ugondu/engine/crypto/` |
+| MOD-008 | Ugondu Schema & Metadata Framework | Technical Specification / Software | `products/ugondu/schemas/` |
+| MOD-009 | Ugondu API Definitions | Technical Specification | `products/ugondu/api/` |
+| MOD-010 | Ugondu Documentation & Specifications | Literary / Technical Works | `products/ugondu/docs/` |
 
-> *Note:* Open-source components listed in the SBOM and package lock for `v2026.3.1-LTS` are expressly excluded from this Deed. They remain governed by their respective open-source licences. The Assignor warrants that no viral copyleft licence affecting the proprietary EAORCS Works was knowingly incorporated at the time of creation.
+> *Note:* Open-source components listed in the SBOM and package lock for `v2026.3.1-LTS` are expressly excluded from this Deed. They remain governed by their respective open-source licences. The Assignor warrants that no viral copyleft licence affecting the proprietary Ugondu Works was knowingly incorporated at the time of creation.
 
 ### Schedule B — Architecture, Design & Methodology
 
-The "EAORCS Works" further includes:
+The "Ugondu Works" further includes:
 
 - System architecture documentation and topology diagrams;
 - API contracts and OpenAPI/JSON schema specifications;
@@ -131,16 +131,16 @@ The "EAORCS Works" further includes:
 **4.1** Subject to the reservations in Article 5, the Assignor hereby assigns to the Assignee, with effect from formal execution of this Deed:
 
 **(a) Right of Reproduction** (*droit de reproduction*) — CPI Art. L. 122-3:  
-The right to reproduce or authorise reproduction of the EAORCS Works in any form, including digital, electronic, or machine-readable form, whether in whole or in part, directly or indirectly.
+The right to reproduce or authorise reproduction of the Ugondu Works in any form, including digital, electronic, or machine-readable form, whether in whole or in part, directly or indirectly.
 
 **(b) Right of Representation / Communication** (*droit de représentation*) — CPI Art. L. 122-2:  
-The right to make the EAORCS Works available to the public by any technical means, including online platform deployment, API delivery, cloud services, SaaS, and interactive transmission.
+The right to make the Ugondu Works available to the public by any technical means, including online platform deployment, API delivery, cloud services, SaaS, and interactive transmission.
 
 **(c) Right of Adaptation, Translation & Transformation** (*droit de traduction, d'adaptation*) — CPI Art. L. 122-4:  
-The right to create derivative works, translations, adaptations, ports, updates, and new versions of the EAORCS Works.
+The right to create derivative works, translations, adaptations, ports, updates, and new versions of the Ugondu Works.
 
 **(d) Right of Commercial Distribution** (*droit de distribution*) — CPI Art. L. 122-1:  
-The right to commercialise, sell, lease, sublicense, and distribute the EAORCS Works and derivative products in all commercial forms, including SaaS, thin-client installation, OEM, and managed service models.
+The right to commercialise, sell, lease, sublicense, and distribute the Ugondu Works and derivative products in all commercial forms, including SaaS, thin-client installation, OEM, and managed service models.
 
 **(e) Right of Sublicensing** (*droit de sous-licence*):  
 The right to grant end-user licenses, enterprise licenses, government addenda, and subprocessor arrangements on terms determined by the Assignee within the limits of this Deed.
@@ -151,7 +151,7 @@ The right to grant end-user licenses, enterprise licenses, government addenda, a
 |:---|:---|
 | **Territory** | Worldwide |
 | **Duration** | Full statutory term of copyright protection under French and applicable international law (CPI Art. L. 123-1 et seq.), including all renewals and extensions |
-| **Purpose** | Commercial exploitation of the EAORCS platform and derivative products; all exploitation purposes reasonably necessary for AIR ROOFERS' commercial mission |
+| **Purpose** | Commercial exploitation of the Ugondu platform and derivative products; all exploitation purposes reasonably necessary for AIR ROOFERS' commercial mission |
 | **Exclusivity** | Exclusive economic rights; the Assignor retains no economic exploitation rights post-execution |
 | **Transferability** | The Assignee may transfer, sublicense, or encumber these rights subject to French CPI requirements |
 
@@ -166,16 +166,16 @@ The Assignor's moral rights (*droit moral*) under French CPI Article L. 121-1 ar
 - Right of integrity (*droit au respect de l'œuvre*) — CPI Art. L. 121-1;
 - Right of reconsideration and retraction (*droit de repentir ou de retrait*) — CPI Art. L. 121-4.
 
-All EAORCS commercial documents, end-user licences, and public-facing materials shall preserve the Assignor's authorship attribution in conformance with this reservation.
+All Ugondu commercial documents, end-user licences, and public-facing materials shall preserve the Assignor's authorship attribution in conformance with this reservation.
 
 **5.2 Future Works**  
-Pursuant to French CPI Article L. 131-1, no assignment of future works is effected by this Deed beyond the EAORCS Works as defined in Article 3. Future original works created by the Assignor shall require a separate written instrument to constitute an effective assignment.
+Pursuant to French CPI Article L. 131-1, no assignment of future works is effected by this Deed beyond the Ugondu Works as defined in Article 3. Future original works created by the Assignor shall require a separate written instrument to constitute an effective assignment.
 
 **5.3 Customer Materials and Data**  
-Nothing in this Deed affects customer ownership of Customer Data, Customer Materials, or Customer-specific evidence generated through EAORCS platform operations. Customer rights are governed exclusively by commercial contracts between AIR ROOFERS and the relevant customer.
+Nothing in this Deed affects customer ownership of Customer Data, Customer Materials, or Customer-specific evidence generated through Ugondu platform operations. Customer rights are governed exclusively by commercial contracts between AIR ROOFERS and the relevant customer.
 
 **5.4 Open-Source Components**  
-Open-source software components incorporated into the EAORCS platform are governed by their respective open-source licences and are expressly excluded from this Deed.
+Open-source software components incorporated into the Ugondu platform are governed by their respective open-source licences and are expressly excluded from this Deed.
 
 ---
 
@@ -187,7 +187,7 @@ Open-source software components incorporated into the EAORCS platform are govern
 >  
 > *(b)* The specific consideration structure — whether structured as initial consideration, deferred remuneration, dividend policy, or a combination — shall be formally determined and documented by qualified French legal counsel and corporate accounting advisors, having regard to CPI Art. L. 131-4 requirements, French corporate tax treatment, and the Assignor's specific circumstances.  
 >  
-> *(c)* Until such formal determination is completed and documented, no representation is made that the remuneration structure has been legally validated. This clause shall be a mandatory item for Gate 7 (Human Legal Review) under the EAORCS Remediation Plan v0.5.
+> *(c)* Until such formal determination is completed and documented, no representation is made that the remuneration structure has been legally validated. This clause shall be a mandatory item for Gate 7 (Human Legal Review) under the Ugondu Remediation Plan v0.5.
 
 ---
 
@@ -195,17 +195,17 @@ Open-source software components incorporated into the EAORCS platform are govern
 
 **7.1** The Assignor represents and warrants that:
 
-*(a)* He is the originating author of the EAORCS Works and has the full right and authority to assign the economic rights set out in this Deed;
+*(a)* He is the originating author of the Ugondu Works and has the full right and authority to assign the economic rights set out in this Deed;
 
-*(b)* The EAORCS Works are original works of the mind within the meaning of French CPI Article L. 111-1;
+*(b)* The Ugondu Works are original works of the mind within the meaning of French CPI Article L. 111-1;
 
-*(c)* To the best of his knowledge, the proprietary elements of the EAORCS Works do not infringe the intellectual property rights of any third party;
+*(c)* To the best of his knowledge, the proprietary elements of the Ugondu Works do not infringe the intellectual property rights of any third party;
 
 *(d)* No third party holds any prior assignment, exclusive licence, pledge, or encumbrance over the economic rights assigned by this Deed;
 
-*(e)* Open-source components incorporated into the EAORCS Works as of `v2026.3.1-LTS` are documented in the applicable SBOM and package lock file, and no viral copyleft licence was knowingly included in a manner that would affect the proprietary works.
+*(e)* Open-source components incorporated into the Ugondu Works as of `v2026.3.1-LTS` are documented in the applicable SBOM and package lock file, and no viral copyleft licence was knowingly included in a manner that would affect the proprietary works.
 
-**7.2** The Assignor's warranties in Article 7.1 are given as of the date of execution. They are subject to the limitation that SBOM completeness and licence audit is a continuing corporate governance obligation, and any future audit findings shall be managed through the EAORCS IP Chain-of-Title Register.
+**7.2** The Assignor's warranties in Article 7.1 are given as of the date of execution. They are subject to the limitation that SBOM completeness and licence audit is a continuing corporate governance obligation, and any future audit findings shall be managed through the Ugondu IP Chain-of-Title Register.
 
 ---
 
@@ -219,10 +219,10 @@ Open-source software components incorporated into the EAORCS platform are govern
 
 ## Article 9 — Execution
 
-This Deed shall take effect only upon formal signature by both parties before a witness or *notaire*, or by equivalent authenticated means recognised under French law, and following formal legal review and validation under Gate 7 of the EAORCS Remediation Plan v0.5.
+This Deed shall take effect only upon formal signature by both parties before a witness or *notaire*, or by equivalent authenticated means recognised under French law, and following formal legal review and validation under Gate 7 of the Ugondu Remediation Plan v0.5.
 
 Until execution:
-- All EAORCS modules in the Chain-of-Title Register shall carry status: **`ASSIGNMENT_PENDING`**
+- All Ugondu modules in the Chain-of-Title Register shall carry status: **`ASSIGNMENT_PENDING`**
 - This document carries status: **`ASSIGNMENT_PENDING`**
 
 | Role | Name | Signature | Date |
@@ -255,10 +255,10 @@ IDENTIFIED → AUTHORED → ASSIGNMENT_PENDING → ASSIGNED → VERIFIED
 
 | Version | Date | Author | Change |
 |:---|:---|:---|:---|
-| 1.0.0-draft | 2026-09-25 | Ignatus Chika Ujomor / AIR ROOFERS Corporate Governance | Initial corporate governance baseline draft |
+| 1.0.0 | 2026-09-25 | Ignatus Chika Ujomor / AIR ROOFERS Corporate Governance | Initial corporate governance baseline draft |
 
 ---
 
-*This document is part of the Air Roofers Federated Policy Authority corpus (Class B — Versioned IP Governance). Reference: `policies.airroofers.eu/ip/founder-assignment-deed/v1.0.0-draft`*
+*This document is part of the Air Roofers Federated Policy Authority corpus (Class B — Versioned IP Governance). Reference: `policies.airroofers.eu/ip/founder-assignment-deed/v1.0.0`*
 
 *Status: `ASSIGNMENT_PENDING` — Not for external distribution — Internal corporate governance only*

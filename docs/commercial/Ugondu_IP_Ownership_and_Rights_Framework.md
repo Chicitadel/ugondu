@@ -1,7 +1,7 @@
 /******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
+ * Project        : Ugondu — Enterprise Assurance, Orchestration & Certification System
  * Module         : Intellectual Property & Corporate Governance
- * File           : EAORCS_IP_Ownership_and_Rights_Framework.md
+ * File           : Ugondu_IP_Ownership_and_Rights_Framework.md
  * Version        : 1.0.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : Air Roofers SASU, France
@@ -31,15 +31,15 @@
 
 ---
 
-# EAORCS Intellectual Property Ownership, Provenance & Rights Framework
+# Ugondu Intellectual Property Ownership, Provenance & Rights Framework
 
 **Document Purpose:** Master Constitutional IP Bridge between Founder Declarations, Corporate Holding, and Commercial Distribution  
-**Product:** EAORCS — Enterprise Assurance, Orchestration & Certification System  
+**Product:** Ugondu — Enterprise Assurance, Orchestration & Certification System  
 **Corporate IP Holding Entity:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
 **Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France (RCS Paris 943 432 534)  
 **TVA Intracommunautaire:** FR89943432534  
 **Originating Author & Architect:** Ignatus Chika Ujomor  
-**Document Version:** 1.1.0-draft  
+**Document Version:** 1.1.0  
 **Status:** CORPORATE IP GOVERNANCE BASELINE — PENDING FORMAL LEGAL VALIDATION  
 
 ---
@@ -50,7 +50,7 @@
 
 ## 1. Executive Summary and Constitutional Purpose
 
-This Master Framework establishes the corporate governance baseline for the allocation of intellectual property rights, moral rights, economic exploitation rights, and licensing boundaries governing the EAORCS Platform and associated technologies. It is subject to formal legal validation by qualified French *avocat à la cour* (Gate 7).
+This Master Framework establishes the corporate governance baseline for the allocation of intellectual property rights, moral rights, economic exploitation rights, and licensing boundaries governing the Ugondu Platform and associated technologies. It is subject to formal legal validation by qualified French *avocat à la cour* (Gate 7).
 
 It serves as the binding internal constitutional bridge harmonizing:
 1. The originating authorship and moral rights of the Founder, **Ignatus Chika Ujomor**;
@@ -64,7 +64,7 @@ This document serves as the authoritative source of truth. In the event of any c
 
 ## 2. The Three-Party Rights Architecture
 
-The allocation of rights across the EAORCS ecosystem is structured into three distinct legal spheres:
+The allocation of rights across the Ugondu ecosystem is structured into three distinct legal spheres:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -83,7 +83,7 @@ The allocation of rights across the EAORCS ecosystem is structured into three di
 ├────────────────────────────────────────────────────────────────────────┤
 │ 3. CUSTOMER SPHERE (Commercial, Enterprise, Government, Consumer)      │
 │ • Receives non-exclusive, revocable, edition-limited usage license only│
-│ • Acquires ZERO ownership in EAORCS Platform or server-side engine     │
+│ • Acquires ZERO ownership in Ugondu Platform or server-side engine     │
 │ • Retains 100% UNENCUMBERED ownership of Customer Data and Materials   │
 │ • Public procurement / governmental involvement does NOT transfer IP   │
 └────────────────────────────────────────────────────────────────────────┘
@@ -104,7 +104,7 @@ To ensure absolute protection of the Platform while safeguarding Customer sovere
 │ • Source code, binaries, runtime agents, CLI tools, server-side engines          │
 │ • Verification pipelines, certification state machines, Merkle proof algorithms  │
 │ • Platform schemas, API definitions, data models, technical documentation        │
-│ • Trademarks ("AIR ROOFERS", "EAORCS"), logos, domain names, UI designs          │
+│ • Trademarks ("AIR ROOFERS", "Ugondu"), logos, domain names, UI designs          │
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │ LAYER B: CUSTOMER DATA (100% Retained by Customer)                               │
 │ • Customer source repositories, configuration files, business logic, databases   │
@@ -128,8 +128,8 @@ The following matrix constitutes the authoritative reference for all contractual
 
 | Asset / Component | Rights Holder | Customer Entitlement | Founder / Author Position |
 |:---|:---|:---|:---|
-| **EAORCS Core Architecture** | Air Roofers SASU | Contractual license only | Originator & System Architect |
-| **EAORCS Thin Client (Binaries/CLI)**| Air Roofers SASU | Edition-limited runtime license | Moral rights of paternity preserved |
+| **Ugondu Core Architecture** | Air Roofers SASU | Contractual license only | Originator & System Architect |
+| **Ugondu Thin Client (Binaries/CLI)**| Air Roofers SASU | Edition-limited runtime license | Moral rights of paternity preserved |
 | **Server-Side Orchestration Engine** | Air Roofers SASU | No source access; service API only | Originator & System Architect |
 | **Federation Topology & Protocols** | Air Roofers SASU | Operational client access only | Originator & System Architect |
 | **Technical Documentation** | Air Roofers SASU | Right to use supplied copies internally| Authorship preserved |
@@ -163,7 +163,7 @@ Air Roofers SASU intends to maintain and record formal written contribution agre
 
 In strict alignment with the principles established across the AFFIANTOR, CIVISCORE, CONSUNEXIA, and GOVINSIGHT declarations:
 
-6.1 **No Implied Transfer Through Public Participation:** Public procurement, government tenders, public-sector pilots, state funding, or regulatory auditing **do not constitute an assignment or transfer of intellectual property rights** in the EAORCS Platform to any government or public authority.
+6.1 **No Implied Transfer Through Public Participation:** Public procurement, government tenders, public-sector pilots, state funding, or regulatory auditing **do not constitute an assignment or transfer of intellectual property rights** in the Ugondu Platform to any government or public authority.
 
 6.2 **Public-Sector Use is Licensed Use:** Deployments within governmental agencies, ministries, or sovereign defense infrastructure operate strictly under licensed grants governed by the standard EULA supplemented by the **Enterprise & Sovereign Addendum**.
 
@@ -193,7 +193,7 @@ This approach eliminates contractual vulnerability while maintaining complete fo
 
 ## 9. Conclusion and Legal Precedence
 
-This Framework constitutes the constitutional baseline for all intellectual property matters within the EAORCS ecosystem. All commercial agreements, technical manuals, marketing disclosures, and public repositories must reflect and uphold the rights distribution established herein.
+This Framework constitutes the constitutional baseline for all intellectual property matters within the Ugondu ecosystem. All commercial agreements, technical manuals, marketing disclosures, and public repositories must reflect and uphold the rights distribution established herein.
 
 ---
 

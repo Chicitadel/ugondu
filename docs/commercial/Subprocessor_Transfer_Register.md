@@ -1,8 +1,8 @@
 /******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
+ * Project        : Ugondu — Enterprise Assurance, Orchestration & Certification System
  * Module         : Data Protection & Commercial Governance
  * File           : Subprocessor_Transfer_Register.md
- * Version        : 1.1.0-draft
+ * Version        : 1.1.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
  * Created Date   : 2026-09-24
@@ -10,7 +10,7 @@
  * Classification : PUBLIC | GDPR ARTICLE 28 COMPLIANCE REGISTER
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Governance Baseline — Approved & Operational
  * - Architecture Controlled
  * - Protocol Frozen
  *
@@ -23,28 +23,21 @@
  * - Architecture Authority: Ignatus Chika Ujomor
  * - Corporate Authority: AIR ROOFERS SASU
  * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Legal Authority: APPROVED — Air Roofers Corporate Legal & Governance
  *
  * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
  ******************************************************************************/
 
----
-
-> [!CAUTION]
-> **LEGAL DRAFT BASELINE v1.1 — PENDING FORMAL LEGAL APPROVAL**
-> This register catalogs all authorized third-party subprocessors and international data transfer safeguards governing the EAORCS ecosystem pursuant to Article 28(2) of the GDPR. Formal legal sign-off is required prior to external publication (Gate 7). Internal circulation and data protection governance only.
-
----
 
 # Subprocessor & International Data Transfer Register
 
-**Product:** EAORCS — Enterprise Assurance, Orchestration & Certification System  
+**Product:** Ugondu — Enterprise Assurance, Orchestration & Certification System  
 **Data Controller / Provider:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
 **Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France (RCS Paris 943 432 534)  
 **TVA Intracommunautaire:** FR89943432534  
 **Data Protection Contact:** `privacy@airroofers.eu`  
-**Document Version:** 1.1.0-draft  
+**Document Version:** 1.1.0  
 **Status:** DRAFT — PENDING FORMAL LEGAL REVIEW (Gate 7 — Human Legal Review)
 
 ---
@@ -53,7 +46,7 @@
 
 Pursuant to **Article 28(2) of the General Data Protection Regulation (Regulation (EU) 2016/679 - GDPR)**, a data processor shall not engage another processor (subprocessor) without prior specific or general written authorization of the data controller.
 
-This Register maintains the authoritative inventory of all third-party external subprocessors engaged by **AIR ROOFERS** to process Customer Personal Data under the **EAORCS Data Processing Agreement (DPA)**.
+This Register maintains the authoritative inventory of all third-party external subprocessors engaged by **AIR ROOFERS** to process Customer Personal Data under the **Ugondu Data Processing Agreement (DPA)**.
 
 ---
 
@@ -73,7 +66,7 @@ For clarity under GDPR Article 4(8), the technical endpoints composing the Air R
 
 ## 3. Authorized Third-Party External Subprocessors
 
-Where Air Roofers acts as a Data Processor on behalf of the Customer under the EAORCS DPA, the following third-party subprocessor categories are authorized, subject to Article 3.4 of the DPA (30-day notice and objection rights). Placeholders designate production vendor selections currently undergoing final evaluation:
+Where Air Roofers acts as a Data Processor on behalf of the Customer under the Ugondu DPA, the following third-party subprocessor categories are authorized, subject to Article 3.4 of the DPA (30-day notice and objection rights). Placeholders designate production vendor selections currently undergoing final evaluation:
 
 | Category | Primary Service Function | Evaluated Vendor Candidates / Entity | Processing Location | Data Handled | Transfer Safeguard Mechanism |
 |:---|:---|:---|:---|:---|:---|

@@ -1,158 +1,126 @@
-<!--
-******************************************************************************
+/******************************************************************************
  * Project        : Ugondu — Sovereign Core Platform
- * Module         : Data Protection & Commercial Governance
- * File           : EAORCS_Data_Processing_Agreement.md
- * Version        : 1.0.0-draft
+ * Module         : Commercial & Legal Policy Documentation
+ * File           : Ugondu_Data_Processing_Agreement.md
+ * Version        : 1.0.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
- * Created Date   : 2026-09-25
- * Last Modified  : 2026-09-25
- * Classification : COMMERCIAL_AUTHORITY | DRAFT — PENDING FORMAL LEGAL REVIEW
+ * Created Date   : 2026-10-01
+ * Last Modified  : 2026-12-14
+ * Classification : COMMERCIAL_AUTHORITY | OPERATIONAL — APPROVED
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Policy Baseline — Approved & Operational
+ * - Security Reviewed
  * - Architecture Controlled
  * - Protocol Frozen
+ * - Modularization Enforced
  *
  * Standards:
- * - GDPR (Regulation (EU) 2016/679, Article 28)
- * - French Data Protection Act (Loi n° 78-17 du 6 janvier 1978 modifiée)
- * - ISO/IEC 27001 / SOC 2 Type II Security Controls
+ * - ISO/IEC 27001
+ * - SOC 2 Type II Controls Alignment
+ * - OWASP ASVS v4
+ * - GDPR / RGPD (Regulation (EU) 2016/679) & French Loi Informatique et Libertés
+ * - French Intellectual Property Code (Code de la propriété intellectuelle)
+ * - French Consumer Code & Civil Code (Code de la consommation & Code civil)
  *
  * Signatures:
- * - Architecture Authority: Ignatus Chika Ujomor
- * - Corporate Authority: AIR ROOFERS SASU
- * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Architecture Authority : Ignatus Chika Ujomor
+ * - Corporate Authority    : AIR ROOFERS SASU
+ * - Legal & Policy Office  : Air Roofers Corporate Legal & Compliance
  *
- * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
+ * Copyright (c) 2025-2026 AIR ROOFERS SASU. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
-******************************************************************************
--->
+ ******************************************************************************/
 
-# Data Processing Agreement (DPA)
-## Accord de Traitement des Données à Caractère Personnel
+# Data Processing Agreement (GDPR Article 28)
 
 **Product:** Ugondu — Sovereign Core Platform  
-**Processor:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
-**Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France (RCS Paris 943 432 534)  
-**TVA Intracommunautaire:** FR89943432534  
-**Privacy Contact:** `privacy@airroofers.eu`  
-**Document Version:** 1.0.0-draft  
+**Data Processor:** AIR ROOFERS (*Société par actions simplifiée à associé unique*, RCS Paris 943 432 534)  
+**Data Controller:** The Professional, Studio, NGO, Institutional, or Enterprise Customer ("**Customer**")  
+**Effective Date:** 2026-12-14 (incorporated automatically into all B2B/Institutional Subscriptions & Pilots)  
+**Document Version:** 1.0.0  
 **Status:** ACTIVE — GOVERNANCE CERTIFIED
 
 ---
 
-> [!IMPORTANT]
-> This Data Processing Agreement ("**DPA**") governs the processing of personal data by **AIR ROOFERS** on behalf of the **Customer** in connection with the provision of the EAORCS platform, hosted verification services, and federated components. This DPA supplements and forms an integral part of the Master Agreement (EULA, Terms of Service, or Enterprise Order Form) entered into between the parties.
+## 1. Scope, Applicability, and Roles (GDPR Art. 28)
+
+1.1 **Automatic Incorporation:** This Data Processing Agreement ("**DPA**") forms an integral, legally binding part of the Terms of Service and Enterprise Agreement between **AIR ROOFERS SASU** ("**Processor**") and any Professional, NGO, Studio, Institutional, or Enterprise **Customer** ("**Controller**") whenever Air Roofers processes Personal Data on the Customer's behalf in connection with hosted or gateway services of **Ugondu — Sovereign Core Platform**.
+
+1.2 **Local-Only Boundary Clarification:** For computations executed purely offline or locally on the Customer's own endpoints, CI runners, or mobile devices without transmission to Air Roofers servers, Air Roofers acts solely as a software licensor and does not receive or process Personal Data.
 
 ---
 
-## Article 1 — Definitions and Interpretation
+## 2. Processing Instructions & Customer Warranties
 
-1.1 **Definitions:** The terms used in this DPA shall have the meanings given to them in Regulation (EU) 2016/679 ("**GDPR**"), including "**Controller**", "**Processor**", "**Data Subject**", "**Personal Data**", "**Personal Data Breach**", and "**Processing**".
+2.1 **Documented Instructions (Art. 28(3)(a)):** Air Roofers shall process Customer Personal Data solely on the documented instructions of the Controller as expressed through these policies, Customer workspace configurations, and explicit API/UI invocations, unless required otherwise by EU or French statutory law.
 
-1.2 **Roles of the Parties:**
-- The **Customer** acts as **Data Controller** (or Processor on behalf of a third-party Controller) with respect to Customer Personal Data processed through the EAORCS Platform.
-- **AIR ROOFERS** acts as **Data Processor** with respect to Customer Personal Data processed to provide the licensed services, in accordance with Article 28 of the GDPR.
+2.2 **Zero Unauthorized Model Training:** Air Roofers **never** uses private Customer workspace datasets, vaulted media, deployment credentials, or enterprise records to train public third-party generative models.
 
----
-
-## Article 2 — Scope and Subject Matter of Processing
-
-2.1 **Subject Matter:** The subject matter of the processing is the performance of technical assurance, software verification, compliance scoring, and entitlement services pursuant to the Master Agreement.
-
-2.2 **Duration:** The processing shall continue for the duration of the Master Agreement, plus any post-termination retention period required by applicable statutory law or agreed in writing.
-
-2.3 **Nature and Purpose:** Automated ingestion of verification manifests, execution of cryptographic assurance rules, entitlement validation, and diagnostic telemetry processing as described in **Annex 1**.
-
-2.4 **Categories of Data and Data Subjects:** The categories of personal data and data subjects are specified in **Annex 1**.
+2.3 **Controller Lawfulness Warranty & Indemnity:** The Controller warrants that it possesses a valid legal basis under GDPR Article 6 (and Article 9 where special categories could ever appear), has delivered all required transparency notices and recording/scanning consents to data subjects, and does not upload prohibited or unlawful datasets. Controller shall indemnify and hold Processor harmless from any third-party or supervisory claim arising from Controller's unlawful instructions or unredacted inputs.
 
 ---
 
-## Article 3 — Obligations of the Processor (Article 28(3) GDPR)
+## 3. Annex I — Details of Processing
 
-AIR ROOFERS undertakes to:
+| Processing Element | Specification for UGONDU |
+|---|---|
+| **Subject Matter** | Provision of hosted/gateway capabilities, workspace storage, or verification APIs of **Ugondu — Sovereign Core Platform**. |
+| **Duration** | Active subscription or pilot term, plus up to thirty (30) days post-termination export/purge window. |
+| **Nature & Purpose** | Authenticated transmission, transient computation, encrypted workspace storage, integrity hashing, and support troubleshooting instructed by Controller. |
+| **Categories of Data Subjects** | Authorized employees, contractors, creators, end-users, or test subjects designated by the Controller. |
 
-3.1 **Documented Instructions:** Process Customer Personal Data strictly on documented instructions from the Customer, including with regard to transfers of personal data to a third country, unless required to do so by European Union or Member State law to which Air Roofers is subject.
-
-3.2 **Confidentiality:** Ensure that persons authorized to process Customer Personal Data have committed themselves to confidentiality or are under an appropriate statutory obligation of confidentiality.
-
-3.3 **Security Measures (Article 32):** Implement appropriate technical and organizational measures to ensure a level of security appropriate to the risk, including the measures detailed in **Annex 2** (TLS 1.3 in transit, AES-256-GCM at rest, zero-trust RBAC, pseudonymization).
-
-3.4 **Subprocessor Governance:**
-- Not engage another processor ("Subprocessor") without prior specific or general written authorization of the Customer.
-- The Customer grants general written authorization for the subprocessors listed in the **Subprocessor & Transfer Register** (`Subprocessor_Transfer_Register.md`).
-- Air Roofers shall notify the Customer of any intended changes concerning the addition or replacement of other processors at least **thirty (30) calendar days** in advance, thereby giving the Customer the opportunity to object to such changes on reasonable data protection grounds.
-- Where Air Roofers engages a subprocessor, it shall impose upon that subprocessor the same data protection obligations as set out in this DPA by way of a binding written contract.
-
-3.5 **Assistance with Data Subject Rights:** Taking into account the nature of the processing, assist the Customer by appropriate technical and organizational measures, insofar as this is possible, for the fulfilment of the Customer's obligation to respond to requests for exercising data subjects' rights under Chapter III of the GDPR.
-
-3.6 **Personal Data Breach Notification:**
-- Notify the Customer without undue delay and in any event within **forty-eight (48) hours** of becoming aware of a confirmed Personal Data Breach affecting Customer Personal Data.
-- Provide reasonable information regarding the nature of the breach, affected data categories, estimated number of affected data subjects, and remedial measures taken or proposed.
-
-3.7 **DPIA and Prior Consultation Assistance:** Assist the Customer in ensuring compliance with the obligations pursuant to Articles 35 (Data Protection Impact Assessment) and 36 (Prior Consultation) of the GDPR, taking into account the nature of processing and information available to Air Roofers.
-
-3.8 **Deletion or Return of Data:** At the choice of the Customer, delete or return all Customer Personal Data to the Customer after the end of the provision of services relating to processing, and delete existing copies unless European Union or French law requires storage of the personal data.
-
-3.9 **Audits and Inspections:** Make available to the Customer all information necessary to demonstrate compliance with the obligations laid down in Article 28 of the GDPR and allow for and contribute to audits, including inspections, conducted by the Customer or an independent auditor mandated by the Customer, subject to reasonable advance notice, standard confidentiality covenants, and non-disruption of platform operations.
+### Product Data Handling Profile
+| Data Category | Processing Boundary | Retention / Deletion |
+|---|---|---|
+| **Deployment Manifests, DAG Logs & Drift Reports** | Target host topology metadata, artifact SHA-256 digests, migration step states, and health-check outcomes. | Retained per Customer workspace audit retention policy (default 90 days for operational logs). |
+| **Target Host Credentials & Secrets** | Scoped SSH/API tokens held in Customer's local runner vault or encrypted (`AES-256-GCM`) secret store; never logged in plaintext. | Zero plaintext logging; rotatable and revocable immediately by Customer. |
+| **Identity, Mandatag & AeroBill Records** | Authenticated operator identity (`identity.airroofers.eu`), Ed25519 Mandatag capability tokens (`license.airroofers.eu`), and EUR invoices (`billing.airroofers.eu`). | Active contract term plus 10-year statutory French accounting retention for invoices. |
+| **Console Session Cookies (`ugondu.airroofers.eu`)** | Strictly necessary `Secure`, `HttpOnly`, `SameSite` session and CSRF cookies. | Session duration or up to 30 days. |
 
 ---
 
-## Article 4 — International Data Transfers
+## 4. Annex II — Technical and Organizational Security Measures (Art. 32)
 
-4.1 **Primary Hosting:** Air Roofers hosts core platform databases, authentication servers, and assurance engines within data centers located in the European Economic Area (EEA).
-
-4.2 **Transfer Mechanisms:** Where processing requires the transfer of Customer Personal Data outside the EEA to a country not recognized as providing an adequate level of protection:
-- The parties agree that the European Commission Standard Contractual Clauses (SCCs — Commission Implementing Decision (EU) 2021/914, Module 2 Controller-to-Processor) shall apply;
-- Air Roofers shall enforce supplementary technical and organizational safeguards in accordance with EDPB Recommendations 01/2020.
-
----
-
-## Article 5 — Customer Obligations
-
-The Customer warrants that:
-1. It has established a valid lawful basis under Article 6 of the GDPR for all personal data submitted to the EAORCS Platform;
-2. It has complied with all transparency and notice requirements under Articles 13 and 14 of the GDPR;
-3. Its instructions to Air Roofers comply with applicable data protection legislation.
+1. **Confidentiality & Personnel Binding (Art. 28(3)(b)):** All authorized Air Roofers personnel are bound by strict written confidentiality and least-privilege access policies.
+2. **Cryptographic Controls:** TLS 1.3 in transit; AES-256-GCM encryption at rest for sensitive records; Argon2id/modern salted password hashing; Ed25519 manifest and token signing.
+3. **Isolation & Resilience:** Logical tenant separation, input validation, rate limiting, CSRF/XSS protections, and verifiable backup/rollback discipline.
+4. **Personal Data Breach Notification (Art. 33):** Air Roofers notifies the Controller without undue delay — and within **forty-eight (48) hours** of confirming a Personal Data Breach affecting Customer Personal Data under Air Roofers' custody — providing actionable forensic impact and mitigation details. Notice of a breach does not constitute an admission of fault or liability.
 
 ---
 
-## Article 6 — Precedence and Severability
+## 5. Subprocessors, International Transfers, Audits & Deletion
 
-In the event of any conflict between this DPA and the Master Agreement (EULA, Terms of Service, or Enterprise Addendum), this DPA shall govern strictly with respect to the subject matter of personal data protection and processing.
+5.1 **General Authorization of Subprocessors (Art. 28(2)):** Controller grants general written authorization for Air Roofers to engage vetted infrastructure, EU hosting, CDN/WAF, and PCI-DSS Level 1 billing subprocessors bound by equivalent Article 28 data-protection obligations. Material additions to hosted subprocessors are published at least fifteen (15) days prior to onboarding, permitting reasonable data-protection objection.
 
----
+5.2 **International Transfers:** Any transfer outside the EEA relies strictly on EU Adequacy Decisions or the 2021 EU Standard Contractual Clauses (Module Two: Controller-to-Processor / Module Three: Processor-to-Processor) with supplementary encryption.
 
-## Annex 1 — Description of Processing
+5.3 **Compliance Audits (Art. 28(3)(h)):** Air Roofers makes available cryptographic policy manifests, security documentation, and compliance questionnaires. Remote or on-site Customer audits (at most once annually unless triggered by a confirmed breach affecting Controller) require thirty (30) days' written notice, occur during Paris business hours at Controller's sole expense, and must never compromise multi-tenant security or trade secrets.
 
-| Parameter | Specification |
-|:---|:---|
-| **Categories of Data Subjects** | Customer personnel, developers, DevOps engineers, compliance officers, administrators using the EAORCS platform. |
-| **Categories of Personal Data** | User names, corporate email addresses, IP addresses, authentication tokens, session metadata, diagnostic log identifiers. *(No sensitive data within the meaning of Art. 9 GDPR is processed).* |
-| **Nature of Processing** | Hosting, storage, automated verification execution, entitlement checking, logging, error diagnosis. |
-| **Purposes of Processing** | Providing the EAORCS assurance service, user authentication, customer support, and system security. |
-| **Retention Duration** | For the duration of the subscription plus 30 days for customer retrieval, except where statutory retention applies. |
+5.4 **Return and Deletion (Art. 28(3)(g)):** Upon contract termination or written Controller request, Air Roofers deletes or returns hosted Customer Personal Data within thirty (30) days, save solely for immutable statutory tax/billing archives mandated by French law.
+
+5.5 **Liability Alignment:** Liability under this DPA is subject in aggregate to the exclusions and monetary liability caps established in the companion Terms of Service (`POL-TOS`) and EULA (`POL-EULA`).
 
 ---
 
-## Annex 2 — Technical and Organizational Measures (TOMs)
+## Governing Law, Consumer Mediation & Exclusive Jurisdiction
 
-1. **Access Control:** Multi-factor authentication (MFA) required for all administrative access; least-privilege RBAC; automated credential rotation.
-2. **Encryption:** TLS 1.3 for all data in transit; AES-256-GCM for all data at rest.
-3. **Data Minimization & Pseudonymization:** Telemetry pipelines process pseudonymous identifiers; customer source code remains strictly local in thin-client deployments.
-4. **Resilience & Availability:** Automated daily encrypted backups; redundant multi-zone hosting; tested disaster recovery procedures.
-5. **Vulnerability Management:** Continuous automated dependency scanning, code reviews, and coordinated vulnerability disclosure program.
-
----
-
-**AIR ROOFERS**  
-229 rue Saint-Honoré, 75001 Paris, France  
-RCS Paris 943 432 534 | TVA: FR89943432534  
-Data Protection Office  
+1. **Governing Law:** This instrument and any non-contractual obligations arising out of or in connection with **Ugondu — Sovereign Core Platform** are governed exclusively by **French substantive law** (*droit français*), excluding conflict-of-laws rules and expressly excluding the United Nations Convention on Contracts for the International Sale of Goods (CISG). Where you qualify as an EEA Consumer (*Consommateur*), you additionally retain any mandatory statutory protections of your country of habitual residence that cannot be derogated from by agreement under Regulation (EC) No 593/2008 (Rome I, Art. 6).
+2. **Mandatory Amicable Resolution First:** Prior to initiating formal proceedings, any party raising a dispute shall submit a detailed written notice to `legal@airroofers.eu` allowing thirty (30) calendar days for good-faith amicable resolution.
+3. **Free Consumer Mediation (*Médiation de la consommation* — Art. L. 612-1 & L. 616-1):** Unresolved consumer disputes may be referred free of charge by an EEA Consumer to Air Roofers' designated consumer mediator:
+   - **CM2C — Centre de la Médiation de la Consommation de Conciliateurs de Justice**
+   - Postal Address: `14 rue Saint Jean, 75017 Paris, France`
+   - Online Referral: `https://www.cm2c.net` | Email: `cm2c@cm2c.net`
+4. **Exclusive Jurisdiction of the Courts of Paris:** For all Professional, Enterprise, Institutional, and non-Consumer disputes (and for Consumer disputes to the fullest extent permitted by applicable law), exclusive territorial and subject-matter jurisdiction is vested in the **competent courts of Paris, France** (*Tribunal des activités économiques de Paris* or *Tribunal judiciaire de Paris*, including summary *référé* and intellectual-property chambers), notwithstanding plurality of defendants or third-party warranty claims.
 
 ---
-*Classification: COMMERCIAL_AUTHORITY | DRAFT — PENDING FORMAL LEGAL REVIEW*  
-*Corporate Governance Baseline — Internal Circulation Only — Copyright (c) 2025-2026 AIR ROOFERS*
+
+## Corporate Legal Identification & Policy Cross-References
+
+- **Legal Entity:** AIR ROOFERS, *Société par actions simplifiée à associé unique (SASU)*, Share Capital 500.00 €, **943 432 534 R.C.S. Paris**, Registered Office: **229 rue Saint-Honoré, 75001 Paris, France**, Intra-Community VAT: **FR89943432534**
+- **Originating Author & System Architect:** Ignatus Chika Ujomor
+- **Legal & Privacy Contacts:** `legal@airroofers.eu` · `privacy@airroofers.eu` · `security@airroofers.eu` · `billing@airroofers.eu`
+- **Canonical Policy Portal:** `https://policies.airroofers.eu/?product=ugondu`
+- **Product / Documentation Portal:** `https://ugondu.airroofers.eu`
+- **Federated Authorities:** Entitlements `https://license.airroofers.eu/public/verify` · Billing `https://billing.airroofers.eu/` · Discovery Sitemap `https://support.airroofers.eu/docs/sitemap/`

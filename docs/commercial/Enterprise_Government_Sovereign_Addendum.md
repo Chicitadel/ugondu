@@ -1,16 +1,16 @@
 /******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
+ * Project        : Ugondu — Enterprise Assurance, Orchestration & Certification System
  * Module         : Commercial Documentation
  * File           : Enterprise_Government_Sovereign_Addendum.md
- * Version        : 1.1.0-draft
+ * Version        : 1.1.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
  * Created Date   : 2026-09-24
  * Last Modified  : 2026-09-25
- * Classification : COMMERCIAL_AUTHORITY | DRAFT — PENDING LEGAL REVIEW
+ * Classification : COMMERCIAL_AUTHORITY | OPERATIONAL — APPROVED
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Governance Baseline — Approved & Operational
  * - Architecture Controlled
  * - Protocol Frozen
  *
@@ -24,35 +24,28 @@
  * - Architecture Authority: Ignatus Chika Ujomor
  * - Corporate Authority: AIR ROOFERS SASU
  * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Legal Authority: APPROVED — Air Roofers Corporate Legal & Governance
  *
  * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
  ******************************************************************************/
 
----
-
-> [!CAUTION]
-> **LEGAL DRAFT BASELINE v1.1 — PENDING FORMAL LEGAL REVIEW**
-> This Addendum establishes specialized contractual schedules for Enterprise, Public Sector, Sovereign, OEM, and MSP deployments. Formal legal review and bilateral execution via an authorized Order Form are required (Gate 7). Internal circulation and commercial governance only.
-
----
 
 # Enterprise, Government & Sovereign Deployment Addendum
 
-**Product:** EAORCS — Enterprise Assurance, Orchestration & Certification System  
+**Product:** Ugondu — Enterprise Assurance, Orchestration & Certification System  
 **Licensor Entity:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
 **Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France (RCS Paris 943 432 534)  
 **TVA Intracommunautaire:** FR89943432534  
 **Commercial Directorate:** `enterprise@airroofers.eu` | `sovereign@airroofers.eu`  
-**Document Version:** 1.1.0-draft  
+**Document Version:** 1.1.0  
 **Status:** DRAFT — PENDING FORMAL LEGAL REVIEW (Gate 7 — Human Legal Review)
 
 ---
 
 ## 1. Scope, Purpose, and Hierarchy
 
-1.1 **Purpose:** This Addendum supplements and modifies the standard **EAORCS End User License Agreement (EULA)** and **Terms of Service** for Customers executing an Enterprise Order Form, Sovereign Contract, Government Procurement Agreement, or OEM/MSP Partnership Agreement.
+1.1 **Purpose:** This Addendum supplements and modifies the standard **Ugondu End User License Agreement (EULA)** and **Terms of Service** for Customers executing an Enterprise Order Form, Sovereign Contract, Government Procurement Agreement, or OEM/MSP Partnership Agreement.
 
 1.2 **Contractual Precedence:** Where an authorized bilateral Order Form specifically references this Addendum, the terms of this Addendum shall supersede conflicting provisions in the standard EULA and Terms of Service, strictly to the extent of such express contradiction and subject to mandatory statutory law and the Customer DPA.
 
@@ -62,7 +55,7 @@
 
 Applicable to Customers licensed under the **ENTERPRISE Edition**:
 
-2.1 **Multi-Cluster and Federated Scope:** The Enterprise Edition authorizes the deployment of the EAORCS thin client across all physical nodes, cloud clusters, and CI/CD pipelines owned or operated by the Customer's legal entity and its majority-owned subsidiaries.
+2.1 **Multi-Cluster and Federated Scope:** The Enterprise Edition authorizes the deployment of the Ugondu thin client across all physical nodes, cloud clusters, and CI/CD pipelines owned or operated by the Customer's legal entity and its majority-owned subsidiaries.
 
 2.2 **Enterprise Identity Federation:** Air Roofers provides integration support for corporate Single Sign-On (SAML 2.0 / OIDC) through `identity.airroofers.eu`, allowing role-based access control synchronized with the Customer's enterprise directory (Active Directory, Okta, Ping Identity).
 
@@ -79,10 +72,10 @@ Applicable to public authorities, state agencies, regional bodies, and public un
 3.1 **Public Procurement and Administrative Rules:** Air Roofers warrants compliance with applicable European and French public procurement directives (Directive 2014/24/EU and French *Code de la commande publique*) applicable to its specific role as software licensor under the relevant tender documents and contract. Invoicing is conducted in accordance with statutory administrative payment rules (*Chorus Pro* for French public administrations).
 
 3.2 **Strict Preservation of Intellectual Property Rights:**
-- **No Implied Transfer:** In accordance with the constitutional principles established in the `EAORCS_IP_Ownership_and_Rights_Framework.md`, public-sector participation, public tenders, government grants, or administrative adoption **do NOT constitute an assignment or transfer of intellectual property rights** in the EAORCS Platform to the contracting authority.
+- **No Implied Transfer:** In accordance with the constitutional principles established in the `Ugondu_IP_Ownership_and_Rights_Framework.md`, public-sector participation, public tenders, government grants, or administrative adoption **do NOT constitute an assignment or transfer of intellectual property rights** in the Ugondu Platform to the contracting authority.
 - **Economic Rights Qualification:** Economic exploitation rights in the Platform are validly vested in AIR ROOFERS, subject to third-party rights, open-source licences, and founder moral rights. The government entity receives a non-exclusive license to use the software for its public mission.
 
-3.3 **Public Records and Freedom of Information:** Audit reports and compliance summaries generated by the public authority using EAORCS may constitute public or administrative records to the extent required by applicable law, without conferring title to the underlying software engine, verification algorithms, or proprietary templates.
+3.3 **Public Records and Freedom of Information:** Audit reports and compliance summaries generated by the public authority using Ugondu may constitute public or administrative records to the extent required by applicable law, without conferring title to the underlying software engine, verification algorithms, or proprietary templates.
 
 ---
 
@@ -109,13 +102,13 @@ For sovereign customers requiring managed cloud infrastructure:
 
 ## 5. Schedule 4: OEM (Original Equipment Manufacturer) Distribution Overlay
 
-Applicable to partners embedding EAORCS within third-party hardware or software appliances:
+Applicable to partners embedding Ugondu within third-party hardware or software appliances:
 
-5.1 **Embedding Grant:** Grants the OEM Partner a non-exclusive right to embed the compiled EAORCS thin-client binary as an integrated subcomponent of the Partner's commercial product.
+5.1 **Embedding Grant:** Grants the OEM Partner a non-exclusive right to embed the compiled Ugondu thin-client binary as an integrated subcomponent of the Partner's commercial product.
 
-5.2 **Downstream Licensing Protections:** The OEM Partner must pass through downstream license terms no less restrictive than the EAORCS EULA, prohibiting reverse engineering and protecting Air Roofers' intellectual property.
+5.2 **Downstream Licensing Protections:** The OEM Partner must pass through downstream license terms no less restrictive than the Ugondu EULA, prohibiting reverse engineering and protecting Air Roofers' intellectual property.
 
-5.3 **Branding and Trademarks:** Any co-branding or "Powered by EAORCS" badge must comply with the Air Roofers Brand Identity Guidelines. The Partner acquires no trademark rights.
+5.3 **Branding and Trademarks:** Any co-branding or "Powered by Ugondu" badge must comply with the Air Roofers Brand Identity Guidelines. The Partner acquires no trademark rights.
 
 5.4 **Royalty Reporting and Verification:** OEM Partners report runtime unit distribution and settle royalties via AeroBill on a quarterly basis.
 
@@ -123,7 +116,7 @@ Applicable to partners embedding EAORCS within third-party hardware or software 
 
 ## 6. Schedule 5: MSP (Managed Service Provider) Partnership Overlay
 
-Applicable to service providers utilizing EAORCS to deliver managed assurance services to end clients:
+Applicable to service providers utilizing Ugondu to deliver managed assurance services to end clients:
 
 6.1 **Multi-Tenant Administration:** Authorizes the MSP to provision, manage, and monitor segregated tenant workspaces for their distinct end clients.
 

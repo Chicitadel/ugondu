@@ -1,333 +1,169 @@
 /******************************************************************************
  * Project        : Ugondu — Sovereign Core Platform
- * Module         : Commercial Documentation
- * File           : EULA_draft.md
- * Version        : 0.3.0-draft
+ * Module         : Commercial & Legal Policy Documentation
+ * File           : EULA.md
+ * Version        : 1.0.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
- * Created Date   : 2026-09-23
- * Last Modified  : 2026-09-25
- * Classification : COMMERCIAL_AUTHORITY | DRAFT — PENDING LEGAL REVIEW
+ * Created Date   : 2026-10-01
+ * Last Modified  : 2026-12-14
+ * Classification : COMMERCIAL_AUTHORITY | OPERATIONAL — APPROVED
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Policy Baseline — Approved & Operational
+ * - Security Reviewed
  * - Architecture Controlled
  * - Protocol Frozen
+ * - Modularization Enforced
  *
  * Standards:
- * - ISO 27001
- * - SOC 2
- * - OWASP ASVS
- * - GDPR (Regulation (EU) 2016/679)
+ * - ISO/IEC 27001
+ * - SOC 2 Type II Controls Alignment
+ * - OWASP ASVS v4
+ * - GDPR / RGPD (Regulation (EU) 2016/679) & French Loi Informatique et Libertés
  * - French Intellectual Property Code (Code de la propriété intellectuelle)
- * - French Consumer Code (Code de la consommation)
+ * - French Consumer Code & Civil Code (Code de la consommation & Code civil)
  *
  * Signatures:
- * - Architecture Authority: Ignatus Chika Ujomor
- * - Corporate Authority: AIR ROOFERS SASU
- * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Architecture Authority : Ignatus Chika Ujomor
+ * - Corporate Authority    : AIR ROOFERS SASU
+ * - Legal & Policy Office  : Air Roofers Corporate Legal & Compliance
  *
- * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
+ * Copyright (c) 2025-2026 AIR ROOFERS SASU. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
  ******************************************************************************/
 
----
-
-> [!CAUTION]
-> **LEGAL DRAFT BASELINE v0.3 — PENDING FORMAL LEGAL REVIEW**
-> This document constitutes an internal commercial and legal drafting baseline. It has **not** been approved for binding customer execution in its current form. Formal sign-off by qualified French legal counsel (*avocat à la cour*) is mandatory prior to external commercial release, consumer contracting, or enterprise distribution (Gate 7). Internal circulation and engineering governance only.
-
----
-
 # End User License Agreement (EULA)
 
-**Product:** Ugondu — Sovereign Core Platform (Thin Client)  
-**Licensor Entity:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
-**Effective Date:** Upon acceptance by Licensee or upon first Activation Event  
-**Document Version:** 0.3.0-draft  
+**Product:** Ugondu — Sovereign Core Platform  
+**Licensor Entity:** AIR ROOFERS (*Société par actions simplifiée à associé unique*, RCS Paris 943 432 534)  
+**Product Release Baseline:** 1.0.0 — Production Commercial Release v1.0.0 (`https://ugondu.airroofers.eu` — Universal Multi-Platform Deployment, Migration & Recovery Orchestrator).  
+**Effective Date:** 2026-12-14 (or upon download, installation, or first Activation Event)  
+**Document Version:** 1.0.0  
 **Status:** ACTIVE — GOVERNANCE CERTIFIED
 
 ---
 
-## 1. Parties and Contracting Capacity
+## 1. Parties, Scope, and Contracting Capacity
 
-| Role | Entity / Party Details |
+| Role | Party Identification |
 |---|---|
-| **Licensor** | **AIR ROOFERS**, a simplified joint-stock company (*Société par actions simplifiée à associé unique*) incorporated and governed under the laws of France, with a share capital of 500.00 €, registered with the Trade and Companies Register under number **943 432 534 R.C.S. Paris**, having its registered office at **229 rue Saint-Honoré, 75001 Paris, France**, intra-community VAT identification number **FR89943432534** (hereinafter referred to as "**Air Roofers**", the "**Licensor**", "**we**", or "**us**"). |
-| **Originating Author** | **Ignatus Chika Ujomor**, founder, originator, system architect, and author of the proprietary system foundations and architectures incorporated into the Platform (retaining personal and moral rights under applicable law as set forth in §15). |
-| **Licensee** | The natural or legal person accepting this Agreement, downloading, installing, accessing, or activating the EAORCS thin client software (hereinafter referred to as the "**Licensee**" or "**Customer**"). |
+| **Licensor** | **AIR ROOFERS**, *Société par actions simplifiée à associé unique (SASU)* incorporated under the laws of France, share capital 500.00 €, registered under **943 432 534 R.C.S. Paris**, registered office at **229 rue Saint-Honoré, 75001 Paris, France**, VAT **FR89943432534** ("**Air Roofers**", "**Licensor**", "**we**", or "**us**"). |
+| **Originating Author** | **Ignatus Chika Ujomor**, Founder, System Architect, and author of the proprietary architectures, specifications, and software foundations incorporated into the Product (retaining perpetual moral rights under French *Code de la propriété intellectuelle* Art. L. 121-1 et seq.). |
+| **Licensee** | The natural person or legal entity downloading, installing, copying, enabling, configuring, or using **Ugondu Thin Client, DAG Orchestrator, Host Connectors & Web Console** ("**Licensee**", "**Customer**", or "**you**"). |
 
-### 1.1 Customer Classification
+### 1.1 Product Scope
+**Ugondu** (`Ugondu — Sovereign Core Platform` / Universal Deployment Intelligence Platform) is a deterministic multi-platform deployment orchestration, host-to-host and cross-cloud migration, configuration drift detection, and automated repair/restore platform supporting Git workflows as well as AWS, Google Cloud, Microsoft Azure, DirectAdmin, cPanel, bare-metal VPS, and containerized environments.
 
-To ensure strict compliance with mandatory statutory provisions under European Union and French law, Licensees are categorized as follows:
+By downloading, installing, enabling, executing, or using **Ugondu Thin Client, DAG Orchestrator, Host Connectors & Web Console**, you confirm your legal capacity to contract and agree to be bound by this End User License Agreement ("EULA"), together with the companion Terms of Service and Privacy Policy published at `https://policies.airroofers.eu/?product=ugondu`. If you do not agree, do not install, enable, or use the Software.
 
-1. **Consumer (*Consommateur*):** Any natural person acting exclusively for purposes that are outside their commercial, industrial, craft, liberal, or professional activity, entitled to mandatory consumer protections under the French *Code de la consommation* and applicable EU Directives.
-2. **Professional Customer (*Professionnel*):** Any natural or legal person, whether private or public, acting in the context of their commercial, industrial, craft, liberal, or professional activity.
-3. **Enterprise Customer (*Entreprise*):** Any legal entity deploying EAORCS across team, department, or organisation-wide operations under an Enterprise Order Form or negotiated Enterprise Agreement.
-4. **Government & Sovereign Customer (*Secteur Public & Souverain*):** Any public authority, state department, regional body, defence or security agency contracting under public procurement rules, administrative frameworks, or the Sovereign Deployment Addendum.
-
-By installing, copying, accessing, or using the EAORCS thin client, the Licensee represents and warrants their legal capacity to enter into this Agreement, confirms their applicable classification, and agrees to be bound by the terms herein.
+### 1.2 Customer Classification
+1. **Consumers (*Consommateurs*):** Natural persons acting strictly outside any trade, business, craft, or profession, who benefit from non-waivable statutory rights under the French *Code de la consommation* and EU Directives 2011/83/EU and (EU) 2019/770.
+2. **Professionals, Studios, NGOs & Enterprises (*Professionnels*):** Natural or legal persons using the Software in connection with any commercial, technical, editorial, civic-observer, academic, or institutional activity.
 
 ---
 
-## 2. Definitions
+## 2. License Grant and Federated Entitlement Boundary
 
-- **"EAORCS Thin Client"** means the client-side binary, CLI runtime, or local agent application of EAORCS supplied by the Licensor, excluding all protected backend server-side components.
-- **"Server-Side Engine"** means all backend infrastructure, certification engines, assurance pipelines, orchestration topologies, and proprietary algorithms operated by Air Roofers behind the protected federation.
-- **"Platform"** means the collective EAORCS software, comprising the thin client, federation interfaces, and documentation.
-- **"Edition"** means the licensed tier of EAORCS granted to the Licensee (COMMUNITY, DEVELOPER, PROFESSIONAL, BUSINESS, ENTERPRISE, SOVEREIGN) as governed by Mandatag.
-- **"Entitlement"** means a cryptographically verifiable license token issued exclusively by Mandatag (`license.airroofers.eu`).
-- **"Mandatag"** means the centralized entitlement, licensing, and cryptographic verification authority service operated by Air Roofers at `license.airroofers.eu`.
-- **"AeroBill"** means the commercial billing, invoicing, and metering authority service operated by Air Roofers at `billing.airroofers.eu`.
-- **"Activation Event"** means the verifiable milestone at which digital performance begins, defined as the earliest occurrence of: (i) cryptographic license token issuance by Mandatag; (ii) authorized download of an entitlement-gated package from `downloads.airroofers.eu`; (iii) successful client-side handshake verifying entitlement; or (iv) execution of the first authenticated capability.
-- **"Customer Data"** means all proprietary data, code repositories, schema definitions, internal policies, and compliance inputs supplied or processed by the Licensee using the thin client.
-- **"Customer Materials"** means proprietary technical artifacts, pre-existing documentation, or customized rule sets introduced by the Licensee.
-- **"Open-Source Components"** means third-party software libraries or dependencies embedded in or distributed with the thin client that are subject to separate open-source software license terms.
-- **"Statutory Withdrawal Right"** means the mandatory statutory right of withdrawal provided to consumers under Articles L. 221-18 et seq. of the French *Code de la consommation*.
-- **"Statutory Conformity Remedy"** means the mandatory legal guarantees of conformity for digital content and digital services provided under Articles L. 224-25-1 et seq. of the French *Code de la consommation*.
+2.1 **Limited Revocable License — Not a Sale:** Subject to continuous compliance with this EULA and (where applicable) a valid Mandatag capability token (`https://license.airroofers.eu`), Air Roofers grants Licensee a **limited, non-exclusive, non-transferable, non-sublicensable, revocable license** to install and execute **Ugondu Thin Client, DAG Orchestrator, Host Connectors & Web Console** in object-code/packaged form solely for Licensee's authorized personal or internal operational use within the scope of Licensee's active Edition (`Community`, `Professional`, or `Enterprise`, SKU `SKU-UGONDU-ENT`).
+
+2.2 **Strict Separation of Client Software and Protected Federation:** This license covers solely the distributed client/runtime artifacts of **UGONDU**. No license or right of access is granted to Air Roofers' server-side source code, signing keys, Mandatag licensing engines, AeroBill billing engines, or AI/translation gateway internals.
+
+2.3 **Pre-Release, Pilot, and Evaluation Features:** Where any module, edition, or target platform is designated as pre-release, beta, pilot, pre-launch, or disabled pending physical qualification (Production Commercial Release v1.0.0 (`https://ugondu.airroofers.eu` — Universal Multi-Platform Deployment, Migration & Recovery Orchestrator).), such capabilities are licensed strictly for non-production evaluation and feedback, may be modified or suspended at any time without liability, and carry zero SLA or production warranty.
 
 ---
 
-## 3. Grant of License
+## 3. License Restrictions and Prohibited Conduct
 
-Subject to the terms and conditions of this Agreement, payment of applicable fees (for paid Editions), and the continuous existence of a valid Entitlement issued by Mandatag, Air Roofers grants the Licensee a **non-exclusive, non-transferable, non-sublicensable, revocable** license to download, install, and execute the EAORCS thin client solely for the Licensee's internal business or personal use, strictly within the boundaries of the authorized Edition (§4).
+Except to the narrow extent expressly permitted by mandatory Article L. 122-6-1 of the French *Code de la propriété intellectuelle* solely for interoperability after prior written request to Air Roofers, Licensee shall **not** (and shall not permit any third party to):
 
-This license applies strictly to the **EAORCS thin client**. No license, right, or title is granted, implied, or extended in or to:
-1. Any server-side binary, backend infrastructure, or server-side orchestration engine;
-2. Any proprietary source code, algorithms, or internal protocols of Air Roofers;
-3. Any root cryptographic certificates, private signing keys, or authoritative ledger state.
+- Copy, decompile, disassemble, reverse-engineer, translate, or attempt to derive the source code, cryptographic schemas, linguistic/lexicon tables, or architectural rule packs of **UGONDU**;
+- Remove, alter, obscure, or bypass any Air Roofers copyright notice, trademark, attribution footer, `SYNTHETIC DEMO` watermark, Ed25519 signature verification, or Mandatag quota/entitlement check;
+- Sublicense, rent, lease, timeshare, white-label, repackage, or commercially host the Software for third parties without an executed Enterprise Distribution Agreement;
+- Using Ugondu connectors to access, probe, migrate, or modify any server, cloud account, cPanel/DirectAdmin tenant, or domain without explicit legal authorization from the infrastructure owner;
+- Deploying malware, ransomware, illicit crypto-miners, phishing infrastructure, or unlawful content;
+- Attempting to forge, replay, or bypass Ed25519-signed Mandatag deployment entitlements or plugin manifests.
 
----
-
-## 4. License Scope and Editions
-
-All commercial fees are denominated in Euros (**EUR, €**). Prices are governed by the authoritative Rate Card issued by the commercial authority. The licensed scope for each Edition is established below:
-
-| Edition | Authorized Scope of Use | Entitlement Requirement | Distribution / Governance |
-|---|---|---|---|
-| **COMMUNITY** | Non-commercial evaluation, personal exploration, open-source auditing, academic research. Strict prohibition on commercial production deployment. | Self-contained community token or free registration via Mandatag. | Best-effort availability; no SLA. Non-metered. |
-| **DEVELOPER** | Named single developer use for integration testing, local pipeline configuration, and non-production development environments. | Active Entitlement issued by Mandatag. | Support via ticket/email. Metering enabled. |
-| **PROFESSIONAL** | Commercial deployment by a single functional team or department (up to 5 named users) within a single legal entity. | Active Entitlement issued by Mandatag. | Commercial SLA applies. Full compliance reporting. |
-| **BUSINESS** | Multi-team, multi-department operational deployment within a single legal entity. | Active Entitlement issued by Mandatag. | Enhanced SLA. Automated assurance pipelines. |
-| **ENTERPRISE** | Organisation-wide commercial deployment, federated identity integration, custom pipeline policies, cluster assurance. | Active Enterprise Entitlement via Mandatag. | 24/7 mission-critical SLA. Multi-cluster management. |
-| **SOVEREIGN** | Regulated, classified, defense, critical national infrastructure, or air-gapped environments. Dedicated deployment engineering. | Active Sovereign Entitlement via Mandatag. | Governed by Sovereign Addendum. Dedicated engineering. |
-
-### 4.1 Distribution Overlays (OEM and MSP)
-OEM (*Original Equipment Manufacturer*) and MSP (*Managed Service Provider*) relationships are commercial distribution models governed by dedicated bilateral agreements. They do not constitute standalone functional software editions, but contractual overlays granting specified sublicensing, white-labeling, or multi-tenant service provisioning rights.
+Any unauthorized attempt to circumvent licensing or security controls results in automatic, immediate termination of this license without refund and exposes the offender to civil and criminal remedies under French *Code de la propriété intellectuelle* Art. L. 335-2 et seq. and *Code pénal* Art. 323-1 et seq.
 
 ---
 
-## 5. Restrictions and Conditions of Use
+## 4. Intellectual Property Ownership and Moral Rights
 
-The Licensee shall not, and shall not permit or assist any third party to:
+4.1 **Exclusive Ownership:** Air Roofers SASU (and its Originating Author / licensors) retains 100% of all worldwide right, title, and interest — including copyrights, *sui generis* database rights, trade secrets, patents, e-Soleau deposits, trademarks, and trade dress — in and to **Ugondu — Sovereign Core Platform**, all updates, and all official manuals.
 
-1. **Reverse Engineer Server Infrastructure:** Decompile, disassemble, reverse engineer, decrypt, extract, or reconstruct any server-side engine, proprietary protocol, or internal cryptographic algorithm operated by the Licensor.
-2. **Circumvent Entitlements:** Bypass, tamper with, defeat, modify, or simulate any licensing validation, token verification, or cryptographic handshake enforced by Mandatag or the thin client.
-3. **Key and Token Exfiltration:** Disclose, publish, distribute, sub-license, assign, or expose any private cryptographic keys, authentication tokens, client credentials, or API tokens issued to the Licensee.
-4. **Exceed Licensed Scope:** Deploy the thin client across users, nodes, clusters, or commercial contexts exceeding the authorized Edition (e.g., using COMMUNITY Edition for revenue-generating production assurance).
-5. **Unauthorized Commercial Exploitation:** Sublicense, rent, lease, timeshare, or commercially host the thin client as a standalone bureau service without a separate OEM/MSP agreement.
-6. **Trademark and Notice Removal:** Alter, obscure, or remove any copyright notice, trademark, legal watermark, or proprietary identification embedded in or generated by the software.
-7. **Unlawful Use:** Utilize the software for any purpose that violates French law, European Union law, export control regulations, or applicable international sanctions.
+4.2 **Perpetual Moral Rights (*Droits Moraux*):** Pursuant to Article L. 121-1 of the French *Code de la propriété intellectuelle*, the perpetual, inalienable, and imprescriptible moral rights of authorship (*droit à la paternité*) and integrity (*droit au respect de l'œuvre*) of **Ignatus Chika Ujomor** are expressly reserved across all jurisdictions.
+
+4.3 **Customer Content & Outputs Ownership:** Subject to Air Roofers' underlying IP rights in the Software and templates, Licensee retains full ownership of Licensee's own original input data, files, texts, and repositories processed locally or through authorized workspaces.
+
+4.4 **Voluntary Feedback:** Any bug reports, suggestions, or feature proposals voluntarily submitted by Licensee may be freely implemented by Air Roofers SASU in future releases worldwide without royalty, encumbrance, or attribution obligation.
 
 ---
 
-## 6. Intellectual Property Rights Architecture
+## 5. Product-Specific Operational Disclaimers & User Responsibilities
 
-The intellectual property architecture governing EAORCS is structured under a strict four-layer model:
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│ LAYER A: PLATFORM IP (Air Roofers SASU)                                │
-│ Source code, binaries, architecture, algorithms, schemas, APIs,        │
-│ assurance methodologies, documentation, generic platform enhancements. │
-├────────────────────────────────────────────────────────────────────────┤
-│ LAYER B: CUSTOMER DATA (Customer Retains 100% Ownership)               │
-│ Customer repositories, source code, config files, internal data.       │
-├────────────────────────────────────────────────────────────────────────┤
-│ LAYER C: CUSTOMER EVIDENCE & ARTIFACTS (Customer Ownership / License)  │
-│ Audit reports, institutional compliance evidence, generated records.   │
-├────────────────────────────────────────────────────────────────────────┤
-│ LAYER D: GENERIC IMPROVEMENTS (Air Roofers SASU)                       │
-│ Platform bug fixes, generic connectors, universal security patterns.  │
-└────────────────────────────────────────────────────────────────────────┘
-```
-
-### 6.1 Layer A: Platform Intellectual Property
-All right, title, interest, and intellectual property rights in and to the EAORCS Platform — including the thin client, server-side engine, certification logic, schemas, APIs, trademarks ("AIR ROOFERS", "EAORCS"), domain names, and technical documentation — are the exclusive property of **Air Roofers SASU** (subject to originating authorship rights recognized under §15) or its licensors. The Licensee acquires only a revocable, limited license to use the thin client, and acquires no ownership whatsoever in the underlying software.
-
-### 6.2 Layer B: Customer Data Ownership
-Air Roofers makes **no claim of ownership** over Customer Data. The Customer retains full, unencumbered ownership and intellectual property rights in all data, proprietary source code, application architectures, and business logic processed through the thin client. The Customer grants Air Roofers a limited, non-exclusive license to process Customer Data solely to the extent strictly necessary to execute the contracted Services, provide support, and enforce license validity.
-
-### 6.3 Layer C: Output Ownership Matrix (Customer Evidence & Compliance Artifacts)
-To eliminate any ambiguity regarding outputs produced by EAORCS operations, ownership of artifacts is strictly allocated in accordance with the following Output Ownership Matrix:
-
-| Output / Artifact Category | Ownership Allocation | Governing Principle / Rights Grant |
-|:---|:---|:---|
-| **Customer Data & Private Repositories** | **100% Customer** | Customer retains full and exclusive title. |
-| **Customer Proprietary Materials & Inputs** | **100% Customer** | Customer retains full and exclusive title. |
-| **Customer-Specific Verification Evidence** | **100% Customer** | Customer owns all verified records, audit trails, and evidence bundles. |
-| **Generated Compliance Reports & Executive Proofs**| **100% Customer** | Customer owns the specific compiled report; underlying templates and schemas licensed non-exclusively. |
-| **Signed Verification Certificates & Attestation Proofs**| **Customer (Operational Title)** | Customer holds operational ownership; underlying verification algorithms, key authorities, and cryptographic methods remain Air Roofers IP. |
-| **EAORCS Standardized Schemas, Templates & Rules** | **Air Roofers SASU** | Air Roofers retains proprietary ownership; customer receives perpetual license to use embedded in reports. |
-| **Platform Telemetry & Performance Metadata** | **Air Roofers SASU** | Aggregated operational metadata; strictly subject to Privacy Policy and DPA (no customer source code). |
-| **Open-Source Dependencies** | **Respective Licensors** | Governed strictly by applicable third-party open-source licenses. |
-
-### 6.4 Layer D: Generic Platform Improvements
-Any generic bug fixes, performance optimizations, universal schema refinements, or reusable connectors derived during the provision of the Services vest in Air Roofers, provided that such improvements do not incorporate, reveal, or compromise Customer Confidential Information or Customer Data.
-
-### 6.5 Third-Party and Open-Source Components
-Certain components distributed with the EAORCS thin client are Open-Source Components governed by their respective licenses (e.g., MIT, Apache 2.0, BSD). Nothing in this Agreement restricts or overrides rights granted to the Licensee under applicable open-source license agreements. A complete list of open-source dependencies and license texts is maintained in the software distribution directory.
-
-### 6.6 Statutory Software User Rights (French Intellectual Property Code)
-Nothing in this Agreement shall be interpreted to waive or restrict the mandatory exceptions provided under Article L. 122-6-1 of the French *Code de la propriété intellectuelle*, specifically:
-- The right to reproduce the software for backup purposes when necessary to maintain use;
-- The right to observe, study, or test the functioning of the software to determine underlying ideas and principles;
-- The right to achieve interoperability with independently created software under the strict conditions established by Article L. 122-6-1 IV of said Code.
+- **MULTI-HOST DEPLOYMENT, MIGRATION & REPAIR ASSUMPTION OF RISK:** Ugondu executes automated deployment DAGs, DNS/SSL cutovers, database/filesystem migrations between and within hosts (AWS, Google Cloud, Azure, DirectAdmin, cPanel, VPS, SSH/SFTP), drift detection, and automated repair/restore actions instructed by the Customer. **Infrastructure mutations carry inherent operational risk.** The Customer bears **100% sole responsibility** for: (a) validating all deployment plans in a non-production staging environment first; (b) maintaining verified, independent, immutable off-host backups of all target databases, filesystems, and DNS zones prior to every deployment, migration, or repair run; and (c) verifying post-cutover application health.
+- **THIRD-PARTY CLOUD & HOSTING PROVIDER INDEPENDENCE:** Air Roofers SASU is an independent software vendor and is not affiliated with Amazon Web Services (AWS), Google Cloud, Microsoft Azure, WebPros (cPanel), DirectAdmin, Cloudflare, or the Customer's VPS/registrar providers. Air Roofers assumes **zero liability** for upstream cloud outages, hosting provider API changes, quota throttling, registrar propagation delays, SSL CA rate limits, or revoked third-party credentials.
+- **CUSTOMER CREDENTIAL & SECRETS SOVEREIGNTY:** SSH keys, cloud IAM tokens, DirectAdmin/cPanel API login keys, and database credentials configured by the Customer remain under the Customer's sole custody and least-privilege responsibility. Customers must scope deployment credentials strictly to authorized target environments.
 
 ---
 
-## 7. Data Protection and Telemetry
+## 6. Updates, Integrity Verification, and Open-Source Notices
 
-7.1 **Privacy Framework:** The processing of personal data in connection with EAORCS is governed by the **EAORCS Privacy Policy** (`Privacy_Policy_draft.md`), incorporated herein by reference. Air Roofers complies with the European General Data Protection Regulation (Regulation (EU) 2016/679 - GDPR) and the French *Loi Informatique et Libertés*.
+6.1 **Signed Updates:** Air Roofers may publish security patches, orthographic/rule updates, and feature upgrades via authorized marketplaces or signed update channels. Licensee agrees to install current security releases promptly; unsupported or tampered legacy builds lose all support and conformity coverage.
 
-7.2 **Activation Telemetry:** The thin client transmits strictly limited operational telemetry to `telemetry.airroofers.eu` (edition, tenant ID, correlation ID, capability event counts, error metrics). **No customer source code, personal identity content, or customer data payloads are captured by the telemetry subsystem.**
-
----
-
-## 8. Term, Suspension, and Termination
-
-8.1 **Term:** This Agreement enters into force upon the Licensee's initial acceptance or first Activation Event, and remains active for the duration of the valid Entitlement, or indefinitely for COMMUNITY Edition unless terminated.
-
-8.2 **Termination for Cause:** Air Roofers may terminate this Agreement and revoke the Licensee's Entitlement immediately without judicial formality in the event of:
-- A material breach of this Agreement (including §§3, 5, 6, 14);
-- Non-payment of commercial fees through AeroBill following formal notice remaining unremedied after fifteen (15) days;
-- Insolvency, bankruptcy, or liquidation of the Licensee, to the extent permitted by applicable bankruptcy laws.
-
-8.3 **Effect of Termination:** Upon termination, the Licensee must immediately cease all use of the EAORCS thin client and uninstall/destroy all copies in their possession. Termination does not extinguish accrued financial liabilities or affect statutory provisions intended to survive (including §§6, 9, 10, 11, 14, 15).
+6.2 **Third-Party Open-Source Components:** Certain third-party open-source libraries bundled with the Software remain governed by their respective permissive open-source licenses as documented in the Product's third-party notices. Nothing in this EULA restricts rights granted directly under those third-party open-source licenses solely with respect to those unmodified third-party files.
 
 ---
 
-## 9. Warranties and Statutory Conformity Guarantees
+## 7. Liability Shield, Warranties, Caps, and Indemnification
 
-### 9.1 Professional and Enterprise Customers (B2B)
-To the maximum extent permitted by applicable law, the EAORCS thin client is provided to Professional, Enterprise, and Sovereign customers **"AS IS"** and **"AS AVAILABLE"**, without warranty of any kind, whether express, implied, statutory, or otherwise. Air Roofers disclaims all implied warranties of merchantability, fitness for a particular purpose, non-infringement, uninterrupted operation, and error-free execution.
+### Comprehensive Risk Allocation, Warranty Disclaimer & Developer Protection Shield
 
-### 9.2 Consumer Customers (B2C — French Statutory Conformity Guarantees)
-For Consumers residing within the European Union and France, Air Roofers provides the mandatory statutory guarantees of conformity for digital content and digital services set forth in Articles L. 224-25-1 to L. 224-25-31 of the French *Code de la consommation*, and the guarantee against hidden defects (*garantie des vices cachés*) under Articles 1641 to 1649 of the French *Code civil*.
-
-Under the statutory conformity guarantee:
-- The Consumer is entitled to bring the digital content or service into conformity, or, failing that, to an appropriate price reduction or contract termination under the conditions set forth in the French *Code de la consommation*;
-- The Consumer is entitled to receive necessary updates (including security patches) required to keep the digital content or service in conformity during the statutory period.
-
-Nothing in this Agreement diminishes, limits, or excludes any mandatory consumer warranty right that cannot lawfully be contracted out of under applicable law.
-
----
-
-## 10. Limitation of Liability
-
-### 10.1 Unrestricted Liabilities
-Nothing in this Agreement limits or excludes liability that cannot be excluded under applicable law, including:
-- Death or personal injury caused by negligence;
-- Fraud, fraudulent misrepresentation, or willful misconduct (*faute intentionnelle ou dolosive*);
-- Gross negligence (*faute lourde*) under French jurisprudence;
-- Breach of intellectual property obligations under §6;
-- Mandatory consumer statutory rights under §9.2.
-
-### 10.2 Professional and Enterprise Contracts (B2B Liability Allocation)
-For all B2B transactions:
-1. **Consequential Damages:** Air Roofers shall not be liable for any indirect, special, incidental, punitive, or consequential damages, loss of business, loss of profits, loss of anticipated savings, reputational damage, or loss or corruption of data.
-2. **Aggregate Financial Cap:** The maximum aggregate liability of Air Roofers arising out of or related to this Agreement, whether in contract, tort (including negligence), or otherwise, shall be strictly limited to the total fees actually paid by the Licensee to Air Roofers in the **twelve (12) months** preceding the incident giving rise to liability, or one hundred Euros (100.00 €) where the software was provided free of charge.
-
-### 10.3 Consumer Contracts (B2C Liability Allocation)
-For Consumer transactions, Air Roofers is liable in accordance with mandatory French and EU statutory standards for direct, foreseeable harm resulting from a proven contractual failure, without prejudice to statutory conformity remedies.
+1. **"AS IS" and "AS AVAILABLE" Technical Provision:** Except solely for non-waivable statutory conformity guarantees owed to qualified Consumers (*Consommateurs*) under the French *Code de la consommation* (Articles L. 224-25-12 et seq.), **Ugondu — Sovereign Core Platform** and all associated outputs, diagnostics, translations, suggestions, validations, plans, and documentation are supplied strictly **"AS IS"** (*en l'état*) and **"AS AVAILABLE"** (*selon disponibilité*), under an obligation of means (*obligation de moyens*) and never an obligation of result (*obligation de résultat*). Air Roofers SASU expressly disclaims all implied warranties of merchantability, fitness for a particular purpose, uninterrupted operation, error-free output, or regulatory/judicial accreditation.
+2. **Personal Immunity of Originating Author & Engineering Personnel (*Stipulation pour autrui*):** All contractual and legal relationships arise exclusively between the Customer/User and **AIR ROOFERS SASU** (`943 432 534 R.C.S. Paris`), a distinct corporate legal entity with limited liability. Pursuant to Article 1205 of the French *Code civil* (*stipulation pour autrui*), the Originating Author and System Architect (**Ignatus Chika Ujomor**), together with Air Roofers' software engineers, contributors, officers, employees, and contractors, are express third-party beneficiaries of all liability exclusions, caps, and indemnities herein. To the maximum extent permitted by applicable law, the Customer/User irrevocably waives any direct or personal claim, action, or recourse against any individual developer, architect, or officer in connection with the design, coding, operation, or documentation of the Product.
+3. **Exclusion of Indirect, Consequential & Third-Party Damages:** Under no circumstances and under no legal theory (whether in contract, tort, negligence, strict liability, or otherwise) shall Air Roofers SASU or its developers be liable for any indirect, incidental, consequential, special, exemplary, or punitive damages, including without limitation: loss of profits, loss of revenue, loss of anticipated savings, business interruption, loss or corruption of data or storage volumes, cost of procurement of substitute goods or services, reputational harm, third-party platform/app-store/cloud/network outages, political or electoral disputes, or reliance on automated technical outputs without independent human verification.
+4. **Strict Aggregate Monetary Liability Cap:** Subject solely to mandatory exceptions that cannot be excluded under French public-order law (specifically bodily injury, death, or proven willful misconduct / *dol*), the total cumulative and aggregate liability of **AIR ROOFERS SASU** across all claims, causes of action, and incidents combined shall in no event exceed:
+   - **For Paid Subscriptions / Commercial Licenses:** The lesser of proven direct damages or the net license/subscription fees actually paid by the Customer to Air Roofers SASU via AeroBill (`billing.airroofers.eu`) specifically for **UGONDU** during the **twelve (12) months** immediately preceding the initial event giving rise to liability; and
+   - **For Free, Community, Pre-Launch, Evaluation, or Open-Access Tiers:** **Zero Euros (EUR 0.00)**, reflecting the gratuitous nature of free-tier access. Where an applicable mandatory jurisdiction prohibits a zero-euro cap, aggregate liability for free-tier access shall be capped at the strict statutory minimum or **EUR 10.00**, whichever is lower.
+5. **Comprehensive Defense, Indemnification & Hold-Harmless Covenant:** You agree to defend, indemnify, and hold completely harmless **AIR ROOFERS SASU**, **Ignatus Chika Ujomor**, and their officers, engineers, contractors, and affiliates from and against any and all third-party claims, demands, suits, regulatory investigations, administrative fines, damages, settlements, liabilities, and reasonable legal fees (*frais d'avocat*) arising out of or relating to: (a) your User/Customer Data, messages, media, target URLs, deployments, or civic submissions; (b) your breach of this Policy or any Product safeguard; (c) your failure to verify outputs, maintain backups, or obtain third-party consents; or (d) your violation of any applicable law or third-party intellectual property, privacy, electoral, consumer, or personality right.
+6. **Contractual Limitation Period for Professional Claims (French Civil Code Art. 2254):** For all Professional, Enterprise, Partner, and Institutional Users, any claim or cause of action arising out of or related to the Product must be formally commenced within **twelve (12) months** after the claimant knew or reasonably should have known the facts enabling exercise of the right, failing which such claim is permanently extinguished and time-barred (*forclos*).
 
 ---
 
-## 11. Governing Law and Jurisdiction
+## 8. Term, Termination, and Survival
 
-11.1 **Governing Law:** This Agreement and any dispute, controversy, or claim arising out of or related hereto shall be governed exclusively by and construed in accordance with the **laws of France**, without giving effect to conflict of law principles. The United Nations Convention on Contracts for the International Sale of Goods (CISG) is expressly excluded.
+8.1 **Effective Term:** This EULA remains effective until terminated by Licensee (by ceasing all use and permanently uninstalling all copies) or by Air Roofers upon expiration, non-payment, or breach.
 
-11.2 **Professional Jurisdiction (B2B):** For all disputes involving Professional, Enterprise, or Sovereign Customers, the parties submit to the exclusive jurisdiction of the **competent courts of Paris, France** (*Tribunaux compétents de Paris*).
-
-11.3 **Consumer Jurisdiction (B2C Carve-Out):** For Consumers, dispute jurisdiction is governed by Article R. 631-3 of the French *Code de la consommation* and applicable European Union jurisdictional rules (Regulation (EU) No 1215/2012 - Brussels I bis). Consumers may bring legal action before the courts of their place of domicile or the courts of the Licensor's registered office. Consumers also have the right to access free consumer mediation as detailed in §13 and the Terms of Service.
+8.2 **Effect of Termination:** Upon termination, all license grants cease immediately, Mandatag capability tokens transition to `REVOKED` or `EXPIRED`, and Licensee must cease executing restricted commercial features. Sections 3, 4, 5, 7, 8, and 9 survive termination indefinitely.
 
 ---
 
-## 12. Subject-Matter Scoped Precedence Hierarchy
+## 9. Related Product Governance References
 
-In the event of any conflict, contradiction, or ambiguity between the documents constituting the EAORCS contractual and governance framework, the following descending order of precedence shall strictly govern, with each instrument authoritative over its designated subject-matter scope:
-
-```
-1. MANDATORY STATUTORY LAW (French Consumer Code, GDPR, French CPI)
-   ↓
-2. EXECUTED MASTER SERVICES AGREEMENT / ENTERPRISE ORDER FORM
-   ↓
-3. SPECIALIZED ADDENDUM (Enterprise / Sovereign / Government Addendum)
-   ↓
-4. DATA PROCESSING AGREEMENT (Data Protection & Privacy Subject Matter Only)
-   ↓
-5. THIS END USER LICENSE AGREEMENT (Software Licensing, Scope & IP Subject Matter Only)
-   ↓
-6. TERMS OF SERVICE (Cloud, Platform & Hosted Service Subject Matter Only)
-   ↓
-7. PAYMENT, CANCELLATION, REFUND & WITHDRAWAL POLICY (Commercial & Billing Subject Matter)
-   ↓
-8. SUPPORT SLA SCHEDULE (Service Availability & Operational Support Subject Matter Only)
-   ↓
-9. OPERATIONAL POLICIES & TECHNICAL SPECIFICATIONS (Security, Cookies, LCR)
-   ↓
-10. PRODUCT DOCUMENTATION AND TECHNICAL MANUALS
-```
-
-No lower-ranking document or operational guideline may be interpreted to waive, contradict, or invalidate any provision of a higher-ranking document or any mandatory statutory right. Each document is authoritative within its designated subject matter (e.g., the DPA governs personal data processing, this EULA governs software licensing and IP, the Terms of Service govern cloud/platform services, and the Payment Policy governs billing and refunds).
+- Ugondu Portal: `https://ugondu.airroofers.eu/`
+- Documentation Portal: `https://support.airroofers.eu/docs/`
+- Canonical Policy Suite: `https://policies.airroofers.eu/?product=ugondu`
 
 ---
 
-## 13. Payment, Cancellation, and Refund Governance
+## Governing Law, Consumer Mediation & Exclusive Jurisdiction
 
-All commercial payment processing, recurring subscriptions, tax treatment, cancellation procedures, statutory withdrawal requests, and refund inquiries are governed comprehensively by the **EAORCS Payment, Cancellation, Refund & Withdrawal Policy** (`Payment_Cancellation_Refund_Withdrawal_Policy.md`), incorporated herein by reference.
-
----
-
-## 14. Technical Assurance Output Disclaimer
-
-14.1 **Technical Evidence Only:** The EAORCS Platform generates technical compliance observations, automated security scoring, runtime attestation records, and cryptographic evidence. **EAORCS outputs are technical assurance artifacts only.**
-
-14.2 **No Professional Advice:** Unless explicitly agreed pursuant to a separate, bespoke professional services contract, EAORCS:
-- Does **not** provide legal advice, regulatory opinions, or formal legal certification;
-- Does **not** constitute or represent an accredited certification body, auditing firm, or governmental regulatory authority;
-- Does **not** guarantee regulatory compliance, commercial clearance, or exemption from statutory sanctions.
-
-14.3 **Licensee Responsibility:** The Licensee retains sole and independent responsibility for interpreting EAORCS outputs, making operational deployment decisions, validating regulatory conformity, and seeking qualified professional counsel.
+1. **Governing Law:** This instrument and any non-contractual obligations arising out of or in connection with **Ugondu — Sovereign Core Platform** are governed exclusively by **French substantive law** (*droit français*), excluding conflict-of-laws rules and expressly excluding the United Nations Convention on Contracts for the International Sale of Goods (CISG). Where you qualify as an EEA Consumer (*Consommateur*), you additionally retain any mandatory statutory protections of your country of habitual residence that cannot be derogated from by agreement under Regulation (EC) No 593/2008 (Rome I, Art. 6).
+2. **Mandatory Amicable Resolution First:** Prior to initiating formal proceedings, any party raising a dispute shall submit a detailed written notice to `legal@airroofers.eu` allowing thirty (30) calendar days for good-faith amicable resolution.
+3. **Free Consumer Mediation (*Médiation de la consommation* — Art. L. 612-1 & L. 616-1):** Unresolved consumer disputes may be referred free of charge by an EEA Consumer to Air Roofers' designated consumer mediator:
+   - **CM2C — Centre de la Médiation de la Consommation de Conciliateurs de Justice**
+   - Postal Address: `14 rue Saint Jean, 75017 Paris, France`
+   - Online Referral: `https://www.cm2c.net` | Email: `cm2c@cm2c.net`
+4. **Exclusive Jurisdiction of the Courts of Paris:** For all Professional, Enterprise, Institutional, and non-Consumer disputes (and for Consumer disputes to the fullest extent permitted by applicable law), exclusive territorial and subject-matter jurisdiction is vested in the **competent courts of Paris, France** (*Tribunal des activités économiques de Paris* or *Tribunal judiciaire de Paris*, including summary *référé* and intellectual-property chambers), notwithstanding plurality of defendants or third-party warranty claims.
 
 ---
 
-## 15. Originating Author Attribution and Founder Rights
+## Corporate Legal Identification & Policy Cross-References
 
-15.1 **Recognition of Originating Author:** The EAORCS Platform incorporates foundational architectures, cryptographic verification models, and software engineering frameworks originally conceptualized, designed, and authored by **Ignatus Chika Ujomor** (the "Originating Author").
-
-15.2 **Moral Rights Preservation:** Under Articles L. 121-1 et seq. of the French *Code de la propriété intellectuelle*, the author's moral rights — including the right of attribution, the right to respect for their name and status, and the right to respect for the integrity of the work — are perpetual, inalienable, and imprescriptible (*perpétuel, inaliénable et imprescriptible*). Nothing in this Agreement, nor any license granted hereunder, shall be construed as waiving, transferring, extinguishing, or impairing the moral rights of the Originating Author.
-
-15.3 **Distinction of Rights:** The commercial and economic exploitation rights exercised by Air Roofers SASU as the corporate holding and licensing entity remain distinct from the personal moral rights of the Originating Author. Internal corporate governance, IP transfers, founder protections, and reversion arrangements are governed exclusively by internal company instruments and applicable French law, and create no third-party beneficiary rights for the Licensee.
-
----
-
-## 16. General Provisions
-
-- **Entire Agreement:** This Agreement, together with the incorporated Terms of Service, Privacy Policy, and Payment Policy, constitutes the complete agreement between the parties regarding the EAORCS thin client.
-- **Severability:** If any provision of this Agreement is deemed invalid or unenforceable under applicable law, such provision shall be modified to the minimum extent necessary to achieve legal validity, and the remaining provisions shall remain in full force.
-- **Non-Waiver:** Failure by Air Roofers to enforce any provision shall not constitute a waiver of its right to enforce such provision at a later date.
-- **Language:** This Agreement is drafted in the English language. In the event of any divergence between the English text and any translation prepared for convenience, the English text shall prevail, without prejudice to mandatory French language consumer requirements under Law No. 94-665 of 4 August 1994 (*Loi Toubon*).
-
----
-
-**AIR ROOFERS SASU**  
-229 rue Saint-Honoré, 75001 Paris, France  
-RCS Paris 943 432 534 | TVA: FR89943432534  
-Commercial Authority: `commercial@airroofers.eu`  
-Corporate Legal: `legal@airroofers.eu`  
-
----
-*Classification: COMMERCIAL_AUTHORITY | DRAFT — PENDING FORMAL LEGAL REVIEW*  
-*Internal Circulation Only — External Publication Requires Legal Authority Signature*
+- **Legal Entity:** AIR ROOFERS, *Société par actions simplifiée à associé unique (SASU)*, Share Capital 500.00 €, **943 432 534 R.C.S. Paris**, Registered Office: **229 rue Saint-Honoré, 75001 Paris, France**, Intra-Community VAT: **FR89943432534**
+- **Originating Author & System Architect:** Ignatus Chika Ujomor
+- **Legal & Privacy Contacts:** `legal@airroofers.eu` · `privacy@airroofers.eu` · `security@airroofers.eu` · `billing@airroofers.eu`
+- **Canonical Policy Portal:** `https://policies.airroofers.eu/?product=ugondu`
+- **Product / Documentation Portal:** `https://ugondu.airroofers.eu`
+- **Federated Authorities:** Entitlements `https://license.airroofers.eu/public/verify` · Billing `https://billing.airroofers.eu/` · Discovery Sitemap `https://support.airroofers.eu/docs/sitemap/`

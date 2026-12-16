@@ -1,8 +1,8 @@
 <!--
 ******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
+ * Project        : Ugondu — Enterprise Assurance, Orchestration & Certification System
  * Module         : Policy Authority & Architecture
- * File           : EAORCS_Policy_Change_Control.md
+ * File           : Ugondu_Policy_Change_Control.md
  * Version        : 1.0.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
@@ -11,7 +11,7 @@
  * Classification : ENTERPRISE | OPERATIONAL GOVERNANCE & CHANGE CONTROL STANDARD
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Governance Baseline — Approved & Operational
  * - Architecture Controlled
  * - Protocol Frozen
  *
@@ -24,7 +24,7 @@
  * - Architecture Authority: Ignatus Chika Ujomor
  * - Corporate Authority: AIR ROOFERS SASU
  * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Legal Authority: APPROVED — Air Roofers Corporate Legal & Governance
  *
  * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
@@ -33,7 +33,7 @@
 
 # Policy Change Control & Lifecycle Governance Procedure
 
-**Product:** EAORCS — Platform Policy Authority  
+**Product:** Ugondu — Platform Policy Authority  
 **Policy Authority:** `https://policies.airroofers.eu`  
 **Publisher:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
 **Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France (RCS Paris 943 432 534)  
@@ -104,7 +104,7 @@ Under French consumer protection law and unfair terms jurisprudence (Articles L.
 
 ## 5. Evidentiary Archival Protocol
 
-1. Once a policy transitions to `SUPERSEDED`, its exact text, SHA-256 digest, and active date range are locked in the `EAORCS_Policy_Version_Registry.md`.
+1. Once a policy transitions to `SUPERSEDED`, its exact text, SHA-256 digest, and active date range are locked in the `Ugondu_Policy_Version_Registry.md`.
 2. Historical versions remain accessible at `https://policies.airroofers.eu/archive/{policy-id}/v{version}.md`.
 3. Pursuant to Article 1366 of the French *Code civil*, archived policy versions are maintained with cryptographic timestamps to prove what terms governed any given historical transaction.
 

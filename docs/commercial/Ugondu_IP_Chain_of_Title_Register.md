@@ -1,8 +1,8 @@
 /******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
+ * Project        : Ugondu — Enterprise Assurance, Orchestration & Certification System
  * Module         : Intellectual Property & Corporate Governance
- * File           : EAORCS_IP_Chain_of_Title_Register.md
- * Version        : 1.1.0-draft
+ * File           : Ugondu_IP_Chain_of_Title_Register.md
+ * Version        : 1.1.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
  * Created Date   : 2026-09-24
@@ -32,17 +32,17 @@
 
 ---
 
-# EAORCS — Enterprise Assurance, Orchestration & Certification System
+# Ugondu — Enterprise Assurance, Orchestration & Certification System
 ## Intellectual Property Chain-of-Title & Asset Register
 
 **Entity:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
 **Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France (RCS Paris 943 432 534)  
 **TVA Intracommunautaire:** FR89943432534  
 **Classification:** STRICTLY CONFIDENTIAL — INTERNAL IP GOVERNANCE AUDIT REGISTER  
-**Document Version:** 1.1.0-draft  
+**Document Version:** 1.1.0  
 **Status:** CORPORATE IP GOVERNANCE BASELINE — PENDING FORMAL LEGAL VALIDATION
 
-> **⚠ STATUS NOTICE:** All proprietary module entries carry status `ASSIGNMENT_PENDING` pending formal execution and counsel review of the EAORCS Founder IP Contribution and Assignment Deed (AR-IP-2025-01). Status shall transition to `ASSIGNED` only upon formal execution of that deed, and to `VERIFIED` only after qualified legal counsel review. Trademark entries carry status `CLAIMED_COMMERCIAL_MARK` — no INPI or EUIPO registration numbers are on record at the date of this version.
+> **⚠ STATUS NOTICE:** All proprietary module entries carry status `ASSIGNMENT_PENDING` pending formal execution and counsel review of the Ugondu Founder IP Contribution and Assignment Deed (AR-IP-2025-01). Status shall transition to `ASSIGNED` only upon formal execution of that deed, and to `VERIFIED` only after qualified legal counsel review. Trademark entries carry status `CLAIMED_COMMERCIAL_MARK` — no INPI or EUIPO registration numbers are on record at the date of this version.
 
 ---
 
@@ -67,7 +67,7 @@ The following controlled status model governs all entries in this Register:
 
 Under Article L. 131-3 of the French *Code de la propriété intellectuelle*, lawful proof of copyright ownership and exploitation rights requires explicit, written chain-of-title documentation establishing the origin, authorship, and transfer terms for each software asset.
 
-This Register maintains the definitive inventory of proprietary modules, software components, supporting legal instruments, and open-source dependencies constituting the EAORCS Platform as at release tag **`v2026.3.1-LTS`**. The OSS audit in §4 is directly linked to the SBOM and package lock file for that release tag.
+This Register maintains the definitive inventory of proprietary modules, software components, supporting legal instruments, and open-source dependencies constituting the Ugondu Platform as at release tag **`v2026.3.1-LTS`**. The OSS audit in §4 is directly linked to the SBOM and package lock file for that release tag.
 
 The parties intend to maintain and record formal written chain-of-title instruments for all proprietary assets in compliance with French CPI Articles L. 131-2 and L. 131-3. Until the Founder IP Contribution and Assignment Deed (AR-IP-2025-01) is formally executed, all proprietary module entries carry the status `ASSIGNMENT_PENDING`.
 
@@ -79,9 +79,9 @@ The parties intend to maintain and record formal written chain-of-title instrume
 
 | Module Identifier | Component / Subsystem | Origin & Creation | Primary Author | Intended Economic Rights Holder | Supporting Instrument | Status |
 |:---|:---|:---|:---|:---|:---|:---|
-| **MOD-001** | EAORCS Orchestration Core & State Machine (`engine/`) | Original development — `v2026.3.1-LTS` | Ignatus Chika Ujomor | AIR ROOFERS | Founder Contribution Deed AR-IP-2025-01 (draft) | `ASSIGNMENT_PENDING` |
+| **MOD-001** | Ugondu Orchestration Core & State Machine (`engine/`) | Original development — `v2026.3.1-LTS` | Ignatus Chika Ujomor | AIR ROOFERS | Founder Contribution Deed AR-IP-2025-01 (draft) | `ASSIGNMENT_PENDING` |
 | **MOD-002** | CLI Runtime & DevEx Commands (`cli/`, `bin/`) | Original development — `v2026.3.1-LTS` | Ignatus Chika Ujomor | AIR ROOFERS | Founder Contribution Deed AR-IP-2025-01 (draft) | `ASSIGNMENT_PENDING` |
-| **MOD-003** | EAORCS Release Gate (`bin/release_gate.js`) | Original development — `v2026.3.1-LTS` | Ignatus Chika Ujomor | AIR ROOFERS | Founder Contribution Deed AR-IP-2025-01 (draft) | `ASSIGNMENT_PENDING` |
+| **MOD-003** | Ugondu Release Gate (`bin/release_gate.js`) | Original development — `v2026.3.1-LTS` | Ignatus Chika Ujomor | AIR ROOFERS | Founder Contribution Deed AR-IP-2025-01 (draft) | `ASSIGNMENT_PENDING` |
 | **MOD-004** | Lifecycle Acceptance Test Suite (`tests/`) | Original development — `v2026.3.1-LTS` | Ignatus Chika Ujomor | AIR ROOFERS | Founder Contribution Deed AR-IP-2025-01 (draft) | `ASSIGNMENT_PENDING` |
 | **MOD-005** | AeroBill Billing Integration (`engine/billing/`) | Original development — `v2026.3.1-LTS` | Ignatus Chika Ujomor | AIR ROOFERS | Founder Contribution Deed AR-IP-2025-01 (draft) | `ASSIGNMENT_PENDING` |
 | **MOD-006** | Mandatag Entitlement Integration (`engine/licensing/`) | Original development — `v2026.3.1-LTS` | Ignatus Chika Ujomor | AIR ROOFERS | Founder Contribution Deed AR-IP-2025-01 (draft) | `ASSIGNMENT_PENDING` |
@@ -94,12 +94,12 @@ The parties intend to maintain and record formal written chain-of-title instrume
 
 ## 3. Trademarks, Brands, and Domain Names
 
-> **Status Note:** No INPI or EUIPO trademark registration numbers are on record for AIR ROOFERS or EAORCS at the date of this version. All marks carry status `CLAIMED_COMMERCIAL_MARK`. The status `REGISTERED` must not be used in any document until a registration number is on record and cited.
+> **Status Note:** No INPI or EUIPO trademark registration numbers are on record for AIR ROOFERS or Ugondu at the date of this version. All marks carry status `CLAIMED_COMMERCIAL_MARK`. The status `REGISTERED` must not be used in any document until a registration number is on record and cited.
 
 | Asset / Mark | Type | Jurisdiction | Claimed Owner | Operational Status | Title Status |
 |:---|:---|:---|:---|:---|:---|
 | **AIR ROOFERS** | Corporate tradename actively used commercially | France / EU | AIR ROOFERS (RCS Paris 943 432 534) | Active commercial use | `CLAIMED_COMMERCIAL_MARK` |
-| **EAORCS** | Product tradename actively used commercially | France / EU / Global | AIR ROOFERS | Active commercial use | `CLAIMED_COMMERCIAL_MARK` |
+| **Ugondu** | Product tradename actively used commercially | France / EU / Global | AIR ROOFERS | Active commercial use | `CLAIMED_COMMERCIAL_MARK` |
 | **airroofers.eu** | Primary domain name | EURid (EU) | AIR ROOFERS | Active production backbone | Registered domain — EURid |
 | **airroofers.fr** | National domain name | AFNIC (France) | AIR ROOFERS | Active national redirect | Registered domain — AFNIC |
 
@@ -107,7 +107,7 @@ The parties intend to maintain and record formal written chain-of-title instrume
 
 ## 4. Open-Source Software (OSS) Dependency Compliance Catalogue
 
-In accordance with OpenChain (ISO/IEC 5230) standards, the open-source dependencies listed below were audited as at release tag **`v2026.3.1-LTS`** (package lock file and SBOM artifact for that tag are the authoritative audit reference). None of the incorporated OSS components impose viral copyleft obligations (e.g., GPL/AGPL) on the proprietary server-side or core engine of EAORCS:
+In accordance with OpenChain (ISO/IEC 5230) standards, the open-source dependencies listed below were audited as at release tag **`v2026.3.1-LTS`** (package lock file and SBOM artifact for that tag are the authoritative audit reference). None of the incorporated OSS components impose viral copyleft obligations (e.g., GPL/AGPL) on the proprietary server-side or core engine of Ugondu:
 
 | Package Name | Audited Version (v2026.3.1-LTS) | Applicable License | Copyright Holder / Origin | Viral Copyleft Risk? | Distribution Compatibility |
 |:---|:---|:---|:---|:---|:---|
@@ -120,7 +120,7 @@ In accordance with OpenChain (ISO/IEC 5230) standards, the open-source dependenc
 | `esbuild` | Build Optimizer | MIT License | Evan Wallace | **NO (Build-time only)** | Permitted |
 | `vite` | Tooling Runtime | MIT License | Yuxi (Evan) You & Vite Contributors | **NO (Build-time only)** | Permitted |
 
-*Full license texts and attribution notices are compiled and delivered in `dist/EAORCS-Enterprise/licenses/LICENSE.md` for the `v2026.3.1-LTS` release. This catalogue must be re-verified against the updated package lock and SBOM at each subsequent LTS release tag.*
+*Full license texts and attribution notices are compiled and delivered in `dist/Ugondu-Enterprise/licenses/LICENSE.md` for the `v2026.3.1-LTS` release. This catalogue must be re-verified against the updated package lock and SBOM at each subsequent LTS release tag.*
 
 ---
 
@@ -141,7 +141,7 @@ In accordance with OpenChain (ISO/IEC 5230) standards, the open-source dependenc
 | Version | Date | Author | Change |
 |:---|:---|:---|:---|
 | 1.0.0 | 2026-09-24 | Ignatus Chika Ujomor / AIR ROOFERS Corporate Governance | Initial creation |
-| 1.1.0-draft | 2026-09-25 | AIR ROOFERS Corporate Governance | Gate 2 remediation: controlled status model (ASSIGNMENT_PENDING); trademark CLAIMED_COMMERCIAL_MARK status; OSS audit linked to v2026.3.1-LTS SBOM; status reference table added |
+| 1.1.0 | 2026-09-25 | AIR ROOFERS Corporate Governance | Gate 2 remediation: controlled status model (ASSIGNMENT_PENDING); trademark CLAIMED_COMMERCIAL_MARK status; OSS audit linked to v2026.3.1-LTS SBOM; status reference table added |
 
 ---
 
