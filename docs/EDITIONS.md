@@ -21,7 +21,7 @@
 > **Air Roofers Ltd | Ujomor Systems Engineering Authority | Classification: PUBLIC**
 
 > [!IMPORTANT]
-> **Canonical reference:** The version-controlled CEG specification extract is [`CEG-CAPABILITY-ENTITLEMENT-GRAPH.md`](CEG-CAPABILITY-ENTITLEMENT-GRAPH.md). It contains the supplied authoritative Section 2 hierarchy and complete Sections 19 and 20. The full local engineering blueprint remains the source for sections not yet transferred into the repository.
+> **Canonical reference:** The complete version-controlled authoritative CEG blueprint (1,670 lines) is [`architecture/ugondu_capability_entitlement_blueprint_v1_2026-10-02.md`](architecture/ugondu_capability_entitlement_blueprint_v1_2026-10-02.md), with a concise extract in [`CEG-CAPABILITY-ENTITLEMENT-GRAPH.md`](CEG-CAPABILITY-ENTITLEMENT-GRAPH.md).
 
 ---
 
@@ -62,8 +62,9 @@ Upgrading does **not** require reinstalling Ugondu or downloading proprietary co
 
 ---
 
-*For the version-controlled capability matrix and metered limits:*
-*→ [CEG Capability Entitlement Graph](CEG-CAPABILITY-ENTITLEMENT-GRAPH.md)*
+*For the complete version-controlled CEG blueprint, capability matrix, and metered limits:*
+*→ [Ugondu CEG Blueprint v1.0](architecture/ugondu_capability_entitlement_blueprint_v1_2026-10-02.md)*
+*→ [CEG Capability Entitlement Graph (Summary Extract)](CEG-CAPABILITY-ENTITLEMENT-GRAPH.md)*
 
 ---
 
