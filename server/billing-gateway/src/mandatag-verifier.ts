@@ -30,7 +30,7 @@
  ******************************************************************************/
 
 import { createPublicKey, verify as cryptoVerify } from 'crypto';
-import { __t, Logger, globalTrustRegistry } from '@ugondu/shared';
+import { __t, Logger, globalTrustRegistry, evaluateEditionQuota, isEditionQuota } from '@ugondu/shared';
 import { computeTokenFingerprint, TenantInfo } from './db';
 import { resolveEditionEntitlements, EditionCapabilities } from './edition-catalog';
 
@@ -198,14 +198,19 @@ export function checkInsufficientEntitlement(
     if (reqBody.requiredCapability && typeof reqBody.requiredCapability === 'string') {
         const capKey = reqBody.requiredCapability as keyof EditionCapabilities;
         const capVal = capabilities[capKey];
-        if (capVal === false || capVal === 0 || capVal === undefined) {
+        if (
+            capVal === false
+            || capVal === 0
+            || capVal === undefined
+            || (isEditionQuota(capVal) && !evaluateEditionQuota(capVal, 1))
+        ) {
             return `Missing required capability '${reqBody.requiredCapability}'`;
         }
     }
 
     if (typeof reqBody.requiredPluginsCount === 'number') {
-        if (reqBody.requiredPluginsCount > capabilities.maxPlugins) {
-            return `Requested plugin count (${reqBody.requiredPluginsCount}) exceeds edition limit (${capabilities.maxPlugins})`;
+        if (!evaluateEditionQuota(capabilities.maxPlugins, reqBody.requiredPluginsCount)) {
+            return `Requested plugin count (${reqBody.requiredPluginsCount}) exceeds or cannot resolve the edition quota`;
         }
     }
 
