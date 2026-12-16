@@ -36,6 +36,19 @@ import * as path from 'path';
 import * as crypto from 'crypto';
 import { URL } from 'url';
 import { __t } from '../i18n';
+import { parseEditionQuota, parseEditionRetention, type EditionQuota, type EditionRetention } from '../edition-quota';
+
+function requireEditionQuota(value: unknown, field: string): EditionQuota {
+  const quota = parseEditionQuota(value);
+  if (!quota) throw new Error(`PRODUCT_REGISTRY_EDITION_QUOTA_INVALID:${field}`);
+  return quota;
+}
+
+function requireEditionRetention(value: unknown, field: string): EditionRetention {
+  const retention = parseEditionRetention(value);
+  if (!retention) throw new Error(`PRODUCT_REGISTRY_EDITION_RETENTION_INVALID:${field}`);
+  return retention;
+}
 
 export interface HealthContractConfig {
   liveness: string;
@@ -65,12 +78,16 @@ export interface ServiceRegistryConfig {
 }
 
 export interface EditionLimitsConfig {
-  maxWorkspaces: number | null;
-  maxEnvironments: number | null;
-  maxTargets: number | null;
-  maxDeploymentsPerMonth: number | null;
-  maxFleetNodes: number | null;
-  maxAiRequestsPerMonth: number | null;
+  maxWorkspaces: EditionQuota;
+  maxEnvironments: EditionQuota;
+  maxTargets: EditionQuota;
+  maxDeploymentsPerMonth: EditionQuota;
+  maxFleetNodes: EditionQuota;
+  maxAiRequestsPerMonth: EditionQuota;
+  maxPluginSlots: EditionQuota;
+  auditLogRetention: EditionRetention;
+  maxSsoIntegrations: EditionQuota;
+  maxScimDirectories: EditionQuota;
 }
 
 export interface EditionCatalogEntry {
@@ -80,7 +97,7 @@ export interface EditionCatalogEntry {
   rank: number;
   tokenPrefix: string;
   strategy: string;
-  maxPlugins: number;
+  maxPlugins: EditionQuota;
   rollbacks: boolean;
   atomic: boolean;
   telemetry: boolean;
@@ -408,11 +425,22 @@ export class ProductRegistry {
           rank: Number(edVal.rank || 1),
           tokenPrefix: String(edVal.tokenPrefix || '(none)'),
           strategy: String(edVal.strategy || 'atomic'),
-          maxPlugins: Number(edVal.maxPlugins ?? 1),
+          maxPlugins: requireEditionQuota(edVal.maxPlugins, `${edKey}.maxPlugins`),
           rollbacks: Boolean(edVal.rollbacks),
           atomic: Boolean(edVal.atomic),
           telemetry: Boolean(edVal.telemetry),
-          limits: edVal.limits
+          limits: edVal.limits ? {
+            maxWorkspaces: requireEditionQuota(edVal.limits.maxWorkspaces, `${edKey}.maxWorkspaces`),
+            maxEnvironments: requireEditionQuota(edVal.limits.maxEnvironments, `${edKey}.maxEnvironments`),
+            maxTargets: requireEditionQuota(edVal.limits.maxTargets, `${edKey}.maxTargets`),
+            maxDeploymentsPerMonth: requireEditionQuota(edVal.limits.maxDeploymentsPerMonth, `${edKey}.maxDeploymentsPerMonth`),
+            maxFleetNodes: requireEditionQuota(edVal.limits.maxFleetNodes, `${edKey}.maxFleetNodes`),
+            maxAiRequestsPerMonth: requireEditionQuota(edVal.limits.maxAiRequestsPerMonth, `${edKey}.maxAiRequestsPerMonth`),
+            maxPluginSlots: requireEditionQuota(edVal.limits.maxPluginSlots, `${edKey}.maxPluginSlots`),
+            auditLogRetention: requireEditionRetention(edVal.limits.auditLogRetention, `${edKey}.auditLogRetention`),
+            maxSsoIntegrations: requireEditionQuota(edVal.limits.maxSsoIntegrations, `${edKey}.maxSsoIntegrations`),
+            maxScimDirectories: requireEditionQuota(edVal.limits.maxScimDirectories, `${edKey}.maxScimDirectories`),
+          } : undefined
         };
       }
     }
