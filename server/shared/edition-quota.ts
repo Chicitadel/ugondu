@@ -96,8 +96,10 @@ export function evaluateEditionQuota(
       return resolution?.kind === 'NEGOTIATED'
         && Number.isSafeInteger(resolution.limit)
         && resolution.limit >= 0
-        && Boolean(resolution.contractReference.trim())
-        && Boolean(resolution.approvalReference.trim())
+        && typeof resolution.contractReference === 'string'
+        && resolution.contractReference.trim().length > 0
+        && typeof resolution.approvalReference === 'string'
+        && resolution.approvalReference.trim().length > 0
         && requested <= resolution.limit;
     case 'POLICY_DEFINED':
       return resolution?.kind === 'POLICY_DEFINED'
