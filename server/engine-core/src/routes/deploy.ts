@@ -30,7 +30,8 @@
 import { Router, Request, Response } from 'express';
 import { randomBytes, sign, createHash } from 'crypto';
 import canonicalize from 'canonicalize';
-import { __t, Logger, ProductRegistry, evaluateEditionQuota, parseEditionQuota } from '@ugondu/shared';
+import { __t, Logger, ProductRegistry } from '@ugondu/shared';
+import { resolvePluginQuota, pluginQuotaAllows } from './deploy-quota';
 import { hardenedPost, hardenedGet } from '../http/hardened-client';
 import { KeyState } from '../crypto/key-loader';
 import { isPluginRequired } from '../utils/plugin-policy';
@@ -268,32 +269,24 @@ export function createDeployRouter(
       }
 
       let injectedCount = 0;
-      const maxPluginQuota = parseEditionQuota(capabilities['maxPlugins']);
-      if (!maxPluginQuota) {
-        res.status(403).json({ error: 'EDITION_QUOTA_INVALID', code: 'EDITION_QUOTA_INVALID' });
+      const pluginQuota = resolvePluginQuota(capabilities['maxPlugins']);
+      if (pluginQuota.errorCode) {
+        res.status(403).json({ error: pluginQuota.errorCode, code: pluginQuota.errorCode });
         return;
       }
-      if (maxPluginQuota.kind === 'NEGOTIATED' || maxPluginQuota.kind === 'POLICY_DEFINED') {
-        res.status(403).json({
-          error: 'EDITION_QUOTA_RESOLUTION_REQUIRED',
-          code: 'EDITION_QUOTA_RESOLUTION_REQUIRED',
-        });
-        return;
-      }
-      const maxPluginsLabel = maxPluginQuota.kind === 'LIMITED' ? maxPluginQuota.value : 0;
 
       for (const pluginItem of targetPlugins) {
         const pluginName = typeof pluginItem === 'string' ? pluginItem : (pluginItem as Record<string, unknown>)?.['name'] as string | undefined;
         if (!pluginName) continue;
         const isRequired = isPluginRequired(pluginItem, reqBody);
 
-        if (!evaluateEditionQuota(maxPluginQuota, injectedCount + 1)) {
+        if (!pluginQuotaAllows(pluginQuota.quota, injectedCount + 1)) {
           if (isRequired) {
-            Logger.error(__t('engine_plugin_limit_exceeded', pluginName, maxPluginsLabel));
+            Logger.error(__t('engine_plugin_limit_exceeded', pluginName, pluginQuota.label));
             res.status(500).json({ error: __t('ui.responses.required_plugin_failed'), message: __t('required_plugin_failed', pluginName) });
             return;
           }
-          Logger.info(__t('max_plugins', maxPluginsLabel, edition, pluginName));
+          Logger.info(__t('max_plugins', pluginQuota.label, edition, pluginName));
           break;
         }
 
