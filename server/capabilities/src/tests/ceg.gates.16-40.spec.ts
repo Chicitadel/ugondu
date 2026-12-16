@@ -73,8 +73,8 @@ describe(__t('ceg_qualification_gates_ceg_16'), () => {
   });
 
   it('CEG-29..36: Quota & rate limit enforcement', () => {
-    const maxNodes = baseManifest.limits?.maxNodes ?? 0;
-    expect(maxNodes).toBe(100);
+    const maxNodes = baseManifest.limits?.maxNodes;
+    expect(maxNodes).toEqual({ kind: 'LIMITED', value: 100 });
   });
 
   it(__t('ceg_37_40_grace_period_non_des'), () => {
