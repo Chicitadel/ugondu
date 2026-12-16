@@ -1,34 +1,8 @@
-/******************************************************************************
- * Project        : Ugondu — Universal Delivery Operating System
- * Module         : CEG — Edition Registry
- * File           : EditionDefinition.ts
- * Version        : 1.0.0
- * Author         : Ujomor Systems Engineering & Governance Authority
- * Organization   : Air Roofers SASU
- * Created Date   : 2026-10-02
- * Last Modified  : 2026-10-23
- * Classification : ENTERPRISE
- *
- * Governance:
- * - Corporate Governed
- * - Security Reviewed
- * - Architecture Controlled
- * - Protocol Frozen
- *
- * Standards:
- * - ISO 27001 / SOC 2 / OWASP ASVS 5.0 / NIST SP 800-53
- *
- * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
- ******************************************************************************/
+import type { EditionQuota, EditionRetention } from '@ugondu/shared';
 
 /**
- * Ugondu canonical edition hierarchy (5 tiers).
- * Aligned with Air Roofers platform standard AR-STD-PKG-005.
- *
- * NOTE: DEVELOPER tier from EAORCS maps to FREE in Ugondu
- * (Ugondu is delivery-focused, not IDE-focused).
- * OEM and MSP are commercial overlays — NOT ranked editions.
- * They MUST NOT appear in EDITION_RANK or capability inheritance.
+ * Canonical Ugondu edition hierarchy. OEM/MSP are commercial overlays, not editions.
+ * DEVELOPER maps to COMMUNITY; FREE remains a deprecated compatibility alias.
  */
 export const CANONICAL_UGONDU_EDITIONS = [
   'COMMUNITY',
@@ -49,107 +23,130 @@ export const UGONDU_EDITIONS = [
 
 export type UgonduEdition = typeof UGONDU_EDITIONS[number];
 
-/**
- * Edition ranks for capability inheritance.
- * Higher rank = superset of all lower ranks.
- * FREE is maintained as a backward-compatible alias for COMMUNITY (rank 1).
- * NEVER use these ranks to make authorization decisions (that is CEG/Mandatag territory).
- */
 export const EDITION_RANK: Record<UgonduEdition, number> = {
-  FREE:         1,
-  COMMUNITY:    1,
+  FREE: 1,
+  COMMUNITY: 1,
   PROFESSIONAL: 2,
-  BUSINESS:     3,
-  ENTERPRISE:   4,
-  SOVEREIGN:    5,
+  BUSINESS: 3,
+  ENTERPRISE: 4,
+  SOVEREIGN: 5,
 };
 
-/**
- * Normalize legacy edition aliases (e.g., FREE -> COMMUNITY) where canonical tier names are needed.
- * @deprecated Deprecated since v1.0.0. 'FREE' edition alias is deprecated; use 'COMMUNITY'.
- */
 export function normalizeEdition(value: string): UgonduEdition | undefined {
   const upper = value.trim().toUpperCase();
   if (upper === 'FREE') {
     process.emitWarning(
-      "[UGONDU_DEPRECATION] Edition alias 'FREE' is deprecated and will be removed in a future release. Use 'COMMUNITY' instead.",
-      'DeprecationWarning'
+      "[UGONDU_DEPRECATION] Edition alias 'FREE' is deprecated. Use 'COMMUNITY'.",
+      'DeprecationWarning',
     );
     return 'COMMUNITY';
   }
-  return UGONDU_EDITIONS.find((e) => e === upper);
+  return UGONDU_EDITIONS.find((edition) => edition === upper);
 }
 
-/** Check if edition A is at least as privileged as edition B. */
-export function meetsEditionRequirement(
-  actual:   UgonduEdition,
-  required: UgonduEdition
-): boolean {
+export function meetsEditionRequirement(actual: UgonduEdition, required: UgonduEdition): boolean {
   return EDITION_RANK[actual] >= EDITION_RANK[required];
 }
 
-/** Parse a string to UgonduEdition. Returns undefined if unrecognized. */
 export function parseEdition(value: string): UgonduEdition | undefined {
-  return UGONDU_EDITIONS.find((e) => e === value.toUpperCase());
+  return normalizeEdition(value);
 }
 
-/**
- * @interface EditionLimits
- * @description Corporate Governed interface implementation for EditionLimits
- * @classification ENTERPRISE
- */
 export interface EditionLimits {
-  maxWorkspaces:          number | null;   // null = negotiated/policy-defined
-  maxEnvironments:        number | null;
-  maxTargets:             number | null;
-  maxDeploymentsPerMonth: number | null;
-  maxFleetNodes:          number | null;
-  maxAiRequestsPerMonth:  number | null;
+  maxWorkspaces: EditionQuota;
+  maxEnvironments: EditionQuota;
+  maxTargets: EditionQuota;
+  maxDeploymentsPerMonth: EditionQuota;
+  maxFleetNodes: EditionQuota;
+  maxAiRequestsPerMonth: EditionQuota;
+  maxPluginSlots: EditionQuota;
+  auditLogRetention: EditionRetention;
+  maxSsoIntegrations: EditionQuota;
+  maxScimDirectories: EditionQuota;
 }
 
-const COMMUNITY_LIMITS: EditionLimits = {
-  maxWorkspaces:          1,
-  maxEnvironments:        1,
-  maxTargets:             3,
-  maxDeploymentsPerMonth: 10,
-  maxFleetNodes:          0,
-  maxAiRequestsPerMonth:  0,
-};
+const limited = (value: number): EditionQuota => ({ kind: 'LIMITED', value });
+const unavailable: EditionQuota = { kind: 'NOT_INCLUDED' };
+const unlimited: EditionQuota = { kind: 'UNLIMITED' };
+const negotiated: EditionQuota = { kind: 'NEGOTIATED' };
+const policyDefined: EditionQuota = { kind: 'POLICY_DEFINED' };
+const fixedRetention = (iso8601: 'P30D' | 'P90D' | 'P1Y' | 'P7Y'): EditionRetention => ({
+  kind: 'FIXED',
+  iso8601,
+});
 
-/** Server-enforced limits per edition. All limits are enforced server-side. */
+/** CEG Section 20 quotas. Operational pipeline/worker safeguards are not edition quotas. */
 export const EDITION_LIMITS: Record<UgonduEdition, EditionLimits> = {
-  FREE: COMMUNITY_LIMITS,
-  COMMUNITY: COMMUNITY_LIMITS,
+  FREE: {
+    maxWorkspaces: limited(1),
+    maxEnvironments: limited(1),
+    maxTargets: limited(3),
+    maxDeploymentsPerMonth: limited(10),
+    maxFleetNodes: unavailable,
+    maxAiRequestsPerMonth: unavailable,
+    maxPluginSlots: limited(1),
+    auditLogRetention: fixedRetention('P30D'),
+    maxSsoIntegrations: unavailable,
+    maxScimDirectories: unavailable,
+  },
+  COMMUNITY: {
+    maxWorkspaces: limited(1),
+    maxEnvironments: limited(1),
+    maxTargets: limited(3),
+    maxDeploymentsPerMonth: limited(10),
+    maxFleetNodes: unavailable,
+    maxAiRequestsPerMonth: unavailable,
+    maxPluginSlots: limited(1),
+    auditLogRetention: fixedRetention('P30D'),
+    maxSsoIntegrations: unavailable,
+    maxScimDirectories: unavailable,
+  },
   PROFESSIONAL: {
-    maxWorkspaces:          5,
-    maxEnvironments:        10,
-    maxTargets:             25,
-    maxDeploymentsPerMonth: 100,
-    maxFleetNodes:          0,
-    maxAiRequestsPerMonth:  100,
+    maxWorkspaces: limited(5),
+    maxEnvironments: limited(10),
+    maxTargets: limited(25),
+    maxDeploymentsPerMonth: limited(100),
+    maxFleetNodes: unavailable,
+    maxAiRequestsPerMonth: limited(100),
+    maxPluginSlots: limited(10),
+    auditLogRetention: fixedRetention('P90D'),
+    maxSsoIntegrations: unavailable,
+    maxScimDirectories: unavailable,
   },
   BUSINESS: {
-    maxWorkspaces:          50,
-    maxEnvironments:        500,
-    maxTargets:             null,
-    maxDeploymentsPerMonth: null,
-    maxFleetNodes:          50,
-    maxAiRequestsPerMonth:  1000,
+    maxWorkspaces: limited(50),
+    maxEnvironments: limited(500),
+    maxTargets: unlimited,
+    maxDeploymentsPerMonth: unlimited,
+    maxFleetNodes: limited(50),
+    maxAiRequestsPerMonth: limited(1000),
+    maxPluginSlots: limited(50),
+    auditLogRetention: fixedRetention('P1Y'),
+    maxSsoIntegrations: limited(3),
+    maxScimDirectories: unavailable,
   },
   ENTERPRISE: {
-    maxWorkspaces:          250,
-    maxEnvironments:        2500,
-    maxTargets:             null,
-    maxDeploymentsPerMonth: null,
-    maxFleetNodes:          500,
-    maxAiRequestsPerMonth:  10000,
+    maxWorkspaces: negotiated,
+    maxEnvironments: negotiated,
+    maxTargets: unlimited,
+    maxDeploymentsPerMonth: unlimited,
+    maxFleetNodes: unlimited,
+    maxAiRequestsPerMonth: unlimited,
+    maxPluginSlots: unlimited,
+    auditLogRetention: fixedRetention('P7Y'),
+    maxSsoIntegrations: unlimited,
+    maxScimDirectories: unlimited,
   },
   SOVEREIGN: {
-    maxWorkspaces:          null,
-    maxEnvironments:        null,
-    maxTargets:             null,
-    maxDeploymentsPerMonth: null,
-    maxFleetNodes:          null,
-    maxAiRequestsPerMonth:  null,
+    maxWorkspaces: policyDefined,
+    maxEnvironments: policyDefined,
+    maxTargets: policyDefined,
+    maxDeploymentsPerMonth: policyDefined,
+    maxFleetNodes: policyDefined,
+    maxAiRequestsPerMonth: policyDefined,
+    maxPluginSlots: policyDefined,
+    auditLogRetention: { kind: 'POLICY_DEFINED' },
+    maxSsoIntegrations: policyDefined,
+    maxScimDirectories: policyDefined,
   },
 };
