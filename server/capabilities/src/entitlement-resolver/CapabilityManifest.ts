@@ -25,6 +25,7 @@ import { z } from 'zod';
 import type { UgonduEdition } from '../edition-registry/EditionDefinition';
 import type { CapabilityState } from '../capability-registry/CapabilityDefinition';
 import type { EditionQuota } from '@ugondu/shared';
+import { CEG_CAPABILITY_MATRIX, isCegCapabilityEntitled } from '../edition-registry/CegCapabilityMatrix';
 
 /**
  * CapabilityManifest — server-signed entitlement document from Mandatag.
