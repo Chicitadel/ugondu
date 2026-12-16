@@ -20,13 +20,13 @@ export interface CegEditionLimits {
   maxScimDirectories: EditionQuota;
 }
 
-const limited = (value: number): EditionQuota => Object.freeze({ kind: 'LIMITED', value });
-const unavailable: EditionQuota = Object.freeze({ kind: 'NOT_INCLUDED' });
-const unlimited: EditionQuota = Object.freeze({ kind: 'UNLIMITED' });
-const negotiated: EditionQuota = Object.freeze({ kind: 'NEGOTIATED' });
-const policyDefined: EditionQuota = Object.freeze({ kind: 'POLICY_DEFINED' });
+const limited = (value: number): EditionQuota => Object.freeze({ kind: 'LIMITED' as const, value });
+const unavailable: EditionQuota = Object.freeze({ kind: 'NOT_INCLUDED' as const });
+const unlimited: EditionQuota = Object.freeze({ kind: 'UNLIMITED' as const });
+const negotiated: EditionQuota = Object.freeze({ kind: 'NEGOTIATED' as const });
+const policyDefined: EditionQuota = Object.freeze({ kind: 'POLICY_DEFINED' as const });
 const fixedRetention = (iso8601: 'P30D' | 'P90D' | 'P1Y' | 'P7Y'): EditionRetention => Object.freeze({
-  kind: 'FIXED',
+  kind: 'FIXED' as const,
   iso8601,
 });
 
@@ -88,7 +88,7 @@ export const CEG_EDITION_LIMITS: Readonly<Record<CanonicalCegEdition, CegEdition
     maxFleetNodes: policyDefined,
     maxAiRequestsPerMonth: policyDefined,
     maxPluginSlots: policyDefined,
-    auditLogRetention: Object.freeze({ kind: 'POLICY_DEFINED' }),
+    auditLogRetention: Object.freeze({ kind: 'POLICY_DEFINED' as const }),
     maxSsoIntegrations: policyDefined,
     maxScimDirectories: policyDefined,
   }),
