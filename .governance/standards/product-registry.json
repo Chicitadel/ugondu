@@ -408,17 +408,50 @@
           "rank": 1,
           "tokenPrefix": "(none)",
           "strategy": "quota-sync",
-          "maxPlugins": 1,
+          "maxPlugins": {
+            "kind": "LIMITED",
+            "value": 1
+          },
           "rollbacks": false,
           "atomic": false,
           "telemetry": false,
           "limits": {
-            "maxWorkspaces": 1,
-            "maxEnvironments": 1,
-            "maxTargets": 3,
-            "maxDeploymentsPerMonth": 10,
-            "maxFleetNodes": 0,
-            "maxAiRequestsPerMonth": 0
+            "maxWorkspaces": {
+              "kind": "LIMITED",
+              "value": 1
+            },
+            "maxEnvironments": {
+              "kind": "LIMITED",
+              "value": 1
+            },
+            "maxTargets": {
+              "kind": "LIMITED",
+              "value": 3
+            },
+            "maxDeploymentsPerMonth": {
+              "kind": "LIMITED",
+              "value": 10
+            },
+            "maxFleetNodes": {
+              "kind": "NOT_INCLUDED"
+            },
+            "maxAiRequestsPerMonth": {
+              "kind": "NOT_INCLUDED"
+            },
+            "maxPluginSlots": {
+              "kind": "LIMITED",
+              "value": 1
+            },
+            "auditLogRetention": {
+              "kind": "FIXED",
+              "iso8601": "P30D"
+            },
+            "maxSsoIntegrations": {
+              "kind": "NOT_INCLUDED"
+            },
+            "maxScimDirectories": {
+              "kind": "NOT_INCLUDED"
+            }
           }
         },
         "professional": {
@@ -427,17 +460,51 @@
           "rank": 2,
           "tokenPrefix": "ugp_",
           "strategy": "atomic",
-          "maxPlugins": 5,
+          "maxPlugins": {
+            "kind": "LIMITED",
+            "value": 10
+          },
           "rollbacks": true,
           "atomic": true,
           "telemetry": false,
           "limits": {
-            "maxWorkspaces": 5,
-            "maxEnvironments": 10,
-            "maxTargets": 25,
-            "maxDeploymentsPerMonth": 100,
-            "maxFleetNodes": 0,
-            "maxAiRequestsPerMonth": 100
+            "maxWorkspaces": {
+              "kind": "LIMITED",
+              "value": 5
+            },
+            "maxEnvironments": {
+              "kind": "LIMITED",
+              "value": 10
+            },
+            "maxTargets": {
+              "kind": "LIMITED",
+              "value": 25
+            },
+            "maxDeploymentsPerMonth": {
+              "kind": "LIMITED",
+              "value": 100
+            },
+            "maxFleetNodes": {
+              "kind": "NOT_INCLUDED"
+            },
+            "maxAiRequestsPerMonth": {
+              "kind": "LIMITED",
+              "value": 100
+            },
+            "maxPluginSlots": {
+              "kind": "LIMITED",
+              "value": 10
+            },
+            "auditLogRetention": {
+              "kind": "FIXED",
+              "iso8601": "P90D"
+            },
+            "maxSsoIntegrations": {
+              "kind": "NOT_INCLUDED"
+            },
+            "maxScimDirectories": {
+              "kind": "NOT_INCLUDED"
+            }
           }
         },
         "business": {
@@ -446,17 +513,51 @@
           "rank": 3,
           "tokenPrefix": "ugb_",
           "strategy": "atomic",
-          "maxPlugins": 50,
+          "maxPlugins": {
+            "kind": "LIMITED",
+            "value": 50
+          },
           "rollbacks": true,
           "atomic": true,
           "telemetry": true,
           "limits": {
-            "maxWorkspaces": 50,
-            "maxEnvironments": 500,
-            "maxTargets": null,
-            "maxDeploymentsPerMonth": null,
-            "maxFleetNodes": 50,
-            "maxAiRequestsPerMonth": 1000
+            "maxWorkspaces": {
+              "kind": "LIMITED",
+              "value": 50
+            },
+            "maxEnvironments": {
+              "kind": "LIMITED",
+              "value": 500
+            },
+            "maxTargets": {
+              "kind": "UNLIMITED"
+            },
+            "maxDeploymentsPerMonth": {
+              "kind": "UNLIMITED"
+            },
+            "maxFleetNodes": {
+              "kind": "LIMITED",
+              "value": 50
+            },
+            "maxAiRequestsPerMonth": {
+              "kind": "LIMITED",
+              "value": 1000
+            },
+            "maxPluginSlots": {
+              "kind": "LIMITED",
+              "value": 50
+            },
+            "auditLogRetention": {
+              "kind": "FIXED",
+              "iso8601": "P1Y"
+            },
+            "maxSsoIntegrations": {
+              "kind": "LIMITED",
+              "value": 3
+            },
+            "maxScimDirectories": {
+              "kind": "NOT_INCLUDED"
+            }
           }
         },
         "enterprise": {
@@ -465,17 +566,44 @@
           "rank": 4,
           "tokenPrefix": "uge_",
           "strategy": "atomic",
-          "maxPlugins": 999,
+          "maxPlugins": {
+            "kind": "UNLIMITED"
+          },
           "rollbacks": true,
           "atomic": true,
           "telemetry": true,
           "limits": {
-            "maxWorkspaces": 250,
-            "maxEnvironments": 2500,
-            "maxTargets": null,
-            "maxDeploymentsPerMonth": null,
-            "maxFleetNodes": 500,
-            "maxAiRequestsPerMonth": 10000
+            "maxWorkspaces": {
+              "kind": "NEGOTIATED"
+            },
+            "maxEnvironments": {
+              "kind": "NEGOTIATED"
+            },
+            "maxTargets": {
+              "kind": "UNLIMITED"
+            },
+            "maxDeploymentsPerMonth": {
+              "kind": "UNLIMITED"
+            },
+            "maxFleetNodes": {
+              "kind": "UNLIMITED"
+            },
+            "maxAiRequestsPerMonth": {
+              "kind": "UNLIMITED"
+            },
+            "maxPluginSlots": {
+              "kind": "UNLIMITED"
+            },
+            "auditLogRetention": {
+              "kind": "FIXED",
+              "iso8601": "P7Y"
+            },
+            "maxSsoIntegrations": {
+              "kind": "UNLIMITED"
+            },
+            "maxScimDirectories": {
+              "kind": "UNLIMITED"
+            }
           }
         },
         "sovereign": {
@@ -484,17 +612,43 @@
           "rank": 5,
           "tokenPrefix": "ugs_",
           "strategy": "atomic",
-          "maxPlugins": 999,
+          "maxPlugins": {
+            "kind": "POLICY_DEFINED"
+          },
           "rollbacks": true,
           "atomic": true,
           "telemetry": true,
           "limits": {
-            "maxWorkspaces": null,
-            "maxEnvironments": null,
-            "maxTargets": null,
-            "maxDeploymentsPerMonth": null,
-            "maxFleetNodes": null,
-            "maxAiRequestsPerMonth": null
+            "maxWorkspaces": {
+              "kind": "POLICY_DEFINED"
+            },
+            "maxEnvironments": {
+              "kind": "POLICY_DEFINED"
+            },
+            "maxTargets": {
+              "kind": "POLICY_DEFINED"
+            },
+            "maxDeploymentsPerMonth": {
+              "kind": "POLICY_DEFINED"
+            },
+            "maxFleetNodes": {
+              "kind": "POLICY_DEFINED"
+            },
+            "maxAiRequestsPerMonth": {
+              "kind": "POLICY_DEFINED"
+            },
+            "maxPluginSlots": {
+              "kind": "POLICY_DEFINED"
+            },
+            "auditLogRetention": {
+              "kind": "POLICY_DEFINED"
+            },
+            "maxSsoIntegrations": {
+              "kind": "POLICY_DEFINED"
+            },
+            "maxScimDirectories": {
+              "kind": "POLICY_DEFINED"
+            }
           }
         }
       },
