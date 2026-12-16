@@ -48,6 +48,19 @@ export function isEditionQuota(value: unknown): value is EditionQuota {
  * legacy migration form and are normalized to LIMITED. null, Infinity, NaN and
  * ambiguous strings are rejected rather than interpreted as unlimited.
  */
+export function parseEditionRetention(value: unknown): EditionRetention | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const candidate = value as Record<string, unknown>;
+  if (candidate.kind === 'POLICY_DEFINED') return { kind: 'POLICY_DEFINED' };
+  if (
+    candidate.kind === 'FIXED'
+    && ['P30D', 'P90D', 'P1Y', 'P7Y'].includes(String(candidate.iso8601))
+  ) {
+    return { kind: 'FIXED', iso8601: candidate.iso8601 as 'P30D' | 'P90D' | 'P1Y' | 'P7Y' };
+  }
+  return null;
+}
+
 export function parseEditionQuota(value: unknown): EditionQuota | null {
   if (typeof value === 'number') {
     return Number.isSafeInteger(value) && value >= 0
