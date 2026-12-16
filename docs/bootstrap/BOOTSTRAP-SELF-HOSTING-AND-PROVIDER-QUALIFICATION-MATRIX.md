@@ -101,7 +101,25 @@ Required scenarios:
 5. The residual scanner must treat access-denied, malformed, indeterminate and unsupported provider responses as `SCAN_INCOMPLETE`, never as zero residuals.
 6. Naming authority remains singular on main; stale duplicate implementations must not be integrated.
 
-## 7. Release evidence requirements
+## 8. Provider-specific security design references
+
+The following primary-provider guidance informs the physical qualification criteria. It is design input, not evidence that Ugondu has passed the corresponding provider test.
+
+- **AWS KMS:** [KMS least-privilege best practices](https://docs.aws.amazon.com/kms/latest/developerguide/iam-policies-best-practices.html), [KMS access control](https://docs.aws.amazon.com/kms/latest/developerguide/control-access.html), and [KMS RBAC](https://docs.aws.amazon.com/kms/latest/developerguide/rbac.html) distinguish key policies, IAM policies and grants, and recommend separating key administrators from key users. Qualification must prove who can change key policies and grants, not only that the signing role is limited to a signing operation. [DynamoDB point-in-time recovery](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html) provides up to 35 days of recovery points; a live test must verify that the registry's configured recovery period and restore procedure meet Ugondu's recovery objective.
+- **Google Cloud:** [Workload Identity Federation best practices](https://docs.cloud.google.com/iam/docs/best-practices-for-using-workload-identity-federation) recommend restricting which external identities can impersonate service accounts and limiting the resources those service accounts can access. [Workload Identity Federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation) documents direct resource access and service-account impersonation. Qualification must verify issuer/subject/audience and attribute conditions, short-lived credentials, dedicated workload identities and resource-level role scope.
+- **Microsoft Azure:** [Azure RBAC role assignment scope](https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments) recommends the smallest scope needed, down to a single resource where possible. Qualification must inspect the effective scope of every role assignment and prove that the deployment identity cannot mutate unrelated resource groups or subscriptions.
+- **Kubernetes:** [Service accounts](https://kubernetes.io/docs/concepts/security/service-accounts/) and [RBAC authorization](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) recommend application-specific service accounts and minimum permissions. Qualification must verify namespace-scoped Role/RoleBinding where sufficient, avoid broad ClusterRoleBinding, and prove that rollback and cleanup cannot cross tenant or namespace boundaries.
+
+### Cross-provider acceptance rules derived from these references
+
+1. A provider credential configuration is untrusted input: validate issuer, audience, subject, endpoint and token-exchange configuration before use.
+2. Prefer short-lived federated credentials over long-lived static keys where the provider supports them.
+3. Prove effective permission scope, including inherited roles, trust policies, resource policies, grants and service-account bindings—not merely the intended policy document.
+4. Separate authority to create or alter trust/policy from authority to execute deployments and use signing/encryption keys.
+5. Record a before/after permission diff and verify temporary grants/privileges are revoked after bootstrap.
+6. Treat inability to enumerate effective permissions or verify revocation as an indeterminate qualification failure, not a pass.
+
+## 9. Release evidence requirements
 
 For each provider and each self-hosting scenario, retain:
 
