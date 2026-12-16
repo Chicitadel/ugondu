@@ -55,7 +55,7 @@ export const CEG_EDITION_LIMITS: Readonly<Record<CanonicalCegEdition, CegEdition
     auditLogRetention: fixedRetention('P90D'),
     maxSsoIntegrations: unavailable,
     maxScimDirectories: unavailable,
-  },
+  }),
   BUSINESS: Object.freeze({
     maxWorkspaces: limited(50),
     maxEnvironments: limited(500),
@@ -67,7 +67,7 @@ export const CEG_EDITION_LIMITS: Readonly<Record<CanonicalCegEdition, CegEdition
     auditLogRetention: fixedRetention('P1Y'),
     maxSsoIntegrations: limited(3),
     maxScimDirectories: unavailable,
-  },
+  }),
   ENTERPRISE: Object.freeze({
     maxWorkspaces: negotiated,
     maxEnvironments: negotiated,
