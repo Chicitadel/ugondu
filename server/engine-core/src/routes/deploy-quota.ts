@@ -20,7 +20,7 @@ export function resolvePluginQuota(value: unknown): ResolvedPluginQuota {
   }
   return {
     quota,
-    label: quota.kind === 'LIMITED' ? String(quota.value) : 'unlimited',
+    label: quota.kind === 'LIMITED' ? String(quota.value) : quota.kind === 'NOT_INCLUDED' ? '0' : 'unlimited',
   };
 }
 
