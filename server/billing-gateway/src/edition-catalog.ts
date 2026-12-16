@@ -1,4 +1,9 @@
-import type { EditionQuota, EditionRetention } from '@ugondu/shared';
+import {
+  CEG_EDITION_LIMITS,
+  type CanonicalCegEdition,
+  type EditionQuota,
+  type EditionRetention,
+} from '@ugondu/shared';
 
 export type CanonicalEditionKey =
   | 'community'
@@ -29,38 +34,40 @@ export interface EditionCapabilities {
 
 export interface EditionCatalogEntry {
   edition: CanonicalEditionKey;
-  cegTier: 'COMMUNITY' | 'PROFESSIONAL' | 'BUSINESS' | 'ENTERPRISE' | 'SOVEREIGN';
+  cegTier: CanonicalCegEdition;
   rank: number;
   capabilities: EditionCapabilities;
 }
 
-const limited = (value: number): EditionQuota => ({ kind: 'LIMITED', value });
-const unavailable: EditionQuota = { kind: 'NOT_INCLUDED' };
-const unlimited: EditionQuota = { kind: 'UNLIMITED' };
-const negotiated: EditionQuota = { kind: 'NEGOTIATED' };
-const policyDefined: EditionQuota = { kind: 'POLICY_DEFINED' };
-const retention = (iso8601: 'P30D' | 'P90D' | 'P1Y' | 'P7Y'): EditionRetention => ({
-  kind: 'FIXED',
-  iso8601,
-});
+function capabilitiesFor(
+  tier: CanonicalCegEdition,
+  allowRollback: boolean,
+  allowAtomic: boolean,
+  allowTelemetry: boolean,
+  maxConcurrentPipelines: number | null,
+  maxWorkers: number | null,
+): EditionCapabilities {
+  const quota = CEG_EDITION_LIMITS[tier];
+  return {
+    maxPlugins: quota.maxPluginSlots,
+    allowRollback,
+    allowAtomic,
+    allowTelemetry,
+    maxWorkspaces: quota.maxWorkspaces,
+    maxEnvironments: quota.maxEnvironments,
+    maxTargets: quota.maxTargets,
+    maxDeploymentsPerMonth: quota.maxDeploymentsPerMonth,
+    maxFleetNodes: quota.maxFleetNodes,
+    maxAiRequestsPerMonth: quota.maxAiRequestsPerMonth,
+    auditLogRetention: quota.auditLogRetention,
+    maxSsoIntegrations: quota.maxSsoIntegrations,
+    maxScimDirectories: quota.maxScimDirectories,
+    maxConcurrentPipelines,
+    maxWorkers,
+  };
+}
 
-const COMMUNITY_CAPABILITIES: EditionCapabilities = {
-  maxPlugins: limited(1),
-  allowRollback: false,
-  allowAtomic: false,
-  allowTelemetry: false,
-  maxWorkspaces: limited(1),
-  maxEnvironments: limited(1),
-  maxTargets: limited(3),
-  maxDeploymentsPerMonth: limited(10),
-  maxFleetNodes: unavailable,
-  maxAiRequestsPerMonth: unavailable,
-  auditLogRetention: retention('P30D'),
-  maxSsoIntegrations: unavailable,
-  maxScimDirectories: unavailable,
-  maxConcurrentPipelines: 1,
-  maxWorkers: 1,
-};
+const COMMUNITY_CAPABILITIES = capabilitiesFor('COMMUNITY', false, false, false, 1, 1);
 
 export const CENTRAL_EDITION_TABLE: Readonly<Record<CanonicalEditionKey, EditionCatalogEntry>> = Object.freeze({
   community: {
@@ -79,99 +86,52 @@ export const CENTRAL_EDITION_TABLE: Readonly<Record<CanonicalEditionKey, Edition
     edition: 'professional',
     cegTier: 'PROFESSIONAL',
     rank: 2,
-    capabilities: {
-      maxPlugins: limited(10),
-      allowRollback: true,
-      allowAtomic: true,
-      allowTelemetry: false,
-      maxWorkspaces: limited(5),
-      maxEnvironments: limited(10),
-      maxTargets: limited(25),
-      maxDeploymentsPerMonth: limited(100),
-      maxFleetNodes: unavailable,
-      maxAiRequestsPerMonth: limited(100),
-      auditLogRetention: retention('P90D'),
-      maxSsoIntegrations: unavailable,
-      maxScimDirectories: unavailable,
-      maxConcurrentPipelines: 5,
-      maxWorkers: 4,
-    },
+    capabilities: capabilitiesFor('PROFESSIONAL', true, true, false, 5, 4),
   },
   business: {
     edition: 'business',
     cegTier: 'BUSINESS',
     rank: 3,
-    capabilities: {
-      maxPlugins: limited(50),
-      allowRollback: true,
-      allowAtomic: true,
-      allowTelemetry: true,
-      maxWorkspaces: limited(50),
-      maxEnvironments: limited(500),
-      maxTargets: unlimited,
-      maxDeploymentsPerMonth: unlimited,
-      maxFleetNodes: limited(50),
-      maxAiRequestsPerMonth: limited(1000),
-      auditLogRetention: retention('P1Y'),
-      maxSsoIntegrations: limited(3),
-      maxScimDirectories: unavailable,
-      maxConcurrentPipelines: 20,
-      maxWorkers: 16,
-    },
+    capabilities: capabilitiesFor('BUSINESS', true, true, true, 20, 16),
   },
   enterprise: {
     edition: 'enterprise',
     cegTier: 'ENTERPRISE',
     rank: 4,
-    capabilities: {
-      maxPlugins: unlimited,
-      allowRollback: true,
-      allowAtomic: true,
-      allowTelemetry: true,
-      maxWorkspaces: negotiated,
-      maxEnvironments: negotiated,
-      maxTargets: unlimited,
-      maxDeploymentsPerMonth: unlimited,
-      maxFleetNodes: unlimited,
-      maxAiRequestsPerMonth: unlimited,
-      auditLogRetention: retention('P7Y'),
-      maxSsoIntegrations: unlimited,
-      maxScimDirectories: unlimited,
-      maxConcurrentPipelines: 100,
-      maxWorkers: 64,
-    },
+    capabilities: capabilitiesFor('ENTERPRISE', true, true, true, 100, 64),
   },
   sovereign: {
     edition: 'sovereign',
     cegTier: 'SOVEREIGN',
     rank: 5,
-    capabilities: {
-      maxPlugins: policyDefined,
-      allowRollback: true,
-      allowAtomic: true,
-      allowTelemetry: true,
-      maxWorkspaces: policyDefined,
-      maxEnvironments: policyDefined,
-      maxTargets: policyDefined,
-      maxDeploymentsPerMonth: policyDefined,
-      maxFleetNodes: policyDefined,
-      maxAiRequestsPerMonth: policyDefined,
-      auditLogRetention: { kind: 'POLICY_DEFINED' },
-      maxSsoIntegrations: policyDefined,
-      maxScimDirectories: policyDefined,
-      maxConcurrentPipelines: null,
-      maxWorkers: null,
-    },
+    capabilities: capabilitiesFor('SOVEREIGN', true, true, true, null, null),
   },
 });
+
+function cloneQuota<T extends EditionQuota | EditionRetention>(quota: T): T {
+  return { ...quota } as T;
+}
 
 export function resolveEditionEntitlements(rawEdition: string | undefined | null): EditionCatalogEntry | null {
   if (!rawEdition || typeof rawEdition !== 'string') return null;
   const normalized = rawEdition.trim().toLowerCase() as CanonicalEditionKey;
   const entry = CENTRAL_EDITION_TABLE[normalized];
   if (!entry) return null;
+  const capabilities = entry.capabilities;
   return {
     ...entry,
-    capabilities: { ...entry.capabilities },
+    capabilities: {
+      ...capabilities,
+      maxPlugins: cloneQuota(capabilities.maxPlugins),
+      maxWorkspaces: cloneQuota(capabilities.maxWorkspaces),
+      maxEnvironments: cloneQuota(capabilities.maxEnvironments),
+      maxTargets: cloneQuota(capabilities.maxTargets),
+      maxDeploymentsPerMonth: cloneQuota(capabilities.maxDeploymentsPerMonth),
+      maxFleetNodes: cloneQuota(capabilities.maxFleetNodes),
+      maxAiRequestsPerMonth: cloneQuota(capabilities.maxAiRequestsPerMonth),
+      auditLogRetention: cloneQuota(capabilities.auditLogRetention),
+      maxSsoIntegrations: cloneQuota(capabilities.maxSsoIntegrations),
+      maxScimDirectories: cloneQuota(capabilities.maxScimDirectories),
+    },
   };
 }
