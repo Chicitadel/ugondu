@@ -109,6 +109,12 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
     minimumEdition: 'SOVEREIGN',
     capabilityClass: 'EDITION',
   },
+  {
+    capabilityId: 'AUTONOMOUS_OPERATIONS',
+    group: 'INTELLIGENCE',
+    minimumEdition: 'COMMUNITY',
+    capabilityClass: 'EDITION',
+  },
   ...[
     'SINGLE_WORKSPACE',
   ].map((capabilityId) => ({
@@ -135,6 +141,12 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
     minimumEdition: 'BUSINESS' as const,
     capabilityClass: 'EDITION' as const,
   })),
+  {
+    capabilityId: 'SCIM_PROVISIONING',
+    group: 'COLLABORATION',
+    minimumEdition: 'ENTERPRISE',
+    capabilityClass: 'EDITION',
+  },
   ...[
     'SCIM_DIRECTORY_SYNC',
     'COMPLIANCE_FRAMEWORK_MAPPING',
