@@ -1,4 +1,4 @@
-import type { EditionQuota, EditionRetention } from '@ugondu/shared';
+import { CEG_EDITION_LIMITS, type CegEditionLimits } from '@ugondu/shared';
 
 /**
  * Canonical Ugondu edition hierarchy. OEM/MSP are commercial overlays, not editions.
@@ -52,101 +52,14 @@ export function parseEdition(value: string): UgonduEdition | undefined {
   return normalizeEdition(value);
 }
 
-export interface EditionLimits {
-  maxWorkspaces: EditionQuota;
-  maxEnvironments: EditionQuota;
-  maxTargets: EditionQuota;
-  maxDeploymentsPerMonth: EditionQuota;
-  maxFleetNodes: EditionQuota;
-  maxAiRequestsPerMonth: EditionQuota;
-  maxPluginSlots: EditionQuota;
-  auditLogRetention: EditionRetention;
-  maxSsoIntegrations: EditionQuota;
-  maxScimDirectories: EditionQuota;
-}
+export type EditionLimits = CegEditionLimits;
 
-const limited = (value: number): EditionQuota => ({ kind: 'LIMITED', value });
-const unavailable: EditionQuota = { kind: 'NOT_INCLUDED' };
-const unlimited: EditionQuota = { kind: 'UNLIMITED' };
-const negotiated: EditionQuota = { kind: 'NEGOTIATED' };
-const policyDefined: EditionQuota = { kind: 'POLICY_DEFINED' };
-const fixedRetention = (iso8601: 'P30D' | 'P90D' | 'P1Y' | 'P7Y'): EditionRetention => ({
-  kind: 'FIXED',
-  iso8601,
-});
-
-/** CEG Section 20 quotas. Operational pipeline/worker safeguards are not edition quotas. */
+/** Server-enforced Section 20 quotas, sourced from the shared canonical CEG catalog. */
 export const EDITION_LIMITS: Record<UgonduEdition, EditionLimits> = {
-  FREE: {
-    maxWorkspaces: limited(1),
-    maxEnvironments: limited(1),
-    maxTargets: limited(3),
-    maxDeploymentsPerMonth: limited(10),
-    maxFleetNodes: unavailable,
-    maxAiRequestsPerMonth: unavailable,
-    maxPluginSlots: limited(1),
-    auditLogRetention: fixedRetention('P30D'),
-    maxSsoIntegrations: unavailable,
-    maxScimDirectories: unavailable,
-  },
-  COMMUNITY: {
-    maxWorkspaces: limited(1),
-    maxEnvironments: limited(1),
-    maxTargets: limited(3),
-    maxDeploymentsPerMonth: limited(10),
-    maxFleetNodes: unavailable,
-    maxAiRequestsPerMonth: unavailable,
-    maxPluginSlots: limited(1),
-    auditLogRetention: fixedRetention('P30D'),
-    maxSsoIntegrations: unavailable,
-    maxScimDirectories: unavailable,
-  },
-  PROFESSIONAL: {
-    maxWorkspaces: limited(5),
-    maxEnvironments: limited(10),
-    maxTargets: limited(25),
-    maxDeploymentsPerMonth: limited(100),
-    maxFleetNodes: unavailable,
-    maxAiRequestsPerMonth: limited(100),
-    maxPluginSlots: limited(10),
-    auditLogRetention: fixedRetention('P90D'),
-    maxSsoIntegrations: unavailable,
-    maxScimDirectories: unavailable,
-  },
-  BUSINESS: {
-    maxWorkspaces: limited(50),
-    maxEnvironments: limited(500),
-    maxTargets: unlimited,
-    maxDeploymentsPerMonth: unlimited,
-    maxFleetNodes: limited(50),
-    maxAiRequestsPerMonth: limited(1000),
-    maxPluginSlots: limited(50),
-    auditLogRetention: fixedRetention('P1Y'),
-    maxSsoIntegrations: limited(3),
-    maxScimDirectories: unavailable,
-  },
-  ENTERPRISE: {
-    maxWorkspaces: negotiated,
-    maxEnvironments: negotiated,
-    maxTargets: unlimited,
-    maxDeploymentsPerMonth: unlimited,
-    maxFleetNodes: unlimited,
-    maxAiRequestsPerMonth: unlimited,
-    maxPluginSlots: unlimited,
-    auditLogRetention: fixedRetention('P7Y'),
-    maxSsoIntegrations: unlimited,
-    maxScimDirectories: unlimited,
-  },
-  SOVEREIGN: {
-    maxWorkspaces: policyDefined,
-    maxEnvironments: policyDefined,
-    maxTargets: policyDefined,
-    maxDeploymentsPerMonth: policyDefined,
-    maxFleetNodes: policyDefined,
-    maxAiRequestsPerMonth: policyDefined,
-    maxPluginSlots: policyDefined,
-    auditLogRetention: { kind: 'POLICY_DEFINED' },
-    maxSsoIntegrations: policyDefined,
-    maxScimDirectories: policyDefined,
-  },
+  FREE: CEG_EDITION_LIMITS.COMMUNITY,
+  COMMUNITY: CEG_EDITION_LIMITS.COMMUNITY,
+  PROFESSIONAL: CEG_EDITION_LIMITS.PROFESSIONAL,
+  BUSINESS: CEG_EDITION_LIMITS.BUSINESS,
+  ENTERPRISE: CEG_EDITION_LIMITS.ENTERPRISE,
+  SOVEREIGN: CEG_EDITION_LIMITS.SOVEREIGN,
 };
