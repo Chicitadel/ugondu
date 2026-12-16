@@ -4,6 +4,8 @@
 **Task ID:** `UG-UPLM-BOOTSTRAP-UNIVERSAL-001`  
 **Core Principle:** *Pre-authorise by declared capability and prove 100% permission closure before client handoff or `APPLY` — never discover missing permissions mid-deployment.*
 
+**Qualification matrix:** [Self-hosting and provider qualification](./BOOTSTRAP-SELF-HOSTING-AND-PROVIDER-QUALIFICATION-MATRIX.md) distinguishes structural bundle coverage from candidate-bound physical provider evidence.
+
 ---
 
 ## 1. Bundle Directory Contents
