@@ -164,7 +164,7 @@ test('BG-003: Seeded active community token returns 200 with community capabilit
   assert.strictEqual(r.status, 200, `[en] Expected 200 for active community token, got ${r.status}`);
   assert.strictEqual(r.body.edition, 'community');
   assert.strictEqual(r.body.outcome, 'authorized');
-  assert.strictEqual(r.body.capabilities.maxPlugins, 1);
+  assert.deepStrictEqual(r.body.capabilities.maxPlugins, { kind: 'LIMITED', value: 1 });
   assert.strictEqual(r.body.capabilities.allowAtomic, false);
   console.log('[en] ✓ PASS: Seeded active community token returns 200 with community capabilities');
 });
@@ -175,7 +175,7 @@ test('BG-004: Professional token resolves professional edition with full capabil
   assert.strictEqual(r.body.edition, 'professional');
   assert.strictEqual(r.body.capabilities.allowAtomic, true);
   assert.strictEqual(r.body.capabilities.allowRollback, true);
-  assert.strictEqual(r.body.capabilities.maxPlugins, 5);
+  assert.deepStrictEqual(r.body.capabilities.maxPlugins, { kind: 'LIMITED', value: 10 });
   console.log('[en] ✓ PASS: Professional token resolves professional edition with full capabilities');
 });
 
@@ -184,7 +184,7 @@ test('BG-005: Enterprise token resolves enterprise edition with telemetry', asyn
   assert.strictEqual(r.status, 200, `[en] Expected 200 for enterprise token, got ${r.status}`);
   assert.strictEqual(r.body.edition, 'enterprise');
   assert.strictEqual(r.body.capabilities.allowTelemetry, true);
-  assert.strictEqual(r.body.capabilities.maxPlugins, 250);
+  assert.deepStrictEqual(r.body.capabilities.maxPlugins, { kind: 'UNLIMITED' });
   console.log('[en] ✓ PASS: Enterprise token resolves enterprise edition with telemetry');
 });
 
