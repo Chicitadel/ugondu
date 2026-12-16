@@ -17,7 +17,7 @@ describe('CEG Section 19 and Section 20 parity', () => {
 
   it('keeps every Foundation CORE capability outside edition paywalls', () => {
     const coreEntries = CEG_CAPABILITY_MATRIX.filter((entry) => entry.capabilityClass === 'CORE');
-    expect(coreEntries.length).toBeGreaterThanOrEqual(13);
+    expect(coreEntries).toHaveLength(13);
     for (const entry of coreEntries) {
       expect(CORE_CAPABILITY_IDS.has(entry.capabilityId)).toBe(true);
       expect(isCegCapabilityEntitled('COMMUNITY', entry.capabilityId)).toBe(true);
