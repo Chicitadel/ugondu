@@ -1,187 +1,177 @@
-/******************************************************************************
- * Project        : Ugondu — Universal Delivery Operating System
- * Module         : Billing Gateway — Central Edition Entitlement Catalog
- * File           : edition-catalog.ts
- * Version        : 2026.3.2-LTS
- * Author         : Ignatus Chika Ujomor / Enterprise Architecture Council
- * Organization   : Air Roofers SASU / Enterprise Governance
- * Created Date   : 2026-10-18
- * Last Modified  : 2026-11-04
- * Classification : ENTERPRISE | INTERNAL
- *
- * Governance:
- * - Corporate Policy Governed
- * - Security Reviewed
- * - Architecture Controlled
- * - Protocol Frozen
- * - Modularization Enforced
- *
- * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
- ******************************************************************************/
+import type { EditionQuota, EditionRetention } from '@ugondu/shared';
 
 export type CanonicalEditionKey =
-    | 'community'
-    | 'free'
-    | 'professional'
-    | 'business'
-    | 'enterprise'
-    | 'sovereign';
+  | 'community'
+  | 'free'
+  | 'professional'
+  | 'business'
+  | 'enterprise'
+  | 'sovereign';
 
 export interface EditionCapabilities {
-    maxPlugins: number;
-    allowRollback: boolean;
-    allowAtomic: boolean;
-    allowTelemetry: boolean;
-    maxWorkspaces: number | null;
-    maxEnvironments: number | null;
-    maxTargets: number | null;
-    maxDeploymentsPerMonth: number | null;
-    maxFleetNodes: number | null;
-    maxAiRequestsPerMonth: number | null;
-    maxConcurrentPipelines: number | null;
-    maxWorkers: number | null;
+  maxPlugins: EditionQuota;
+  allowRollback: boolean;
+  allowAtomic: boolean;
+  allowTelemetry: boolean;
+  maxWorkspaces: EditionQuota;
+  maxEnvironments: EditionQuota;
+  maxTargets: EditionQuota;
+  maxDeploymentsPerMonth: EditionQuota;
+  maxFleetNodes: EditionQuota;
+  maxAiRequestsPerMonth: EditionQuota;
+  auditLogRetention: EditionRetention;
+  maxSsoIntegrations: EditionQuota;
+  maxScimDirectories: EditionQuota;
+  /** Operational safeguards, not CEG edition quotas. */
+  maxConcurrentPipelines: number | null;
+  maxWorkers: number | null;
 }
 
 export interface EditionCatalogEntry {
-    edition: CanonicalEditionKey;
-    cegTier: 'FREE' | 'PROFESSIONAL' | 'BUSINESS' | 'SOVEREIGN';
-    rank: number;
-    capabilities: EditionCapabilities;
+  edition: CanonicalEditionKey;
+  cegTier: 'COMMUNITY' | 'PROFESSIONAL' | 'BUSINESS' | 'ENTERPRISE' | 'SOVEREIGN';
+  rank: number;
+  capabilities: EditionCapabilities;
 }
 
-/**
- * Central edition table aligned with @ugondu/capabilities (EDITION_LIMITS, EDITION_RANK)
- * and .governance/product.definition.yaml (product: ugondu, version: 2026.3.2-LTS).
- * Enforces legitimate local runtime capabilities (pipelines, worker limits, plugins).
- */
+const limited = (value: number): EditionQuota => ({ kind: 'LIMITED', value });
+const unavailable: EditionQuota = { kind: 'NOT_INCLUDED' };
+const unlimited: EditionQuota = { kind: 'UNLIMITED' };
+const negotiated: EditionQuota = { kind: 'NEGOTIATED' };
+const policyDefined: EditionQuota = { kind: 'POLICY_DEFINED' };
+const retention = (iso8601: 'P30D' | 'P90D' | 'P1Y' | 'P7Y'): EditionRetention => ({
+  kind: 'FIXED',
+  iso8601,
+});
+
+const COMMUNITY_CAPABILITIES: EditionCapabilities = {
+  maxPlugins: limited(1),
+  allowRollback: false,
+  allowAtomic: false,
+  allowTelemetry: false,
+  maxWorkspaces: limited(1),
+  maxEnvironments: limited(1),
+  maxTargets: limited(3),
+  maxDeploymentsPerMonth: limited(10),
+  maxFleetNodes: unavailable,
+  maxAiRequestsPerMonth: unavailable,
+  auditLogRetention: retention('P30D'),
+  maxSsoIntegrations: unavailable,
+  maxScimDirectories: unavailable,
+  maxConcurrentPipelines: 1,
+  maxWorkers: 1,
+};
+
 export const CENTRAL_EDITION_TABLE: Readonly<Record<CanonicalEditionKey, EditionCatalogEntry>> = Object.freeze({
-    community: {
-        edition: 'community',
-        cegTier: 'FREE',
-        rank: 1,
-        capabilities: {
-            maxPlugins: 1,
-            allowRollback: false,
-            allowAtomic: false,
-            allowTelemetry: false,
-            maxWorkspaces: 1,
-            maxEnvironments: 1,
-            maxTargets: 3,
-            maxDeploymentsPerMonth: 10,
-            maxFleetNodes: 0,
-            maxAiRequestsPerMonth: 0,
-            maxConcurrentPipelines: 1,
-            maxWorkers: 1,
-        },
+  community: {
+    edition: 'community',
+    cegTier: 'COMMUNITY',
+    rank: 1,
+    capabilities: COMMUNITY_CAPABILITIES,
+  },
+  free: {
+    edition: 'free',
+    cegTier: 'COMMUNITY',
+    rank: 1,
+    capabilities: COMMUNITY_CAPABILITIES,
+  },
+  professional: {
+    edition: 'professional',
+    cegTier: 'PROFESSIONAL',
+    rank: 2,
+    capabilities: {
+      maxPlugins: limited(10),
+      allowRollback: true,
+      allowAtomic: true,
+      allowTelemetry: false,
+      maxWorkspaces: limited(5),
+      maxEnvironments: limited(10),
+      maxTargets: limited(25),
+      maxDeploymentsPerMonth: limited(100),
+      maxFleetNodes: unavailable,
+      maxAiRequestsPerMonth: limited(100),
+      auditLogRetention: retention('P90D'),
+      maxSsoIntegrations: unavailable,
+      maxScimDirectories: unavailable,
+      maxConcurrentPipelines: 5,
+      maxWorkers: 4,
     },
-    free: {
-        edition: 'free',
-        cegTier: 'FREE',
-        rank: 1,
-        capabilities: {
-            maxPlugins: 1,
-            allowRollback: false,
-            allowAtomic: false,
-            allowTelemetry: false,
-            maxWorkspaces: 1,
-            maxEnvironments: 1,
-            maxTargets: 3,
-            maxDeploymentsPerMonth: 10,
-            maxFleetNodes: 0,
-            maxAiRequestsPerMonth: 0,
-            maxConcurrentPipelines: 1,
-            maxWorkers: 1,
-        },
+  },
+  business: {
+    edition: 'business',
+    cegTier: 'BUSINESS',
+    rank: 3,
+    capabilities: {
+      maxPlugins: limited(50),
+      allowRollback: true,
+      allowAtomic: true,
+      allowTelemetry: true,
+      maxWorkspaces: limited(50),
+      maxEnvironments: limited(500),
+      maxTargets: unlimited,
+      maxDeploymentsPerMonth: unlimited,
+      maxFleetNodes: limited(50),
+      maxAiRequestsPerMonth: limited(1000),
+      auditLogRetention: retention('P1Y'),
+      maxSsoIntegrations: limited(3),
+      maxScimDirectories: unavailable,
+      maxConcurrentPipelines: 20,
+      maxWorkers: 16,
     },
-    professional: {
-        edition: 'professional',
-        cegTier: 'PROFESSIONAL',
-        rank: 2,
-        capabilities: {
-            maxPlugins: 5,
-            allowRollback: true,
-            allowAtomic: true,
-            allowTelemetry: false,
-            maxWorkspaces: 5,
-            maxEnvironments: 10,
-            maxTargets: 25,
-            maxDeploymentsPerMonth: 100,
-            maxFleetNodes: 0,
-            maxAiRequestsPerMonth: 100,
-            maxConcurrentPipelines: 5,
-            maxWorkers: 4,
-        },
+  },
+  enterprise: {
+    edition: 'enterprise',
+    cegTier: 'ENTERPRISE',
+    rank: 4,
+    capabilities: {
+      maxPlugins: unlimited,
+      allowRollback: true,
+      allowAtomic: true,
+      allowTelemetry: true,
+      maxWorkspaces: negotiated,
+      maxEnvironments: negotiated,
+      maxTargets: unlimited,
+      maxDeploymentsPerMonth: unlimited,
+      maxFleetNodes: unlimited,
+      maxAiRequestsPerMonth: unlimited,
+      auditLogRetention: retention('P7Y'),
+      maxSsoIntegrations: unlimited,
+      maxScimDirectories: unlimited,
+      maxConcurrentPipelines: 100,
+      maxWorkers: 64,
     },
-    business: {
-        edition: 'business',
-        cegTier: 'BUSINESS',
-        rank: 3,
-        capabilities: {
-            maxPlugins: 50,
-            allowRollback: true,
-            allowAtomic: true,
-            allowTelemetry: true,
-            maxWorkspaces: 50,
-            maxEnvironments: 500,
-            maxTargets: null,
-            maxDeploymentsPerMonth: null,
-            maxFleetNodes: 50,
-            maxAiRequestsPerMonth: 1000,
-            maxConcurrentPipelines: 20,
-            maxWorkers: 16,
-        },
+  },
+  sovereign: {
+    edition: 'sovereign',
+    cegTier: 'SOVEREIGN',
+    rank: 5,
+    capabilities: {
+      maxPlugins: policyDefined,
+      allowRollback: true,
+      allowAtomic: true,
+      allowTelemetry: true,
+      maxWorkspaces: policyDefined,
+      maxEnvironments: policyDefined,
+      maxTargets: policyDefined,
+      maxDeploymentsPerMonth: policyDefined,
+      maxFleetNodes: policyDefined,
+      maxAiRequestsPerMonth: policyDefined,
+      auditLogRetention: { kind: 'POLICY_DEFINED' },
+      maxSsoIntegrations: policyDefined,
+      maxScimDirectories: policyDefined,
+      maxConcurrentPipelines: null,
+      maxWorkers: null,
     },
-    enterprise: {
-        edition: 'enterprise',
-        cegTier: 'SOVEREIGN',
-        rank: 4,
-        capabilities: {
-            maxPlugins: 250,
-            allowRollback: true,
-            allowAtomic: true,
-            allowTelemetry: true,
-            maxWorkspaces: 250,
-            maxEnvironments: null,
-            maxTargets: null,
-            maxDeploymentsPerMonth: null,
-            maxFleetNodes: 500,
-            maxAiRequestsPerMonth: 10000,
-            maxConcurrentPipelines: 100,
-            maxWorkers: 64,
-        },
-    },
-    sovereign: {
-        edition: 'sovereign',
-        cegTier: 'SOVEREIGN',
-        rank: 5,
-        capabilities: {
-            maxPlugins: 999,
-            allowRollback: true,
-            allowAtomic: true,
-            allowTelemetry: true,
-            maxWorkspaces: null,
-            maxEnvironments: null,
-            maxTargets: null,
-            maxDeploymentsPerMonth: null,
-            maxFleetNodes: null,
-            maxAiRequestsPerMonth: null,
-            maxConcurrentPipelines: null,
-            maxWorkers: null,
-        },
-    },
+  },
 });
 
 export function resolveEditionEntitlements(rawEdition: string | undefined | null): EditionCatalogEntry | null {
-    if (!rawEdition || typeof rawEdition !== 'string') {
-        return null;
-    }
-    const normalized = rawEdition.trim().toLowerCase() as CanonicalEditionKey;
-    const entry = CENTRAL_EDITION_TABLE[normalized];
-    if (!entry) {
-        return null;
-    }
-    return {
-        ...entry,
-        capabilities: { ...entry.capabilities },
-    };
+  if (!rawEdition || typeof rawEdition !== 'string') return null;
+  const normalized = rawEdition.trim().toLowerCase() as CanonicalEditionKey;
+  const entry = CENTRAL_EDITION_TABLE[normalized];
+  if (!entry) return null;
+  return {
+    ...entry,
+    capabilities: { ...entry.capabilities },
+  };
 }
