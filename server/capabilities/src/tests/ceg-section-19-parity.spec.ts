@@ -4,6 +4,7 @@ import {
   EDITION_LIMITS,
   isCegCapabilityEntitled,
   CapabilityManifestSchema,
+  isEntitled,
   CORE_CAPABILITY_IDS,
 } from '../index';
 import { CEG_EDITION_LIMITS } from '@ugondu/shared';
@@ -33,6 +34,17 @@ describe('CEG Section 19 and Section 20 parity', () => {
     expect(isCegCapabilityEntitled('ENTERPRISE', 'AIR_GAPPED_OPERATION')).toBe(false);
     expect(isCegCapabilityEntitled('SOVEREIGN', 'AIR_GAPPED_OPERATION')).toBe(true);
     expect(isCegCapabilityEntitled('SOVEREIGN', 'UNKNOWN_CAPABILITY')).toBe(false);
+  });
+
+  it('prevents a signed manifest from overgranting a known CEG capability', () => {
+    const manifest: any = {
+      edition: 'COMMUNITY',
+      capabilities: ['ATOMIC_DEPLOYMENT', 'CUSTOM_EXTENSION'],
+    };
+    expect(isEntitled(manifest, 'ATOMIC_DEPLOYMENT')).toBe(false);
+    expect(isEntitled(manifest, 'CUSTOM_EXTENSION')).toBe(true);
+    manifest.edition = 'PROFESSIONAL';
+    expect(isEntitled(manifest, 'ATOMIC_DEPLOYMENT')).toBe(true);
   });
 
   it('preserves the five graduated Autonomous Operations levels', () => {
