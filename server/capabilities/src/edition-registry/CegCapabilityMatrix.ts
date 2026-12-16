@@ -208,7 +208,7 @@ export const AUTONOMOUS_OPERATIONS_LEVEL: Readonly<Record<
   SOVEREIGN: 'SOVEREIGN',
 });
 
-const capabilityById = new Map(CEG_CAPABILITY_MATRIX.map((entry) => [entry.capabilityId, entry]));
+const capabilityById = new Map(CEG_CAPABILITY_MATRIX.map((entry) => [entry.capabilityId, entry] as const));
 
 export function isCegCapabilityEntitled(edition: UgonduEdition, capabilityId: string): boolean {
   const entry = capabilityById.get(capabilityId);
