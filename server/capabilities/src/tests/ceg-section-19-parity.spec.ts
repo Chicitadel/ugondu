@@ -6,6 +6,7 @@ import {
   CapabilityManifestSchema,
   CORE_CAPABILITY_IDS,
 } from '../index';
+import { CEG_EDITION_LIMITS } from '@ugondu/shared';
 
 describe('CEG Section 19 and Section 20 parity', () => {
   it('declares all 57 unique capabilities from the supplied Section 19 matrix', () => {
@@ -42,6 +43,12 @@ describe('CEG Section 19 and Section 20 parity', () => {
       ENTERPRISE: 'GOVERNED',
       SOVEREIGN: 'SOVEREIGN',
     });
+  });
+
+  it('uses the single shared quota authority for every canonical edition', () => {
+    for (const edition of ['COMMUNITY', 'PROFESSIONAL', 'BUSINESS', 'ENTERPRISE', 'SOVEREIGN'] as const) {
+      expect(EDITION_LIMITS[edition]).toEqual(CEG_EDITION_LIMITS[edition]);
+    }
   });
 
   it('matches Section 20 quota semantics without ambiguous nulls', () => {
