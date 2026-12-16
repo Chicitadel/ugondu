@@ -92,5 +92,7 @@ export function isEntitled(
   manifest:     CapabilityManifest,
   capabilityId: string
 ): boolean {
-  return manifest.capabilities.includes(capabilityId);
+  if (!manifest.capabilities.includes(capabilityId)) return false;
+  const isCegCapability = CEG_CAPABILITY_MATRIX.some((entry) => entry.capabilityId === capabilityId);
+  return !isCegCapability || isCegCapabilityEntitled(manifest.edition, capabilityId);
 }
