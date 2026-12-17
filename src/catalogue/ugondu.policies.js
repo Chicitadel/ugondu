@@ -128,6 +128,16 @@ module.exports = {
       languages: ['en']
     },
     {
+      id:        'POL-COOK',
+      name:      'Cookie & Local Browser Storage Policy',
+      class:     'CLASS_B',
+      version:   '1.0.0',
+      status:    'ACTIVE',
+      slug:      'cookies',
+      file:      'Cookie_Policy.md',
+      languages: ['en']
+    },
+    {
       id:        'POL-DPA',
       name:      'Data Processing Agreement',
       class:     'CLASS_B',

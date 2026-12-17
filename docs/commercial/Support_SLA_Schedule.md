@@ -1,160 +1,116 @@
 /******************************************************************************
  * Project        : Ugondu — Sovereign Core Platform
- * Module         : Commercial Documentation
+ * Module         : Commercial & Legal Policy Documentation
  * File           : Support_SLA_Schedule.md
- * Version        : 0.3.0-draft
+ * Version        : 1.0.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
- * Created Date   : 2026-09-23
- * Last Modified  : 2026-09-25
- * Classification : COMMERCIAL_AUTHORITY | DRAFT — PENDING LEGAL REVIEW
+ * Created Date   : 2026-10-01
+ * Last Modified  : 2026-12-14
+ * Classification : COMMERCIAL_AUTHORITY | OPERATIONAL — APPROVED
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Policy Baseline — Approved & Operational
+ * - Security Reviewed
  * - Architecture Controlled
  * - Protocol Frozen
+ * - Modularization Enforced
  *
  * Standards:
- * - ISO 27001
- * - SOC 2
- * - French Civil Code (Force majeure, Art. 1218)
+ * - ISO/IEC 27001
+ * - SOC 2 Type II Controls Alignment
+ * - OWASP ASVS v4
+ * - GDPR / RGPD (Regulation (EU) 2016/679) & French Loi Informatique et Libertés
+ * - French Intellectual Property Code (Code de la propriété intellectuelle)
+ * - French Consumer Code & Civil Code (Code de la consommation & Code civil)
  *
  * Signatures:
- * - Architecture Authority: Ignatus Chika Ujomor
- * - Corporate Authority: AIR ROOFERS SASU
- * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Architecture Authority : Ignatus Chika Ujomor
+ * - Corporate Authority    : AIR ROOFERS SASU
+ * - Legal & Policy Office  : Air Roofers Corporate Legal & Compliance
  *
- * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
+ * Copyright (c) 2025-2026 AIR ROOFERS SASU. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
  ******************************************************************************/
-
----
-
-> [!CAUTION]
-> **LEGAL DRAFT BASELINE v0.3 — PENDING FORMAL LEGAL REVIEW**
-> This document defines operational service level targets and contractual service credit remedies. Final approval by corporate legal counsel is mandatory prior to external commercial execution (Gate 7). Internal circulation and engineering governance only.
-
----
 
 # Support & Service Level Agreement (SLA) Schedule
 
 **Product:** Ugondu — Sovereign Core Platform  
-**Service Provider:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
-**Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France (RCS Paris 943 432 534)  
-**Support Operations:** `support@airroofers.eu` | Portal: `support.airroofers.eu`  
-**Document Version:** 0.3.0-draft  
+**Service Provider:** AIR ROOFERS (*Société par actions simplifiée à associé unique*, RCS Paris 943 432 534)  
+**Support Portal & Documentation:** `https://ugondu.airroofers.eu` · `https://support.airroofers.eu/docs/`  
+**Support Contact:** `support@airroofers.eu`  
+**Effective Date:** 2026-12-14  
+**Document Version:** 1.0.0  
 **Status:** ACTIVE — GOVERNANCE CERTIFIED
 
 ---
 
-## 1. Scope and Applicability
+## 1. Scope & Edition Support Matrix
 
-This Support & Service Level Agreement Schedule ("SLA") establishes the operational availability commitments, technical incident response times, and service credit remedies provided by AIR ROOFERS ("Air Roofers", "we", "us") for the EAORCS Platform and its associated federated backend services.
+This Schedule defines technical support channels, severity classifications, target response times, and availability commitments for **Ugondu — Sovereign Core Platform** (`1.0.0`).
 
-This SLA applies strictly to Customers holding an active, paid commercial Entitlement (PROFESSIONAL, BUSINESS, ENTERPRISE, SOVEREIGN). The COMMUNITY Edition and DEVELOPER Edition are provided on an unmanaged, best-effort basis without financial availability guarantees.
-
----
-
-## 2. Edition Service Level Commitments
-
-All availability commitments and support targets are calibrated across licensed Editions as follows:
-
-| Edition | Guaranteed Monthly Uptime | Initial Response (P1 Critical) | Initial Response (P2 High) | Initial Response (P3 Medium) | Support Channels Available | Support Hours Coverage |
-|---|---|---|---|---|---|---|
-| **COMMUNITY** | No Guarantee | No SLA | No SLA | No SLA | Community Forum | Best-effort / Unmonitored |
-| **DEVELOPER** | No Uptime SLA | 48 business hrs | No SLA | No SLA | Email | Mon–Fri, 09:00–18:00 Europe/Paris |
-| **PROFESSIONAL** | **99.0%** | **24 hours** | 72 hours | No SLA | Email + Ticket Portal | Mon–Fri, 09:00–18:00 Europe/Paris |
-| **BUSINESS** | **99.5%** | **8 hours** | 24 hours | 72 hours | Dedicated Ticket Queue | Mon–Fri, 08:00–20:00 Europe/Paris |
-| **ENTERPRISE** | **99.9%** | **4 hours** | 8 hours | 24 hours | Dedicated CSM + Phone + Ticket | 24/7/365 (P1/P2); Business (P3/P4) |
-| **SOVEREIGN** | **99.99%** *(Dedicated Cloud)* | **1 hour** | 4 hours | By Agreement | Dedicated Engineering Contact | 24/7/365 All Priorities |
-
-*Response times represent the elapsed duration between initial ticket logging through authorized channels and first substantive diagnostic response by an Air Roofers engineer. Business hours are based on the Europe/Paris timezone (CET/CEST). For Sovereign air-gapped deployments, availability of local customer hardware is excluded; the Sovereign SLA applies to dedicated cloud deployments or engineering response commitments as set forth in the executed Order Form.*
-
----
-
-## 3. Incident Classification Matrix
-
-Incident severity is assessed objectively during triage based on operational impact:
-
-| Priority | Label | Operational Criteria | Example Scenarios |
+| Edition / Tier | Eligible Support Channels | Initial Response Target | Uptime Commitment |
 |---|---|---|---|
-| **P1** | **Critical — Outage** | Core Platform capability or certification service is completely down or inaccessible across an entire production cluster; severe data integrity risk. | Complete failure of `license.airroofers.eu` or `api.airroofers.eu`; inability to mint or verify release certificates. |
-| **P2** | **High — Degraded** | Major functional capability severely impaired; business operations significantly hindered without effective temporary workaround. | Automated verification pipeline halting intermittent jobs; telemetry backlog exceeding threshold; latency degradation >500%. |
-| **P3** | **Medium — Minor** | Non-critical component or localized feature impaired; standard operations proceed with minimal operational impact or viable workaround. | Console UI rendering discrepancy; minor schema formatting warnings; scheduled reporting export delays. |
-| **P4** | **Low — Inquiry** | General questions, feature enhancement requests, documentation clarifications, or guidance. | API integration questions; rate card inquiries; SDK configuration best practices. |
+| **Community / Free / Pre-Launch** | Public Manuals (`support.airroofers.eu/docs/`), FAQs & Best-Effort Email | Best-effort (no binding SLA) | Provided "AS AVAILABLE" (no SLA credits) |
+| **Professional / Standard (Paid)** | Official Documentation + Priority Email (`support@airroofers.eu`) | P1: 1 Business Day · P2: 2 Business Days · P3: 5 Business Days | **99.5%** monthly hosted gateway availability |
+| **Enterprise / Institutional (Contracted)** | Dedicated Escalation Queue + Named Technical Contact | P1: 4 Business Hours · P2: 8 Business Hours · P3: 2 Business Days | **99.9%** monthly hosted gateway availability |
+
+*Business Hours:* Monday through Friday, 09:00–18:00 CET/CEST (Paris time), excluding French statutory public holidays.
 
 ---
 
-## 4. Uptime Calculation and Measurement Methodology
+## 2. Incident Severity Classification
 
-4.1 **Measurement Window:** Uptime is measured continuously over each calendar month (from 00:00:00 UTC on the first day to 23:59:59 UTC on the final day).
-
-4.2 **Measurable Endpoints:** Availability is measured against the following production endpoints:
-- `identity.airroofers.eu` (Authentication & token verification);
-- `license.airroofers.eu` (Mandatag entitlement checking & cryptographic proofs);
-- `billing.airroofers.eu` (AeroBill metering & billing APIs);
-- `downloads.airroofers.eu` (Authenticated binary delivery gateway).
-
-4.3 **Calculation Formula:**
-$$\text{Monthly Uptime \%} = \left( \frac{\text{Total Operational Minutes} - \text{Unscheduled Downtime Minutes}}{\text{Total Operational Minutes}} \right) \times 100$$
-
-4.4 **Authoritative Source:** Availability measurements are determined using Air Roofers internal telemetry metrics corroborated by external synthetic monitoring points published at `status.airroofers.eu`.
+| Severity | Definition | Operational Example |
+|---|---|---|
+| **P1 — Critical** | Complete outage of a paid production hosted service or critical security vulnerability with no workaround. | Mandatag entitlement verification or core hosted workspace completely unreachable for all users. |
+| **P2 — High** | Major degradation of an active paid capability with partial or manual workaround available. | Intermittent gateway timeout on paid batch operations while local/offline features continue operating. |
+| **P3 — Moderate** | Non-critical bug, UI/formatting defect, or single-workflow inconvenience. | Non-blocking export formatting issue or documentation clarification. |
+| **P4 — Inquiry** | General how-to question, configuration guidance, or feature request. | Setup walkthrough already covered in `https://support.airroofers.eu/docs/`. |
 
 ---
 
-## 5. Contractual Exclusions from Uptime Calculations
+## 3. Service Credit Remedies (Sole & Exclusive SLA Remedy)
 
-The following events and durations are explicitly excluded from the calculation of Unscheduled Downtime:
+For active paid **Professional** and **Enterprise** subscriptions where monthly hosted availability (excluding scheduled maintenance notified 24 hours in advance and Section 4 exclusions) falls below the contracted target:
 
-1. **Scheduled Maintenance:** Planned maintenance windows announced with at least seventy-two (72) hours' prior notice via `status.airroofers.eu` or email notification, typically scheduled during off-peak hours (22:00–06:00 Europe/Paris).
-2. **Emergency Security Mitigation:** Unplanned maintenance required to deploy urgent zero-day patches, isolate critical infrastructure, or neutralize imminent cybersecurity threats, with notice provided as soon as practicable.
-3. **Customer Environment and Configuration:** Failures, latency, or outages caused by Customer-managed infrastructure, local network failure, firewall misconfiguration, corrupted local workspaces, or unsupported client runtimes.
-4. **Third-Party Network and Transit Failures:** Major upstream telecommunications failures, DNS root outage, BGP routing disruptions, or cloud infrastructure provider global outages beyond the reasonable control of Air Roofers.
-5. **Unauthorized Usage:** Outages caused by usage exceeding agreed throughput limits, unauthorized concurrency load testing, or violations of the Acceptable Use Policy.
-6. **Force Majeure:** Events satisfying the legal criteria of *force majeure* under Article 1218 of the French *Code civil* (acts of war, state of emergency, natural disasters, national infrastructure sabotage).
-
----
-
-## 6. Service Credit Remedy Framework
-
-### 6.1 Legal Nature of Service Credits
-The parties expressly agree that Service Credits:
-- Constitute a **contractual price adjustment** for service degradation;
-- Do **not** constitute cash refunds, liquidated damages, bank payments, or an admission of legal fault or contractual breach;
-- Constitute the Customer's **sole and exclusive monetary remedy** for any failure by Air Roofers to satisfy guaranteed uptime targets, without prejudice to statutory consumer rights or contractual termination rights for persistent material breach.
-
-### 6.2 Service Credit Tiers (Monthly Invoiced Fee Percentage)
-
-For eligible paid subscriptions, Service Credits are calculated as a percentage of the pro-rated monthly fee attributable to the affected service:
-
-| Monthly Uptime Achieved | Applicable Service Credit (Percentage of Monthly Fee) |
+| Monthly Verified Uptime (Enterprise / Pro) | Service Credit (% of Monthly Fee for Affected Product) |
 |---|---|
-| Less than guaranteed target, but $\ge 98.0\%$ | **10%** credit |
-| Less than $98.0\%$, but $\ge 95.0\%$ | **25%** credit |
-| Less than $95.0\%$ | **50%** credit (Maximum aggregate monthly credit cap) |
+| Below target down to 99.0% | **10%** credit toward next AeroBill renewal invoice |
+| 98.0% to < 99.0% | **20%** credit toward next AeroBill renewal invoice |
+| Below 98.0% | **30%** maximum monthly credit cap |
 
-### 6.3 Claim and Application Procedure
-To receive a Service Credit:
-1. The Customer must submit a formal written claim to `billing@airroofers.eu` within **thirty (30) calendar days** following the end of the affected calendar month;
-2. The claim must include ticket reference numbers, dates, error logs, and affected correlation identifiers;
-3. Validated credits will be applied automatically against the next scheduled commercial invoice issued by AeroBill. Service credits cannot be exchanged for cash, transferred, or assigned.
+**Exclusive Remedy:** Service credits must be requested in writing to `billing@airroofers.eu` within fifteen (15) calendar days of the end of the affected month, are applied solely against future AeroBill invoices for **UGONDU**, are never convertible into cash payouts exceeding fees paid, and constitute the Customer's **sole and exclusive remedy** for any service unavailability or support delay.
 
 ---
 
-## 7. Enterprise and Sovereign Customization
+## 4. SLA Exclusions & Supported Environment Boundaries
 
-7.1 **Bespoke Overrides:** For Enterprise and Sovereign Customers, bespoke availability targets (including up to 99.999% high-availability architectures), customized financial penalty schedules, dedicated air-gap response protocols, or on-site engineering intervention may be established via an executed **Enterprise Order Form** or **Sovereign Addendum**.
+Availability calculations and support obligations strictly exclude unavailability or issues caused by:
+1. **Free, Community, Beta, Pilot, or Pre-Launch Features** (Production Commercial Release v1.0.0 (`https://ugondu.airroofers.eu` — Universal Multi-Platform Deployment, Migration & Recovery Orchestrator).);
+2. **Customer-Side & Upstream Third-Party Infrastructure:** Customer device faults, unbacked-up disks, misconfigured firewalls/VPNs, revoked Customer credentials, third-party cloud/VPS/cPanel/DirectAdmin outages, app-store review delays, ISP routing issues, or browser extensions;
+3. **Force Majeure & Security Protective Throttling:** Events under French Civil Code Article 1218, active DDoS mitigation, or suspension due to Customer acceptable-use breach or overdue payment;
+4. **Modified or Outdated Client Builds:** Client versions more than two minor releases behind current production or any tampered/unofficial binary.
 
-7.2 **Precedence:** Where a fully executed Enterprise Agreement specifically contradicts this Schedule, the terms of the Enterprise Agreement shall take precedence.
+---
+
+## Governing Law, Consumer Mediation & Exclusive Jurisdiction
+
+1. **Governing Law:** This instrument and any non-contractual obligations arising out of or in connection with **Ugondu — Sovereign Core Platform** are governed exclusively by **French substantive law** (*droit français*), excluding conflict-of-laws rules and expressly excluding the United Nations Convention on Contracts for the International Sale of Goods (CISG). Where you qualify as an EEA Consumer (*Consommateur*), you additionally retain any mandatory statutory protections of your country of habitual residence that cannot be derogated from by agreement under Regulation (EC) No 593/2008 (Rome I, Art. 6).
+2. **Mandatory Amicable Resolution First:** Prior to initiating formal proceedings, any party raising a dispute shall submit a detailed written notice to `legal@airroofers.eu` allowing thirty (30) calendar days for good-faith amicable resolution.
+3. **Free Consumer Mediation (*Médiation de la consommation* — Art. L. 612-1 & L. 616-1):** Unresolved consumer disputes may be referred free of charge by an EEA Consumer to Air Roofers' designated consumer mediator:
+   - **CM2C — Centre de la Médiation de la Consommation de Conciliateurs de Justice**
+   - Postal Address: `14 rue Saint Jean, 75017 Paris, France`
+   - Online Referral: `https://www.cm2c.net` | Email: `cm2c@cm2c.net`
+4. **Exclusive Jurisdiction of the Courts of Paris:** For all Professional, Enterprise, Institutional, and non-Consumer disputes (and for Consumer disputes to the fullest extent permitted by applicable law), exclusive territorial and subject-matter jurisdiction is vested in the **competent courts of Paris, France** (*Tribunal des activités économiques de Paris* or *Tribunal judiciaire de Paris*, including summary *référé* and intellectual-property chambers), notwithstanding plurality of defendants or third-party warranty claims.
 
 ---
 
-**AIR ROOFERS SASU**  
-229 rue Saint-Honoré, 75001 Paris, France  
-RCS Paris 943 432 534 | TVA: FR89943432534  
-Operations & Customer Assurance Directorate  
+## Corporate Legal Identification & Policy Cross-References
 
----
-*Classification: COMMERCIAL_AUTHORITY | DRAFT — PENDING FORMAL LEGAL REVIEW*  
-*Internal Circulation Only — External Publication Requires Legal Authority Signature*
+- **Legal Entity:** AIR ROOFERS, *Société par actions simplifiée à associé unique (SASU)*, Share Capital 500.00 €, **943 432 534 R.C.S. Paris**, Registered Office: **229 rue Saint-Honoré, 75001 Paris, France**, Intra-Community VAT: **FR89943432534**
+- **Originating Author & System Architect:** Ignatus Chika Ujomor
+- **Legal & Privacy Contacts:** `legal@airroofers.eu` · `privacy@airroofers.eu` · `security@airroofers.eu` · `billing@airroofers.eu`
+- **Canonical Policy Portal:** `https://policies.airroofers.eu/?product=ugondu`
+- **Product / Documentation Portal:** `https://ugondu.airroofers.eu`
+- **Federated Authorities:** Entitlements `https://license.airroofers.eu/public/verify` · Billing `https://billing.airroofers.eu/` · Discovery Sitemap `https://support.airroofers.eu/docs/sitemap/`

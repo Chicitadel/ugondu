@@ -1,8 +1,8 @@
 <!--
 ******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
+ * Project        : Ugondu — Enterprise Assurance, Orchestration & Certification System
  * Module         : Policy Authority & Architecture
- * File           : EAORCS_Thin_Client_Policy_Bootstrap.md
+ * File           : Ugondu_Thin_Client_Policy_Bootstrap.md
  * Version        : 1.0.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
@@ -11,7 +11,7 @@
  * Classification : ENTERPRISE | TECHNICAL SPECIFICATION & BOOTSTRAP PROTOCOL
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Governance Baseline — Approved & Operational
  * - Architecture Controlled
  * - Protocol Frozen
  *
@@ -23,16 +23,16 @@
  * - Architecture Authority: Ignatus Chika Ujomor
  * - Corporate Authority: AIR ROOFERS SASU
  * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Legal Authority: APPROVED — Air Roofers Corporate Legal & Governance
  *
  * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
 ******************************************************************************
 -->
 
-# EAORCS Thin-Client Policy Bootstrap Specification
+# Ugondu Thin-Client Policy Bootstrap Specification
 
-**Product:** EAORCS — Enterprise Assurance, Orchestration & Certification System  
+**Product:** Ugondu — Enterprise Assurance, Orchestration & Certification System  
 **Component:** Thin Client CLI & Runtime Bootstrap Protocol  
 **Authority:** AIR ROOFERS (`https://policies.airroofers.eu`)  
 **Operating Entity:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
@@ -44,7 +44,7 @@
 
 ## 1. Executive Purpose
 
-This Specification establishes how the EAORCS thin client discovers, validates, caches, and enforces platform policy metadata without embedding monolithic, mutable legal texts directly inside client software binaries.
+This Specification establishes how the Ugondu thin client discovers, validates, caches, and enforces platform policy metadata without embedding monolithic, mutable legal texts directly inside client software binaries.
 
 ---
 
@@ -52,11 +52,11 @@ This Specification establishes how the EAORCS thin client discovers, validates, 
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        EAORCS THIN CLIENT                              │
+│                        Ugondu THIN CLIENT                              │
 │                                                                        │
 │  ┌────────────────────────┐         ┌───────────────────────────────┐  │
 │  │ Embedded Public Key    │         │ Local Cache Directory         │  │
-│  │ (release_pubkey.pem)   │         │ (~/.eaorcs/policies/)         │  │
+│  │ (release_pubkey.pem)   │         │ (~/.ugondu/policies/)         │  │
 │  └───────────┬────────────┘         └───────────────▲───────────────┘  │
 └──────────────┼──────────────────────────────────────┼──────────────────┘
                │                                      │
@@ -69,7 +69,7 @@ This Specification establishes how the EAORCS thin client discovers, validates, 
 ```
 
 ### 2.1 Core Rules
-1. **No Monolithic Policy Text in Binaries:** The EAORCS thin-client binary contains zero hardcoded changeable contractual terms. It packages only an **embedded initial policy manifest** and the **Policy Authority public signing key**.
+1. **No Monolithic Policy Text in Binaries:** The Ugondu thin-client binary contains zero hardcoded changeable contractual terms. It packages only an **embedded initial policy manifest** and the **Policy Authority public signing key**.
 2. **Online Verification:** On startup or periodic sync (default: 24h), connected clients check `https://policies.airroofers.eu/manifest.json` for updated policy hashes and notices.
 3. **Air-Gapped / Sovereign Resilience:** When running in Sovereign mode (offline / air-gapped), the thin client uses its embedded policy manifest signed at build-time, operating 100% offline without failing.
 
@@ -97,40 +97,40 @@ This Specification establishes how the EAORCS thin client discovers, validates, 
 [ Check SHA-256 Hashes ]
          │
          ▼
-[ Update Local Cache (~/.eaorcs/policies/) ]
+[ Update Local Cache (~/.ugondu/policies/) ]
          │
          ▼
 [ Ready for Workload Execution ]
 ```
 
 ### 3.1 Step-by-Step Execution
-1. **Network Probe:** The client determines if external connectivity is authorized (based on `--air-gapped` flag or environment setting `EAORCS_OFFLINE=true`).
+1. **Network Probe:** The client determines if external connectivity is authorized (based on `--air-gapped` flag or environment setting `Ugondu_OFFLINE=true`).
 2. **Fetch Manifest:** If connected, the client issues a `GET https://policies.airroofers.eu/manifest.json`.
 3. **Cryptographic Verification:** The client validates the signature in the manifest using the embedded `keys/release_public_key_v2.pem`.
-4. **Cache Synchronization:** The client compares policy digests against its local cache located at `~/.eaorcs/policies/`. If a policy has updated, the client fetches the new document and verifies `SHA256(doc) == manifest.policies[i].sha256`.
+4. **Cache Synchronization:** The client compares policy digests against its local cache located at `~/.ugondu/policies/`. If a policy has updated, the client fetches the new document and verifies `SHA256(doc) == manifest.policies[i].sha256`.
 5. **Local Storage:** Policies are cached locally in text and JSON format for offline audit inspection.
 
 ---
 
 ## 4. CLI Policy Commands
 
-The EAORCS CLI exposes dedicated policy inspection commands for operators and compliance officers:
+The Ugondu CLI exposes dedicated policy inspection commands for operators and compliance officers:
 
 ```bash
 # Display currently active policy manifest and verification status
-eaorcs policy status
+ugondu policy status
 
 # List all policies, versions, and SHA-256 hashes
-eaorcs policy list
+ugondu policy list
 
 # Verify local policy cache integrity against Policy Authority
-eaorcs policy verify
+ugondu policy verify
 
 # Display the full text of a specific policy
-eaorcs policy show POL-EULA
+ugondu policy show POL-EULA
 
 # Export compliance evidence bundle for audit
-eaorcs policy export --output audit-policies.json
+ugondu policy export --output audit-policies.json
 ```
 
 ---

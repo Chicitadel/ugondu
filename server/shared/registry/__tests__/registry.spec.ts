@@ -124,7 +124,7 @@ describe('BOUNDARY-01: ProductRegistry & ConfigRegistry Authority', () => {
       expect(catalogue.displayName).toBe('UGONDU');
       expect(catalogue.version).toBe('4.0.0');
       expect(Array.isArray(catalogue.policies)).toBe(true);
-      expect(catalogue.policies.length).toBe(7);
+      expect(catalogue.policies.length).toBe(8);
     });
 
     it('strictly enforces ADR-0042 Public Projection Gate filtering', () => {

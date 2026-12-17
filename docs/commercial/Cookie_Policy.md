@@ -1,148 +1,94 @@
 /******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
- * Module         : Commercial Documentation
+ * Project        : Ugondu — Sovereign Core Platform
+ * Module         : Commercial & Legal Policy Documentation
  * File           : Cookie_Policy.md
- * Version        : 1.1.0-draft
+ * Version        : 1.0.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
- * Created Date   : 2026-09-24
- * Last Modified  : 2026-09-25
- * Classification : COMMERCIAL_AUTHORITY | DRAFT — PENDING LEGAL REVIEW
+ * Created Date   : 2026-10-01
+ * Last Modified  : 2026-12-14
+ * Classification : COMMERCIAL_AUTHORITY | OPERATIONAL — APPROVED
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Policy Baseline — Approved & Operational
+ * - Security Reviewed
  * - Architecture Controlled
  * - Protocol Frozen
+ * - Modularization Enforced
  *
  * Standards:
- * - GDPR (Regulation (EU) 2016/679)
- * - ePrivacy Directive (Directive 2002/58/EC as amended by Directive 2009/136/EC)
- * - French Data Protection Law (Loi n° 78-17 du 6 janvier 1978 modifiée, Art. 82)
- * - CNIL Guidelines and Recommendations on Cookies and Trackers (Délibérations n° 2020-091 et 2020-092)
+ * - ISO/IEC 27001
+ * - SOC 2 Type II Controls Alignment
+ * - OWASP ASVS v4
+ * - GDPR / RGPD (Regulation (EU) 2016/679) & French Loi Informatique et Libertés
+ * - French Intellectual Property Code (Code de la propriété intellectuelle)
+ * - French Consumer Code & Civil Code (Code de la consommation & Code civil)
  *
  * Signatures:
- * - Architecture Authority: Ignatus Chika Ujomor
- * - Corporate Authority: AIR ROOFERS SASU
- * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Architecture Authority : Ignatus Chika Ujomor
+ * - Corporate Authority    : AIR ROOFERS SASU
+ * - Legal & Policy Office  : Air Roofers Corporate Legal & Compliance
  *
- * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
+ * Copyright (c) 2025-2026 AIR ROOFERS SASU. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
  ******************************************************************************/
 
----
+# Cookie & Local Browser Storage Policy
 
-> [!CAUTION]
-> **LEGAL DRAFT BASELINE v1.1 — PENDING FORMAL LEGAL REVIEW**
-> This policy governs all cookies, HTTP headers, session tokens, and local storage mechanisms utilized across the Air Roofers web platforms and consoles. Formal sign-off by legal counsel is required prior to external publication at `airroofers.eu/cookies` (Gate 7). Internal circulation and engineering governance only.
-
----
-
-# Cookie & Tracking Technologies Policy
-
-**Product:** EAORCS — Enterprise Assurance, Orchestration & Certification System  
-**Data Controller:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
-**Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France (RCS Paris 943 432 534)  
-**TVA Intracommunautaire:** FR89943432534  
-**Contact:** `privacy@airroofers.eu`  
-**Document Version:** 1.1.0-draft  
-**Status:** DRAFT — PENDING FORMAL LEGAL REVIEW (Gate 7 — Human Legal Review)
+**Product:** Ugondu — Sovereign Core Platform (`https://ugondu.airroofers.eu`)  
+**Data Controller:** AIR ROOFERS (*Société par actions simplifiée à associé unique*, RCS Paris 943 432 534)  
+**Regulatory Alignment:** EU ePrivacy Directive 2002/58/EC, French *Loi Informatique et Libertés* Art. 82, CNIL Cookie Guidelines, and GDPR  
+**Effective Date:** 2026-12-14  
+**Document Version:** 1.0.0  
+**Status:** ACTIVE — GOVERNANCE CERTIFIED
 
 ---
 
-## 1. Introduction and Scope
+## 1. Zero Third-Party Ad-Tech & Tracking Guarantee
 
-AIR ROOFERS ("Air Roofers", "we", "us") is dedicated to upholding the highest standards of data privacy and transparency. This Cookie Policy explains how and why cookies, web storage (HTML5 `localStorage` and `sessionStorage`), cryptographic authentication tokens, and related tracking technologies are deployed when you interact with the EAORCS web portals, documentation hubs, and federated service consoles (`airroofers.eu`, `hub.airroofers.eu`, `identity.airroofers.eu`, `license.airroofers.eu`, `billing.airroofers.eu`, and related subdomains).
-
-This Policy is formulated in strict adherence to Article 82 of the French *Loi Informatique et Libertés*, the European ePrivacy Directive, the GDPR, and the guidelines and recommendations issued by the French Data Protection Authority (**CNIL** — Délibérations n° 2020-091 et 2020-092).
-
----
-
-## 2. What Are Cookies and Local Trackers?
-
-A cookie is a small data file deposited and read by your browser upon visiting a website. Equivalent technologies include local storage (`localStorage`, `sessionStorage`), software development kits (SDKs), and HTTP session tokens. In this Policy, all such storage mechanisms are referred to collectively as "Cookies".
-
-Cookies may be:
-- **Session Cookies:** Temporary files automatically deleted when you close your browser;
-- **Persistent Cookies:** Files that remain stored on your terminal equipment until their configured expiration date or until manually removed by you;
-- **First-Party Cookies:** Set directly by the Air Roofers domain you are visiting;
-- **Third-Party Cookies:** Set by external partners or infrastructure providers.
+Web portals associated with **Ugondu — Sovereign Core Platform** (`https://ugondu.airroofers.eu` and `*.airroofers.eu`) enforce a strict privacy-first posture:
+- **Zero third-party advertising cookies**, behavioral retargeting pixels, or cross-site ad-network trackers;
+- **Zero silent analytics persistence without affirmative opt-in consent:** Any optional readership or interaction telemetry operates strictly fail-closed (`consent_analytics === true`) and never executes without the visitor's prior affirmative choice.
 
 ---
 
-## 3. Categories of Cookies Deployed
+## 2. Inventory of Cookies & Local Browser Storage
 
-We categorize the cookies utilized across our ecosystem into the following functional groups:
-
-### 3.1 Category 1: Strictly Necessary / Technical Cookies (Consent Exempt)
-These cookies are indispensable for the operation, security, and authentication of the Air Roofers platform. Pursuant to Article 82 of the French *Loi Informatique et Libertés* and CNIL guidelines, **these cookies are exempt from the requirement of prior user consent** because their sole purpose is to enable or facilitate electronic communication, or they are strictly necessary to provide an online service explicitly requested by the user.
-
-| Cookie / Token Name | Originating Domain | Purpose & Function | Retention Period | Consent Required? |
+| Name / Storage Key | Category | Purpose | Duration | Consent Basis (CNIL / Art. 82) |
 |---|---|---|---|---|
-| `token` / `auth_session` | `.airroofers.eu` | Identity session token (RS256 JWT) securing authenticated access to console and API endpoints via `identity.airroofers.eu`. | Session / 12 hours | **NO (Exempt)** |
-| `csrf_token` | Specific subdomain | Protection against Cross-Site Request Forgery (CSRF) attacks on form submissions. | Session | **NO (Exempt)** |
-| `consent_preferences` | `airroofers.eu` | Stores the user's cookie consent choices (accept/reject) to avoid prompting on every page load. | 6 months | **NO (Exempt)** |
-| `lb_affinity` | Platform edge | Ensures load-balancer stickiness to maintain continuity of user requests during active sessions. | Session | **NO (Exempt)** |
-
-### 3.2 Category 2: UI Personalization & Expressed Preferences (CNIL Consent-Exempt Doctrine)
-In accordance with CNIL Délibération n° 2020-091 (Section 5) and guidelines on trackers, cookies whose exclusive purpose is to remember interface preferences actively and expressly selected by the user (such as display language or color theme) are **exempt from prior consent**, provided they do not serve any cross-site tracking purpose:
-
-| Cookie Name | Originating Domain | Purpose & Function | Retention Period | Consent Required? |
-|---|---|---|---|---|
-| `platform_lang` | `airroofers.eu` | Stores the user's explicit language selection (e.g., FR, EN) to maintain display consistency. | 6 months | **NO (CNIL Exempt — User-Requested)** |
-| `ui_theme` | `hub.airroofers.eu` | Stores user's explicit display theme preference (Dark Mode / Light Mode). | 12 months | **NO (CNIL Exempt — User-Requested)** |
-| `active_workspace_view` | `hub.airroofers.eu` | Preserves console table filters and layout chosen by the user during navigation. | 30 days | **NO (CNIL Exempt — User-Requested)** |
-
-### 3.3 Category 3: Analytical and Performance Cookies (Consent Required)
-Used exclusively to compile aggregated, non-identifying telemetry regarding site traffic, popular documentation topics, page load speeds, and navigation bottlenecks to guide technical optimizations.
-- Where analytical tooling is deployed, Air Roofers configures IP anonymization (truncation of the last octet) and disables cross-site tracking.
-- Where required by CNIL guidance, prior consent is obtained via the consent banner.
-
-### 3.4 Strict Prohibition on Advertising Trackers
-> [!IMPORTANT]
-> **Air Roofers DOES NOT deploy advertising cookies, behavioral tracking pixels, third-party remarketing scripts, or data-broker trackers.** We do not sell or monetize personal browsing data.
+| `PHPSESSID` / Authenticated Session Cookie | **Strictly Necessary** | Maintains authenticated portal session with `Secure`, `HttpOnly`, and `SameSite` flags. | Session (cleared on logout/close) | Exempt (strictly necessary for requested service) |
+| `csrf_token` / Security Nonce | **Strictly Necessary** | Protects forms and API mutations against Cross-Site Request Forgery (CSRF). | Session | Exempt (essential security control) |
+| `ar-policy-theme` / UI Theme & Accessibility Preference | **Functional (User-Requested)** | Remembers visitor-selected Dark/Light high-contrast display theme or collapsed TOC state in `localStorage`. | Persistent in browser until cleared | Exempt (explicit user interface preference) |
+| `ar_cookie_consent` | **Strictly Necessary** | Records visitor's affirmative accept/decline choice so consent banners are respected deterministically. | Up to 6 months (per CNIL recommendation) | Exempt (consent proof storage) |
+| Optional First-Party Analytics (only where applicable & opted-in) | **Optional Analytics** | Anonymized page engagement metrics where offered on editorial/public portals. | Disabled by default unless opted in | **Prior Express Opt-In Consent Required** |
 
 ---
 
-## 4. Cookie Lifespan and Retention Limits
+## 3. Managing, Withdrawing, or Clearing Storage
 
-In strict compliance with CNIL recommendations:
-1. **Consent Lifespan:** Your choice regarding cookies (whether acceptance or refusal) is retained for a maximum duration of **six (6) months**. Upon expiration, the consent banner will be re-presented to confirm your choices.
-2. **Analytical Cookie Lifespan:** Non-essential analytical cookies have a maximum lifespan of **thirteen (13) months** from deposit, and their collected metric data is deleted or permanently aggregated thereafter.
-
----
-
-## 5. Managing Your Cookie Preferences
-
-You maintain complete control over the cookies stored on your terminal equipment through the following mechanisms:
-
-### 5.1 Air Roofers Cookie Preference Center
-You can access our interactive Cookie Preference Center at any time by clicking the **"Cookie Settings" (*Gestion des cookies*)** link located in the footer of all Air Roofers web pages. The center allows you to grant, review, customize, or withdraw your consent on a granular category-by-category basis. **Refusing cookies is as simple as accepting them, in accordance with CNIL requirements.**
-
-### 5.2 Browser Configuration
-You may configure your browser software to accept, reject, or prompt you prior to storing any cookie:
-- **Google Chrome:** Settings > Privacy and Security > Cookies and other site data
-- **Mozilla Firefox:** Options > Privacy & Security > Cookies and Site Data
-- **Apple Safari:** Preferences > Privacy > Block all cookies
-- **Microsoft Edge:** Settings > Privacy, search, and services > Cookies and site permissions
-
-*Note: Disabling strictly necessary cookies in your browser settings will impair platform functionality and prevent authenticated login to the EAORCS consoles.*
+Visitors may review, withdraw opt-in consent, or clear cookies and `localStorage` at any time via:
+1. The portal's privacy/cookie preference control (where optional analytics exist); or
+2. Standard browser privacy controls (Chrome, Firefox, Safari, Edge *Clear browsing data / Site settings*). Blocking strictly necessary session/CSRF cookies may prevent authenticated login while public read-only documentation and policy verification remain accessible.
 
 ---
 
-## 6. Contact and Data Protection
+## Governing Law, Consumer Mediation & Exclusive Jurisdiction
 
-For any inquiries regarding this Cookie Policy or our data protection practices, please contact:
-
-**AIR ROOFERS**  
-229 rue Saint-Honoré, 75001 Paris, France  
-Email: `privacy@airroofers.eu`  
-
-You also have the right to lodge a complaint with the French supervisory authority:  
-**CNIL (Commission Nationale de l'Informatique et des Libertés)**  
-3 Place de Fontenoy, TSA 80715, 75334 Paris Cedex 07, France | `https://www.cnil.fr`
+1. **Governing Law:** This instrument and any non-contractual obligations arising out of or in connection with **Ugondu — Sovereign Core Platform** are governed exclusively by **French substantive law** (*droit français*), excluding conflict-of-laws rules and expressly excluding the United Nations Convention on Contracts for the International Sale of Goods (CISG). Where you qualify as an EEA Consumer (*Consommateur*), you additionally retain any mandatory statutory protections of your country of habitual residence that cannot be derogated from by agreement under Regulation (EC) No 593/2008 (Rome I, Art. 6).
+2. **Mandatory Amicable Resolution First:** Prior to initiating formal proceedings, any party raising a dispute shall submit a detailed written notice to `legal@airroofers.eu` allowing thirty (30) calendar days for good-faith amicable resolution.
+3. **Free Consumer Mediation (*Médiation de la consommation* — Art. L. 612-1 & L. 616-1):** Unresolved consumer disputes may be referred free of charge by an EEA Consumer to Air Roofers' designated consumer mediator:
+   - **CM2C — Centre de la Médiation de la Consommation de Conciliateurs de Justice**
+   - Postal Address: `14 rue Saint Jean, 75017 Paris, France`
+   - Online Referral: `https://www.cm2c.net` | Email: `cm2c@cm2c.net`
+4. **Exclusive Jurisdiction of the Courts of Paris:** For all Professional, Enterprise, Institutional, and non-Consumer disputes (and for Consumer disputes to the fullest extent permitted by applicable law), exclusive territorial and subject-matter jurisdiction is vested in the **competent courts of Paris, France** (*Tribunal des activités économiques de Paris* or *Tribunal judiciaire de Paris*, including summary *référé* and intellectual-property chambers), notwithstanding plurality of defendants or third-party warranty claims.
 
 ---
 
-*Classification: COMMERCIAL_AUTHORITY | DRAFT — PENDING FORMAL LEGAL REVIEW*  
-*Internal Circulation Only — External Publication Requires Legal Authority Signature*
+## Corporate Legal Identification & Policy Cross-References
+
+- **Legal Entity:** AIR ROOFERS, *Société par actions simplifiée à associé unique (SASU)*, Share Capital 500.00 €, **943 432 534 R.C.S. Paris**, Registered Office: **229 rue Saint-Honoré, 75001 Paris, France**, Intra-Community VAT: **FR89943432534**
+- **Originating Author & System Architect:** Ignatus Chika Ujomor
+- **Legal & Privacy Contacts:** `legal@airroofers.eu` · `privacy@airroofers.eu` · `security@airroofers.eu` · `billing@airroofers.eu`
+- **Canonical Policy Portal:** `https://policies.airroofers.eu/?product=ugondu`
+- **Product / Documentation Portal:** `https://ugondu.airroofers.eu`
+- **Federated Authorities:** Entitlements `https://license.airroofers.eu/public/verify` · Billing `https://billing.airroofers.eu/` · Discovery Sitemap `https://support.airroofers.eu/docs/sitemap/`

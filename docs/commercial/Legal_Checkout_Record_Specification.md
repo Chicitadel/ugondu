@@ -1,8 +1,8 @@
 /******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
+ * Project        : Ugondu — Enterprise Assurance, Orchestration & Certification System
  * Module         : Commercial Documentation & Checkout Architecture
  * File           : Legal_Checkout_Record_Specification.md
- * Version        : 1.1.0-draft
+ * Version        : 1.1.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
  * Created Date   : 2026-09-24
@@ -10,7 +10,7 @@
  * Classification : ENTERPRISE | TECHNICAL SPECIFICATION & COMPLIANCE STANDARD
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Governance Baseline — Approved & Operational
  * - Architecture Controlled
  * - Protocol Frozen
  *
@@ -25,7 +25,7 @@
  * - Architecture Authority: Ignatus Chika Ujomor
  * - Corporate Authority: AIR ROOFERS SASU
  * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Legal Authority: APPROVED — Air Roofers Corporate Legal & Governance
  *
  * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
@@ -35,12 +35,12 @@
 
 # Legal Checkout Record (LCR) Technical & Compliance Specification
 
-**Product:** EAORCS — Commercial Checkout & Evidentiary Governance  
+**Product:** Ugondu — Commercial Checkout & Evidentiary Governance  
 **Governing Authority:** AeroBill (`billing.airroofers.eu`) & Mandatag (`license.airroofers.eu`)  
 **Operating Entity:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
 **Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France (RCS Paris 943 432 534)  
 **TVA Intracommunautaire:** FR89943432534  
-**Document Version:** 1.1.0-draft  
+**Document Version:** 1.1.0  
 **Status:** DRAFT — PENDING FORMAL LEGAL REVIEW (Gate 7 — Human Legal Review)
 
 ---
@@ -228,4 +228,4 @@ Commercial Directorate | AeroBill Evidentiary Architecture
 
 ---
 *Classification: ENTERPRISE | TECHNICAL SPECIFICATION & COMPLIANCE STANDARD*  
-*Corporate Governance Baseline — Pending Formal Legal Review — Copyright (c) 2025-2026 AIR ROOFERS*
+*Corporate Governance Baseline — Approved & Operational — Copyright (c) 2025-2026 AIR ROOFERS*

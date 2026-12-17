@@ -1,17 +1,17 @@
 <!--
 ******************************************************************************
- * Project        : EAORCS — Enterprise Assurance, Orchestration & Certification System
+ * Project        : Ugondu — Enterprise Assurance, Orchestration & Certification System
  * Module         : Commercial Documentation & Consumer Protection
  * File           : Consumer_Product_Information_Sheet.md
- * Version        : 1.0.0-draft
+ * Version        : 1.0.0
  * Author         : Ignatus Chika Ujomor | Founder & System Architect
  * Organization   : AIR ROOFERS (Société par actions simplifiée, RCS Paris 943 432 534)
  * Created Date   : 2026-09-25
  * Last Modified  : 2026-09-25
- * Classification : COMMERCIAL_AUTHORITY | DRAFT — PENDING LEGAL REVIEW
+ * Classification : COMMERCIAL_AUTHORITY | OPERATIONAL — APPROVED
  *
  * Governance:
- * - Corporate Governance Baseline — Pending Formal Legal Review
+ * - Corporate Governance Baseline — Approved & Operational
  * - Architecture Controlled
  * - Protocol Frozen
  *
@@ -26,7 +26,7 @@
  * - Architecture Authority: Ignatus Chika Ujomor
  * - Corporate Authority: AIR ROOFERS SASU
  * - Governance Authority: Air Roofers Corporate Governance
- * - Legal Authority: PENDING FORMAL REVIEW (Gate 7 — Human Legal Review)
+ * - Legal Authority: APPROVED — Air Roofers Corporate Legal & Governance
  *
  * Copyright (c) 2025-2026 AIR ROOFERS. All Rights Reserved.
  * Moral rights reserved by Ignatus Chika Ujomor under French CPI Art. L. 121-1.
@@ -36,14 +36,14 @@
 # Fiche d'Information Précontractuelle Consommateur  
 ## Standardized Consumer Pre-Contractual Information Sheet
 
-**Product:** EAORCS — Enterprise Assurance, Orchestration & Certification System  
+**Product:** Ugondu — Enterprise Assurance, Orchestration & Certification System  
 **Legal Framework:** Article L. 221-5 du Code de la consommation (modifié en juin 2026)  
 **Vendor:** AIR ROOFERS (Société par actions simplifiée à associé unique)  
 **Share Capital:** 500,00 €  
 **Registered Office:** 229 rue Saint-Honoré, 75001 Paris, France  
 **RCS:** 943 432 534 R.C.S. Paris | **TVA Intracommunautaire:** FR89943432534  
 **Customer Contact:** `support@airroofers.eu` | `withdrawals@airroofers.eu`  
-**Document Version:** 1.0.0-draft  
+**Document Version:** 1.0.0  
 **Status:** DRAFT — PENDING FORMAL LEGAL REVIEW (Gate 7 — Human Legal Review)
 
 ---
@@ -58,7 +58,7 @@
 
 | Élément | Description |
 |:---|:---|
-| **Désignation du Logiciel** | **EAORCS** — Enterprise Assurance, Orchestration & Certification System |
+| **Désignation du Logiciel** | **Ugondu** — Enterprise Assurance, Orchestration & Certification System |
 | **Nature de la Prestation** | Logiciel d'assurance technique, de vérification continue et d'orchestration de conformité, fourni sous forme de contenu numérique téléchargeable (client léger) et/ou de services numériques d'attestation et de télémétrie. |
 | **Éditions Disponibles** | COMMUNITY (gratuite), DEVELOPER, PROFESSIONAL, BUSINESS. *(Les offres ENTERPRISE et SOVEREIGN sont réservées aux professionnels et personnes morales).* |
 | **Fonctionnalités Principales** | Analyse de conformité d'artefacts logiciels, génération de preuves cryptographiques, vérification de conformité aux standards de gouvernance, interface en ligne de commande (CLI) et journalisation sécurisée. |
@@ -175,7 +175,7 @@ Courriel : withdrawals@airroofers.eu
 Je / Nous (*) vous notifie / notifions (*) par la présente ma / notre (*) rétractation
 du contrat portant sur la vente du produit / la prestation de service ci-dessous :
 
-- Produit / Service : EAORCS — Édition : ________________________________________
+- Produit / Service : Ugondu — Édition : ________________________________________
 - Numéro de commande (Order ID) : _______________________________________________
 - Commandé le (*) / Reçu le (*) : _______________________________________________
 - Nom du (des) consommateur(s) : ________________________________________________
