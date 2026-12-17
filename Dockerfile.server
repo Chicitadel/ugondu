@@ -2,16 +2,7 @@
 # Ugondu Engine Core - Docker Container
 # Air Roofers Ltd
 # =============================================================================
-FROM node:20-alpine
-LABEL org.opencontainers.image.title="Ugondu Engine Core" \
-      org.opencontainers.image.description="Ugondu — Universal Deployment Intelligence Platform Server" \
-      org.opencontainers.image.vendor="Air Roofers SASU" \
-      org.opencontainers.image.url="https://products.airroofers.eu/ugondu" \
-      org.opencontainers.image.source="https://github.com/Chicitadel/ugondu" \
-      eu.airroofers.brand.logo="assets/brand/web/ugondu-logo.svg" \
-      eu.airroofers.brand.symbol="assets/brand/web/ugondu-symbol.svg" \
-      eu.airroofers.brand.primary_color="#02438d" \
-      eu.airroofers.brand.accent_color="#f5ae04" AS builder
+FROM node:20-alpine AS builder
 
 WORKDIR /usr/src/app
 

@@ -17,11 +17,13 @@ test('DIST-001: GoReleaser config includes archives, nfpms (deb/rpm), brews, and
   assert.ok(goreleaser.includes('assets/brand/web/ugondu-symbol.svg'), '.goreleaser.yml must package official SVG symbol');
 });
 
-test('DIST-002: All package manager manifests and desktop branding files exist', () => {
+test('DIST-002: All package manager manifests, templates, scripts, and desktop branding files exist', () => {
   const requiredFiles = [
     'packaging/brand/ugondu.desktop',
-    'packaging/winget/AirRoofers.Ugondu.yaml',
+    'packaging/winget/AirRoofers.Ugondu.template.yaml',
     'packaging/chocolatey/ugondu.nuspec',
+    'packaging/chocolatey/tools/chocolateyinstall.ps1',
+    'packaging/chocolatey/tools/chocolateyuninstall.ps1',
     'packaging/snap/snapcraft.yaml',
     'packaging/flatpak/eu.airroofers.Ugondu.yml',
     'assets/brand/desktop/app-icon.png',
@@ -33,7 +35,10 @@ test('DIST-002: All package manager manifests and desktop branding files exist',
   }
 });
 
-test('DIST-003: OCI Dockerfiles carry official Air Roofers Ugondu branding labels', () => {
+test('DIST-003: OCI Dockerfiles carry official Air Roofers Ugondu branding labels and valid builder stage', () => {
+  const serverDf = fs.readFileSync(path.join(ROOT, 'Dockerfile.server'), 'utf8');
+  assert.ok(serverDf.includes('FROM node:20-alpine AS builder'), 'Dockerfile.server must declare FROM node:20-alpine AS builder');
+
   for (const df of ['Dockerfile.cli', 'Dockerfile.server']) {
     const src = fs.readFileSync(path.join(ROOT, df), 'utf8');
     assert.ok(src.includes('org.opencontainers.image.vendor="Air Roofers SASU"'), `${df} missing vendor label`);
