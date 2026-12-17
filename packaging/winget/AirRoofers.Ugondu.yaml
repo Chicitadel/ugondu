@@ -1,0 +1,36 @@
+PackageIdentifier: AirRoofers.Ugondu
+PackageVersion: 1.0.0
+PackageLocale: en-US
+Publisher: Air Roofers SASU
+PublisherUrl: https://airroofers.eu
+PublisherSupportUrl: https://support.airroofers.eu
+PackageName: Ugondu
+PackageUrl: https://products.airroofers.eu/ugondu
+License: Proprietary
+ShortDescription: Ugondu — Universal Deployment Intelligence Platform CLI
+Moniker: ugondu
+Tags:
+  - deployment
+  - cloud
+  - devops
+  - airroofers
+  - ugondu
+Installers:
+  - Architecture: x64
+    InstallerType: zip
+    NestedInstallerType: portable
+    NestedInstallerFiles:
+      - RelativeFilePath: ugondu.exe
+        PortableCommandAlias: ugondu
+    InstallerUrl: https://github.com/Chicitadel/ugondu/releases/download/v1.0.0/ugondu_Windows_x86_64.zip
+    InstallerSha256: REPLACE_WITH_RELEASE_CHECKSUM
+  - Architecture: arm64
+    InstallerType: zip
+    NestedInstallerType: portable
+    NestedInstallerFiles:
+      - RelativeFilePath: ugondu.exe
+        PortableCommandAlias: ugondu
+    InstallerUrl: https://github.com/Chicitadel/ugondu/releases/download/v1.0.0/ugondu_Windows_arm64.zip
+    InstallerSha256: REPLACE_WITH_RELEASE_CHECKSUM
+ManifestType: singleton
+ManifestVersion: 1.6.0

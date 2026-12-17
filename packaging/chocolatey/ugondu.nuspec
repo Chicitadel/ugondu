@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>ugondu</id>
+    <version>1.0.0</version>
+    <title>Ugondu CLI</title>
+    <authors>Air Roofers SASU</authors>
+    <owners>Air Roofers SASU</owners>
+    <projectUrl>https://products.airroofers.eu/ugondu</projectUrl>
+    <iconUrl>https://raw.githubusercontent.com/Chicitadel/ugondu/main/assets/brand/desktop/app-icon.png</iconUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <description>Ugondu — Universal Deployment Intelligence Platform CLI by Air Roofers SASU.</description>
+    <summary>Universal Deployment Intelligence Platform CLI</summary>
+    <tags>ugondu airroofers deployment cli</tags>
+    <packageSourceUrl>https://github.com/Chicitadel/ugondu</packageSourceUrl>
+    <docsUrl>https://products.airroofers.eu/ugondu</docsUrl>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

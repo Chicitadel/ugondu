@@ -51,3 +51,41 @@ signs:
       - '${artifact}'
       - '--yes'
     artifacts: checksum
+
+nfpms:
+  - id: ugondu
+    package_name: ugondu
+    vendor: Air Roofers SASU
+    homepage: https://products.airroofers.eu/ugondu
+    maintainer: Air Roofers Engineering <engineering@airroofers.eu>
+    description: Ugondu — Universal Deployment Intelligence Platform CLI
+    license: Proprietary
+    formats:
+      - deb
+      - rpm
+    bindir: /usr/bin
+    contents:
+      - src: assets/brand/desktop/app-icon.png
+        dst: /usr/share/icons/hicolor/256x256/apps/ugondu.png
+      - src: assets/brand/web/ugondu-symbol.svg
+        dst: /usr/share/icons/hicolor/scalable/apps/ugondu.svg
+      - src: packaging/brand/ugondu.desktop
+        dst: /usr/share/applications/ugondu.desktop
+
+brews:
+  - name: ugondu
+    repository:
+      owner: Chicitadel
+      name: homebrew-tap
+    homepage: https://products.airroofers.eu/ugondu
+    description: Ugondu — Universal Deployment Intelligence Platform CLI
+    test: |
+      system "#{bin}/ugondu", "--version"
+
+scoops:
+  - repository:
+      owner: Chicitadel
+      name: scoop-bucket
+    homepage: https://products.airroofers.eu/ugondu
+    description: Ugondu — Universal Deployment Intelligence Platform CLI
+    license: Proprietary
