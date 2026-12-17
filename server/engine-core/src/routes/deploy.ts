@@ -31,6 +31,7 @@ import { Router, Request, Response } from 'express';
 import { randomBytes, sign, createHash } from 'crypto';
 import canonicalize from 'canonicalize';
 import { __t, Logger, ProductRegistry } from '@ugondu/shared';
+import { resolvePluginQuota, pluginQuotaAllows } from './deploy-quota';
 import { hardenedPost, hardenedGet } from '../http/hardened-client';
 import { KeyState } from '../crypto/key-loader';
 import { isPluginRequired } from '../utils/plugin-policy';
@@ -59,7 +60,6 @@ import {
 } from './deploy-bootstrap-reconciler';
 
 import { createPreviewHandler } from './deploy-preview';
-
 export {
   DeploymentLifecyclePhase,
   DEPLOYMENT_LIFECYCLE_PHASES,
@@ -268,21 +268,24 @@ export function createDeployRouter(
       }
 
       let injectedCount = 0;
-      const rawMax = capabilities['maxPlugins'] as string | number | undefined;
-      const maxPlugins = rawMax === 'unlimited' ? Infinity : (Number(rawMax) || 1);
+      const pluginQuota = resolvePluginQuota(capabilities['maxPlugins']);
+      if (pluginQuota.errorCode) {
+        res.status(403).json({ error: pluginQuota.errorCode, code: pluginQuota.errorCode });
+        return;
+      }
 
       for (const pluginItem of targetPlugins) {
         const pluginName = typeof pluginItem === 'string' ? pluginItem : (pluginItem as Record<string, unknown>)?.['name'] as string | undefined;
         if (!pluginName) continue;
         const isRequired = isPluginRequired(pluginItem, reqBody);
 
-        if (injectedCount >= maxPlugins) {
+        if (!pluginQuotaAllows(pluginQuota.quota, injectedCount + 1)) {
           if (isRequired) {
-            Logger.error(__t('engine_plugin_limit_exceeded', pluginName, maxPlugins));
+            Logger.error(__t('engine_plugin_limit_exceeded', pluginName, pluginQuota.label));
             res.status(500).json({ error: __t('ui.responses.required_plugin_failed'), message: __t('required_plugin_failed', pluginName) });
             return;
           }
-          Logger.info(__t('max_plugins', maxPlugins, edition, pluginName));
+          Logger.info(__t('max_plugins', pluginQuota.label, edition, pluginName));
           break;
         }
 

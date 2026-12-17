@@ -91,11 +91,14 @@ docker run \
   <plugin-image-digest>
 ```
 
-### Edition Active Plugin Quotas
+### Edition Active Plugin Slots
+
+See the [canonical CEG matrix](../CEG-CAPABILITY-ENTITLEMENT-GRAPH.md). Tagged quota semantics are authoritative; unresolved `NEGOTIATED` and `POLICY_DEFINED` values fail closed.
 - **Community**: `1` active plugin
-- **Professional**: `5` active plugins
-- **Business**: `25` active plugins
-- **Enterprise / Sovereign**: `Unlimited`
+- **Professional**: `10` active plugins
+- **Business**: `50` active plugins
+- **Enterprise**: `Unlimited`
+- **Sovereign**: `Policy-defined` (requires a verified sovereign policy binding)
 
 ---
 

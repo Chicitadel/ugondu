@@ -24,6 +24,8 @@
 import { z } from 'zod';
 import type { UgonduEdition } from '../edition-registry/EditionDefinition';
 import type { CapabilityState } from '../capability-registry/CapabilityDefinition';
+import type { EditionQuota } from '@ugondu/shared';
+import { CEG_CAPABILITY_MATRIX, isCegCapabilityEntitled } from '../edition-registry/CegCapabilityMatrix';
 
 /**
  * CapabilityManifest — server-signed entitlement document from Mandatag.
@@ -41,7 +43,7 @@ export interface CapabilityManifest {
   entitlementVersion:  number;        // monotonically increasing
   capabilities:        string[];      // capability IDs the tenant is entitled to
   featureStates:       Record<string, CapabilityState>;
-  limits:              Record<string, number | null>;
+  limits:              Record<string, EditionQuota>;
   issuedAt:            string;        // ISO-8601
   expiresAt:           string;        // ISO-8601
   policyDigest:        string;        // SHA-256 of policy at time of issuance
@@ -50,6 +52,20 @@ export interface CapabilityManifest {
   signingKeyId:        string;
 }
 
+const EditionQuotaSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('LIMITED'), value: z.number().int().nonnegative() }),
+  z.object({ kind: z.literal('UNLIMITED') }),
+  z.object({ kind: z.literal('NEGOTIATED') }),
+  z.object({ kind: z.literal('POLICY_DEFINED') }),
+  z.object({ kind: z.literal('NOT_INCLUDED') }),
+]);
+
+// Numeric legacy limits migrate only to LIMITED. null and string sentinels are rejected.
+const ManifestQuotaSchema = z.union([
+  EditionQuotaSchema,
+  z.number().int().nonnegative().transform((value) => ({ kind: 'LIMITED' as const, value })),
+]);
+
 export const CapabilityManifestSchema = z.object({
   tenantId:           z.string(),
   subjectId:          z.string(),
@@ -57,7 +73,7 @@ export const CapabilityManifestSchema = z.object({
   entitlementVersion: z.number().int().positive(),
   capabilities:       z.array(z.string()),
   featureStates:      z.record(z.string(), z.string()),
-  limits:             z.record(z.string(), z.union([z.number(), z.null()])),
+  limits:             z.record(z.string(), ManifestQuotaSchema),
   issuedAt:           z.string().datetime(),
   expiresAt:          z.string().datetime(),
   policyDigest:       z.string().length(64),
@@ -76,5 +92,7 @@ export function isEntitled(
   manifest:     CapabilityManifest,
   capabilityId: string
 ): boolean {
-  return manifest.capabilities.includes(capabilityId);
+  if (!manifest.capabilities.includes(capabilityId)) return false;
+  const isCegCapability = CEG_CAPABILITY_MATRIX.some((entry) => entry.capabilityId === capabilityId);
+  return !isCegCapability || isCegCapabilityEntitled(manifest.edition, capabilityId);
 }

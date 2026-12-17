@@ -40,23 +40,42 @@ client:
 
 editions:
   community:
+    rank: 1
     token_prefix: "(none)"
     strategy: quota-sync
-    max_plugins: 1
+    max_plugins: { kind: LIMITED, value: 1 }
     rollbacks: false
     atomic: false
     telemetry: false
   professional:
+    rank: 2
     token_prefix: "ugp_"
     strategy: atomic
-    max_plugins: 5
+    max_plugins: { kind: LIMITED, value: 10 }
     rollbacks: true
     atomic: true
     telemetry: false
+  business:
+    rank: 3
+    token_prefix: "ugb_"
+    strategy: atomic
+    max_plugins: { kind: LIMITED, value: 50 }
+    rollbacks: true
+    atomic: true
+    telemetry: true
   enterprise:
+    rank: 4
     token_prefix: "uge_"
     strategy: atomic
-    max_plugins: unlimited
+    max_plugins: { kind: UNLIMITED }
+    rollbacks: true
+    atomic: true
+    telemetry: true
+  sovereign:
+    rank: 5
+    token_prefix: "ugs_"
+    strategy: atomic
+    max_plugins: { kind: POLICY_DEFINED }
     rollbacks: true
     atomic: true
     telemetry: true

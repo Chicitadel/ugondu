@@ -32,7 +32,7 @@
 
 import http from 'http';
 import { generateKeyPairSync, sign, createPrivateKey } from 'crypto';
-import { signServiceIdentity, globalTrustRegistry } from '@ugondu/shared';
+import { signServiceIdentity, globalTrustRegistry, CEG_EDITION_LIMITS } from '@ugondu/shared';
 import {
     app,
     tokenStore,
@@ -147,6 +147,19 @@ describe('Commercial Edition Entitlements and Organization Identity Binding', ()
         expect(CENTRAL_EDITION_TABLE.business.rank).toBe(3);
         expect(CENTRAL_EDITION_TABLE.enterprise.rank).toBe(4);
         expect(CENTRAL_EDITION_TABLE.sovereign.rank).toBe(5);
+
+        const canonical = [
+            ['community', 'COMMUNITY'],
+            ['professional', 'PROFESSIONAL'],
+            ['business', 'BUSINESS'],
+            ['enterprise', 'ENTERPRISE'],
+            ['sovereign', 'SOVEREIGN'],
+        ] as const;
+        for (const [catalogKey, cegTier] of canonical) {
+            expect(CENTRAL_EDITION_TABLE[catalogKey].cegTier).toBe(cegTier);
+            expect(CENTRAL_EDITION_TABLE[catalogKey].capabilities.maxPlugins)
+                .toEqual(CEG_EDITION_LIMITS[cegTier].maxPluginSlots);
+        }
     });
 
     it('cryptographically verifies signed Mandatag Ed25519 entitlement tokens without shadow billing', async () => {

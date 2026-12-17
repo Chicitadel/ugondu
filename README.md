@@ -47,6 +47,8 @@ Ugondu is a **governed thin-client / microservice control-plane delivery operati
 
 ## Commercial Edition Hierarchy (AR-STD-PKG-005)
 
+The authoritative capability matrix and quota semantics are version-controlled in [docs/CEG-CAPABILITY-ENTITLEMENT-GRAPH.md](docs/CEG-CAPABILITY-ENTITLEMENT-GRAPH.md). Negotiated and policy-defined quotas fail closed until their authoritative binding is verified.
+
 Ugondu enforces the canonical 5-tier Air Roofers commercial edition hierarchy via cryptographically signed `CapabilityManifest` and `ExecutionAuthorization` envelopes issued by the control plane (`ugondu.airroofers.eu`) in coordination with **Mandatag** (`license.airroofers.eu`) and **AeroBill** (`billing.airroofers.eu`).
 
 > **Note:** Entitlement is resolved strictly via cryptographically signed JWT/JWS passports and `CapabilityManifest` envelopes—never via client-side string prefixes or local heuristics.
@@ -56,7 +58,7 @@ Ugondu enforces the canonical 5-tier Air Roofers commercial edition hierarchy vi
 | **Repository Providers** (9 universal providers) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Deployment Strategies** (`quota-sync`) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Atomic Symlink & Zero-Downtime (`atomic`, `zdd`)** | ❌ | ✅ | ✅ | ✅ | ✅ |
-| **Active UPLM Plugin Quota** | 1 | 5 | 25 | Unlimited | Unlimited |
+| **Active UPLM Plugin Slots** | 1 | 10 | 50 | Unlimited | Policy-defined |
 | **DEISE Environment Twin & Basic Repair** | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Dependency, Runtime, Docker & TLS Repair** | ❌ | ✅ | ✅ | ✅ | ✅ |
 | **Live DB Reconstruction, Cloud IAM/Linkage & IaC Drift** | ❌ | ❌ | ✅ | ✅ | ✅ |

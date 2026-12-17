@@ -152,27 +152,27 @@ describe('Billing Gateway — Governance, Entitlements, Telemetry & License Life
             ]);
 
             const free = resolveEditionEntitlements('FREE');
-            expect(free?.capabilities.maxPlugins).toBe(1);
+            expect(free?.capabilities.maxPlugins).toEqual({ kind: 'LIMITED', value: 1 });
             expect(free?.capabilities.allowAtomic).toBe(false);
             expect(free?.capabilities.allowRollback).toBe(false);
             expect(free?.capabilities.allowTelemetry).toBe(false);
 
             const prof = resolveEditionEntitlements('professional');
-            expect(prof?.capabilities.maxPlugins).toBe(5);
+            expect(prof?.capabilities.maxPlugins).toEqual({ kind: 'LIMITED', value: 10 });
             expect(prof?.capabilities.allowAtomic).toBe(true);
             expect(prof?.capabilities.allowRollback).toBe(true);
             expect(prof?.capabilities.allowTelemetry).toBe(false);
 
             const biz = resolveEditionEntitlements('business');
-            expect(biz?.capabilities.maxPlugins).toBe(50);
+            expect(biz?.capabilities.maxPlugins).toEqual({ kind: 'LIMITED', value: 50 });
             expect(biz?.capabilities.allowTelemetry).toBe(true);
 
             const ent = resolveEditionEntitlements('enterprise');
-            expect(ent?.capabilities.maxPlugins).toBe(250);
+            expect(ent?.capabilities.maxPlugins).toEqual({ kind: 'UNLIMITED' });
             expect(ent?.capabilities.allowTelemetry).toBe(true);
 
             const sov = resolveEditionEntitlements('sovereign');
-            expect(sov?.capabilities.maxPlugins).toBe(999);
+            expect(sov?.capabilities.maxPlugins).toEqual({ kind: 'POLICY_DEFINED' });
             expect(sov?.capabilities.allowTelemetry).toBe(true);
 
             expect(resolveEditionEntitlements('unknown_tier')).toBeNull();
@@ -290,7 +290,7 @@ describe('Billing Gateway — Governance, Entitlements, Telemetry & License Life
             expect(res.body.outcome).toBe('authorized');
             expect(res.body.tenantId).toBe('tenant_prof_01');
             expect(res.body.edition).toBe('professional');
-            expect(res.body.capabilities.maxPlugins).toBe(5);
+            expect(res.body.capabilities.maxPlugins).toEqual({ kind: 'LIMITED', value: 10 });
             expect(res.body.capabilities.allowAtomic).toBe(true);
             expect(res.body.capabilities.allowRollback).toBe(true);
         });
