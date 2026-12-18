@@ -138,12 +138,16 @@ export async function runLiveCanary() {
   async function request(pathName, init = {}) {
     const targetUrl = new URL(pathName, endpoint);
     const startMs = Date.now();
+    const timeoutMs = Number.isSafeInteger(init.timeoutMs) && init.timeoutMs >= 1_000 && init.timeoutMs <= 60_000
+      ? init.timeoutMs
+      : 10_000;
+    const { timeoutMs: _timeoutOverride, ...fetchInit } = init;
     let response;
     try {
       response = await fetch(targetUrl, {
-        ...init,
+        ...fetchInit,
         redirect: 'error',
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(timeoutMs),
         headers: {
           accept: 'application/json',
           authorization: `Bearer ${trimmedKey}`,
@@ -153,7 +157,7 @@ export async function runLiveCanary() {
       });
     } catch (err) {
       if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
-        throw new LiveCanaryNetworkError(`Request timed out after 10000ms: ${pathName}`);
+        throw new LiveCanaryNetworkError(`Request timed out after ${timeoutMs}ms: ${pathName}`);
       }
       throw new LiveCanaryNetworkError(`Network transport failed for ${pathName}: ${err?.message || 'unknown'}`);
     }
@@ -240,6 +244,9 @@ export async function runLiveCanary() {
   };
 
   const execution = await request('/v1/ai/execute', {
+    // Inference can exceed the discovery budget during provider cold starts.
+    // Keep a bounded 30-second ceiling; do not retry a potentially billable request.
+    timeoutMs: 30_000,
     method: 'POST',
     headers: {
       'x-correlation-id': executionCorrelationId,
