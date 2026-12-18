@@ -52,6 +52,9 @@ signs:
       - '--yes'
     artifacts: checksum
 
+sboms:
+  - artifacts: archive
+
 nfpms:
   - id: ugondu
     package_name: ugondu
@@ -74,6 +77,7 @@ nfpms:
 
 brews:
   - name: ugondu
+    skip_upload: "{{ if not .Env.HOMEBREW_TAP_GITHUB_TOKEN }}true{{ end }}"
     repository:
       owner: Chicitadel
       name: homebrew-tap
@@ -83,7 +87,9 @@ brews:
       system "#{bin}/ugondu", "--version"
 
 scoops:
-  - repository:
+  - name: ugondu
+    skip_upload: "{{ if not .Env.HOMEBREW_TAP_GITHUB_TOKEN }}true{{ end }}"
+    repository:
       owner: Chicitadel
       name: scoop-bucket
     homepage: https://products.airroofers.eu/ugondu

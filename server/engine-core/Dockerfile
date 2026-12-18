@@ -20,6 +20,15 @@ RUN npm run build
 
 # Stage 2: Production
 FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
+LABEL org.opencontainers.image.title="Ugondu Engine Core" \
+      org.opencontainers.image.description="Ugondu — Universal Deployment Intelligence Platform (engine-core)" \
+      org.opencontainers.image.vendor="Air Roofers SASU" \
+      org.opencontainers.image.url="https://products.airroofers.eu/ugondu" \
+      org.opencontainers.image.source="https://github.com/Chicitadel/ugondu" \
+      eu.airroofers.brand.logo="assets/brand/web/ugondu-logo.svg" \
+      eu.airroofers.brand.symbol="assets/brand/web/ugondu-symbol.svg" \
+      eu.airroofers.brand.primary_color="#02438d" \
+      eu.airroofers.brand.accent_color="#f5ae04"
 
 WORKDIR /usr/src/app
 

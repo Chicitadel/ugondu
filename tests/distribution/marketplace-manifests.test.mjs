@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
 
-test('DIST-001: GoReleaser config includes archives, nfpms (deb/rpm), brews, and scoops', () => {
+test('DIST-001: GoReleaser config includes archives, sboms, nfpms (deb/rpm), brews, and scoops', () => {
   const goreleaser = fs.readFileSync(path.join(ROOT, '.goreleaser.yml'), 'utf8');
+  assert.ok(goreleaser.includes('sboms:'), '.goreleaser.yml must define sboms');
   assert.ok(goreleaser.includes('nfpms:'), '.goreleaser.yml must define nfpms');
   assert.ok(goreleaser.includes('- deb') && goreleaser.includes('- rpm'), '.goreleaser.yml must define deb and rpm');
   assert.ok(goreleaser.includes('brews:'), '.goreleaser.yml must define brews');
@@ -39,7 +40,16 @@ test('DIST-003: OCI Dockerfiles carry official Air Roofers Ugondu branding label
   const serverDf = fs.readFileSync(path.join(ROOT, 'Dockerfile.server'), 'utf8');
   assert.ok(serverDf.includes('FROM node:20-alpine AS builder'), 'Dockerfile.server must declare FROM node:20-alpine AS builder');
 
-  for (const df of ['Dockerfile.cli', 'Dockerfile.server']) {
+  const dockerfiles = [
+    'Dockerfile.cli',
+    'Dockerfile.server',
+    'server/billing-gateway/Dockerfile',
+    'server/engine-core/Dockerfile',
+    'server/event-bus/Dockerfile',
+    'server/plugin-manager/Dockerfile',
+    'server/repository-adapter/Dockerfile',
+  ];
+  for (const df of dockerfiles) {
     const src = fs.readFileSync(path.join(ROOT, df), 'utf8');
     assert.ok(src.includes('org.opencontainers.image.vendor="Air Roofers SASU"'), `${df} missing vendor label`);
     assert.ok(src.includes('eu.airroofers.brand.logo="assets/brand/web/ugondu-logo.svg"'), `${df} missing brand logo label`);

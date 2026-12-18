@@ -550,3 +550,18 @@ jobs:
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
           COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+
+      - name: Build, Sign & Publish Service OCI Images to GHCR
+        run: |
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          TAG="${GITHUB_REF_NAME}"
+          for svc in billing-gateway engine-core event-bus plugin-manager repository-adapter; do
+            IMAGE="ghcr.io/${OWNER_LOWER}/ugondu-${svc}"
+            docker build -f "server/${svc}/Dockerfile" -t "${IMAGE}:${TAG}" -t "${IMAGE}:latest" .
+            docker push "${IMAGE}:${TAG}"
+            docker push "${IMAGE}:latest"
+            DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:${TAG}")
+            echo "Published ${DIGEST}"
+            syft "${DIGEST}" -o cyclonedx-json > "sbom-${svc}.cdx.json"
+            COSIGN_EXPERIMENTAL=1 cosign sign --yes "${DIGEST}"
+          done
