@@ -694,6 +694,34 @@ describe('UG-COR-COMMERCIAL-FEDERATION-001: AeroBill & Mandatag Commercial Lifec
     }
   });
 
+  test('FED-007A: Mandatag JWKS discovery falls back from an empty well-known alias to the populated API keyset', async () => {
+    const server = http.createServer((req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      if (req.url === '/.well-known/jwks.json') {
+        res.writeHead(200);
+        res.end(JSON.stringify({ keys: [] }));
+        return;
+      }
+      if (req.url === '/api/v1/keys/jwks') {
+        res.writeHead(200);
+        res.end(JSON.stringify({ keys: [{ kid: 'mandatag-test-key', kty: 'OKP', crv: 'Ed25519', x: 'dGVzdA' }] }));
+        return;
+      }
+      res.writeHead(404).end();
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const { fetchMandatagJwks, hasUsableJwks } = require('./commercial-federation-live-staging.test.js');
+      const result = await fetchMandatagJwks(`http://127.0.0.1:${server.address().port}`);
+      assert.equal(result.source, 'api-v1');
+      assert.equal(result.ok, true);
+      assert.equal(hasUsableJwks(result), true);
+      assert.equal(result.body.keys[0].kid, 'mandatag-test-key');
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
   test('FED-007: Live staging federation acceptance gate (fails closed when UGONDU_REQUIRE_LIVE_FEDERATION=true)', async (t) => {
     const { runLiveStagingFederationAcceptance } = require('./commercial-federation-live-staging.test.js');
     await runLiveStagingFederationAcceptance(t);
