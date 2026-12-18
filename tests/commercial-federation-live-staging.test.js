@@ -97,6 +97,35 @@ async function fetchJson(url, options = {}) {
   return { ok: res.ok, status: res.status, body: json };
 }
 
+function hasUsableJwks(response) {
+  return response?.ok === true &&
+    Array.isArray(response.body?.keys) &&
+    response.body.keys.length > 0;
+}
+
+async function fetchMandatagJwks(baseUrl) {
+  const wellKnown = await fetchJson(`${baseUrl}/.well-known/jwks.json`);
+  if (hasUsableJwks(wellKnown)) return { ...wellKnown, source: 'well-known' };
+
+  // Some Mandatag deployments expose the API JWKS route while the
+  // well-known alias is present but empty during key publication/rotation.
+  // An empty 200 response is not a usable trust set; try the canonical API
+  // route, then fail closed unless it contains at least one key.
+  if (wellKnown.status === 404 || (wellKnown.ok && !hasUsableJwks(wellKnown))) {
+    const api = await fetchJson(`${baseUrl}/api/v1/keys/jwks`);
+    if (hasUsableJwks(api)) return { ...api, source: 'api-v1' };
+    return {
+      ...api,
+      source: 'api-v1',
+      discoveryError: `No usable Mandatag JWKS: well-known status=${wellKnown.status}, api status=${api.status}, api key count=${Array.isArray(api.body?.keys) ? api.body.keys.length : 0}`,
+    };
+  }
+  return {
+    ...wellKnown,
+    discoveryError: `Mandatag well-known JWKS unavailable or invalid (status=${wellKnown.status})`,
+  };
+}
+
 function signAeroBillWebhook(payload, secret) {
   const hex = crypto.createHmac('sha256', secret).update(JSON.stringify(payload), 'utf8').digest('hex');
   return `sha256=${hex}`;
@@ -125,12 +154,12 @@ async function runLiveStagingFederationAcceptance(t) {
   // 1. Authority health & JWKS
   const aeroHealth = await fetchJson(`${aeroStage}/health`);
   assert.equal(aeroHealth.ok, true, `AeroBill health failed: ${aeroHealth.status}`);
-  let mndJwks = await fetchJson(`${mandatagStage}/.well-known/jwks.json`);
-  if (mndJwks.status === 404) {
-    mndJwks = await fetchJson(`${mandatagStage}/api/v1/keys/jwks`);
-  }
+  const mndJwks = await fetchMandatagJwks(mandatagStage);
   assert.equal(mndJwks.ok, true, `Mandatag JWKS failed: ${mndJwks.status}`);
-  assert.ok(Array.isArray(mndJwks.body?.keys) && mndJwks.body.keys.length > 0, 'JWKS must expose >=1 key');
+  assert.ok(
+    hasUsableJwks(mndJwks),
+    mndJwks.discoveryError || 'Mandatag JWKS must expose at least one usable verification key'
+  );
 
   // 2. Fail-closed invalid credentials on both authorities
   const badAero = await fetchJson(`${aeroStage}/api/v1/subscriptions/${encodeURIComponent(tenantA)}`, {
@@ -339,4 +368,4 @@ if (require.main === module) {
   test('FED-007: Live staging commercial federation acceptance suite (non-charging)', runLiveStagingFederationAcceptance);
 }
 
-module.exports = { runLiveStagingFederationAcceptance };
+module.exports = { runLiveStagingFederationAcceptance, fetchMandatagJwks, hasUsableJwks };
