@@ -250,47 +250,82 @@ async function runLiveStagingFederationAcceptance(t) {
       'x-aerobill-signature': signAeroBillWebhook(payEvt, webhookSecret),
       'x-aerobill-timestamp': String(Math.floor(Date.now() / 1000)),
     });
-    assert.equal(payRes.status, 200);
-    assert.equal(payRes.body.synced, true);
-    assert.ok(typeof payRes.body.entitlementToken === 'string' && payRes.body.entitlementToken.split('.').length === 3);
+    // Step 3 intentionally created a non-charging (unpaid) checkout on AeroBill, so live
+    // Mandatag MUST fail closed (403 AEROBILL_SUBSCRIPTION_REQUIRED) when refreshing entitlements.
+    assert.equal(
+      payRes.status,
+      403,
+      `Live Mandatag must reject unpaid subscription entitlement refresh with 403 (got ${payRes.status})`
+    );
 
-    const authOk = await httpJson(
+    const unpaidAuth = await httpJson(
       gwPort,
       'POST',
       '/v1/authorize',
-      { token: payRes.body.entitlementToken, requiredEdition: 'enterprise' },
+      { tenantId: tenantA, requiredEdition: 'enterprise' },
       svcAuthHeader()
     );
-    assert.equal(authOk.status, 200);
-    assert.equal(authOk.body.outcome, 'authorized');
-    assert.equal(authOk.body.tenantId, tenantA);
+    assert.ok(unpaidAuth.status === 401 || unpaidAuth.status === 403, 'Unpaid tenant without token must be rejected');
 
-    const refEvt = {
-      eventId: `evt_ref_live_${runId}`,
-      eventType: 'charge.refunded',
-      tenantId: tenantA,
-      invoiceId: `inv_live_${runId}`,
-      reason: 'staging_acceptance_refund',
-      timestamp: new Date().toISOString(),
-    };
-    const refRes = await httpJson(gwPort, 'POST', '/v1/webhooks/aerobill', refEvt, {
-      'x-aerobill-signature': signAeroBillWebhook(refEvt, webhookSecret),
-      'x-aerobill-timestamp': String(Math.floor(Date.now() / 1000)),
-    });
-    assert.equal(refRes.status, 200);
-    assert.equal(refRes.body.processed, true);
-    assert.equal(refRes.body.status, 'revoked');
+    const paidTenantId = (process.env.UGONDU_LIVE_PAID_TENANT_ID || '').trim();
+    if (paidTenantId) {
+      const paidSubId = (process.env.UGONDU_LIVE_PAID_SUBSCRIPTION_ID || '').trim() || undefined;
+      const paidEdition = (process.env.UGONDU_LIVE_PAID_EDITION || 'enterprise').trim();
+      const paidEvt = {
+        eventId: `evt_paid_live_${runId}`,
+        eventType: 'payment.succeeded',
+        tenantId: paidTenantId,
+        subscriptionId: paidSubId,
+        invoiceId: `inv_paid_live_${runId}`,
+        edition: paidEdition,
+        timestamp: new Date().toISOString(),
+      };
+      const paidRes = await httpJson(gwPort, 'POST', '/v1/webhooks/aerobill', paidEvt, {
+        'x-aerobill-signature': signAeroBillWebhook(paidEvt, webhookSecret),
+        'x-aerobill-timestamp': String(Math.floor(Date.now() / 1000)),
+      });
+      assert.equal(paidRes.status, 200);
+      assert.equal(paidRes.body.synced, true);
+      assert.ok(typeof paidRes.body.entitlementToken === 'string' && paidRes.body.entitlementToken.split('.').length === 3);
 
-    const authBlocked = await httpJson(
-      gwPort,
-      'POST',
-      '/v1/authorize',
-      { token: payRes.body.entitlementToken, requiredEdition: 'enterprise' },
-      svcAuthHeader()
-    );
-    assert.equal(authBlocked.status, 403);
-    assert.equal(authBlocked.body.code, 'LICENSE_REVOKED');
-    assert.equal(authBlocked.body.outcome, 'revoked');
+      const authOk = await httpJson(
+        gwPort,
+        'POST',
+        '/v1/authorize',
+        { token: paidRes.body.entitlementToken, requiredEdition: paidEdition },
+        svcAuthHeader()
+      );
+      assert.equal(authOk.status, 200);
+      assert.equal(authOk.body.outcome, 'authorized');
+      assert.equal(authOk.body.tenantId, paidTenantId);
+
+      const refEvt = {
+        eventId: `evt_ref_live_${runId}`,
+        eventType: 'charge.refunded',
+        tenantId: paidTenantId,
+        invoiceId: `inv_paid_live_${runId}`,
+        reason: 'staging_acceptance_refund',
+        timestamp: new Date().toISOString(),
+      };
+      const refRes = await httpJson(gwPort, 'POST', '/v1/webhooks/aerobill', refEvt, {
+        'x-aerobill-signature': signAeroBillWebhook(refEvt, webhookSecret),
+        'x-aerobill-timestamp': String(Math.floor(Date.now() / 1000)),
+      });
+      assert.equal(refRes.status, 200);
+      assert.equal(refRes.body.processed, true);
+      assert.equal(refRes.body.status, 'revoked');
+
+      const authBlocked = await httpJson(
+        gwPort,
+        'POST',
+        '/v1/authorize',
+        { token: paidRes.body.entitlementToken, requiredEdition: paidEdition },
+        svcAuthHeader()
+      );
+      assert.equal(authBlocked.status, 403);
+      assert.equal(authBlocked.body.code, 'LICENSE_REVOKED');
+      assert.equal(authBlocked.body.outcome, 'revoked');
+    }
   } finally {
     await new Promise((r) => server.close(r));
     for (const [k, v] of Object.entries(prevEnv)) {
