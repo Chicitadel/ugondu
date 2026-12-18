@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Ugondu
+GenericName=Universal Deployment Intelligence Platform
+Comment=Air Roofers Ugondu CLI & Deployment Control Plane
+Exec=/usr/bin/ugondu
+Icon=ugondu
+Terminal=true
+Categories=Development;System;
+StartupWMClass=ugondu

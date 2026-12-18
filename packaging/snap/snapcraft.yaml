@@ -1,0 +1,24 @@
+name: ugondu
+base: core22
+version: '1.0.0'
+summary: Ugondu — Universal Deployment Intelligence Platform CLI
+description: |
+  Ugondu is the Air Roofers Universal Deployment Intelligence Platform CLI
+  with governed multi-cloud provisioning, drift detection, and release evidence.
+grade: stable
+confinement: strict
+icon: assets/brand/desktop/app-icon.png
+
+apps:
+  ugondu:
+    command: bin/ugondu
+    plugs:
+      - network
+      - home
+
+parts:
+  ugondu:
+    plugin: go
+    source: ./client
+    build-snaps:
+      - go/1.23/stable

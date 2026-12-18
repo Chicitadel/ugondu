@@ -1,3 +1,14 @@
+> [!WARNING]
+> **COR STATUS CORRECTION — 2026-12-18**
+>
+> This report records distribution pipeline configuration and prior implementation observations. Its historical phrase “DISTRIBUTION READY: YES” is **not** a declaration that all twelve marketplace channels are published, that every package has passed clean-environment installation tests, or that Ugondu is GA / commercially COR-certified.
+>
+> The authoritative channel-by-channel implementation backlog and evidence rules are in [UGONDU_12_CHANNEL_EXECUTION_AND_COR_GATE_MATRIX_2026-12-18.md](docs/distribution/UGONDU_12_CHANNEL_EXECUTION_AND_COR_GATE_MATRIX_2026-12-18.md) and [UGONDU_GLOBAL_MARKETPLACE_AND_BRANDING_IMPLEMENTATION_PLAN_2026-12-17.md](docs/distribution/UGONDU_GLOBAL_MARKETPLACE_AND_BRANDING_IMPLEMENTATION_PLAN_2026-12-17.md).
+>
+> As of this correction, GoReleaser configuration and several package templates are present, but live registry/store publication and per-channel install/upgrade/uninstall receipts remain unverified. OCI build-and-push and complete cross-surface brand-consumer qualification also remain open. The product release disposition remains **PARTIAL — RELEASE BLOCKED — NOT COMMERCIAL COR CERTIFIED**.
+>
+> Do not use this report's historical deployment wording as a release approval or publication attestation. Advance each channel only against the evidence states defined in the execution matrix.
+
 # UGONDU DISTRIBUTION & RELEASE READINESS REPORT
 
 ## 1. Distribution Pipelines Deployed

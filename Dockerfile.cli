@@ -1,3 +1,12 @@
 FROM scratch
+LABEL org.opencontainers.image.title="Ugondu CLI" \
+      org.opencontainers.image.description="Ugondu — Universal Deployment Intelligence Platform CLI" \
+      org.opencontainers.image.vendor="Air Roofers SASU" \
+      org.opencontainers.image.url="https://products.airroofers.eu/ugondu" \
+      org.opencontainers.image.source="https://github.com/Chicitadel/ugondu" \
+      eu.airroofers.brand.logo="assets/brand/web/ugondu-logo.svg" \
+      eu.airroofers.brand.symbol="assets/brand/web/ugondu-symbol.svg" \
+      eu.airroofers.brand.primary_color="#02438d" \
+      eu.airroofers.brand.accent_color="#f5ae04"
 ENTRYPOINT ["/ugondu"]
 COPY ugondu /
