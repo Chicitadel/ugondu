@@ -1,7 +1,7 @@
 {
   "schema": "ugondu.evidence-manifest/1",
-  "gitHeadSha": "979bdd8826cef8888b0acddb22ac52b2e95840b9",
-  "candidateSha": "979bdd8826cef8888b0acddb22ac52b2e95840b9",
+  "gitHeadSha": "9897a358864ef6d657381ac44f5d02d3c76737a5",
+  "candidateSha": "9897a358864ef6d657381ac44f5d02d3c76737a5",
   "bindingProtocol": "CANDIDATE_PLUS_EVIDENCE_ONLY_DESCENDANT",
   "evidenceFiles": [
     {
@@ -9,12 +9,16 @@
       "sha256": "871318a028429784438a0e2ebab758d8530a2257493c6a757905188ff38c24ca"
     },
     {
+      "path": "docs/governance/evidence/UGONDU_UI_UX_PHYSICAL_DEVICE_SCORECARD_2026-12-19.md",
+      "sha256": "7980a98042cb4f8f7580a12e290bdde07e2c44115ecb17b43266cb7ee2ef11e5"
+    },
+    {
       "path": "docs/governance/evidence/commercial-federation-paid-refund-receipt.json",
       "sha256": "70f4aa93d33c8d8dca3d70998f8314df9845c3d69d6160fbb2934c652a8e9988"
     },
     {
       "path": "docs/governance/evidence/native-runner-evidence.json",
-      "sha256": "3f4ac2313f8356f273a3ca5a114d14fc4e4ce18bd5e4890b953da03ab35f9a70"
+      "sha256": "bcd456611f325acaa068f4959423f6e6859bc47b5f7f34965c37215d9a9843e7"
     },
     {
       "path": "docs/security/evidence/admin_portal_provisioning_receipt.json",
@@ -22,11 +26,11 @@
     },
     {
       "path": "docs/security/evidence/ai_model_qualification_report.json",
-      "sha256": "2165824796efe6d151b61f1bcf59cf58e021acdc9fa9539dd18e34fc5438f0da"
+      "sha256": "4ab63c945386d4e88c65a47f7e800a46efa1050a20ff6fd48ebf0f9ae72fec72"
     },
     {
       "path": "docs/security/evidence/live_ai_canary_receipt.json",
-      "sha256": "ae04ce33590dc298e5aa16d29cc7f73714e241da84cd51edb170cc97ae8d5d11"
+      "sha256": "c53a6c35fb92ca963087f8e8ee279e8f3b6244ee4eef485e19d669d5f5584a81"
     }
   ],
   "testCommands": [
