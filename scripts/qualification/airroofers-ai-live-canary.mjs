@@ -91,14 +91,19 @@ function redactSecrets(text) {
   return text.replace(/air_prod_[0-9a-f]{48}/gi, '[REDACTED_SECRET]');
 }
 
-export async function runLiveCanary() {
+export function clearPreviousCanaryReceipt(repoRoot = ROOT) {
   // A failed run must never leave a previous successful receipt available for upload or reuse.
-  const evidenceFullPath = path.resolve(ROOT, EVIDENCE_RELATIVE_PATH);
+  const evidenceFullPath = path.resolve(repoRoot, EVIDENCE_RELATIVE_PATH);
   try {
     fs.rmSync(evidenceFullPath, { force: true });
   } catch (error) {
     throw new LiveCanaryConfigurationError(`Unable to clear previous live-canary evidence: ${error?.message || 'unknown filesystem error'}`);
   }
+  return evidenceFullPath;
+}
+
+export async function runLiveCanary() {
+  const evidenceFullPath = clearPreviousCanaryReceipt();
 
   const apiKey = process.env.UGONDU_AIRROOFERS_AI_KEY;
   if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim()) {
