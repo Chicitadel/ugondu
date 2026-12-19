@@ -1,0 +1,428 @@
+<!doctype html>
+<!--
+  Project        : Ugondu — Universal Deployment Intelligence Platform
+  Module         : Official Product Gateway (ugondu.airroofers.eu)
+  File           : web/ugondu.airroofers.eu/index.html
+  Version        : 1.0.0
+  Author         : Ignatus Chika Ujomor & Ujomor Systems Engineering & Governance Authority
+  Organization   : Air Roofers SASU
+  Created Date   : 2026-10-27
+  Last Modified  : 2026-12-19
+  Classification : ENTERPRISE | PUBLIC
+  Governance     : Corporate Policy Governed · Security Reviewed · Brand Manifest Bound
+  Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ugondu (v1.0.0) — Universal Deployment Intelligence Platform | Air Roofers</title>
+  <meta name="description" content="Ugondu v1.0.0 — Universal Multi-Cloud, Container & Shared-Hosting Deployment Intelligence Platform with V9 Zero-Trust Permission Closure, Atomic Rollback, and 5 EUR Editions.">
+  <meta name="author" content="Ignatus Chika Ujomor (Air Roofers SASU / Ujomor Systems Engineering & Governance Authority)">
+  <link rel="canonical" href="https://ugondu.airroofers.eu/">
+  <link rel="icon" type="image/x-icon" href="/assets/brand/favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/ugondu-symbol.svg">
+  <link rel="apple-touch-icon" href="/assets/brand/app-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Ugondu (v1.0.0) — Universal Deployment Intelligence Platform">
+  <meta property="og:description" content="Zero-surprise cloud, container, and shared-hosting deployments with pre-execution IAM permission closure, atomic rollback, and KMS-signed evidence.">
+  <meta property="og:url" content="https://ugondu.airroofers.eu/">
+  <meta property="og:image" content="https://support.airroofers.eu/docs/assets/img/ugondu-og-card.png">
+  <style>
+    :root {
+      --bg: #060b16;
+      --surface: #0c1527;
+      --surface-elev: #111e36;
+      --border: #1e3152;
+      --brand-blue: #02438d;
+      --brand-blue-light: #388bfd;
+      --brand-gold: #f5ae04;
+      --brand-gold-soft: #fde68a;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --subtle: #94a3b8;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    body {
+      background: radial-gradient(circle at 18% 0%, rgba(2, 67, 141, 0.36), transparent 44%),
+                  radial-gradient(circle at 85% 8%, rgba(245, 174, 4, 0.14), transparent 36%),
+                  var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.6;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid var(--brand-gold);
+      outline-offset: 2px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.25rem;
+      background: rgba(6, 11, 22, 0.92);
+      backdrop-filter: blur(10px);
+    }
+    .header-content {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--text);
+      min-height: 44px;
+    }
+    .brand-logo-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 4px 10px;
+      border: 1px solid rgba(245, 174, 4, 0.45);
+    }
+    .brand-logo-chip img {
+      height: 32px;
+      width: auto;
+      display: block;
+    }
+    .badge {
+      font-size: 0.74rem;
+      background: rgba(2, 67, 141, 0.65);
+      border: 1px solid rgba(56, 139, 253, 0.45);
+      color: #dbeafe;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0.45rem 0.85rem;
+      border-radius: 10px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .nav-link:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0.62rem 1.15rem;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .btn-primary {
+      background: var(--brand-gold);
+      color: #06101f;
+      border: 1px solid #fbbf24;
+    }
+    .btn-primary:hover { background: #fbbf24; }
+    .btn-secondary {
+      background: var(--surface-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--brand-blue-light); }
+    main {
+      flex: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 3.25rem;
+      width: 100%;
+    }
+    .hero {
+      text-align: center;
+      margin-bottom: 2.75rem;
+    }
+    .hero-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      padding: 10px 20px;
+      border-radius: 16px;
+      border: 2px solid rgba(245, 174, 4, 0.55);
+      box-shadow: 0 12px 32px rgba(2, 67, 141, 0.35);
+      margin-bottom: 1.25rem;
+    }
+    .hero-mark img {
+      width: 88px;
+      height: 96px;
+      object-fit: contain;
+      display: block;
+    }
+    .hero h1 {
+      font-size: clamp(1.85rem, 4.2vw, 2.85rem);
+      font-weight: 800;
+      line-height: 1.16;
+      margin-bottom: 0.85rem;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+    .hero h1 span {
+      color: var(--brand-gold);
+    }
+    .hero p {
+      font-size: 1.06rem;
+      color: var(--muted);
+      max-width: 740px;
+      margin: 0 auto 1.4rem;
+    }
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .install-strip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.15rem;
+      margin: 0 auto 2.5rem;
+      max-width: 880px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+    .install-strip code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      color: var(--brand-gold-soft);
+      overflow-wrap: anywhere;
+    }
+    .section-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      color: #ffffff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+      gap: 1.15rem;
+      margin-bottom: 2.75rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+    .card h2, .card h3 {
+      font-size: 1.14rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-bottom: 0.45rem;
+    }
+    .card p {
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+    .card a.card-link {
+      color: #7dd3fc;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .card a.card-link:hover { text-decoration: underline; }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+      gap: 0.95rem;
+      margin-bottom: 2.5rem;
+    }
+    .plan-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .plan-card.featured {
+      border-color: var(--brand-gold);
+      background: linear-gradient(180deg, rgba(2, 67, 141, 0.28) 0%, var(--surface) 100%);
+    }
+    .plan-name { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-gold); font-weight: 800; }
+    .plan-price { font-size: 1.75rem; font-weight: 800; color: #ffffff; }
+    .plan-price small { font-size: 0.85rem; color: var(--subtle); font-weight: 600; }
+    .plan-desc { font-size: 0.86rem; color: var(--muted); flex: 1; }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.75rem 1.25rem;
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--subtle);
+      background: var(--surface);
+    }
+    footer a { color: #7dd3fc; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    @media (max-width: 640px) {
+      header { padding: 0.75rem 0.9rem; }
+      main { padding: 1.65rem 0.9rem 2.25rem; }
+      .hero-mark img { width: 74px; height: 80px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <a class="brand-link" href="https://ugondu.airroofers.eu/">
+        <span class="brand-logo-chip">
+          <img src="/assets/brand/ugondu-logo.svg" width="30" height="32" alt="Ugondu Official Logo">
+        </span>
+        <span class="badge">v1.0.0 Enterprise Gateway</span>
+      </a>
+      <nav class="top-nav" aria-label="Primary Ugondu navigation">
+        <a class="nav-link" href="https://support.airroofers.eu/docs/ugondu/">Official Manual</a>
+        <a class="nav-link" href="#editions">EUR Editions</a>
+        <a class="nav-link" href="https://github.com/Chicitadel/ugondu/releases">Releases</a>
+        <a class="nav-link" href="https://policies.airroofers.eu/?product=ugondu">Policies</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-mark">
+        <img src="/assets/brand/ugondu-logo.svg" width="88" height="96" alt="Ugondu — Universal Deployment Intelligence Platform Official Two-Colour Logo">
+      </div>
+      <h1>Zero-Surprise Multi-Cloud &amp; Host <span>Deployment Intelligence</span></h1>
+      <p>Pre-meditated V9 IAM permission closure, KMS-encrypted resource naming reservations, fenced single-writer leases, and atomic rollback across AWS, GCP, Azure, Kubernetes, VPS, cPanel, and DirectAdmin.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://support.airroofers.eu/docs/ugondu/">Read Official v1.0.0 Manual &amp; Bootstrap Guide &rarr;</a>
+        <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#distribution-channels">Install CLI &amp; OCI Containers</a>
+      </div>
+    </section>
+
+    <div class="install-strip" aria-label="Quick CLI installation commands">
+      <code>brew install Chicitadel/tap/ugondu &nbsp;|&nbsp; scoop bucket add airroofers https://github.com/Chicitadel/scoop-bucket &amp;&amp; scoop install ugondu</code>
+      <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#cli-reference">All 23 CLI Commands</a>
+    </div>
+
+    <h2 class="section-title">Core Sovereign Capabilities</h2>
+    <div class="grid">
+      <article class="card">
+        <div>
+          <h3>V9 Zero-Trust Bootstrap Closure</h3>
+          <p>74-artifact detached RSA-PSS/SHA-256 standalone bundle reserves deployer-assigned names in DynamoDB and proves 100% effective IAM closure before <code>APPLY</code>.</p>
+        </div>
+        <a class="card-link" href="https://support.airroofers.eu/docs/ugondu/#bootstrap-guide">Open V9 Bootstrap Guide &rarr;</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <h3>Host Readiness &amp; Telemetry Probe</h3>
+          <p>Deterministic gateway health verification, monotonic lease fencing, and KMS-signed execution receipts for production and staging pipelines.</p>
+        </div>
+        <a class="card-link" href="/health.json">Inspect Health Probe (/health.json) &rarr;</a>
+      </article>
+
+      <article class="card">
+        <div>
+          <h3>AeroBill &amp; Mandatag Federation</h3>
+          <p>Zero product-local billing ledgers. Subscriptions settle in EUR through AeroBill and enforce capabilities fail-closed via Mandatag Ed25519 JWS tokens.</p>
+        </div>
+        <a class="card-link" href="https://policies.airroofers.eu/?product=ugondu&amp;policy=security">Security &amp; Compliance Suite &rarr;</a>
+      </article>
+    </div>
+
+    <h2 class="section-title" id="editions">Active Commercial Editions (EUR · 30-Day Cycle)</h2>
+    <div class="pricing-grid">
+      <article class="plan-card">
+        <span class="plan-name">Free</span>
+        <div class="plan-price">&euro;0 <small>/ 30d</small></div>
+        <p class="plan-desc">Local CLI diagnostics (<code>doctor</code>), offline plan preview, single-project permission gap check &amp; 12 CLI locales.</p>
+        <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#overview-quickstart">Get Started Free</a>
+      </article>
+      <article class="plan-card">
+        <span class="plan-name">Starter</span>
+        <div class="plan-price">&euro;19 <small>/ 30d</small></div>
+        <p class="plan-desc">Single-operator cloud, VPS, cPanel &amp; DirectAdmin deployments with deterministic name reservation and atomic rollback.</p>
+        <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#editions-pricing">View Starter Scope</a>
+      </article>
+      <article class="plan-card featured">
+        <span class="plan-name">Pro</span>
+        <div class="plan-price">&euro;49 <small>/ 30d</small></div>
+        <p class="plan-desc">Multi-environment pipelines, sovereign planning models, V9 role-isolated policy-pack compilation &amp; signed evidence export.</p>
+        <a class="btn btn-primary" href="https://support.airroofers.eu/docs/ugondu/#editions-pricing">Explore Pro Edition</a>
+      </article>
+      <article class="plan-card">
+        <span class="plan-name">Team</span>
+        <div class="plan-price">&euro;149 <small>/ 30d</small></div>
+        <p class="plan-desc">Concurrent multi-operator lease fencing, shared environment locks, delegated approvals &amp; CI release automation.</p>
+        <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#editions-pricing">View Team Scope</a>
+      </article>
+      <article class="plan-card">
+        <span class="plan-name">Enterprise</span>
+        <div class="plan-price">&euro;499 <small>/ 30d</small></div>
+        <p class="plan-desc">Dedicated customer KMS trust roots, IAM Access Analyzer gates, private plugin registries &amp; compliance SLA.</p>
+        <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#editions-pricing">Enterprise Details</a>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Air Roofers SASU. All rights reserved. | Architectural Authority: Ignatus Chika Ujomor</p>
+    <p style="margin-top: 0.45rem;">
+      <a href="https://support.airroofers.eu/docs/ugondu/">Official Documentation</a> &middot;
+      <a href="https://support.airroofers.eu/docs/">Documentation Hub</a> &middot;
+      <a href="https://policies.airroofers.eu/?product=ugondu">Legal &amp; Security Policies</a>
+    </p>
+  </footer>
+</body>
+</html>

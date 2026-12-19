@@ -1,0 +1,36 @@
+{
+  "version": "${VERSION}",
+  "description": "Ugondu — Universal Deployment Intelligence Platform CLI by Air Roofers SASU",
+  "homepage": "https://products.airroofers.eu/ugondu",
+  "license": {
+    "identifier": "Proprietary",
+    "url": "https://policies.airroofers.eu/?product=ugondu"
+  },
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/Chicitadel/ugondu/releases/download/v${VERSION}/ugondu_Windows_x86_64.zip",
+      "hash": "${SHA256_WINDOWS_X64}"
+    },
+    "arm64": {
+      "url": "https://github.com/Chicitadel/ugondu/releases/download/v${VERSION}/ugondu_Windows_arm64.zip",
+      "hash": "${SHA256_WINDOWS_ARM64}"
+    }
+  },
+  "bin": "ugondu.exe",
+  "checkver": {
+    "github": "https://github.com/Chicitadel/ugondu"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/Chicitadel/ugondu/releases/download/v$version/ugondu_Windows_x86_64.zip"
+      },
+      "arm64": {
+        "url": "https://github.com/Chicitadel/ugondu/releases/download/v$version/ugondu_Windows_arm64.zip"
+      }
+    },
+    "hash": {
+      "url": "$baseurl/checksums.txt"
+    }
+  }
+}

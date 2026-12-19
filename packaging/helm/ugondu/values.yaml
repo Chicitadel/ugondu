@@ -1,0 +1,36 @@
+global:
+  imageRegistry: ghcr.io/chicitadel
+  imageTag: "1.0.0"
+  imagePullPolicy: IfNotPresent
+  identityAuthorityUrl: "https://license.airroofers.eu/api/v1"
+  billingAuthorityUrl: "https://billing.airroofers.eu/api/v1"
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+services:
+  engineCore:
+    image: ugondu-engine-core
+    port: 4001
+    replicas: 2
+  billingGateway:
+    image: ugondu-billing-gateway
+    port: 4002
+    replicas: 2
+  pluginManager:
+    image: ugondu-plugin-manager
+    port: 4003
+    replicas: 2
+  eventBus:
+    image: ugondu-event-bus
+    port: 4004
+    replicas: 2
+  repositoryAdapter:
+    image: ugondu-repository-adapter
+    port: 4005
+    replicas: 2

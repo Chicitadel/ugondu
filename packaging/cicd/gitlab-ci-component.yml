@@ -1,0 +1,24 @@
+# ==============================================================================
+# Project        : Ugondu — Universal Deployment Intelligence Platform
+# Module         : GitLab CI/CD Catalog Component Template (CH-20)
+# Author         : Ignatus Chika Ujomor / Ujomor Systems Engineering Authority
+# Organization   : Air Roofers SASU
+# ==============================================================================
+spec:
+  inputs:
+    version:
+      default: "1.0.0"
+      description: "Exact immutable Ugondu CLI version"
+    target:
+      default: "staging"
+      description: "Target environment identifier"
+---
+ugondu-preflight-plan:
+  image: ghcr.io/chicitadel/ugondu-cli:$[[ inputs.version ]]
+  stage: test
+  variables:
+    UGONDU_NON_INTERACTIVE: "1"
+  script:
+    - /ugondu version
+    - /ugondu access diagnose --target "$[[ inputs.target ]]" --non-interactive --json
+    - /ugondu plan --target "$[[ inputs.target ]]" --non-interactive --json

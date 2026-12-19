@@ -1,0 +1,32 @@
+{
+  "name": "@airroofers/ugondu-cli",
+  "version": "1.0.0",
+  "description": "Official SHA-256 verifying thin-client CLI installer wrapper for Ugondu — Universal Deployment Intelligence Platform (Air Roofers SASU).",
+  "author": "Ignatus Chika Ujomor (Air Roofers SASU)",
+  "license": "SEE LICENSE IN https://policies.airroofers.eu/?product=ugondu",
+  "homepage": "https://products.airroofers.eu/ugondu",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Chicitadel/ugondu.git",
+    "directory": "packaging/npm-cli"
+  },
+  "keywords": [
+    "ugondu",
+    "airroofers",
+    "deployment",
+    "zero-trust",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "ugonduBrand": {
+    "logo": "assets/brand/web/ugondu-logo.svg",
+    "icon": "assets/brand/desktop/app-icon.png",
+    "primaryColor": "#02438d",
+    "accentColor": "#f5ae04"
+  },
+  "files": [
+    "install.mjs"
+  ]
+}

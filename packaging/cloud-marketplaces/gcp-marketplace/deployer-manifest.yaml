@@ -1,0 +1,25 @@
+apiVersion: app.k8s.io/v1beta1
+kind: Application
+metadata:
+  name: ugondu-byol
+  annotations:
+    marketplace.cloud.google.com/Click-to-Deploy: "true"
+    eu.airroofers.brand.logo: "assets/brand/web/ugondu-logo.svg"
+    eu.airroofers.brand.icon: "assets/brand/desktop/app-icon.png"
+    eu.airroofers.brand.primary_color: "#02438d"
+    eu.airroofers.brand.accent_color: "#f5ae04"
+spec:
+  descriptor:
+    type: ugondu-universal-deployment-platform
+    version: "1.0.0"
+    description: >-
+      Ugondu — Universal Deployment Intelligence Platform (BYOL via Central Air Roofers
+      AeroBill & Mandatag Ed25519 Entitlement Authority).
+    maintainers:
+      - name: Air Roofers SASU
+        email: engineering@airroofers.eu
+    links:
+      - description: Official Ugondu Manual
+        url: https://support.airroofers.eu/docs/ugondu/
+      - description: Product Gateway
+        url: https://ugondu.airroofers.eu/

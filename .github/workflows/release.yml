@@ -1,6 +1,6 @@
 # =============================================================================
-# Ugondu Platform - Cryptographic Release & CI/CD Pipeline
-# Air Roofers Ltd - Ujomor Systems Engineering Authority
+# Ugondu Platform - Cryptographic Release, OCI Publishing & 21-Channel Pipeline
+# Air Roofers SASU - Ujomor Systems Engineering & Governance Authority
 # Classification: COMMERCIAL | INTERNAL
 #
 # Triggered on: pushed tags (v*)
@@ -16,42 +16,60 @@ on:
 permissions:
   contents: write
   packages: write
-  id-token: write # Required for keyless Cosign and SLSA Provenance
+  id-token: write
 
 jobs:
   release:
-    name: Build, Package & Release
+    name: Build, Package, Sign & Publish Release (21-Channel Matrix)
     runs-on: ubuntu-latest
     outputs:
       hashes: ${{ steps.hash.outputs.hashes }}
+      cli_digest: ${{ steps.oci.outputs.cli_digest }}
+      billing_digest: ${{ steps.oci.outputs.billing_digest }}
+      helm_digest: ${{ steps.helm.outputs.helm_digest }}
     steps:
       - name: Checkout Source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
 
-      - name: Setup Go
+      - name: Setup Node.js 20
+        uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
+        with:
+          node-version: '20'
+
+      - name: Validate 21-Channel Registry & 27-Surface Brand Inventory Before Build
+        run: |
+          node scripts/branding/audit-logo-usage.mjs
+          node scripts/distribution/validate-distribution-channels.mjs
+
+      - name: Setup Go 1.24
         uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
         with:
-          go-version: '1.22'
+          go-version: '1.24'
           cache: true
+          cache-dependency-path: client/go.mod
 
       - name: Install Syft (SBOM generation)
+        id: syft
         uses: anchore/sbom-action/download-syft@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+
+      - name: Expose Syft on PATH
+        run: echo "$(dirname "${{ steps.syft.outputs.cmd }}")" >> "$GITHUB_PATH"
 
       - name: Install Cosign (Cryptographic signing)
         uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb # v3.8.2
         with:
           cosign-release: 'v2.2.3'
 
-      - name: Docker Login
+      - name: Docker Login (GHCR)
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Execute GoReleaser
+      - name: Execute GoReleaser (CH-00 Archives, CH-03 DEB, CH-04 RPM, CH-14 APK, SBOMs, Cosign)
         id: goreleaser
         uses: goreleaser/goreleaser-action@5742e2a039330cbb23ebf35f046f814d4c6ff811 # v5.1.0
         with:
@@ -61,32 +79,348 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
-          # Keyless Cosign is prioritized; otherwise fallback to injected keys:
           COSIGN_EXPERIMENTAL: "true"
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
           COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
 
-      
-      - name: Download Simulation Evidence
-        uses: actions/download-artifact@fa0a91b85d4f404e444e00e005971372dc801d16 # v4.1.8
-        with:
-          name: simulation-evidence
-          path: evidence/
-
-      - name: Upload Evidence to Release
+      - name: Build, Push, SBOM & Sign All 6 GHCR OCI Images (CH-01)
+        id: oci
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload ${{ github.ref_name }} evidence/COR_SIMULATION_EVIDENCE.json evidence/COR_SIMULATION_LOG.txt evidence/COR_SIMULATION_SHA256.txt
+          set -euo pipefail
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          TAG="${GITHUB_REF_NAME#v}"
+          VTAG="${GITHUB_REF_NAME}"
+          SHA_TAG="sha-${GITHUB_SHA::12}"
+          mkdir -p /tmp/oci-cli oci-receipts
 
-      - name: Generate subject for provenance
-        id: hash
+          CLI_BIN="$(find dist -type f -path '*linux_amd64*/ugondu' | head -n 1)"
+          test -n "$CLI_BIN" && test -f "$CLI_BIN"
+          cp "$CLI_BIN" /tmp/oci-cli/ugondu
+          chmod +x /tmp/oci-cli/ugondu
+          cp Dockerfile.cli /tmp/oci-cli/Dockerfile
+
+          CLI_IMG="ghcr.io/${OWNER_LOWER}/ugondu-cli"
+          docker build -f /tmp/oci-cli/Dockerfile \
+            --label "org.opencontainers.image.version=${TAG}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            -t "${CLI_IMG}:${TAG}" -t "${CLI_IMG}:${VTAG}" -t "${CLI_IMG}:${SHA_TAG}" -t "${CLI_IMG}:latest" /tmp/oci-cli
+          for t in "${TAG}" "${VTAG}" "${SHA_TAG}" "latest"; do
+            docker push "${CLI_IMG}:${t}"
+          done
+          CLI_DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${CLI_IMG}:${TAG}")"
+          syft "${CLI_DIGEST}" -o cyclonedx-json > "oci-receipts/sbom-ugondu-cli.cdx.json"
+          COSIGN_EXPERIMENTAL=1 cosign sign --yes "${CLI_DIGEST}"
+          echo "cli_digest=${CLI_DIGEST}" >> "$GITHUB_OUTPUT"
+
+          DIGEST_JSON="{\"version\":\"${TAG}\",\"gitCommit\":\"${GITHUB_SHA}\",\"images\":{\"ugondu-cli\":\"${CLI_DIGEST}\""
+
+          for svc in billing-gateway engine-core event-bus plugin-manager repository-adapter; do
+            IMAGE="ghcr.io/${OWNER_LOWER}/ugondu-${svc}"
+            docker build -f "server/${svc}/Dockerfile" \
+              --label "org.opencontainers.image.version=${TAG}" \
+              --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+              -t "${IMAGE}:${TAG}" -t "${IMAGE}:${VTAG}" -t "${IMAGE}:${SHA_TAG}" -t "${IMAGE}:latest" .
+            for t in "${TAG}" "${VTAG}" "${SHA_TAG}" "latest"; do
+              docker push "${IMAGE}:${t}"
+            done
+            DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:${TAG}")"
+            syft "${DIGEST}" -o cyclonedx-json > "oci-receipts/sbom-ugondu-${svc}.cdx.json"
+            COSIGN_EXPERIMENTAL=1 cosign sign --yes "${DIGEST}"
+            DIGEST_JSON="${DIGEST_JSON},\"ugondu-${svc}\":\"${DIGEST}\""
+            if [ "$svc" = "billing-gateway" ]; then
+              echo "billing_digest=${DIGEST}" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+          DIGEST_JSON="${DIGEST_JSON}}}"
+          printf '%s\n' "$DIGEST_JSON" | jq '.' > oci-receipts/oci-published-digests.json
+
+      - name: Package, Lint & Publish OCI Helm Chart to GHCR (CH-16)
+        id: helm
         env:
-          ARTIFACTS: "${{ steps.goreleaser.outputs.artifacts }}"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          checksum_file=$(echo "$ARTIFACTS" | jq -r '.[] | select(.type=="Checksum") | .path')
-          echo "hashes=$(cat $checksum_file | base64 -w0)" >> "$GITHUB_OUTPUT"
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          TAG="${GITHUB_REF_NAME#v}"
+          helm lint packaging/helm/ugondu
+          helm template ugondu packaging/helm/ugondu >/tmp/helm-rendered.yaml
+          helm package packaging/helm/ugondu --version "${TAG}" --app-version "${TAG}" --destination oci-receipts/
+          echo "${GITHUB_TOKEN}" | helm registry login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          PUSH_OUT="$(helm push "oci-receipts/ugondu-${TAG}.tgz" "oci://ghcr.io/${OWNER_LOWER}/charts" 2>&1)"
+          echo "$PUSH_OUT"
+          HELM_DIGEST="$(echo "$PUSH_OUT" | awk '/Digest:/ {print $2}' | head -n 1)"
+          if [ -n "$HELM_DIGEST" ]; then
+            HELM_REF="ghcr.io/${OWNER_LOWER}/charts/ugondu@${HELM_DIGEST}"
+            COSIGN_EXPERIMENTAL=1 cosign sign --yes "${HELM_REF}"
+            echo "helm_digest=${HELM_REF}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Render SHA-256 Channel Manifests, APT/RPM Repo Indexes & Developer Packages (CH-02..CH-20)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#v}"
+          mkdir -p /tmp/rendered-channels
+
+          node scripts/distribution/render-channel-manifests.mjs \
+            --version "${GITHUB_REF_NAME}" \
+            --checksums dist/checksums.txt \
+            --out-dir /tmp/rendered-channels
+
+          bash packaging/apt/build-apt-repo.sh dist /tmp/rendered-channels/apt-repo
+          bash packaging/rpm/build-rpm-repo.sh dist /tmp/rendered-channels/rpm-repo
+
+          (cd packaging/npm-cli && npm pack --pack-destination /tmp/rendered-channels/)
+          tar -czf oci-receipts/ugondu-rendered-channel-manifests-${TAG}.tar.gz -C /tmp/rendered-channels .
+
+          gh release upload "${GITHUB_REF_NAME}" \
+            oci-receipts/oci-published-digests.json \
+            oci-receipts/sbom-ugondu-*.cdx.json \
+            oci-receipts/ugondu-${TAG}.tgz \
+            oci-receipts/ugondu-rendered-channel-manifests-${TAG}.tar.gz \
+            /tmp/rendered-channels/airroofers-ugondu-cli-*.tgz \
+            docs/governance/evidence/evidence-manifest.json \
+            --clobber
+
+      - name: Generate base64 subjects for SLSA Level 3 provenance
+        id: hash
+        run: |
+          set -euo pipefail
+          test -s dist/checksums.txt
+          echo "hashes=$(base64 -w0 dist/checksums.txt)" >> "$GITHUB_OUTPUT"
+
+  verify-clean-host-channels:
+    name: Clean-Container Channel Verification (CH-01 OCI, CH-03 DEB, CH-04 RPM, CH-14 APK, CH-16 Helm)
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb # v3.8.2
+        with:
+          cosign-release: 'v2.2.3'
+
+      - name: Docker Login (GHCR Read)
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify CH-01 OCI, CH-03 DEB, CH-04 RPM, CH-08 Snap, CH-14 APK & CH-16 Helm on Clean Environments
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLI_DIGEST: ${{ needs.release.outputs.cli_digest }}
+          BILLING_DIGEST: ${{ needs.release.outputs.billing_digest }}
+          HELM_DIGEST: ${{ needs.release.outputs.helm_digest }}
+        run: |
+          set -euo pipefail
+          VER="${GITHUB_REF_NAME#v}"
+          VTAG="${GITHUB_REF_NAME}"
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          mkdir -p /tmp/rel-verify
+
+          # 1. CH-01: Cosign keyless verification + pull-by-digest execution + brand labels + /health/ready
+          cosign verify \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp "https://github.com/${GITHUB_REPOSITORY}/.*" \
+            "${CLI_DIGEST}" >/tmp/rel-verify/cosign-cli.json
+
+          cosign verify \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp "https://github.com/${GITHUB_REPOSITORY}/.*" \
+            "${BILLING_DIGEST}" >/tmp/rel-verify/cosign-billing.json
+
+          OCI_CLI_VER="$(docker run --rm "${CLI_DIGEST}" version)"
+          VENDOR_LBL="$(docker image inspect --format='{{index .Config.Labels "org.opencontainers.image.vendor"}}' "${CLI_DIGEST}")"
+          COLOR_LBL="$(docker image inspect --format='{{index .Config.Labels "eu.airroofers.brand.primary_color"}}' "${CLI_DIGEST}")"
+          test "$VENDOR_LBL" = "Air Roofers SASU"
+          test "$COLOR_LBL" = "#02438d"
+
+          BG_USER="$(docker image inspect --format='{{.Config.User}}' "${BILLING_DIGEST}")"
+          test "$BG_USER" = "node"
+          docker run -d --name ug-bg-clean -p 14002:4002 \
+            -e PORT=4002 \
+            -e IDENTITY_AUTHORITY_URL=https://license.airroofers.eu/api/v1 \
+            -e BILLING_AUTHORITY_URL=https://billing.airroofers.eu/api/v1 \
+            "${BILLING_DIGEST}"
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:14002/health/ready >/tmp/rel-verify/bg-health.json 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          test -s /tmp/rel-verify/bg-health.json
+          docker rm -f ug-bg-clean
+
+          # Download release DEB, RPM, APK, checksums & verify blob signature
+          gh release download "${VTAG}" --dir /tmp/rel-verify \
+            --pattern "checksums.txt*" \
+            --pattern "*linux_amd64.deb" \
+            --pattern "*linux_amd64.rpm" \
+            --pattern "*linux_amd64.apk"
+
+          (
+            cd /tmp/rel-verify
+            cosign verify-blob \
+              --certificate checksums.txt.pem \
+              --signature checksums.txt.sig \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+              --certificate-identity-regexp "https://github.com/${GITHUB_REPOSITORY}/.*" \
+              checksums.txt
+            DEB_FILE="$(ls ugondu_*_linux_amd64.deb | head -n 1)"
+            RPM_FILE="$(ls ugondu_*_linux_amd64.rpm | head -n 1)"
+            APK_FILE="$(ls ugondu_*_linux_amd64.apk | head -n 1)"
+            grep "  ${DEB_FILE}\$" checksums.txt | sha256sum -c -
+            grep "  ${RPM_FILE}\$" checksums.txt | sha256sum -c -
+            grep "  ${APK_FILE}\$" checksums.txt | sha256sum -c -
+            echo "${DEB_FILE}" > deb_name.txt
+            echo "${RPM_FILE}" > rpm_name.txt
+            echo "${APK_FILE}" > apk_name.txt
+          )
+          DEB_FILE="$(cat /tmp/rel-verify/deb_name.txt)"
+          RPM_FILE="$(cat /tmp/rel-verify/rpm_name.txt)"
+          APK_FILE="$(cat /tmp/rel-verify/apk_name.txt)"
+          DEB_SHA="$(sha256sum "/tmp/rel-verify/${DEB_FILE}" | awk '{print $1}')"
+          RPM_SHA="$(sha256sum "/tmp/rel-verify/${RPM_FILE}" | awk '{print $1}')"
+          APK_SHA="$(sha256sum "/tmp/rel-verify/${APK_FILE}" | awk '{print $1}')"
+
+          # 2. CH-03: Clean Debian 12 & Ubuntu 24.04 install -> version -> brand files -> remove -> purge
+          for distro in debian:12-slim ubuntu:24.04; do
+            docker run --rm -v /tmp/rel-verify:/pkg:ro "$distro" bash -euxc "
+              dpkg -i /pkg/${DEB_FILE}
+              /usr/bin/ugondu version
+              /usr/bin/ugondu --help >/dev/null
+              test -f /usr/share/applications/ugondu.desktop
+              test -f /usr/share/icons/hicolor/256x256/apps/ugondu.png
+              test -f /usr/share/icons/hicolor/scalable/apps/ugondu.svg
+              dpkg -r ugondu
+              test ! -e /usr/bin/ugondu
+              dpkg -i /pkg/${DEB_FILE}
+              dpkg -P ugondu
+              test ! -e /usr/bin/ugondu
+            "
+          done
+
+          # 3. CH-04: Clean Rocky Linux 9 RPM install -> version -> brand files -> erase
+          docker run --rm -v /tmp/rel-verify:/pkg:ro rockylinux:9 bash -euxc "
+            rpm -ivh /pkg/${RPM_FILE}
+            /usr/bin/ugondu version
+            /usr/bin/ugondu --help >/dev/null
+            test -f /usr/share/applications/ugondu.desktop
+            test -f /usr/share/icons/hicolor/256x256/apps/ugondu.png
+            rpm -e ugondu
+            test ! -e /usr/bin/ugondu
+          "
+
+          # 4. CH-14: Clean Alpine Linux 3.20 APK install -> version -> brand files -> del
+          docker run --rm -v /tmp/rel-verify:/pkg:ro alpine:3.20 sh -euxc "
+            apk add --allow-untrusted /pkg/${APK_FILE}
+            /usr/bin/ugondu version
+            /usr/bin/ugondu --help >/dev/null
+            test -f /usr/share/icons/hicolor/256x256/apps/ugondu.png
+            apk del ugondu
+            test ! -e /usr/bin/ugondu
+          "
+
+          # 5. CH-16: Clean Helm OCI chart pull & template verification
+          echo "${GITHUB_TOKEN}" | helm registry login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          helm pull "oci://ghcr.io/${OWNER_LOWER}/charts/ugondu" --version "${VER}" --destination /tmp/rel-verify/helm-pull
+          helm template ugondu "/tmp/rel-verify/helm-pull/ugondu-${VER}.tgz" >/tmp/rel-verify/helm-pulled-rendered.yaml
+          grep -q 'ghcr.io/chicitadel/ugondu-engine-core' /tmp/rel-verify/helm-pulled-rendered.yaml
+
+          # 6. CH-08: Snap strict confinement & brand asset structural check
+          grep -q '^confinement: strict$' packaging/snap/snapcraft.yaml
+          grep -q '^grade: stable$' packaging/snap/snapcraft.yaml
+          grep -q '^icon: assets/brand/desktop/app-icon.png$' packaging/snap/snapcraft.yaml
+          ! grep -q 'daemon:' packaging/snap/snapcraft.yaml
+
+          jq -n \
+            --arg ver "$VER" \
+            --arg sha "$GITHUB_SHA" \
+            --arg runId "$GITHUB_RUN_ID" \
+            --arg cliDigest "$CLI_DIGEST" \
+            --arg billingDigest "$BILLING_DIGEST" \
+            --arg helmDigest "$HELM_DIGEST" \
+            --arg ociVer "$OCI_CLI_VER" \
+            --arg debFile "$DEB_FILE" \
+            --arg debSha "$DEB_SHA" \
+            --arg rpmFile "$RPM_FILE" \
+            --arg rpmSha "$RPM_SHA" \
+            --arg apkFile "$APK_FILE" \
+            --arg apkSha "$APK_SHA" \
+            '{
+              schemaVersion: "1.1.0",
+              releaseTag: ("v" + $ver),
+              gitCommit: $sha,
+              githubRunId: $runId,
+              verifiedAtUtc: (now | todateiso8601),
+              channels: {
+                "CH-00_GITHUB_RELEASES": {
+                  status: "PUBLISHED_AND_COSIGN_BLOB_VERIFIED",
+                  checksumsBlobOidcVerified: true
+                },
+                "CH-01_GHCR_OCI": {
+                  status: "PUBLISHED_AND_CLEAN_CONTAINER_VERIFIED",
+                  cliDigest: $cliDigest,
+                  billingGatewayDigest: $billingDigest,
+                  cosignOidcVerified: true,
+                  nonRootRuntimeUser: "node",
+                  cliVersionOutput: $ociVer,
+                  healthReadyVerified: true
+                },
+                "CH-03_DEBIAN_DEB": {
+                  status: "ARTIFACT_PUBLISHED_AND_CLEAN_CONTAINER_VERIFIED",
+                  package: $debFile,
+                  sha256: $debSha,
+                  cleanContainersVerified: ["debian:12-slim", "ubuntu:24.04"],
+                  lifecycleVerified: ["install", "version", "brand_icons", "remove", "reinstall", "purge"]
+                },
+                "CH-04_RPM_DNF": {
+                  status: "ARTIFACT_PUBLISHED_AND_CLEAN_CONTAINER_VERIFIED",
+                  package: $rpmFile,
+                  sha256: $rpmSha,
+                  cleanContainersVerified: ["rockylinux:9"],
+                  lifecycleVerified: ["install", "version", "brand_icons", "erase"]
+                },
+                "CH-08_SNAP": {
+                  status: "STRICT_CONFINEMENT_SPEC_VERIFIED_STORE_AUTH_GATED",
+                  confinement: "strict",
+                  daemonFreeCli: true,
+                  storePublicationBlocker: "Requires external Canonical Snapcraft Store credentials (SNAPCRAFT_STORE_CREDENTIALS)"
+                },
+                "CH-14_ALPINE_APK": {
+                  status: "ARTIFACT_PUBLISHED_AND_CLEAN_CONTAINER_VERIFIED",
+                  package: $apkFile,
+                  sha256: $apkSha,
+                  cleanContainersVerified: ["alpine:3.20"],
+                  lifecycleVerified: ["apk_add", "version", "brand_icons", "apk_del"]
+                },
+                "CH-16_HELM_OCI": {
+                  status: "PUBLISHED_TO_GHCR_AND_CLEAN_PULL_VERIFIED",
+                  chartOciDigest: $helmDigest,
+                  helmLintAndTemplateVerified: true
+                }
+              }
+            }' > channel-clean-host-receipts.json
+
+          gh release upload "${VTAG}" channel-clean-host-receipts.json --clobber
+
+      - name: Upload Clean-Host Channel Receipts Artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ugondu-channel-clean-host-receipts-${{ github.ref_name }}
+          path: channel-clean-host-receipts.json
+          retention-days: 90
 
   slsa-provenance:
     name: Generate SLSA Provenance

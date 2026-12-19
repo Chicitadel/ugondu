@@ -1,0 +1,28 @@
+{
+  "schemaVersion": "1.0.0",
+  "channelId": "CH-13",
+  "sourceRegistry": "ghcr.io/chicitadel",
+  "promotionPolicy": "DIGEST_PRESERVING_COSIGN_COPY_ONLY_ZERO_REBUILD",
+  "images": [
+    "ugondu-cli",
+    "ugondu-engine-core",
+    "ugondu-billing-gateway",
+    "ugondu-plugin-manager",
+    "ugondu-event-bus",
+    "ugondu-repository-adapter"
+  ],
+  "destinations": [
+    {
+      "id": "docker-hub",
+      "registry": "docker.io",
+      "namespace": "airroofers",
+      "requiredEnv": ["DOCKERHUB_USERNAME", "DOCKERHUB_TOKEN"]
+    },
+    {
+      "id": "amazon-ecr-public",
+      "registry": "public.ecr.aws",
+      "namespace": "airroofers",
+      "requiredEnv": ["ECR_PUBLIC_PUSH_ROLE_ARN"]
+    }
+  ]
+}
