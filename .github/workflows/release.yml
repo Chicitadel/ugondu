@@ -299,12 +299,14 @@ jobs:
             --certificate-identity-regexp "https://github.com/${GITHUB_REPOSITORY}/.*" \
             "${BILLING_DIGEST}" >/tmp/rel-verify/cosign-billing.json
 
+          docker pull "${CLI_DIGEST}"
           OCI_CLI_VER="$(docker run --rm "${CLI_DIGEST}" version)"
           VENDOR_LBL="$(docker image inspect --format='{{index .Config.Labels "org.opencontainers.image.vendor"}}' "${CLI_DIGEST}")"
           COLOR_LBL="$(docker image inspect --format='{{index .Config.Labels "eu.airroofers.brand.primary_color"}}' "${CLI_DIGEST}")"
           test "$VENDOR_LBL" = "Air Roofers SASU"
           test "$COLOR_LBL" = "#02438d"
 
+          docker pull "${BILLING_DIGEST}"
           BG_USER="$(docker image inspect --format='{{.Config.User}}' "${BILLING_DIGEST}")"
           test "$BG_USER" = "node"
           docker run -d --name ug-bg-clean -p 14002:4002 \
