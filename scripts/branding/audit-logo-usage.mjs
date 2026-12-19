@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /******************************************************************************
  * Project        : Ugondu — Universal Delivery Operating System
- * Module         : Branding / Usage & Zero-Pollution Audit Script
+ * Module         : Branding / Consumer Inventory, OCI & Zero-Pollution Auditor
  * File           : audit-logo-usage.mjs
- * Version        : 1.0.0
+ * Version        : 2.0.0
  * Author         : Ujomor Systems Engineering & Governance Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2026-10-20
- * Last Modified  : 2026-10-20
+ * Last Modified  : 2026-12-19
  * Classification : ENTERPRISE | INTERNAL
  *
  * Governance:
@@ -30,40 +30,131 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '../..');
+const DEFAULT_INVENTORY_REL = 'config/brand/consumer-inventory.json';
+const MANIFEST_REL = 'assets/brand/manifest.json';
 
-function block(msg) {
-  console.error(`[FAIL] Logo Usage Audit Error: ${msg}`);
-  process.exit(1);
+function collectManifestAssets(obj, acc = new Set()) {
+  if (typeof obj === 'string') {
+    acc.add(obj.replace(/\\/g, '/'));
+  } else if (obj && typeof obj === 'object') {
+    for (const val of Object.values(obj)) {
+      collectManifestAssets(val, acc);
+    }
+  }
+  return acc;
 }
 
-export function auditLogoUsage() {
-  // 1. Audit README.md references authoritative brand logo
-  const readmePath = path.join(ROOT, 'README.md');
-  if (!fs.existsSync(readmePath)) block('README.md missing');
-  const readme = fs.readFileSync(readmePath, 'utf8');
-  if (!readme.includes('assets/brand/web/ugondu-logo.svg') && !readme.includes('assets/brand/documentation/ugondu-logo.svg')) {
-    block('README.md does not reference authoritative brand logo');
+export function auditLogoUsage(options = {}) {
+  const rootDir = options.rootDir ? path.resolve(options.rootDir) : ROOT;
+  const inventoryPath = options.inventoryPath
+    ? path.resolve(options.inventoryPath)
+    : path.join(rootDir, DEFAULT_INVENTORY_REL);
+  const manifestPath = path.join(rootDir, MANIFEST_REL);
+
+  if (!fs.existsSync(manifestPath)) {
+    throw new Error(`Missing authoritative brand manifest: ${MANIFEST_REL}`);
+  }
+  if (!fs.existsSync(inventoryPath)) {
+    throw new Error(`Missing brand consumer inventory: ${path.relative(rootDir, inventoryPath)}`);
   }
 
-  // 2. Audit .goreleaser.yml references assets/brand/
-  const goreleaserPath = path.join(ROOT, '.goreleaser.yml');
-  if (!fs.existsSync(goreleaserPath)) block('.goreleaser.yml missing');
-  const goreleaser = fs.readFileSync(goreleaserPath, 'utf8');
-  if (!goreleaser.includes('assets/brand')) {
-    block('.goreleaser.yml does not package assets/brand/');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8'));
+
+  if (inventory.soleAssetAuthority !== MANIFEST_REL) {
+    throw new Error(`Consumer inventory must bind to soleAssetAuthority "${MANIFEST_REL}"`);
   }
 
-  // 3. Verify server/shared/index.ts exports brand logo helper
-  const sharedIndexPath = path.join(ROOT, 'server/shared/index.ts');
-  const sharedIndex = fs.readFileSync(sharedIndexPath, 'utf8');
-  if (!sharedIndex.includes("export * from './brand/logo';")) {
-    block("server/shared/index.ts missing export for './brand/logo'");
+  const primaryHex = String(manifest.approvedColors?.primaryBlue?.hex || '').toLowerCase();
+  const accentHex = String(manifest.approvedColors?.goldenYellow?.hex || '').toLowerCase();
+  if (primaryHex !== '#02438d' || accentHex !== '#f5ae04') {
+    throw new Error(`Brand manifest approved colors drifted (${primaryHex}, ${accentHex})`);
+  }
+  if (
+    String(inventory.approvedColors?.primaryBlue || '').toLowerCase() !== primaryHex ||
+    String(inventory.approvedColors?.goldenYellow || '').toLowerCase() !== accentHex
+  ) {
+    throw new Error('Consumer inventory approvedColors do not match assets/brand/manifest.json');
   }
 
-  console.log('[PASS] Logo usage audit: authoritative references verified across README, packaging, and shared components.');
-  return { status: 'PASS' };
+  const approvedAssets = collectManifestAssets(manifest.assets);
+  const consumers = Array.isArray(inventory.consumers) ? inventory.consumers : [];
+  if (consumers.length === 0) {
+    throw new Error('Brand consumer inventory contains zero consumer surfaces');
+  }
+
+  const seenIds = new Set();
+  for (const consumer of consumers) {
+    if (!consumer.id || seenIds.has(consumer.id)) {
+      throw new Error(`Duplicate or missing consumer ID: ${consumer.id}`);
+    }
+    seenIds.add(consumer.id);
+
+    const targetAbs = path.resolve(rootDir, consumer.targetPath || '');
+    if (!consumer.targetPath || !targetAbs.startsWith(rootDir + path.sep) || !fs.existsSync(targetAbs)) {
+      throw new Error(`Consumer ${consumer.id} target file missing or outside repository: ${consumer.targetPath}`);
+    }
+
+    for (const ref of consumer.assetRefs || []) {
+      const normalizedRef = String(ref).replace(/\\/g, '/');
+      if (!approvedAssets.has(normalizedRef)) {
+        throw new Error(`Consumer ${consumer.id} references unapproved asset "${normalizedRef}" not in ${MANIFEST_REL}`);
+      }
+      const assetAbs = path.join(rootDir, 'assets/brand', normalizedRef);
+      if (!fs.existsSync(assetAbs)) {
+        throw new Error(`Consumer ${consumer.id} asset missing on disk: assets/brand/${normalizedRef}`);
+      }
+    }
+
+    const content = fs.readFileSync(targetAbs, 'utf8');
+
+    if (Array.isArray(consumer.requiredAnySubstrings) && consumer.requiredAnySubstrings.length > 0) {
+      const matched = consumer.requiredAnySubstrings.some((needle) => content.includes(needle));
+      if (!matched) {
+        throw new Error(
+          `Consumer ${consumer.id} (${consumer.targetPath}) missing required reference (one of: ${consumer.requiredAnySubstrings.join(', ')})`
+        );
+      }
+    }
+
+    for (const needle of consumer.requiredSubstrings || []) {
+      if (!content.includes(needle)) {
+        throw new Error(`Consumer ${consumer.id} (${consumer.targetPath}) missing required token: ${needle}`);
+      }
+    }
+
+    for (const banned of consumer.prohibitedSubstrings || []) {
+      if (content.includes(banned)) {
+        throw new Error(`Consumer ${consumer.id} (${consumer.targetPath}) contains prohibited token: ${banned}`);
+      }
+    }
+
+    if (consumer.requireOciBrandLabels) {
+      const requiredOciLabels = [
+        'eu.airroofers.brand.logo="assets/brand/web/ugondu-logo.svg"',
+        'eu.airroofers.brand.symbol="assets/brand/web/ugondu-symbol.svg"',
+        `eu.airroofers.brand.primary_color="${primaryHex}"`,
+        `eu.airroofers.brand.accent_color="${accentHex}"`
+      ];
+      for (const label of requiredOciLabels) {
+        if (!content.toLowerCase().includes(label.toLowerCase())) {
+          throw new Error(`OCI consumer ${consumer.id} (${consumer.targetPath}) missing canonical brand label: ${label}`);
+        }
+      }
+    }
+  }
+
+  console.log(
+    `[PASS] Logo usage audit: ${consumers.length} consumer surfaces verified against sole authority ${MANIFEST_REL}.`
+  );
+  return { status: 'PASS', consumerCount: consumers.length };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  auditLogoUsage();
+  try {
+    auditLogoUsage();
+  } catch (err) {
+    console.error(`[FAIL] Logo Usage Audit Error: ${err.message}`);
+    process.exit(1);
+  }
 }

@@ -1,0 +1,269 @@
+{
+  "$schema": "https://specs.airroofers.eu/governance/brand-consumer-inventory-1.0.0.json",
+  "schemaVersion": "1.0.0",
+  "product": "Ugondu",
+  "organization": "Air Roofers SASU",
+  "soleAssetAuthority": "assets/brand/manifest.json",
+  "checksumAuthority": "assets/brand/checksums.sha256",
+  "approvedColors": {
+    "primaryBlue": "#02438d",
+    "goldenYellow": "#f5ae04"
+  },
+  "consumers": [
+    {
+      "id": "BRAND-SURF-001",
+      "surface": "repository-readme",
+      "targetPath": "README.md",
+      "variant": "full",
+      "expectedDimensions": { "width": 240, "height": 108 },
+      "assetRefs": ["web/ugondu-logo.svg"],
+      "altTextRequired": true,
+      "applicableToCurrentRelease": true,
+      "requiredAnySubstrings": [
+        "assets/brand/web/ugondu-logo.svg",
+        "assets/brand/documentation/ugondu-logo.svg"
+      ],
+      "requiredSubstrings": ["alt="],
+      "validationMethod": "static-markup-and-authority-check"
+    },
+    {
+      "id": "BRAND-SURF-002",
+      "surface": "shared-wcag-html-renderer",
+      "targetPath": "server/shared/index.ts",
+      "variant": "full+symbol",
+      "expectedDimensions": { "width": 160, "height": 72 },
+      "assetRefs": [
+        "web/ugondu-logo.svg",
+        "web/ugondu-logo.png",
+        "web/ugondu-symbol.svg",
+        "web/ugondu-symbol.png"
+      ],
+      "altTextRequired": true,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": ["export * from './brand/logo';"],
+      "validationMethod": "runtime-wcag-component-test"
+    },
+    {
+      "id": "BRAND-SURF-003",
+      "surface": "cli-machine-clean-output",
+      "targetPath": "client/cmd/cli.go",
+      "variant": "machine-clean-no-banner",
+      "expectedDimensions": null,
+      "assetRefs": [],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": ["UGONDU_NON_INTERACTIVE"],
+      "prohibitedSubstrings": ["assets/brand/source/ugondu-logo-master.png"],
+      "validationMethod": "non-interactive-stream-cleanliness"
+    },
+    {
+      "id": "BRAND-SURF-004",
+      "surface": "goreleaser-archives-and-nfpms",
+      "targetPath": ".goreleaser.yml",
+      "variant": "desktop-icon+symbol",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["desktop/app-icon.png", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "assets/brand/**/*",
+        "assets/brand/desktop/app-icon.png",
+        "assets/brand/web/ugondu-symbol.svg",
+        "packaging/brand/ugondu.desktop",
+        "owner: Chicitadel",
+        "name: homebrew-tap",
+        "name: scoop-bucket"
+      ],
+      "validationMethod": "package-manifest-and-publisher-check"
+    },
+    {
+      "id": "BRAND-SURF-005",
+      "surface": "freedesktop-desktop-entry",
+      "targetPath": "packaging/brand/ugondu.desktop",
+      "variant": "desktop-icon",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["desktop/app-icon.png", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "Name=Ugondu",
+        "Icon=ugondu",
+        "Terminal=true"
+      ],
+      "validationMethod": "desktop-entry-metadata-check"
+    },
+    {
+      "id": "BRAND-SURF-006",
+      "surface": "chocolatey-nuspec",
+      "targetPath": "packaging/chocolatey/ugondu.nuspec",
+      "variant": "desktop-icon",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["desktop/app-icon.png"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "<id>ugondu</id>",
+        "<authors>Air Roofers SASU</authors>",
+        "assets/brand/desktop/app-icon.png"
+      ],
+      "validationMethod": "nuspec-icon-and-vendor-check"
+    },
+    {
+      "id": "BRAND-SURF-007",
+      "surface": "snapcraft-manifest",
+      "targetPath": "packaging/snap/snapcraft.yaml",
+      "variant": "desktop-icon",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["desktop/app-icon.png"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "name: ugondu",
+        "confinement: strict",
+        "icon: assets/brand/desktop/app-icon.png"
+      ],
+      "validationMethod": "snapcraft-icon-and-confinement-check"
+    },
+    {
+      "id": "BRAND-SURF-008",
+      "surface": "winget-manifest-template",
+      "targetPath": "packaging/winget/AirRoofers.Ugondu.template.yaml",
+      "variant": "publisher-identity",
+      "expectedDimensions": null,
+      "assetRefs": [],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "PackageIdentifier: AirRoofers.Ugondu",
+        "Publisher: Air Roofers SASU",
+        "PackageName: Ugondu",
+        "InstallerType: zip"
+      ],
+      "prohibitedSubstrings": ["InstallerType: msix"],
+      "validationMethod": "winget-publisher-and-installer-type-check"
+    },
+    {
+      "id": "BRAND-SURF-009",
+      "surface": "flatpak-prestaged-gui-spec",
+      "targetPath": "packaging/flatpak/eu.airroofers.Ugondu.yml",
+      "variant": "desktop-icon+symbol",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["desktop/app-icon.png", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": false,
+      "disposition": "NOT_APPLICABLE_CLI_ONLY",
+      "requiredSubstrings": [
+        "app-id: eu.airroofers.Ugondu",
+        "assets/brand/desktop/app-icon.png",
+        "assets/brand/web/ugondu-symbol.svg",
+        "NOT_APPLICABLE"
+      ],
+      "validationMethod": "form-factor-gated-manifest-check"
+    },
+    {
+      "id": "BRAND-SURF-010",
+      "surface": "oci-dockerfile-cli",
+      "targetPath": "Dockerfile.cli",
+      "variant": "oci-labels",
+      "expectedDimensions": null,
+      "assetRefs": ["web/ugondu-logo.svg", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requireOciBrandLabels": true,
+      "requiredSubstrings": [
+        "org.opencontainers.image.vendor=\"Air Roofers SASU\""
+      ],
+      "validationMethod": "oci-brand-label-and-color-check"
+    },
+    {
+      "id": "BRAND-SURF-011",
+      "surface": "oci-dockerfile-server",
+      "targetPath": "Dockerfile.server",
+      "variant": "oci-labels",
+      "expectedDimensions": null,
+      "assetRefs": ["web/ugondu-logo.svg", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requireOciBrandLabels": true,
+      "requiredSubstrings": [
+        "org.opencontainers.image.vendor=\"Air Roofers SASU\""
+      ],
+      "validationMethod": "oci-brand-label-and-color-check"
+    },
+    {
+      "id": "BRAND-SURF-012",
+      "surface": "oci-dockerfile-engine-core",
+      "targetPath": "server/engine-core/Dockerfile",
+      "variant": "oci-labels",
+      "expectedDimensions": null,
+      "assetRefs": ["web/ugondu-logo.svg", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requireOciBrandLabels": true,
+      "requiredSubstrings": [
+        "org.opencontainers.image.vendor=\"Air Roofers SASU\""
+      ],
+      "validationMethod": "oci-brand-label-and-color-check"
+    },
+    {
+      "id": "BRAND-SURF-013",
+      "surface": "oci-dockerfile-billing-gateway",
+      "targetPath": "server/billing-gateway/Dockerfile",
+      "variant": "oci-labels",
+      "expectedDimensions": null,
+      "assetRefs": ["web/ugondu-logo.svg", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requireOciBrandLabels": true,
+      "requiredSubstrings": [
+        "org.opencontainers.image.vendor=\"Air Roofers SASU\""
+      ],
+      "validationMethod": "oci-brand-label-and-color-check"
+    },
+    {
+      "id": "BRAND-SURF-014",
+      "surface": "oci-dockerfile-plugin-manager",
+      "targetPath": "server/plugin-manager/Dockerfile",
+      "variant": "oci-labels",
+      "expectedDimensions": null,
+      "assetRefs": ["web/ugondu-logo.svg", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requireOciBrandLabels": true,
+      "requiredSubstrings": [
+        "org.opencontainers.image.vendor=\"Air Roofers SASU\""
+      ],
+      "validationMethod": "oci-brand-label-and-color-check"
+    },
+    {
+      "id": "BRAND-SURF-015",
+      "surface": "oci-dockerfile-event-bus",
+      "targetPath": "server/event-bus/Dockerfile",
+      "variant": "oci-labels",
+      "expectedDimensions": null,
+      "assetRefs": ["web/ugondu-logo.svg", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requireOciBrandLabels": true,
+      "requiredSubstrings": [
+        "org.opencontainers.image.vendor=\"Air Roofers SASU\""
+      ],
+      "validationMethod": "oci-brand-label-and-color-check"
+    },
+    {
+      "id": "BRAND-SURF-016",
+      "surface": "oci-dockerfile-repository-adapter",
+      "targetPath": "server/repository-adapter/Dockerfile",
+      "variant": "oci-labels",
+      "expectedDimensions": null,
+      "assetRefs": ["web/ugondu-logo.svg", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requireOciBrandLabels": true,
+      "requiredSubstrings": [
+        "org.opencontainers.image.vendor=\"Air Roofers SASU\""
+      ],
+      "validationMethod": "oci-brand-label-and-color-check"
+    }
+  ]
+}

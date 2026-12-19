@@ -133,6 +133,13 @@ jobs:
       - name: Release integrity
         run: npm run verify:release-integrity
 
+      - name: Verify brand assets and consumer inventory
+        run: |
+          node scripts/branding/validate-assets.mjs
+          node scripts/branding/audit-logo-usage.mjs
+          node --test tests/branding/asset-integrity.test.js
+          node tests/branding/brand-consistency.test.js
+
       - name: Verify COR signing trust root
         if: github.event_name == 'workflow_dispatch' && inputs.run_aws_physical_qualification == true && vars.AWS_PHYSICAL_QUALIFICATION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase4/production-hardening') && !(vars.UGONDU_COR_KMS_KEY_ID != '' && vars.UGONDU_COR_KMS_SIGNER_ROLE_ARN != '')
         env:

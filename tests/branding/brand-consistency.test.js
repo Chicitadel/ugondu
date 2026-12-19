@@ -107,6 +107,57 @@ async function runBrandConsistencyTests() {
     assert.ok(arHtml.includes('نظام تشغيل التوصيل الشامل') || arHtml.includes('Ugondu'));
   });
 
+  await check('CONS-006', 'Machine-readable consumer inventory covers all OCI, packaging, CLI, and web surfaces', () => {
+    const res = auditLogoUsage();
+    assert.strictEqual(res.status, 'PASS');
+    assert.ok(res.consumerCount >= 16, `Expected >= 16 brand consumer surfaces, got ${res.consumerCount}`);
+  });
+
+  await check('CONS-007', 'Negative gate: consumer referencing unapproved asset outside manifest.json fails closed', () => {
+    const os = require('os');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-brand-neg-asset-'));
+    try {
+      const inv = JSON.parse(fs.readFileSync(path.join(ROOT, 'config/brand/consumer-inventory.json'), 'utf8'));
+      inv.consumers[0].assetRefs = ['web/unapproved-rogue-logo.svg'];
+      const badInvPath = path.join(tmpDir, 'bad-inventory.json');
+      fs.writeFileSync(badInvPath, JSON.stringify(inv, null, 2));
+      assert.throws(() => auditLogoUsage({ inventoryPath: badInvPath }), /unapproved asset/);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  await check('CONS-008', 'Negative gate: OCI surface missing canonical brand label or color fails closed', () => {
+    const os = require('os');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ugondu-brand-neg-oci-'));
+    try {
+      fs.mkdirSync(path.join(tmpDir, 'assets/brand/web'), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, 'assets/brand/manifest.json'), path.join(tmpDir, 'assets/brand/manifest.json'));
+      fs.copyFileSync(path.join(ROOT, 'assets/brand/web/ugondu-logo.svg'), path.join(tmpDir, 'assets/brand/web/ugondu-logo.svg'));
+      fs.copyFileSync(path.join(ROOT, 'assets/brand/web/ugondu-symbol.svg'), path.join(tmpDir, 'assets/brand/web/ugondu-symbol.svg'));
+      fs.writeFileSync(
+        path.join(tmpDir, 'Dockerfile.cli'),
+        'FROM scratch\nLABEL org.opencontainers.image.vendor="Air Roofers SASU" eu.airroofers.brand.primary_color="#000000"\n'
+      );
+      const badInvPath = path.join(tmpDir, 'oci-inventory.json');
+      fs.writeFileSync(badInvPath, JSON.stringify({
+        soleAssetAuthority: 'assets/brand/manifest.json',
+        approvedColors: { primaryBlue: '#02438d', goldenYellow: '#f5ae04' },
+        consumers: [{
+          id: 'TEST-OCI-DRIFT',
+          surface: 'oci-dockerfile-cli',
+          targetPath: 'Dockerfile.cli',
+          assetRefs: ['web/ugondu-logo.svg', 'web/ugondu-symbol.svg'],
+          requireOciBrandLabels: true,
+          requiredSubstrings: ['org.opencontainers.image.vendor="Air Roofers SASU"']
+        }]
+      }, null, 2));
+      assert.throws(() => auditLogoUsage({ rootDir: tmpDir, inventoryPath: badInvPath }), /missing canonical brand label/);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
   console.log('══════════════════════════════════════════════════════════════');
   console.log(` Brand Consistency Results: ${passed} passed, ${failed} failed `);
   console.log('══════════════════════════════════════════════════════════════');

@@ -1,3 +1,6 @@
+# Form-factor gate (CH-09): NOT_APPLICABLE for CLI-only Ugondu v1.0.0 release.
+# Retained solely as a pre-staged sandbox/AppStream specification gated on an
+# approved native Desktop GUI client; never publish as a CLI wrapper.
 app-id: eu.airroofers.Ugondu
 runtime: org.freedesktop.Platform
 runtime-version: '23.08'

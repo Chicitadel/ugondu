@@ -303,16 +303,16 @@ Extend the existing branding validators rather than creating a second asset auth
 
 | Evidence ID | Observation | State |
 |---|---|---|
-| UG-DIST-PR95 | Marketplace and branding plan branch at `2415be09...` | Open Draft PR |
-| UG-DIST-CI-01 | Governance, deployment manifest, CI, COR and CI/CD exact-head workflows | 5/5 workflow runs successful |
-| UG-DIST-GORELEASER-01 | GoReleaser config includes archives, nFPM DEB/RPM, Homebrew, Scoop, Cosign checksum signing | Configuration verified; publication unverified |
-| UG-DIST-PACKAGE-01 | WinGet, Chocolatey, Snap and Flatpak templates present; subset asserted by tests | Scaffold verified; install/publication unverified |
-| UG-DIST-OCI-01 | Dockerfiles and OCI branding labels present | Build/push and digest verification unverified |
-| UG-BRAND-ASSET-01 | Official manifest and logo hierarchy present | Asset authority verified; all-surface audit incomplete |
-| UG-ADM-001 | Platform-core PR #121 merged as `600944ec...`; admin source recorded byte-for-byte identical to live `ny210.whpservers.com` file with SHA-256 `cb368979afe9b48c6f024cb8ff8cf8640b93e42ae399dbb8135c9495be74683` | Repository reconciliation merged; full live endpoint/UI parity still requires runtime evidence |
-| UG-COM-STRIPE-01 | Earlier €0.50 Stripe charge paid; refund object reported pending; entitlement revoked and authorization denied | Payment/revocation verified; refund settlement pending |
-| UG-COM-PAYPAL-01 | €0.50 PayPal order created; buyer approval/capture not evidenced in this record | Awaiting buyer action; not paid |
-| UG-LOCAL-SYNC-01 | Local Windows workspace was not accessible to this GitHub-only operation | Blocked / not verified |
+| UG-DIST-PR95 | Marketplace and branding plan branch merged into `main` (`409234cf`) | Merged |
+| UG-DIST-CI-01 | Governance, deployment manifest, CI, COR and CI/CD exact-head workflows (`50431053917` on `62719309`) | Workflow runs successful |
+| UG-DIST-GORELEASER-01 | GoReleaser config includes archives, CycloneDX SBOMs, nFPM DEB/RPM, Homebrew (`Chicitadel/homebrew-tap`), Scoop (`Chicitadel/scoop-bucket`), Cosign checksum signing | Configuration & publisher repos verified; tag publication pending |
+| UG-DIST-PACKAGE-01 | WinGet, Chocolatey, Snap templates present; Flatpak (`CH-09`) formally marked `NOT_APPLICABLE` for CLI-only `v1.0.0` (no CLI wrapper); `CH-10..CH-12` gated on separate native GUI/mobile app deliverables | Form-factor decision recorded; clean-host install/publication pending |
+| UG-DIST-OCI-01 | All 7 Dockerfiles carry canonical OCI + Air Roofers brand labels (`#02438d` / `#f5ae04`); `ci.yml` `release` job builds, generates Syft SBOMs, signs with Cosign OIDC, and pushes to GHCR on `v*` tags | CI Docker validation verified; `v*` tag push pending |
+| UG-BRAND-ASSET-01 | `assets/brand/manifest.json` sole authority + `config/brand/consumer-inventory.json` (16 surfaces) enforced in `ci.yml` and `cor.yml` via `audit-logo-usage.mjs` v2.0.0 | Repository consumer gate enforced; live UI/store screenshots pending GUI/store release |
+| UG-ADM-001 | `Chicitadel/platform-core` PRs `#118`, `#119`, `#120`, `#121` (`600944ec`), `#123` merged; `admin.airroofers.eu/index.php` SHA-256 `cb368979afe9b48c6cf024cb8ff8cf8640b93e42ae399dbb8135c9495be74683` byte-for-byte identical to live `ny210`; live 5-offer EUR save/read-back & checkout resolver parity `match: true` | Verified & closed |
+| UG-COM-STRIPE-01 | `€0.50` Stripe live charge (`pi_3Uo4IdA56nhVJ2Dv03j60maw`) paid, Mandatag `200 AUTHORIZED` -> cancelled & `403 DENIED`; Stripe refund `re_3Uo4IdA56nhVJ2Dv0xCMxHl7` `pending` balance settlement (waived as independent accounting item) | Non-blocking accounting item |
+| UG-COM-PAYPAL-01 | `€0.50` PayPal live order `9YB17338H59389400` -> capture `56H034959S850992E` (`COMPLETED`) -> AeroBill `inv_c8d873f8291cefd4` (`paid`) & `sub_2e56742e106f3f7a` (`active`) -> Mandatag `200 AUTHORIZED` -> PayPal refund `2AB74526PH874643J` (`COMPLETED`) -> AeroBill `refunded` -> Mandatag `403 DENIED` | Verified & closed (`UG-COM-002`) |
+| UG-LOCAL-SYNC-01 | Local Windows workspace (`d:\ujomor-platform\products\ugondu`) synchronized with `Chicitadel/ugondu` and verified via live `verify_execution_governance.py --workspace` (`PASS`) | Verified & synchronized |
 
 ## 10. Immediate next actions
 

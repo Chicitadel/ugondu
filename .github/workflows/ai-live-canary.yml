@@ -1,4 +1,4 @@
-# Project: Ugondu Platform | Module: Qualification — AI Live Canary
+# Project: Ugondu Platform | Module: Qualification — AI Live Canary & Fleet Qualification
 # Author: Ujomor Systems Engineering & Governance Authority
 # Organization: Air Roofers SASU
 # Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
@@ -44,8 +44,10 @@ jobs:
             exit 1
           fi
 
-      - name: Remove stale canary evidence
-        run: rm -f docs/security/evidence/live_ai_canary_receipt.json
+      - name: Remove stale canary and model qualification evidence
+        run: |
+          rm -f docs/security/evidence/live_ai_canary_receipt.json
+          rm -f docs/security/evidence/ai_model_qualification_report.json
 
       - name: Run live canary
         env:
@@ -53,11 +55,38 @@ jobs:
           UGONDU_AIRROOFERS_AI_BASE_URL: https://ai.airroofers.eu
         run: node scripts/qualification/airroofers-ai-live-canary.mjs
 
+      - name: Run live sovereign AI model qualification
+        env:
+          COR_CANDIDATE_SHA: ${{ github.sha }}
+          UGONDU_AIRROOFERS_AI_KEY: ${{ secrets.UGONDU_AIRROOFERS_AI_KEY }}
+          UGONDU_AIRROOFERS_AI_BASE_URL: https://ai.airroofers.eu
+        run: |
+          node scripts/qualification/qualify-ai-models.mjs
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            import { assertCurrentLiveReport } from './scripts/governance/verify-evidence-freshness.mjs';
+            const report = JSON.parse(fs.readFileSync('docs/security/evidence/ai_model_qualification_report.json', 'utf8'));
+            assertCurrentLiveReport(report, process.env.GITHUB_SHA);
+            if (!(report.summary?.activeCount > 0 && report.summary?.qualifiedCount > 0)) {
+              throw new Error('LIVE_AI_FLEET_ZERO_ACTIVE_MODELS');
+            }
+            console.log('LIVE_SOVEREIGN_REPORT_VERIFIED:', report.gitSha, JSON.stringify(report.summary));
+          "
+
       - name: Upload successful redacted receipt
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ai-live-canary-receipt
           path: docs/security/evidence/live_ai_canary_receipt.json
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload live AI model qualification report
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ai-model-qualification-report
+          path: docs/security/evidence/ai_model_qualification_report.json
           if-no-files-found: error
           retention-days: 90
