@@ -1,20 +1,20 @@
 {
   "receiptType": "AIRROOFERS_LIVE_AI_CANARY_RECEIPT",
   "version": "1.0.0",
-  "gitSha": "752e2b89bea5505186c1428f724b3d4db63ba89d",
+  "gitSha": "979bdd8826cef8888b0acddb22ac52b2e95840b9",
   "endpoint": "https://ai.airroofers.eu",
   "hostname": "ai.airroofers.eu",
-  "timestamp": "2026-12-17T01:29:51.754Z",
+  "timestamp": "2026-12-19T02:47:35.296Z",
   "discoveryStatusCode": 200,
   "executionStatusCode": 200,
   "returnedModelId": "sentinel-guard-v1",
   "availableModelCount": 30,
-  "correlationId": "corr-canary-exec-84285e87-fc8b-4c9e-b098-67739415c353",
+  "correlationId": "corr-canary-exec-c0832106-25c2-43f2-a641-13ae9d2fd808",
   "latencyMs": {
-    "discovery": 288,
-    "execution": 4275,
-    "total": 4563
+    "discovery": 255,
+    "execution": 905,
+    "total": 1160
   },
-  "outputDigestSha256": "c3a8a303a9ecd0d9df07a9de01c9092fdd10c115aa835d3b5be2d6e975f86436",
+  "outputDigestSha256": "59e176ab932fdb149744b5c13e0162a75bb339e0135bf8a54577d5610da6c011",
   "verification": "AUTHENTIC_LIVE_INFERENCE_QUALIFIED"
 }

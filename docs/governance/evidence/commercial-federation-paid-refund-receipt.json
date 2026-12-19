@@ -1,0 +1,81 @@
+{
+  "schema": "airroofers.commercial-federation-paid-refund-evidence/1.0.0",
+  "findingId": "UG-COM-002",
+  "verifiedAt": "2026-12-19T02:50:23+00:00",
+  "product": "ugondu",
+  "authority": {
+    "billing": "AeroBill (billing.airroofers.eu)",
+    "entitlement": "Mandatag Ed25519EntitlementAuthority (license.airroofers.eu)",
+    "adminCatalog": "admin.airroofers.eu (AdminGlobalProductRegistryHelper)"
+  },
+  "paypalLiveCaptureReceipt": {
+    "orderId": "9YB17338H59389400",
+    "captureId": "56H034959S850992E",
+    "status": "REFUNDED",
+    "amount": {
+      "currency_code": "EUR",
+      "value": "0.50"
+    },
+    "finalCapture": true,
+    "createTime": "2026-12-18T21:10:55Z",
+    "updateTime": "2026-12-18T21:43:06Z"
+  },
+  "paypalLiveRefundReceipt": {
+    "refundId": "2AB74526PH874643J",
+    "status": "COMPLETED",
+    "amount": {
+      "currency_code": "EUR",
+      "value": "0.50"
+    },
+    "sellerPayableBreakdown": {
+      "gross_amount": {
+        "currency_code": "EUR",
+        "value": "0.50"
+      },
+      "paypal_fee": {
+        "currency_code": "EUR",
+        "value": "0.00"
+      },
+      "net_amount": {
+        "currency_code": "EUR",
+        "value": "0.50"
+      },
+      "total_refunded_amount": {
+        "currency_code": "EUR",
+        "value": "0.50"
+      }
+    },
+    "createTime": "2026-12-18T13:43:06-08:00",
+    "updateTime": "2026-12-18T13:43:06-08:00"
+  },
+  "aerobillLedgerReceipts": {
+    "checkoutSessionId": "cs_c1363add573a24b078947b2f",
+    "subscriptionId": "sub_2e56742e106f3f7a",
+    "subscriptionFinalStatus": "refunded",
+    "entitlementActiveAfterRefund": false,
+    "invoiceId": "inv_c8d873f8291cefd4",
+    "invoicePaidStatusVerified": "paid",
+    "invoiceFinalStatusVerified": "refunded",
+    "amountCents": 50,
+    "refundedAmountCents": 50,
+    "currency": "EUR"
+  },
+  "mandatagLifecycleVerification": {
+    "tenantId": "tenant_ugondu_cor_pp_qual_20261218200119",
+    "postPaymentIssueHttpStatus": 200,
+    "postPaymentEvaluateHttpStatus": 200,
+    "postPaymentDecision": "AUTHORIZED",
+    "postRefundRevokeHttpStatus": 200,
+    "postRefundEvaluateHttpStatus": 403,
+    "postRefundDecision": "DENIED"
+  },
+  "stripeIndependentNonBlockingSettlement": {
+    "tenantId": "tenant_ugondu_cor_paid_qual_20261218164249",
+    "paymentIntentId": "pi_3Uo4IdA56nhVJ2Dv03j60maw",
+    "refundId": "re_3Uo4IdA56nhVJ2Dv0xCMxHl7",
+    "aerobillSubscriptionId": "sub_a4f1aad90a8aecfc",
+    "aerobillInvoiceId": "inv_b7ccab76426d40da",
+    "disposition": "SEPARATE_FINANCIAL_SETTLEMENT_NON_BLOCKING_FOR_UGONDU_COR"
+  },
+  "candidateSha": "979bdd8826cef8888b0acddb22ac52b2e95840b9"
+}
