@@ -202,7 +202,7 @@ The detailed channel matrix remains authoritative at `docs/distribution/UGONDU_1
 - For macOS, produce a signed sandboxed app with hardened runtime and required notarization/review artifacts.
 - For iOS, build a native iOS client, implement privacy manifests/permissions and satisfy App Review and applicable subscription rules.
 - Complete physical-device, accessibility, localization, privacy and purchase/entitlement tests.
-- Evidence: signed app bundle/AAB equivalent, device receipts, App Store Connect submission/review status and live listing.
+- Evidence: signed macOS `.app` archive and/or iOS `.ipa`/App Store Connect build, physical-device receipts where applicable, App Store Connect submission/review status and live listing.
 
 ### CH-12 — Google Play
 
