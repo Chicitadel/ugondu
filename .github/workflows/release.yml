@@ -401,6 +401,7 @@ jobs:
           "
 
           # 5. CH-16: Clean Helm OCI chart pull & template verification
+          mkdir -p /tmp/rel-verify/helm-pull
           echo "${GITHUB_TOKEN}" | helm registry login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
           helm pull "oci://ghcr.io/${REPO_LOWER}/charts/ugondu" --version "${VER}" --destination /tmp/rel-verify/helm-pull
           helm template ugondu "/tmp/rel-verify/helm-pull/ugondu-${VER}.tgz" >/tmp/rel-verify/helm-pulled-rendered.yaml
