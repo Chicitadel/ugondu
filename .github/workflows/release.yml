@@ -12,6 +12,16 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      verify_ghcr_only:
+        description: 'Run 45s GHCR OCI & Helm push permission canary on main without cutting a release'
+        required: false
+        type: boolean
+        default: true
+
+env:
+  BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
 
 permissions:
   contents: write
@@ -19,8 +29,47 @@ permissions:
   id-token: write
 
 jobs:
+  verify-ghcr-canary:
+    name: Verify GHCR OCI & Helm Push Permissions
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_ghcr_only == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version: '1.24'
+          cache: true
+          cache-dependency-path: client/go.mod
+      - uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb # v3.8.2
+        with:
+          cosign-release: 'v2.2.3'
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build, Push & Cosign-Sign GHCR Canary Image + Helm Chart
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          export BUILDX_NO_DEFAULT_ATTESTATIONS=1
+          REPO_LOWER="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          mkdir -p /tmp/oci-canary
+          (cd client && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /tmp/oci-canary/ugondu .)
+          cp Dockerfile.cli /tmp/oci-canary/Dockerfile
+          IMG="ghcr.io/${REPO_LOWER}/ugondu-cli:canary-${GITHUB_SHA::8}"
+          docker build --provenance=false -f /tmp/oci-canary/Dockerfile -t "${IMG}" /tmp/oci-canary
+          docker push "${IMG}"
+          DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${IMG}")"
+          COSIGN_EXPERIMENTAL=1 cosign sign --yes "${DIGEST}"
+          helm package packaging/helm/ugondu --version "0.0.0-canary.${GITHUB_SHA::8}" --app-version "1.0.0" --destination /tmp/oci-canary/
+          echo "${GITHUB_TOKEN}" | helm registry login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          helm push "/tmp/oci-canary/ugondu-0.0.0-canary.${GITHUB_SHA::8}.tgz" "oci://ghcr.io/${REPO_LOWER}/charts"
+
   release:
     name: Build, Package, Sign & Publish Release (21-Channel Matrix)
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     outputs:
       hashes: ${{ steps.hash.outputs.hashes }}
@@ -89,7 +138,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          export BUILDX_NO_DEFAULT_ATTESTATIONS=1
+          REPO_LOWER="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           TAG="${GITHUB_REF_NAME#v}"
           VTAG="${GITHUB_REF_NAME}"
           SHA_TAG="sha-${GITHUB_SHA::12}"
@@ -101,8 +151,8 @@ jobs:
           chmod +x /tmp/oci-cli/ugondu
           cp Dockerfile.cli /tmp/oci-cli/Dockerfile
 
-          CLI_IMG="ghcr.io/${OWNER_LOWER}/ugondu-cli"
-          docker build -f /tmp/oci-cli/Dockerfile \
+          CLI_IMG="ghcr.io/${REPO_LOWER}/ugondu-cli"
+          docker build --provenance=false -f /tmp/oci-cli/Dockerfile \
             --label "org.opencontainers.image.version=${TAG}" \
             --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
             -t "${CLI_IMG}:${TAG}" -t "${CLI_IMG}:${VTAG}" -t "${CLI_IMG}:${SHA_TAG}" -t "${CLI_IMG}:latest" /tmp/oci-cli
@@ -110,15 +160,15 @@ jobs:
             docker push "${CLI_IMG}:${t}"
           done
           CLI_DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${CLI_IMG}:${TAG}")"
-          syft "${CLI_DIGEST}" -o cyclonedx-json > "oci-receipts/sbom-ugondu-cli.cdx.json"
+          syft "docker:${CLI_IMG}:${TAG}" -o cyclonedx-json > "oci-receipts/sbom-ugondu-cli.cdx.json"
           COSIGN_EXPERIMENTAL=1 cosign sign --yes "${CLI_DIGEST}"
           echo "cli_digest=${CLI_DIGEST}" >> "$GITHUB_OUTPUT"
 
           DIGEST_JSON="{\"version\":\"${TAG}\",\"gitCommit\":\"${GITHUB_SHA}\",\"images\":{\"ugondu-cli\":\"${CLI_DIGEST}\""
 
           for svc in billing-gateway engine-core event-bus plugin-manager repository-adapter; do
-            IMAGE="ghcr.io/${OWNER_LOWER}/ugondu-${svc}"
-            docker build -f "server/${svc}/Dockerfile" \
+            IMAGE="ghcr.io/${REPO_LOWER}/ugondu-${svc}"
+            docker build --provenance=false -f "server/${svc}/Dockerfile" \
               --label "org.opencontainers.image.version=${TAG}" \
               --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
               -t "${IMAGE}:${TAG}" -t "${IMAGE}:${VTAG}" -t "${IMAGE}:${SHA_TAG}" -t "${IMAGE}:latest" .
@@ -126,7 +176,7 @@ jobs:
               docker push "${IMAGE}:${t}"
             done
             DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' "${IMAGE}:${TAG}")"
-            syft "${DIGEST}" -o cyclonedx-json > "oci-receipts/sbom-ugondu-${svc}.cdx.json"
+            syft "docker:${IMAGE}:${TAG}" -o cyclonedx-json > "oci-receipts/sbom-ugondu-${svc}.cdx.json"
             COSIGN_EXPERIMENTAL=1 cosign sign --yes "${DIGEST}"
             DIGEST_JSON="${DIGEST_JSON},\"ugondu-${svc}\":\"${DIGEST}\""
             if [ "$svc" = "billing-gateway" ]; then
@@ -143,17 +193,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          REPO_LOWER="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           TAG="${GITHUB_REF_NAME#v}"
           helm lint packaging/helm/ugondu
           helm template ugondu packaging/helm/ugondu >/tmp/helm-rendered.yaml
           helm package packaging/helm/ugondu --version "${TAG}" --app-version "${TAG}" --destination oci-receipts/
           echo "${GITHUB_TOKEN}" | helm registry login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
-          PUSH_OUT="$(helm push "oci-receipts/ugondu-${TAG}.tgz" "oci://ghcr.io/${OWNER_LOWER}/charts" 2>&1)"
+          PUSH_OUT="$(helm push "oci-receipts/ugondu-${TAG}.tgz" "oci://ghcr.io/${REPO_LOWER}/charts" 2>&1)"
           echo "$PUSH_OUT"
           HELM_DIGEST="$(echo "$PUSH_OUT" | awk '/Digest:/ {print $2}' | head -n 1)"
           if [ -n "$HELM_DIGEST" ]; then
-            HELM_REF="ghcr.io/${OWNER_LOWER}/charts/ugondu@${HELM_DIGEST}"
+            HELM_REF="ghcr.io/${REPO_LOWER}/charts/ugondu@${HELM_DIGEST}"
             COSIGN_EXPERIMENTAL=1 cosign sign --yes "${HELM_REF}"
             echo "helm_digest=${HELM_REF}" >> "$GITHUB_OUTPUT"
           fi
@@ -166,6 +216,10 @@ jobs:
           TAG="${GITHUB_REF_NAME#v}"
           mkdir -p /tmp/rendered-channels
 
+          if ! command -v dpkg-scanpackages >/dev/null 2>&1 || ! command -v createrepo_c >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y dpkg-dev createrepo-c
+          fi
+
           node scripts/distribution/render-channel-manifests.mjs \
             --version "${GITHUB_REF_NAME}" \
             --checksums dist/checksums.txt \
@@ -176,6 +230,10 @@ jobs:
 
           (cd packaging/npm-cli && npm pack --pack-destination /tmp/rendered-channels/)
           tar -czf oci-receipts/ugondu-rendered-channel-manifests-${TAG}.tar.gz -C /tmp/rendered-channels .
+
+          if [ -f dist/checksums.txt.pem ]; then
+            gh release upload "${GITHUB_REF_NAME}" dist/checksums.txt.pem --clobber
+          fi
 
           gh release upload "${GITHUB_REF_NAME}" \
             oci-receipts/oci-published-digests.json \
@@ -195,6 +253,7 @@ jobs:
 
   verify-clean-host-channels:
     name: Clean-Container Channel Verification (CH-01 OCI, CH-03 DEB, CH-04 RPM, CH-14 APK, CH-16 Helm)
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: release
     runs-on: ubuntu-latest
     permissions:
@@ -226,7 +285,7 @@ jobs:
           set -euo pipefail
           VER="${GITHUB_REF_NAME#v}"
           VTAG="${GITHUB_REF_NAME}"
-          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          REPO_LOWER="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           mkdir -p /tmp/rel-verify
 
           # 1. CH-01: Cosign keyless verification + pull-by-digest execution + brand labels + /health/ready
@@ -250,8 +309,11 @@ jobs:
           test "$BG_USER" = "node"
           docker run -d --name ug-bg-clean -p 14002:4002 \
             -e PORT=4002 \
+            -e GOVERNANCE_ROOT=/usr/src/app/.governance \
+            -e DATA_DIR=/usr/src/app/server/data \
             -e IDENTITY_AUTHORITY_URL=https://license.airroofers.eu/api/v1 \
             -e BILLING_AUTHORITY_URL=https://billing.airroofers.eu/api/v1 \
+            -e ALLOWED_ORIGINS=https://console.airroofers.eu \
             "${BILLING_DIGEST}"
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:14002/health/ready >/tmp/rel-verify/bg-health.json 2>/dev/null; then
@@ -259,7 +321,11 @@ jobs:
             fi
             sleep 1
           done
-          test -s /tmp/rel-verify/bg-health.json
+          if [ ! -s /tmp/rel-verify/bg-health.json ]; then
+            docker logs ug-bg-clean || true
+            docker rm -f ug-bg-clean || true
+            exit 1
+          fi
           docker rm -f ug-bg-clean
 
           # Download release DEB, RPM, APK, checksums & verify blob signature
@@ -334,9 +400,9 @@ jobs:
 
           # 5. CH-16: Clean Helm OCI chart pull & template verification
           echo "${GITHUB_TOKEN}" | helm registry login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
-          helm pull "oci://ghcr.io/${OWNER_LOWER}/charts/ugondu" --version "${VER}" --destination /tmp/rel-verify/helm-pull
+          helm pull "oci://ghcr.io/${REPO_LOWER}/charts/ugondu" --version "${VER}" --destination /tmp/rel-verify/helm-pull
           helm template ugondu "/tmp/rel-verify/helm-pull/ugondu-${VER}.tgz" >/tmp/rel-verify/helm-pulled-rendered.yaml
-          grep -q 'ghcr.io/chicitadel/ugondu-engine-core' /tmp/rel-verify/helm-pulled-rendered.yaml
+          grep -q "ghcr.io/${REPO_LOWER}/ugondu-engine-core" /tmp/rel-verify/helm-pulled-rendered.yaml
 
           # 6. CH-08: Snap strict confinement & brand asset structural check
           grep -q '^confinement: strict$' packaging/snap/snapcraft.yaml
@@ -424,6 +490,7 @@ jobs:
 
   slsa-provenance:
     name: Generate SLSA Provenance
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: release
     permissions:
       actions: read

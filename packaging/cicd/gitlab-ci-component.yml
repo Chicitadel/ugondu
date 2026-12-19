@@ -14,7 +14,7 @@ spec:
       description: "Target environment identifier"
 ---
 ugondu-preflight-plan:
-  image: ghcr.io/chicitadel/ugondu-cli:$[[ inputs.version ]]
+  image: ghcr.io/chicitadel/ugondu/ugondu-cli:$[[ inputs.version ]]
   stage: test
   variables:
     UGONDU_NON_INTERACTIVE: "1"

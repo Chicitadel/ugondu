@@ -40,7 +40,7 @@ Resources:
       ExecutionRoleArn: !Ref ExecutionRoleArn
       ContainerDefinitions:
         - Name: engine-core
-          Image: !Sub 'ghcr.io/chicitadel/ugondu-engine-core:${UgonduImageTag}'
+          Image: !Sub 'ghcr.io/chicitadel/ugondu/ugondu-engine-core:${UgonduImageTag}'
           Essential: true
           PortMappings:
             - ContainerPort: 4001

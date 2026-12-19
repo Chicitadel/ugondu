@@ -1,5 +1,5 @@
 global:
-  imageRegistry: ghcr.io/chicitadel
+  imageRegistry: ghcr.io/chicitadel/ugondu
   imageTag: "1.0.0"
   imagePullPolicy: IfNotPresent
   identityAuthorityUrl: "https://license.airroofers.eu/api/v1"

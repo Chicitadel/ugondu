@@ -34,7 +34,7 @@
       "deliverableScope": "cli-and-control-plane-services",
       "artifactType": "oci-image",
       "platforms": ["linux/amd64", "linux/arm64"],
-      "publisherAccount": "ghcr.io/chicitadel",
+      "publisherAccount": "ghcr.io/chicitadel/ugondu",
       "manifestPaths": [
         "Dockerfile.cli",
         "Dockerfile.server",
@@ -325,7 +325,7 @@
       "deliverableScope": "control-plane-services",
       "artifactType": "helm-chart-oci",
       "platforms": ["kubernetes>=1.27"],
-      "publisherAccount": "oci://ghcr.io/chicitadel/charts/ugondu",
+      "publisherAccount": "oci://ghcr.io/chicitadel/ugondu/charts/ugondu",
       "manifestPaths": [
         "packaging/helm/ugondu/Chart.yaml",
         "packaging/helm/ugondu/values.yaml",

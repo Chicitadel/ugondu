@@ -19,6 +19,7 @@ maintainers:
     email: engineering@airroofers.eu
     url: https://airroofers.eu
 annotations:
+  org.opencontainers.image.source: https://github.com/Chicitadel/ugondu
   artifacthub.io/license: Proprietary
   artifacthub.io/operator: "false"
   eu.airroofers.brand.logo: "assets/brand/web/ugondu-logo.svg"

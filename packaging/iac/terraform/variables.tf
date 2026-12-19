@@ -18,7 +18,7 @@ variable "chart_version" {
 
 variable "image_registry" {
   type        = string
-  default     = "ghcr.io/chicitadel"
+  default     = "ghcr.io/chicitadel/ugondu"
   description = "Canonical signed container registry"
 }
 

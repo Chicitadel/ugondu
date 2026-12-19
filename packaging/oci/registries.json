@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "channelId": "CH-13",
-  "sourceRegistry": "ghcr.io/chicitadel",
+  "sourceRegistry": "ghcr.io/chicitadel/ugondu",
   "promotionPolicy": "DIGEST_PRESERVING_COSIGN_COPY_ONLY_ZERO_REBUILD",
   "images": [
     "ugondu-cli",
