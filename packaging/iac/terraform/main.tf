@@ -17,7 +17,7 @@ terraform {
 
 resource "helm_release" "ugondu_control_plane" {
   name             = var.release_name
-  repository       = "oci://ghcr.io/chicitadel/charts"
+  repository       = "oci://ghcr.io/chicitadel/ugondu/charts"
   chart            = "ugondu"
   version          = var.chart_version
   namespace        = var.namespace
