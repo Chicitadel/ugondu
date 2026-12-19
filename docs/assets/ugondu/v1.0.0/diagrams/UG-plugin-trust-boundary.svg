@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="250" viewBox="0 0 920 250" role="img" aria-labelledby="ug-uplm-title ug-uplm-desc">
+  <title id="ug-uplm-title">Ugondu UPLM Plugin Trust and Isolation Boundary</title>
+  <desc id="ug-uplm-desc">Architectural diagram of Ugondu UPLM zero-trust plugin verification showing Ed25519 signature gate, capability intersection, quota enforcement, and rootless sandbox execution.</desc>
+  <rect width="920" height="250" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="24" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#02438d">UPLM — SIGNED PLUGIN TRUST &amp; SANDBOX BOUNDARY (ARCHITECTURAL DIAGRAM)</text>
+  <rect x="24" y="70" width="180" height="114" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+  <text x="114" y="104" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Plugin Package</text>
+  <text x="114" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Manifest + Ed25519 .sig</text>
+  <text x="114" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#64748b">Untrusted Input Zone</text>
+  <path d="M204 127 L246 127" stroke="#02438d" stroke-width="3"/>
+  <polygon points="246,121 258,127 246,133" fill="#02438d"/>
+  <rect x="258" y="56" width="636" height="156" rx="14" fill="#eff6ff" stroke="#02438d" stroke-width="2.5" stroke-dasharray="8,4"/>
+  <text x="278" y="80" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#02438d">ZERO-TRUST CONTROL PLANE BOUNDARY</text>
+  <rect x="278" y="96" width="184" height="92" rx="10" fill="#02438d"/>
+  <text x="370" y="128" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">Ed25519 Signature Gate</text>
+  <text x="370" y="148" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#f5ae04">SHA-256 Digest Pinning</text>
+  <text x="370" y="166" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#e2e8f0">Tamper = Fail Closed</text>
+  <rect x="484" y="96" width="184" height="92" rx="10" fill="#02438d"/>
+  <text x="576" y="128" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">Capability Matrix</text>
+  <text x="576" y="148" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#f5ae04">Mandatag Edition Scope</text>
+  <text x="576" y="166" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#e2e8f0">Deny Undeclared Calls</text>
+  <rect x="690" y="96" width="184" height="92" rx="10" fill="#0f766e"/>
+  <text x="782" y="128" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">Rootless Sandbox</text>
+  <text x="782" y="148" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#ccfbf1">CPU / Memory / Net Quotas</text>
+  <text x="782" y="166" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#ffffff">No Host Secret Leakage</text>
+</svg>

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.0.0",
+  "capturedDate": "2026-12-19",
+  "assets": [
+    {
+      "file": "UG-01-tablet-sm-t825-docs-landscape.png",
+      "width": 2048,
+      "height": 1286,
+      "bytes": 317881,
+      "sha256": "5a154ba7c41859038c3f8019120e53fd88433d0427d1627931dedec0a0221a08"
+    },
+    {
+      "file": "UG-02-tablet-sm-t825-channels-portrait.png",
+      "width": 1536,
+      "height": 1798,
+      "bytes": 204879,
+      "sha256": "c780012af6d5f1a1deca452baf338c84f8c3b29ec2bf80367eedd64a9d8ab195"
+    },
+    {
+      "file": "UG-03-tablet-sm-t825-docs-rtl-ar.png",
+      "width": 1536,
+      "height": 1798,
+      "bytes": 374274,
+      "sha256": "0216fcf2835b4cf94e560f0d027498eadc0ca24d055939320b8e3c4a4d002791"
+    },
+    {
+      "file": "UG-04-phone-rea-nx9-docs-portrait.png",
+      "width": 1100,
+      "height": 2132,
+      "bytes": 374489,
+      "sha256": "eb1365383b0ae515653ebe623885565380e0efb81b83e345c2d194e5d6c44512"
+    },
+    {
+      "file": "UG-05-phone-rea-nx9-mobile-nav-drawer.png",
+      "width": 1100,
+      "height": 2324,
+      "bytes": 209499,
+      "sha256": "6e07fc9722f006e8a1f548b54d7443f6a461e50c3c4bd352f349d91dc29f5548"
+    },
+    {
+      "file": "UG-06-phone-rea-nx9-architecture-diagram.png",
+      "width": 1100,
+      "height": 2132,
+      "bytes": 322199,
+      "sha256": "aa9baea18341d3a37c72e1dc74acc98bcc6bdd3eaa27399e0c975ac4fbc19d18"
+    },
+    {
+      "file": "UG-07-phone-rea-nx9-gateway-portrait.png",
+      "width": 1100,
+      "height": 2132,
+      "bytes": 614766,
+      "sha256": "c2a7edbc4accdd2645b0d66a2f35f20bd0f9e0295792fcc30435d522b770e2c8"
+    },
+    {
+      "file": "UG-08-phone-rea-nx9-gateway-eur-editions.png",
+      "width": 1100,
+      "height": 2324,
+      "bytes": 202170,
+      "sha256": "936edb651c2f3ef4bfbd28ae6fe48029493af57f4dad85b29a0d730c1879a856"
+    },
+    {
+      "file": "UG-09-phone-rea-nx9-docs-landscape.png",
+      "width": 2442,
+      "height": 790,
+      "bytes": 117748,
+      "sha256": "0f2d2871959c74f3561de42ff5a66e37805582b9dcb13dfb4608d6e53b27dddd"
+    },
+    {
+      "file": "UG-10-windows-desktop-gateway-1440x900.png",
+      "width": 1024,
+      "height": 640,
+      "bytes": 183630,
+      "sha256": "d4113fab49e1aa6151d6c021a7cfbeef44981ae350b2e1a970c0952403a09cac"
+    },
+    {
+      "file": "UG-11-windows-desktop-eur-editions-1440x900.png",
+      "width": 1024,
+      "height": 640,
+      "bytes": 162066,
+      "sha256": "c7d89c3bccaac54bb873f43f62774355e109ea25d4923ed8e4d7616d8082b276"
+    },
+    {
+      "file": "UG-12-windows-desktop-docs-hub-1440x900.png",
+      "width": 1024,
+      "height": 640,
+      "bytes": 196165,
+      "sha256": "aa9bbbacdf14692933ea28eebfed26e355fa2c764d44c64c00adced623159813"
+    }
+  ]
+}

@@ -264,6 +264,30 @@
         "org.opencontainers.image.vendor=\"Air Roofers SASU\""
       ],
       "validationMethod": "oci-brand-label-and-color-check"
+    },
+    {
+      "id": "BRAND-SURF-017",
+      "surface": "public-product-gateway-web",
+      "targetPath": "web/ugondu.airroofers.eu/index.html",
+      "variant": "full+symbol",
+      "expectedDimensions": { "width": 88, "height": 96 },
+      "assetRefs": [
+        "web/ugondu-logo.svg",
+        "web/ugondu-symbol.svg",
+        "web/favicon.ico",
+        "desktop/app-icon.png"
+      ],
+      "altTextRequired": true,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "/assets/brand/ugondu-logo.svg",
+        "/assets/brand/ugondu-symbol.svg",
+        "/assets/brand/favicon.ico",
+        "#02438d",
+        "#f5ae04",
+        "alt="
+      ],
+      "validationMethod": "static-markup-and-authority-check"
     }
   ]
 }

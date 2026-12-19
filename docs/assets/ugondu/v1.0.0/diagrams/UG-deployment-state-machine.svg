@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="260" viewBox="0 0 920 260" role="img" aria-labelledby="ug-dsm-title ug-dsm-desc">
+  <title id="ug-dsm-title">Ugondu Deterministic Deployment State Machine</title>
+  <desc id="ug-dsm-desc">Architectural diagram of Ugondu deployment lifecycle states from Plan Preview through Ed25519 Recipe Verification, Tagged Execution Session, Health Readiness, and Atomic Commit or Rollback.</desc>
+  <rect width="920" height="260" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="24" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#02438d">UGONDU DEPLOYMENT LIFECYCLE STATE MACHINE (ARCHITECTURAL DIAGRAM)</text>
+  <rect x="24" y="68" width="146" height="68" rx="10" fill="#02438d"/>
+  <text x="97" y="98" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">1. PLAN_COMPILED</text>
+  <text x="97" y="118" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#e2e8f0">Read-Only Dry-Run</text>
+  <path d="M170 102 L202 102" stroke="#02438d" stroke-width="3"/>
+  <polygon points="202,96 214,102 202,108" fill="#02438d"/>
+  <rect x="214" y="68" width="156" height="68" rx="10" fill="#02438d"/>
+  <text x="292" y="98" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">2. POLICY_VERIFIED</text>
+  <text x="292" y="118" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#f5ae04">Ed25519 + Mandatag JWS</text>
+  <path d="M370 102 L402 102" stroke="#02438d" stroke-width="3"/>
+  <polygon points="402,96 414,102 402,108" fill="#02438d"/>
+  <rect x="414" y="68" width="156" height="68" rx="10" fill="#02438d"/>
+  <text x="492" y="98" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">3. LEASE_EXECUTING</text>
+  <text x="492" y="118" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#e2e8f0">Tagged STS + Fencing</text>
+  <path d="M570 102 L602 102" stroke="#02438d" stroke-width="3"/>
+  <polygon points="602,96 614,102 602,108" fill="#02438d"/>
+  <rect x="614" y="68" width="136" height="68" rx="10" fill="#02438d"/>
+  <text x="682" y="98" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">4. HEALTH_READY</text>
+  <text x="682" y="118" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#e2e8f0">/health/ready 200</text>
+  <path d="M750 102 L776 102" stroke="#0f766e" stroke-width="3"/>
+  <polygon points="776,96 788,102 776,108" fill="#0f766e"/>
+  <rect x="788" y="68" width="110" height="68" rx="10" fill="#0f766e"/>
+  <text x="843" y="98" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">5. COMMITTED</text>
+  <text x="843" y="118" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#ccfbf1">Signed Receipt</text>
+  <path d="M492 136 L492 198 L600 198" stroke="#b45309" stroke-width="2.5" fill="none" stroke-dasharray="6,4"/>
+  <polygon points="600,192 612,198 600,204" fill="#b45309"/>
+  <rect x="612" y="170" width="286" height="56" rx="10" fill="#fffbeb" stroke="#f5ae04" stroke-width="2"/>
+  <text x="755" y="195" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#92400e">FAIL-CLOSED ATOMIC ROLLBACK / URRE RESUME</text>
+  <text x="755" y="214" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#78350f">Zero residual resources · Checkpoint preserved in ~/.ugondu/transactions</text>
+</svg>

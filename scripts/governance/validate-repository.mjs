@@ -353,7 +353,7 @@ function validateCreatedOrModifiedFileLimits(violations) {
 
   for (const relPath of candidates) {
     const normalized = relPath.replace(/\\/g, '/');
-    if (normalized.includes('/node_modules/') || normalized.includes('/dist/') || /\.(json|ya?ml|md|lock)$/i.test(normalized)) continue;
+    if (normalized.includes('/node_modules/') || normalized.includes('/dist/') || /\.(json|ya?ml|md|lock|png|jpe?g|webp|gif|ico|svg|pdf|woff2?)$/i.test(normalized)) continue;
     const absPath = path.join(ROOT, normalized);
     if (!fs.existsSync(absPath) || !fs.statSync(absPath).isFile()) continue;
     const lineCount = fs.readFileSync(absPath, 'utf8').split(/\r?\n/).length;

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="250" viewBox="0 0 920 250" role="img" aria-labelledby="ug-urre-title ug-urre-desc">
+  <title id="ug-urre-title">Ugondu URRE Durable Execution Recovery Flow</title>
+  <desc id="ug-urre-desc">Architectural diagram showing URRE transaction checkpointing, lease fencing token validation, replay protection, and idempotent resume or repair.</desc>
+  <rect width="920" height="250" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="24" y="34" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#02438d">URRE — UNIVERSAL RELIABLE RECOVERY ENGINE FLOW (ARCHITECTURAL DIAGRAM)</text>
+  <rect x="24" y="72" width="190" height="110" rx="12" fill="#ffffff" stroke="#02438d" stroke-width="2"/>
+  <text x="119" y="104" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#02438d">Durable Journal (0600)</text>
+  <text x="119" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Step Checkpoints + Digests</text>
+  <text x="119" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Interrupted Network / Process</text>
+  <path d="M214 127 L256 127" stroke="#02438d" stroke-width="3"/>
+  <polygon points="256,121 268,127 256,133" fill="#02438d"/>
+  <rect x="268" y="72" width="196" height="110" rx="12" fill="#02438d"/>
+  <text x="366" y="104" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">Lease &amp; Replay Fence</text>
+  <text x="366" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#f5ae04">Monotonic Epoch Validation</text>
+  <text x="366" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#e2e8f0">Rejects Stale Workers</text>
+  <path d="M464 127 L506 127" stroke="#02438d" stroke-width="3"/>
+  <polygon points="506,121 518,127 506,133" fill="#02438d"/>
+  <rect x="518" y="72" width="186" height="110" rx="12" fill="#ffffff" stroke="#02438d" stroke-width="2"/>
+  <text x="611" y="104" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#02438d">DEISE Twin Diff</text>
+  <text x="611" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Reconcile Live Target State</text>
+  <text x="611" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#334155">Skip Verified Steps</text>
+  <path d="M704 127 L736 127" stroke="#0f766e" stroke-width="3"/>
+  <polygon points="736,121 748,127 736,133" fill="#0f766e"/>
+  <rect x="748" y="72" width="148" height="110" rx="12" fill="#0f766e"/>
+  <text x="822" y="104" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#ffffff">ugondu resume</text>
+  <text x="822" y="126" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#ccfbf1">ugondu repair</text>
+  <text x="822" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#ffffff">Deterministic Closure</text>
+</svg>
