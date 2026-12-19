@@ -92,6 +92,14 @@ function redactSecrets(text) {
 }
 
 export async function runLiveCanary() {
+  // A failed run must never leave a previous successful receipt available for upload or reuse.
+  const evidenceFullPath = path.resolve(ROOT, EVIDENCE_RELATIVE_PATH);
+  try {
+    fs.rmSync(evidenceFullPath, { force: true });
+  } catch (error) {
+    throw new LiveCanaryConfigurationError(`Unable to clear previous live-canary evidence: ${error?.message || 'unknown filesystem error'}`);
+  }
+
   const apiKey = process.env.UGONDU_AIRROOFERS_AI_KEY;
   if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim()) {
     throw new LiveCanaryConfigurationError(
@@ -297,7 +305,6 @@ export async function runLiveCanary() {
     verification: 'AUTHENTIC_LIVE_INFERENCE_QUALIFIED',
   };
 
-  const evidenceFullPath = path.resolve(ROOT, EVIDENCE_RELATIVE_PATH);
   fs.mkdirSync(path.dirname(evidenceFullPath), { recursive: true });
   fs.writeFileSync(evidenceFullPath, JSON.stringify(receipt, null, 2) + '\n', 'utf8');
 
