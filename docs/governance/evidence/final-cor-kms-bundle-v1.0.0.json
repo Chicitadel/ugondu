@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "3.0.0",
+  "repository": "Chicitadel/ugondu",
+  "candidateSHA": "fed41432e89d8a806cdbd3466b7fb9afee56d3f4",
+  "candidateTree": "c515ebd798340d8f37a52343527a8f28c236a90a",
+  "manifestDigest": "fa492c26f24801f0c28cbdd8951713b4c0f919671e259e1e44dacf0d363e2fc8",
+  "evidenceRoot": "cb0aa6c47a0895f0bcb17ce8b0cecd249778e4b7d28e0cb041762f3bd41eb7e8",
+  "finalizationDigest": "b076d158e2a1589a4af5555eed29e70f8efd5053be047bfb8c9a6f9db1a68bb3",
+  "status": "COR_SIGNATURE_VALID",
+  "payloadDigest": "sha256:68188407ad063ae6dc864fa1213c96da8b4c7acc3c075b49858f69116b36a496",
+  "signatureAlgorithm": "RSASSA_PSS_SHA_256",
+  "signingMode": "AWS_KMS_RSASSA_PSS_SHA_256",
+  "kmsKeyId": "8cdec826-cc7c-4d32-85a1-29e63e89d3ed",
+  "kmsRegion": "eu-west-3",
+  "publicKeyFingerprint": "sha256:0b0eea6af62b26fa3e6c0d49f847c91c7156a2b62e835c00cb819efa1537cb82",
+  "signature": "HVZsQKdrvY/88TH012KR5+Lc9AU+thjugiIjIQrkQF7tDTjxCO4tCnxZeMK0K1W6H/5MIUaXRAxS2nEWjHR9a+jo9zbxqq1+jgL1U82nei9NGJY1jBIpKFYmXlylxKQO37RcjSQ+hLCbKYt2xVqvDFrXkX3B0DQShmSHrFbUI9gVvaK7tgTP8fBfcEGc3ltFQCVzih+PEITetKjbcikZwXsLp0lTqTIapSIPtD8fedyVAG1MjsEJN5Tt0au4Tj5aC0kIXbcvRfwcP4PV9N1a1l8geLYEy3Gzn4krU/4n9x0iwMq1tvTupLwzkCDMmzjZEdki6rIVgnUXhhCGROAjsdEp2qkm1r4xTGPtkATLzc1dosAIkVAzgBt2u2dX9hLPtZJJ1vJXoV6nRv6DYw8U0TVX6PGshHy9iEaUQATy48gWuEIQvkNCEnL6gJsHUpIQfpbsTsh+6ELWuf245Nt+LwngSBdOw8ZZ0iGp5+rQFjOFGL2NOtBp8BglQ8yFq9cG",
+  "issuedAt": "2026-12-19T20:36:36.890Z"
+}
