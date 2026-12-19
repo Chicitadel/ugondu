@@ -4,8 +4,8 @@
   "evidenceType": "UGONDU_NATIVE_RUNNER_QUALIFICATION_EVIDENCE",
   "authority": "Ujomor Systems Engineering & Governance Authority",
   "organization": "Air Roofers SASU",
-  "generatedAt": "2026-12-19T18:36:21.450Z",
-  "gitHeadSha": "17790bbee0b3657da57f3b80e92d747bb690b1eb",
+  "generatedAt": "2026-12-19T19:07:05.468Z",
+  "gitHeadSha": "3f45e8704953072e38844960d1184da72be3e7cf",
   "verdict": "NATIVE_EXECUTION_VERIFIED_FOR_RECORDED_TARGETS_ONLY",
   "universalClaim": false,
   "tier1NativeRunners": [
@@ -15,9 +15,9 @@
       "classification": "NATIVE_EXECUTION_VERIFIED",
       "record": {
         "recordType": "UGONDU_NATIVE_EXECUTION_RECORD",
-        "gitSha": "17790bbee0b3657da57f3b80e92d747bb690b1eb",
-        "startedAt": "2026-12-19T18:29:36.977Z",
-        "finishedAt": "2026-12-19T18:30:44.933Z",
+        "gitSha": "3f45e8704953072e38844960d1184da72be3e7cf",
+        "startedAt": "2026-12-19T19:00:42.063Z",
+        "finishedAt": "2026-12-19T19:02:01.104Z",
         "host": {
           "platform": "win32",
           "arch": "x64",
@@ -38,24 +38,24 @@
           "status": "PASSED"
         }
       },
-      "verificationDigestSha256": "74f71dc68a86a9ffc61b4c51c8a7674ab7f3cd01bb03a07527004e7e11025b0f"
+      "verificationDigestSha256": "413872b2b4351418d7dbb72ebb680629947e92902bb5d2f1f4e54c9d493e5211"
     },
     {
       "target": "linux/amd64",
       "scope": "go-thin-client & governance gates (ubuntu-latest — linux/amd64)",
       "classification": "NATIVE_EXECUTION_VERIFIED",
-      "ciRunId": "50523799797",
+      "ciRunId": "50527012635",
       "ciJob": "Build Go Thin-Client (ubuntu-latest — linux/amd64)",
-      "verificationDigestSha256": "3ffa2eeed6ee6407963dee9782932921bd0c9d39e95effd6a889482955fa8605"
+      "verificationDigestSha256": "14f163591f94406022ce9227c6188ded19705b4eaeed3984dc5d4fa5ae36ecc5"
     },
     {
       "target": "darwin/arm64",
       "scope": "go-thin-client (go vet, go test, binary --help/version on macOS arm64 runner)",
       "classification": "NATIVE_EXECUTION_VERIFIED_THIN_CLIENT_ONLY",
-      "ciRunId": "50523799797",
+      "ciRunId": "50527012635",
       "ciJob": "Build Go Thin-Client (macos-latest — darwin/arm64)",
       "limitation": "The Node qualification suite was not executed on darwin/arm64; only the Go thin-client was.",
-      "verificationDigestSha256": "3ff21b77e376f3e74071fa46e7bc7b6c52d9e36bc442fd29a978ee4cb4767345"
+      "verificationDigestSha256": "4d38fa85eacaa55835c1c3b71579212918a77f32ea17a7d8b8d1f8d3a5645465"
     }
   ],
   "tier2CrossCompiledTargets": [
@@ -167,5 +167,5 @@
       "verificationDigestSha256": "df517f114a67f9b3f8fe47afb187c8f37993e77db78e844e71ea690ea59b8dff"
     }
   ],
-  "evidenceDigestSha256": "830624a8e65b3e1dd7f6d040c78afa2e4b49eeeb4b68eaa078aacf97894eb8fb"
+  "evidenceDigestSha256": "7c4f2f223db27629e1b35e519f52fb8ae2af2a25a8c1129196064def30ce33db"
 }
