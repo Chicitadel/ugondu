@@ -1,0 +1,15 @@
+{
+  "applicationId": "eu.airroofers.ugondu",
+  "collectsPersonalData": true,
+  "sharesDataWithThirdParties": false,
+  "encryptedInTransit": true,
+  "accountDeletionUrl": "https://support.airroofers.eu/docs/ugondu/",
+  "declaredDataCategories": [
+    {
+      "category": "Account Info",
+      "type": "Mandatag OIDC Session Identifier",
+      "purpose": "App functionality & authorization",
+      "ephemeral": true
+    }
+  ]
+}

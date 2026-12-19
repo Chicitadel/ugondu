@@ -1,0 +1,21 @@
+{
+  "channelId": "CH-10",
+  "store": "Microsoft Store",
+  "formFactorDisposition": "NOT_APPLICABLE_UNTIL_WINDOWS_GUI_DELIVERABLE",
+  "cliAlternativeChannel": "WinGet (AirRoofers.Ugondu) / Scoop (Chicitadel/scoop-bucket) / Chocolatey (ugondu)",
+  "identityName": "AirRoofersSASU.Ugondu",
+  "publisherDisplayName": "Air Roofers SASU",
+  "title": "Ugondu",
+  "category": "Developer Tools > Deployment & DevOps",
+  "supportUrl": "https://support.airroofers.eu/docs/ugondu/",
+  "privacyPolicyUrl": "https://policies.airroofers.eu/?product=ugondu",
+  "websiteUrl": "https://products.airroofers.eu/ugondu",
+  "brandAssets": {
+    "storeLogo": "assets/brand/desktop/app-icon.png",
+    "windowsIco": "assets/brand/desktop/app-icon.ico",
+    "primaryColor": "#02438d",
+    "accentColor": "#f5ae04"
+  },
+  "supportedLocales": ["en-US", "fr-FR", "de-DE", "es-ES", "it-IT", "ar-SA", "pt-BR", "ja-JP", "ko-KR", "zh-CN", "hi-IN", "ru-RU"],
+  "billingConformity": "External central AeroBill (billing.airroofers.eu) & Mandatag (license.airroofers.eu) Ed25519 entitlement passport"
+}

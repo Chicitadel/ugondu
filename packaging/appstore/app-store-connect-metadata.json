@@ -1,0 +1,19 @@
+{
+  "channelId": "CH-11",
+  "store": "Apple App Store (macOS & iOS)",
+  "formFactorDisposition": "NOT_APPLICABLE_UNTIL_NATIVE_APPLE_GUI_DELIVERABLE",
+  "cliAlternativeChannel": "Homebrew Tap (brew install Chicitadel/tap/ugondu)",
+  "bundleId": "eu.airroofers.ugondu",
+  "publisher": "Air Roofers SASU",
+  "primaryCategory": "Developer Tools",
+  "supportUrl": "https://support.airroofers.eu/docs/ugondu/",
+  "marketingUrl": "https://ugondu.airroofers.eu/",
+  "privacyPolicyUrl": "https://policies.airroofers.eu/?product=ugondu",
+  "brandAssets": {
+    "appIcon": "assets/brand/mobile/icon-512.png",
+    "desktopIcon": "assets/brand/desktop/app-icon.png",
+    "splashLogo": "assets/brand/mobile/splash-logo.png",
+    "primaryColor": "#02438d",
+    "accentColor": "#f5ae04"
+  }
+}

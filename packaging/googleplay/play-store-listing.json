@@ -1,0 +1,22 @@
+{
+  "channelId": "CH-12",
+  "store": "Google Play Store",
+  "formFactorDisposition": "NOT_APPLICABLE_UNTIL_NATIVE_ANDROID_AAB_DELIVERABLE",
+  "applicationId": "eu.airroofers.ugondu",
+  "publisher": "Air Roofers SASU",
+  "title": "Ugondu — Deployment Monitor",
+  "shortDescription": "Monitor Ugondu multi-cloud deployments, approvals & rollbacks securely.",
+  "category": "TOOLS",
+  "targetSdkVersion": 35,
+  "minSdkVersion": 28,
+  "websiteUrl": "https://ugondu.airroofers.eu/",
+  "supportEmail": "support@airroofers.eu",
+  "privacyPolicyUrl": "https://policies.airroofers.eu/?product=ugondu",
+  "brandAssets": {
+    "hiResIcon512": "assets/brand/mobile/icon-512.png",
+    "launcherIcon192": "assets/brand/mobile/icon-192.png",
+    "splashLogo": "assets/brand/mobile/splash-logo.png",
+    "primaryColor": "#02438d",
+    "accentColor": "#f5ae04"
+  }
+}

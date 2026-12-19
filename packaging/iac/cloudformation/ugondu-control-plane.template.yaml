@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Ugondu v1.0.0 — Universal Deployment Intelligence Platform ECS Fargate Control-Plane
+  Template (Air Roofers SASU · Brand Icon: assets/brand/desktop/app-icon.png · #02438d / #f5ae04).
+Parameters:
+  UgonduImageTag:
+    Type: String
+    Default: '1.0.0'
+    Description: Immutable signed GHCR OCI image tag for Ugondu microservices
+  ExecutionRoleArn:
+    Type: String
+    Description: Administrator-provisioned ECS Task Execution Role ARN
+  Subnets:
+    Type: CommaDelimitedList
+    Description: Private VPC Subnet IDs for Fargate service deployment
+  SecurityGroupId:
+    Type: String
+    Description: Scoped VPC Security Group ID allowing internal service-mesh ports 4001-4005
+Resources:
+  UgonduCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterSettings:
+        - Name: containerInsights
+          Value: enabled
+      Tags:
+        - Key: Vendor
+          Value: Air Roofers SASU
+        - Key: Product
+          Value: Ugondu
+  UgonduEngineTaskDef:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: ugondu-engine-core
+      RequiresCompatibilities:
+        - FARGATE
+      NetworkMode: awsvpc
+      Cpu: '512'
+      Memory: '1024'
+      ExecutionRoleArn: !Ref ExecutionRoleArn
+      ContainerDefinitions:
+        - Name: engine-core
+          Image: !Sub 'ghcr.io/chicitadel/ugondu-engine-core:${UgonduImageTag}'
+          Essential: true
+          PortMappings:
+            - ContainerPort: 4001
+          Environment:
+            - Name: PORT
+              Value: '4001'
+            - Name: IDENTITY_AUTHORITY_URL
+              Value: 'https://license.airroofers.eu/api/v1'
+            - Name: BILLING_AUTHORITY_URL
+              Value: 'https://billing.airroofers.eu/api/v1'
+  UgonduEngineService:
+    Type: AWS::ECS::Service
+    Properties:
+      Cluster: !Ref UgonduCluster
+      DesiredCount: 2
+      LaunchType: FARGATE
+      TaskDefinition: !Ref UgonduEngineTaskDef
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: DISABLED
+          Subnets: !Ref Subnets
+          SecurityGroups:
+            - !Ref SecurityGroupId
+Outputs:
+  ClusterArn:
+    Value: !GetAtt UgonduCluster.Arn
+    Description: Ugondu ECS Fargate Cluster ARN

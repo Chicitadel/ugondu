@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "channelId": "CH-18C",
+    "marketplace": "Microsoft Azure Marketplace (Container Apps / AKS BYOL)",
+    "publisher": "Air Roofers SASU",
+    "brandLogo": "assets/brand/web/ugondu-logo.svg",
+    "brandIcon": "assets/brand/desktop/app-icon.png",
+    "primaryColor": "#02438d",
+    "accentColor": "#f5ae04",
+    "billingConformity": "BYOL via AeroBill (billing.airroofers.eu) and Mandatag (license.airroofers.eu)"
+  },
+  "parameters": {
+    "ugonduVersion": {
+      "type": "string",
+      "defaultValue": "1.0.0"
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]"
+    }
+  },
+  "resources": [],
+  "outputs": {
+    "documentationUrl": {
+      "type": "string",
+      "value": "https://support.airroofers.eu/docs/ugondu/"
+    }
+  }
+}

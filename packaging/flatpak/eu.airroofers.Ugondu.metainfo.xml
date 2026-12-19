@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  FORM-FACTOR DISPOSITION (v1.0.0): NOT_APPLICABLE_CLI_ONLY
+  Pre-staged AppStream specification for future Ugondu Linux Desktop GUI Companion.
+  Do NOT publish to Flathub until an approved graphical desktop client exists.
+-->
+<component type="desktop-application">
+  <id>eu.airroofers.Ugondu</id>
+  <name>Ugondu</name>
+  <summary>Universal Deployment Intelligence Platform</summary>
+  <developer id="eu.airroofers">
+    <name>Air Roofers SASU</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary=https://policies.airroofers.eu/?product=ugondu</project_license>
+  <branding>
+    <color type="primary" scheme_preference="light">#02438d</color>
+    <color type="primary" scheme_preference="dark">#f5ae04</color>
+  </branding>
+  <icon type="local">assets/brand/desktop/app-icon.png</icon>
+  <url type="homepage">https://products.airroofers.eu/ugondu</url>
+  <url type="help">https://support.airroofers.eu/docs/ugondu/</url>
+  <description>
+    <p>Ugondu unifies multi-cloud, container, and shared-hosting deployments with pre-execution permission closure, fenced single-writer leases, and atomic rollback.</p>
+  </description>
+  <content_rating type="oars-1.1" />
+</component>

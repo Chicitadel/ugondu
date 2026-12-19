@@ -1,0 +1,30 @@
+{
+  "channelId": "CH-18A",
+  "marketplace": "AWS Marketplace (Container Product — BYOL)",
+  "vendor": "Air Roofers SASU",
+  "productTitle": "Ugondu — Universal Deployment Intelligence Platform (BYOL)",
+  "pricingModel": "BYOL_CENTRAL_AEROBILL_MANDATAG",
+  "billingAuthorityUrl": "https://billing.airroofers.eu",
+  "entitlementAuthorityUrl": "https://license.airroofers.eu",
+  "supportUrl": "https://support.airroofers.eu/docs/ugondu/",
+  "eulaUrl": "https://policies.airroofers.eu/?product=ugondu",
+  "brandIdentity": {
+    "logoAsset": "assets/brand/web/ugondu-logo.svg",
+    "iconAsset": "assets/brand/desktop/app-icon.png",
+    "primaryColor": "#02438d",
+    "accentColor": "#f5ae04"
+  },
+  "deliveryOptions": [
+    {
+      "type": "HelmChart",
+      "chartPath": "packaging/helm/ugondu",
+      "containerImages": [
+        "ghcr.io/chicitadel/ugondu-engine-core:1.0.0",
+        "ghcr.io/chicitadel/ugondu-billing-gateway:1.0.0",
+        "ghcr.io/chicitadel/ugondu-plugin-manager:1.0.0",
+        "ghcr.io/chicitadel/ugondu-event-bus:1.0.0",
+        "ghcr.io/chicitadel/ugondu-repository-adapter:1.0.0"
+      ]
+    }
+  ]
+}

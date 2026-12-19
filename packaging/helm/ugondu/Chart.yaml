@@ -1,0 +1,26 @@
+apiVersion: v2
+name: ugondu
+description: Ugondu — Universal Deployment Intelligence Platform Control Plane (5 Hardened Microservices)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+home: https://products.airroofers.eu/ugondu
+icon: https://raw.githubusercontent.com/Chicitadel/ugondu/main/assets/brand/desktop/app-icon.png
+keywords:
+  - ugondu
+  - airroofers
+  - deployment
+  - zero-trust
+  - devops
+sources:
+  - https://github.com/Chicitadel/ugondu
+maintainers:
+  - name: Ignatus Chika Ujomor (Air Roofers SASU)
+    email: engineering@airroofers.eu
+    url: https://airroofers.eu
+annotations:
+  artifacthub.io/license: Proprietary
+  artifacthub.io/operator: "false"
+  eu.airroofers.brand.logo: "assets/brand/web/ugondu-logo.svg"
+  eu.airroofers.brand.primary_color: "#02438d"
+  eu.airroofers.brand.accent_color: "#f5ae04"

@@ -288,6 +288,189 @@
         "alt="
       ],
       "validationMethod": "static-markup-and-authority-check"
+    },
+    {
+      "id": "BRAND-SURF-018",
+      "surface": "flatpak-appstream-metainfo",
+      "targetPath": "packaging/flatpak/eu.airroofers.Ugondu.metainfo.xml",
+      "variant": "desktop-icon+colors",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["desktop/app-icon.png"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": false,
+      "disposition": "NOT_APPLICABLE_CLI_ONLY",
+      "requiredSubstrings": [
+        "<id>eu.airroofers.Ugondu</id>",
+        "assets/brand/desktop/app-icon.png",
+        "#02438d",
+        "#f5ae04",
+        "NOT_APPLICABLE"
+      ],
+      "validationMethod": "appstream-brand-and-form-factor-check"
+    },
+    {
+      "id": "BRAND-SURF-019",
+      "surface": "microsoft-store-msix-listing",
+      "targetPath": "packaging/msstore/store-listing.json",
+      "variant": "desktop-icon+windows-ico",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["desktop/app-icon.png", "desktop/app-icon.ico"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": false,
+      "disposition": "NOT_APPLICABLE_CLI_ONLY",
+      "requiredSubstrings": [
+        "AirRoofersSASU.Ugondu",
+        "assets/brand/desktop/app-icon.png",
+        "assets/brand/desktop/app-icon.ico",
+        "#02438d",
+        "#f5ae04",
+        "NOT_APPLICABLE"
+      ],
+      "validationMethod": "msstore-listing-and-form-factor-check"
+    },
+    {
+      "id": "BRAND-SURF-020",
+      "surface": "apple-app-store-metadata",
+      "targetPath": "packaging/appstore/app-store-connect-metadata.json",
+      "variant": "mobile-512+desktop-icon",
+      "expectedDimensions": { "width": 512, "height": 512 },
+      "assetRefs": ["mobile/icon-512.png", "desktop/app-icon.png", "mobile/splash-logo.png"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": false,
+      "disposition": "NOT_APPLICABLE_CLI_ONLY",
+      "requiredSubstrings": [
+        "eu.airroofers.ugondu",
+        "assets/brand/mobile/icon-512.png",
+        "assets/brand/mobile/splash-logo.png",
+        "#02438d",
+        "#f5ae04",
+        "NOT_APPLICABLE"
+      ],
+      "validationMethod": "appstore-metadata-and-form-factor-check"
+    },
+    {
+      "id": "BRAND-SURF-021",
+      "surface": "google-play-store-listing",
+      "targetPath": "packaging/googleplay/play-store-listing.json",
+      "variant": "mobile-512+192+splash",
+      "expectedDimensions": { "width": 512, "height": 512 },
+      "assetRefs": ["mobile/icon-512.png", "mobile/icon-192.png", "mobile/splash-logo.png"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": false,
+      "disposition": "NOT_APPLICABLE_CLI_ONLY",
+      "requiredSubstrings": [
+        "eu.airroofers.ugondu",
+        "assets/brand/mobile/icon-512.png",
+        "assets/brand/mobile/icon-192.png",
+        "#02438d",
+        "#f5ae04",
+        "NOT_APPLICABLE"
+      ],
+      "validationMethod": "googleplay-listing-and-form-factor-check"
+    },
+    {
+      "id": "BRAND-SURF-022",
+      "surface": "arch-aur-pkgbuild-template",
+      "targetPath": "packaging/aur/PKGBUILD.template",
+      "variant": "desktop-icon+symbol",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["desktop/app-icon.png", "web/ugondu-symbol.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "pkgname=ugondu-bin",
+        "assets/brand/desktop/app-icon.png",
+        "assets/brand/web/ugondu-symbol.svg"
+      ],
+      "validationMethod": "aur-icon-installation-check"
+    },
+    {
+      "id": "BRAND-SURF-023",
+      "surface": "helm-chart-artifacthub",
+      "targetPath": "packaging/helm/ugondu/Chart.yaml",
+      "variant": "desktop-icon+annotations",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["desktop/app-icon.png", "web/ugondu-logo.svg"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "name: ugondu",
+        "assets/brand/desktop/app-icon.png",
+        "assets/brand/web/ugondu-logo.svg",
+        "#02438d",
+        "#f5ae04"
+      ],
+      "validationMethod": "helm-chart-icon-and-annotation-check"
+    },
+    {
+      "id": "BRAND-SURF-024",
+      "surface": "iac-cloudformation-template",
+      "targetPath": "packaging/iac/cloudformation/ugondu-control-plane.template.yaml",
+      "variant": "publisher-and-brand-header",
+      "expectedDimensions": null,
+      "assetRefs": ["desktop/app-icon.png"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "Air Roofers SASU",
+        "assets/brand/desktop/app-icon.png",
+        "#02438d",
+        "#f5ae04"
+      ],
+      "validationMethod": "iac-vendor-and-brand-check"
+    },
+    {
+      "id": "BRAND-SURF-025",
+      "surface": "cloud-marketplaces-aws-byol",
+      "targetPath": "packaging/cloud-marketplaces/aws-marketplace/container-product-listing.json",
+      "variant": "full+desktop-icon",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["web/ugondu-logo.svg", "desktop/app-icon.png"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "Air Roofers SASU",
+        "assets/brand/web/ugondu-logo.svg",
+        "assets/brand/desktop/app-icon.png",
+        "#02438d",
+        "#f5ae04"
+      ],
+      "validationMethod": "cloud-marketplace-brand-and-byol-check"
+    },
+    {
+      "id": "BRAND-SURF-026",
+      "surface": "ide-vscode-openvsx-manifest",
+      "targetPath": "packaging/ide/vscode-ugondu/package.json",
+      "variant": "desktop-icon+banner",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["desktop/app-icon.png"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "\"name\": \"ugondu-vscode\"",
+        "\"publisher\": \"airroofers\"",
+        "assets/brand/desktop/app-icon.png",
+        "#02438d"
+      ],
+      "validationMethod": "vscode-extension-icon-and-banner-check"
+    },
+    {
+      "id": "BRAND-SURF-027",
+      "surface": "npm-thin-client-package",
+      "targetPath": "packaging/npm-cli/package.json",
+      "variant": "full+desktop-icon",
+      "expectedDimensions": { "width": 256, "height": 256 },
+      "assetRefs": ["web/ugondu-logo.svg", "desktop/app-icon.png"],
+      "altTextRequired": false,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "@airroofers/ugondu-cli",
+        "assets/brand/web/ugondu-logo.svg",
+        "assets/brand/desktop/app-icon.png",
+        "#02438d",
+        "#f5ae04"
+      ],
+      "validationMethod": "npm-package-brand-metadata-check"
     }
   ]
 }

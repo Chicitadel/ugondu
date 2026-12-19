@@ -66,6 +66,7 @@ nfpms:
     formats:
       - deb
       - rpm
+      - apk
     bindir: /usr/bin
     contents:
       - src: assets/brand/desktop/app-icon.png

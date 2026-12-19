@@ -1,0 +1,20 @@
+# Maintainer: Air Roofers Engineering <engineering@airroofers.eu>
+pkgname=ugondu-bin
+pkgver=${VERSION}
+pkgrel=1
+pkgdesc="Ugondu — Universal Deployment Intelligence Platform CLI by Air Roofers SASU"
+arch=('x86_64' 'aarch64')
+url="https://products.airroofers.eu/ugondu"
+license=('custom:Proprietary')
+provides=('ugondu')
+conflicts=('ugondu')
+source_x86_64=("ugondu-${pkgver}-x86_64.tar.gz::https://github.com/Chicitadel/ugondu/releases/download/v${pkgver}/ugondu_Linux_x86_64.tar.gz")
+source_aarch64=("ugondu-${pkgver}-aarch64.tar.gz::https://github.com/Chicitadel/ugondu/releases/download/v${pkgver}/ugondu_Linux_arm64.tar.gz")
+sha256sums_x86_64=('${SHA256_LINUX_X64}')
+sha256sums_aarch64=('${SHA256_LINUX_ARM64}')
+
+package() {
+  install -Dm755 "${srcdir}/ugondu" "${pkgdir}/usr/bin/ugondu"
+  install -Dm644 "${srcdir}/assets/brand/desktop/app-icon.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/ugondu.png"
+  install -Dm644 "${srcdir}/assets/brand/web/ugondu-symbol.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/ugondu.svg"
+}

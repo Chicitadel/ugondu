@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  FORM-FACTOR DISPOSITION (v1.0.0): NOT_APPLICABLE_CLI_ONLY
+  Pre-staged macOS/iOS Bundle Info.plist for future Ugondu Graphical Companion App.
+  macOS CLI engineers install Ugondu v1.0.0 via Homebrew (brew install Chicitadel/tap/ugondu).
+-->
+<plist version="1.0">
+<dict>
+  <key>CFBundleDisplayName</key>
+  <string>Ugondu</string>
+  <key>CFBundleIdentifier</key>
+  <string>eu.airroofers.ugondu</string>
+  <key>CFBundleName</key>
+  <string>Ugondu</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>${VERSION}</string>
+  <key>CFBundleVersion</key>
+  <string>${VERSION}</string>
+  <key>CFBundleIconFile</key>
+  <string>assets/brand/desktop/app-icon.png</string>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.developer-tools</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>14.0</string>
+  <key>NSHumanReadableCopyright</key>
+  <string>Copyright © 2026 Air Roofers SASU. All Rights Reserved.</string>
+</dict>
+</plist>

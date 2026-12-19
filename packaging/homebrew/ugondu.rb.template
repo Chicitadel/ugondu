@@ -1,0 +1,62 @@
+# typed: false
+# frozen_string_literal: true
+
+# ==============================================================================
+# Project        : Ugondu — Universal Deployment Intelligence Platform
+# Module         : Homebrew Tap Formula Template (CH-02)
+# Author         : Ignatus Chika Ujomor / Ujomor Systems Engineering Authority
+# Organization   : Air Roofers SASU
+# ==============================================================================
+class Ugondu < Formula
+  desc "Ugondu — Universal Deployment Intelligence Platform CLI"
+  homepage "https://products.airroofers.eu/ugondu"
+  version "${VERSION}"
+  license :cannot_represent
+
+  on_macos do
+    if Hardware::CPU.intel?
+      url "https://github.com/Chicitadel/ugondu/releases/download/v${VERSION}/ugondu_Darwin_x86_64.tar.gz"
+      sha256 "${SHA256_DARWIN_X64}"
+
+      def install
+        bin.install "ugondu"
+        pkgshare.install "assets/brand/web/ugondu-logo.svg" if File.exist?("assets/brand/web/ugondu-logo.svg")
+      end
+    end
+    if Hardware::CPU.arm?
+      url "https://github.com/Chicitadel/ugondu/releases/download/v${VERSION}/ugondu_Darwin_arm64.tar.gz"
+      sha256 "${SHA256_DARWIN_ARM64}"
+
+      def install
+        bin.install "ugondu"
+        pkgshare.install "assets/brand/web/ugondu-logo.svg" if File.exist?("assets/brand/web/ugondu-logo.svg")
+      end
+    end
+  end
+
+  on_linux do
+    if Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
+      url "https://github.com/Chicitadel/ugondu/releases/download/v${VERSION}/ugondu_Linux_x86_64.tar.gz"
+      sha256 "${SHA256_LINUX_X64}"
+
+      def install
+        bin.install "ugondu"
+        pkgshare.install "assets/brand/web/ugondu-logo.svg" if File.exist?("assets/brand/web/ugondu-logo.svg")
+      end
+    end
+    if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
+      url "https://github.com/Chicitadel/ugondu/releases/download/v${VERSION}/ugondu_Linux_arm64.tar.gz"
+      sha256 "${SHA256_LINUX_ARM64}"
+
+      def install
+        bin.install "ugondu"
+        pkgshare.install "assets/brand/web/ugondu-logo.svg" if File.exist?("assets/brand/web/ugondu-logo.svg")
+      end
+    end
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/ugondu version")
+    assert_match "ugondu", shell_output("#{bin}/ugondu --help")
+  end
+end

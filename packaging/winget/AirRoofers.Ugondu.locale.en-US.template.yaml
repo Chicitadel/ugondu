@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+PackageIdentifier: AirRoofers.Ugondu
+PackageVersion: ${VERSION}
+PackageLocale: en-US
+Publisher: Air Roofers SASU
+PublisherUrl: https://airroofers.eu
+PublisherSupportUrl: https://support.airroofers.eu/docs/ugondu/
+PrivacyUrl: https://policies.airroofers.eu/?product=ugondu
+Author: Ignatus Chika Ujomor
+PackageName: Ugondu
+PackageUrl: https://products.airroofers.eu/ugondu
+License: Proprietary
+LicenseUrl: https://policies.airroofers.eu/?product=ugondu
+Copyright: Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+ShortDescription: Ugondu — Universal Deployment Intelligence Platform CLI
+Description: Zero-surprise multi-cloud, container, and shared-hosting deployment CLI with V9 pre-execution IAM permission closure, atomic rollback, and KMS-signed execution receipts.
+Moniker: ugondu
+Tags:
+  - deployment
+  - cloud
+  - devops
+  - airroofers
+  - ugondu
+Documentations:
+  - DocumentLabel: Official Ugondu Manual
+    DocumentUrl: https://support.airroofers.eu/docs/ugondu/
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

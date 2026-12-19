@@ -1,0 +1,78 @@
+{
+  "name": "ugondu-vscode",
+  "displayName": "Ugondu — Universal Deployment Intelligence",
+  "description": "Official Ugondu thin-client IDE integration for VS Code & OpenVSX: preflight permission closure diagnosis, target-bound plan preview, and rollback.",
+  "version": "1.0.0",
+  "publisher": "airroofers",
+  "author": {
+    "name": "Ignatus Chika Ujomor (Air Roofers SASU)",
+    "url": "https://airroofers.eu"
+  },
+  "license": "SEE LICENSE IN https://policies.airroofers.eu/?product=ugondu",
+  "homepage": "https://products.airroofers.eu/ugondu",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Chicitadel/ugondu.git"
+  },
+  "icon": "../../assets/brand/desktop/app-icon.png",
+  "galleryBanner": {
+    "color": "#02438d",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "SCM Providers"
+  ],
+  "keywords": [
+    "ugondu",
+    "airroofers",
+    "deployment",
+    "zero-trust",
+    "devops"
+  ],
+  "activationEvents": [
+    "onCommand:ugondu.doctor",
+    "onCommand:ugondu.accessDiagnose",
+    "onCommand:ugondu.planPreview",
+    "onCommand:ugondu.openManual"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "ugondu.doctor",
+        "title": "Ugondu: Run Workspace & Governance Health Diagnostics (doctor)"
+      },
+      {
+        "command": "ugondu.accessDiagnose",
+        "title": "Ugondu: Diagnose Target IAM Permission Closure (access diagnose)"
+      },
+      {
+        "command": "ugondu.planPreview",
+        "title": "Ugondu: Compile Zero-Mutation Deployment Plan (plan --json)"
+      },
+      {
+        "command": "ugondu.openManual",
+        "title": "Ugondu: Open Official Documentation & V9 Bootstrap Guide"
+      }
+    ],
+    "configuration": {
+      "title": "Ugondu",
+      "properties": {
+        "ugondu.binaryPath": {
+          "type": "string",
+          "default": "ugondu",
+          "description": "Path to the installed Ugondu thin-client CLI binary."
+        },
+        "ugondu.defaultTarget": {
+          "type": "string",
+          "default": "staging",
+          "description": "Default target environment identifier passed to --target."
+        }
+      }
+    }
+  }
+}
