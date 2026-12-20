@@ -1,0 +1,82 @@
+# /******************************************************************************
+#  * Project        : Ugondu Platform
+#  * Module         : DirectAdmin / Apache Web Routing & Social Preview Gateway
+#  * Domain         : ugondu.airroofers.eu
+#  * Classification : ENTERPRISE | PUBLIC WEB HOSTING
+#  * Author         : Ignatus Chika Ujomor <systems@airroofers.eu>
+#  * Organization   : Air Roofers SASU
+#  * Standards      : ISO 27001 / OWASP ASVS / RFC 9110
+#  ******************************************************************************/
+
+# 1. Disable Passenger (prevents DirectAdmin HTTP 500 error on web gateways)
+<IfModule mod_passenger.c>
+  PassengerEnabled off
+</IfModule>
+
+# 2. Directory Index & Options
+DirectoryIndex api/social_preview.php index.html
+Options -Indexes -MultiViews
+
+# 3. MIME Type Configuration
+<IfModule mod_mime.c>
+  AddType application/javascript .js .mjs
+  AddType text/css .css
+  AddType application/json .json
+  AddType application/manifest+json .webmanifest
+  AddType application/wasm .wasm
+  AddType image/svg+xml .svg
+  AddType font/woff2 .woff2
+  AddType application/xml .xml
+</IfModule>
+
+# 4. Enterprise Security Headers
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# 5. Protect Sensitive & Hidden Files
+<FilesMatch "(^\.|^\.env|^\.git|\.(ya?ml|sql|sqlite|db|log|lock|bak|swp))$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# 6. Caching
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 month"
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/json "access plus 0 seconds"
+  ExpiresByType application/xml "access plus 1 hour"
+  ExpiresByType text/xml "access plus 1 hour"
+  ExpiresByType application/javascript "access plus 1 hour"
+  ExpiresByType text/css "access plus 1 hour"
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+# 7. Device-Locale-Deterministic Social Preview & Clean 404 Routing
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+  RewriteCond %{HTTP:CF-Visitor} !"scheme":"https" [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Root & index.html route through device-locale-deterministic social preview renderer
+  RewriteRule ^(?:index\.html)?$ api/social_preview.php [QSA,L]
+
+  # Serve existing physical files (assets, health.json, robots.txt, sitemap.xml) directly
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # Genuine HTTP 404 for unknown paths (prevents Google Search Console soft-404s)
+  RewriteRule ^ api/social_preview.php?not_found=1 [QSA,L]
+</IfModule>
