@@ -21,9 +21,9 @@ name: Ugondu CI/CD Pipeline
 
 on:
   push:
-    branches: [main, develop, 'release/**', 'phase*/**', 'stabilization/**', 'audit/**', 'fix/**']
+    branches: [main, develop, 'release/**', 'phase*/**', 'stabilization/**', 'audit/**', 'fix/**', 'cor/**']
   pull_request:
-    branches: [main, develop, 'release/**', 'phase*/**', 'stabilization/**', 'audit/**', 'fix/**']
+    branches: [main, develop, 'release/**', 'phase*/**', 'stabilization/**', 'audit/**', 'fix/**', 'cor/**']
   workflow_dispatch:
 
 concurrency:
