@@ -327,6 +327,21 @@ export const ENGINE_CAPABILITIES: ReadonlyArray<string> = Object.freeze([
   'ai.inference_gateway',
 ]);
 
+app.get('/health', (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if ((req.headers.accept || '').includes('text/html')) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.status(200).type('html').send(renderUgonduHtml(
+      'Ugondu Control Plane',
+      'Operational · Ready',
+      'Control plane services are operational. Public portal and workspace access are hosted separately.'
+    ));
+    return;
+  }
+  next();
+});
+
 app.use(
   createHealthAndMetadataRouter({
     service: 'engine-core',
@@ -394,21 +409,6 @@ app.get('/favicon.ico', (_req: express.Request, res: express.Response) => {
 
 app.get('/brand/ugondu-logo.svg', (_req: express.Request, res: express.Response) => {
   res.sendFile(path.join(brandWebDir, 'ugondu-logo.svg'));
-});
-
-app.get('/health', (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  if ((req.headers.accept || '').includes('text/html')) {
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.status(200).type('html').send(renderUgonduHtml(
-      'Ugondu Control Plane',
-      'Operational · Ready',
-      'Control plane services are operational. Public portal and workspace access are hosted separately.'
-    ));
-    return;
-  }
-  next();
 });
 
 app.get('/', (req: express.Request, res: express.Response) => {
