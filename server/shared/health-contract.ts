@@ -222,7 +222,14 @@ export function createHealthAndMetadataRouter(options: HealthAndMetadataOptions)
         return Array.isArray(options.capabilities) ? [...options.capabilities] : [];
     };
 
+    const isProduction = (): boolean =>
+        (process.env.NODE_ENV || '').trim().toLowerCase() === 'production';
+
     const handleLive = (_req: any, res: any): void => {
+        if (isProduction()) {
+            res.status(200).json({ status: 'alive' });
+            return;
+        }
         const payload: LivenessPayload = {
             status: 'alive',
             service: options.service,
@@ -234,6 +241,12 @@ export function createHealthAndMetadataRouter(options: HealthAndMetadataOptions)
 
     const handleReady = async (_req: any, res: any): Promise<void> => {
         const { ready, dependencies } = await evaluateReadinessChecks(options);
+        if (isProduction()) {
+            res.status(ready ? 200 : 503).json({
+                status: ready ? 'ready' : 'not_ready'
+            });
+            return;
+        }
         const payload: ReadinessPayload = {
             status: ready ? 'ready' : 'not_ready',
             service: options.service,
@@ -247,6 +260,13 @@ export function createHealthAndMetadataRouter(options: HealthAndMetadataOptions)
 
     const handleHealth = async (_req: any, res: any): Promise<void> => {
         const { ready, dependencies } = await evaluateReadinessChecks(options);
+        if (isProduction()) {
+            res.status(ready ? 200 : 503).json({
+                status: ready ? 'ok' : 'not_ready',
+                readiness: ready ? 'ready' : 'not_ready'
+            });
+            return;
+        }
         const payload: HealthSummaryPayload = {
             status: ready ? 'ok' : 'not_ready',
             readiness: ready ? 'ready' : 'not_ready',
