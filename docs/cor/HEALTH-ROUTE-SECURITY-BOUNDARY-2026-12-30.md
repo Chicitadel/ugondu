@@ -32,3 +32,10 @@ Do not reuse deployment passports or service-to-service tokens as human admin da
 ## Validation boundary
 
 GitHub Actions exact-head tests are required before merge. This document and implementation are not proof of deployed runtime behaviour. Production probes and the protected admin route must be verified against each service after deployment.
+
+
+## CI trigger qualification update — 2026-12-30
+- Added `cor/**` to the push and pull-request branch filters in `.github/workflows/ci.yml`; previously the health remediation branch name did not match the listed trigger filters.
+- GitHub workflow `Ugondu CI/CD Pipeline` is confirmed `active`.
+- The exact branch head after this workflow change is `72f0f64afca4ba7099416fdb74919a33a5e8f154`.
+- At the time of this documentation check, GitHub's workflow-run lookup returned no run record for this exact head. Workflow activation and trigger configuration are verified; hosted execution is not yet verified.
