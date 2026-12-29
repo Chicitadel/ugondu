@@ -338,6 +338,50 @@ describe('BOUNDARY-02: Cryptographic Key Lifecycle, CORS & Health Contracts', ()
       expect(metaRes.body.cor_level).toBeUndefined();
     });
 
+    it('exposes minimal JSON only on public health routes and never leaks dependency diagnostics', async () => {
+      const secretDetail = 'postgres://private-db.internal:5432/nein password=TOP_SECRET';
+      const router = createHealthAndMetadataRouter({
+        service: 'engine-core',
+        version: '3.0.0',
+        buildSha: 'private-build-sha',
+        dependencies: {
+          database: () => ({ healthy: true, detail: secretDetail }),
+        },
+      });
+
+      for (const [path, handler] of [
+        ['/health/live', router.handleLive],
+        ['/health/ready', router.handleReady],
+        ['/health', router.handleHealth],
+      ] as const) {
+        const res = createMockRes();
+        await handler({ method: 'GET', path, headers: { accept: 'text/html' } }, res);
+        expect(res.statusCode).toBe(200);
+        expect(res.body).toEqual({ status: path === '/health/live' ? 'alive' : path === '/health' ? 'ok' : 'ready' });
+        const serialized = JSON.stringify(res.body).toLowerCase();
+        expect(serialized).not.toContain('database');
+        expect(serialized).not.toContain('private-build-sha');
+        expect(serialized).not.toContain('private-db.internal');
+        expect(serialized).not.toContain('top_secret');
+        expect(res.contentType ?? 'application/json').toBe('application/json');
+      }
+    });
+
+    it('keeps failure status public without exposing internal dependency exception messages', async () => {
+      const router = createHealthAndMetadataRouter({
+        service: 'engine-core',
+        timeoutMs: 50,
+        dependencies: {
+          database: () => { throw new Error('private db endpoint password=TOP_SECRET'); },
+        },
+      });
+      const res = createMockRes();
+      await router.handleReady({ method: 'GET', path: '/health/ready' }, res);
+      expect(res.statusCode).toBe(503);
+      expect(res.body).toEqual({ status: 'not_ready' });
+      expect(JSON.stringify(res.body)).not.toContain('TOP_SECRET');
+    });
+
     it('returns 503 not_ready when a dependency check fails or times out', async () => {
       const failingRouter = createHealthAndMetadataRouter({
         service: 'engine-core',
