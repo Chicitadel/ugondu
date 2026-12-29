@@ -52,7 +52,41 @@ type UserLocaleConfig struct {
 }
 
 type GlobalUgonduConfig struct {
-	Locale UserLocaleConfig `json:"locale"`
+	Locale          UserLocaleConfig `json:"locale"`
+	DefaultProvider string           `json:"defaultProvider,omitempty"`
+	DefaultRegion   string           `json:"defaultRegion,omitempty"`
+	TargetEnv       string           `json:"targetEnv,omitempty"`
+	ApiURL          string           `json:"apiUrl,omitempty"`
+	AuthURL         string           `json:"authUrl,omitempty"`
+}
+
+// LoadGlobalConfig reads ~/.ugondu/config.json with safe defaults.
+func LoadGlobalConfig() (*GlobalUgonduConfig, error) {
+	path, err := getConfigFilePath()
+	if err != nil {
+		return nil, err
+	}
+
+	root := &GlobalUgonduConfig{
+		Locale: UserLocaleConfig{AutoDetect: true, Fallback: "en-US"},
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return root, nil
+		}
+		return nil, err
+	}
+
+	if err := json.Unmarshal(data, root); err != nil {
+		return &GlobalUgonduConfig{
+			Locale: UserLocaleConfig{AutoDetect: true, Fallback: "en-US"},
+		}, nil
+	}
+	if root.Locale.Fallback == "" {
+		root.Locale.Fallback = "en-US"
+	}
+	return root, nil
 }
 
 func getConfigFilePath() (string, error) {

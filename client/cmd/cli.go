@@ -291,14 +291,36 @@ func FindLatestTransactionId() (string, error) {
 
 // ParseGlobalFlags extracts global CLI flags and positional tokens from os.Args-style slices.
 func ParseGlobalFlags(args []string) *CLIOptions {
-	targetDefault := os.Getenv("UGONDU_TARGET_ENV")
+	globalCfg, _ := i18n.LoadGlobalConfig()
+
+	targetDefault := strings.TrimSpace(os.Getenv("UGONDU_TARGET_ENV"))
+	if targetDefault == "" && globalCfg != nil && strings.TrimSpace(globalCfg.TargetEnv) != "" {
+		targetDefault = strings.TrimSpace(globalCfg.TargetEnv)
+	}
 	if targetDefault == "" {
 		targetDefault = "auto"
 	}
+
+	providerDefault := strings.TrimSpace(os.Getenv("UGONDU_PROVIDER"))
+	if providerDefault == "" && globalCfg != nil && strings.TrimSpace(globalCfg.DefaultProvider) != "" {
+		providerDefault = strings.TrimSpace(globalCfg.DefaultProvider)
+	}
+	if providerDefault == "" {
+		providerDefault = "sovereign-cloud"
+	}
+
+	regionDefault := strings.TrimSpace(os.Getenv("UGONDU_REGION"))
+	if regionDefault == "" && globalCfg != nil && strings.TrimSpace(globalCfg.DefaultRegion) != "" {
+		regionDefault = strings.TrimSpace(globalCfg.DefaultRegion)
+	}
+	if regionDefault == "" {
+		regionDefault = "eu-central-1"
+	}
+
 	opts := &CLIOptions{
 		Target:   targetDefault,
-		Provider: "sovereign-cloud",
-		Region:   "eu-central-1",
+		Provider: providerDefault,
+		Region:   regionDefault,
 		Format:   "table",
 		Profile:  "default",
 	}
