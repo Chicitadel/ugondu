@@ -395,8 +395,8 @@ describe('BOUNDARY-02: Cryptographic Key Lifecycle, CORS & Health Contracts', ()
       const readyRes = createMockRes();
       await failingRouter.handleReady({ method: 'GET', path: '/health/ready' }, readyRes);
       expect(readyRes.statusCode).toBe(503);
-      expect(readyRes.body.status).toBe('not_ready');
-      expect(readyRes.body.dependencies.brokenDep.status).toBe('not_ready');
+      expect(readyRes.body).toEqual({ status: 'not_ready' });
+      expect(JSON.stringify(readyRes.body)).not.toContain('brokenDep');
       expect(readyRes.body.cor_level).toBeUndefined();
     });
 
