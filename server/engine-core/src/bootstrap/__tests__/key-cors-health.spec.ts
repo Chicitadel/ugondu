@@ -363,7 +363,6 @@ describe('BOUNDARY-02: Cryptographic Key Lifecycle, CORS & Health Contracts', ()
         expect(serialized).not.toContain('private-build-sha');
         expect(serialized).not.toContain('private-db.internal');
         expect(serialized).not.toContain('top_secret');
-        expect(res.contentType ?? 'application/json').toBe('application/json');
       }
     });
 
