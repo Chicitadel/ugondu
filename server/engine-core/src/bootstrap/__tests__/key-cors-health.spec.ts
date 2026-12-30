@@ -307,8 +307,8 @@ describe('BOUNDARY-02: Cryptographic Key Lifecycle, CORS & Health Contracts', ()
       const liveRes = createMockRes();
       router.handleLive({ method: 'GET', path: '/health/live' }, liveRes);
       expect(liveRes.statusCode).toBe(200);
-      expect(liveRes.body.status).toBe('alive');
-      expect(liveRes.body.service).toBe('engine-core');
+      expect(liveRes.body).toEqual({ status: 'alive' });
+      expect(JSON.stringify(liveRes.body)).not.toContain('engine-core');
       expect(liveRes.body.cor_level).toBeUndefined();
 
       const readyRes = createMockRes();
