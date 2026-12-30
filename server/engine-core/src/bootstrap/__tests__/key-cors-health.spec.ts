@@ -314,9 +314,9 @@ describe('BOUNDARY-02: Cryptographic Key Lifecycle, CORS & Health Contracts', ()
       const readyRes = createMockRes();
       await router.handleReady({ method: 'GET', path: '/health/ready' }, readyRes);
       expect(readyRes.statusCode).toBe(200);
-      expect(readyRes.body.status).toBe('ready');
-      expect(readyRes.body.buildSha).toBe('abc1234');
-      expect(readyRes.body.dependencies.signingKey.status).toBe('ready');
+      expect(readyRes.body).toEqual({ status: 'ready' });
+      expect(JSON.stringify(readyRes.body)).not.toContain('abc1234');
+      expect(JSON.stringify(readyRes.body)).not.toContain('signingKey');
       expect(readyRes.body.cor_level).toBeUndefined();
 
       const healthRes = createMockRes();
