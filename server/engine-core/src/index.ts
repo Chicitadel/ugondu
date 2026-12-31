@@ -29,6 +29,7 @@
  ******************************************************************************/
 
 import express from 'express';
+import path from 'path';
 import { sign, verify, randomBytes } from 'crypto';
 import {
   Logger,
@@ -326,6 +327,21 @@ export const ENGINE_CAPABILITIES: ReadonlyArray<string> = Object.freeze([
   'ai.inference_gateway',
 ]);
 
+app.get('/health', (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if ((req.headers.accept || '').includes('text/html')) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.status(200).type('html').send(renderUgonduHtml(
+      'Ugondu Control Plane',
+      'Operational · Ready',
+      'Control plane services are operational. Public portal and workspace access are hosted separately.'
+    ));
+    return;
+  }
+  next();
+});
+
 app.use(
   createHealthAndMetadataRouter({
     service: 'engine-core',
@@ -352,6 +368,64 @@ app.use(
 );
 
 // ─── Routes ──────────────────────────────────────────────────────────────────
+const brandWebDir = path.resolve(__dirname, '..', '..', 'assets', 'brand', 'web');
+const renderUgonduHtml = (heading: string, badge: string, summary: string) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${heading} — Ugondu</title>
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0b1628; color: #f1f5f9; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .card { width: 100%; max-width: 460px; background: #11223d; border: 1px solid #1e3a5f; border-radius: 14px; padding: 32px; box-shadow: 0 20px 45px rgba(0,0,0,0.45); text-align: center; }
+    .logo { max-width: 180px; height: auto; margin: 0 auto 18px; display: block; }
+    .badge { display: inline-block; background: #02438d; color: #f5ae04; border: 1px solid #1d64b8; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; margin-bottom: 16px; }
+    h1 { font-size: 22px; font-weight: 700; margin-bottom: 10px; color: #ffffff; }
+    p { font-size: 14px; line-height: 1.6; color: #cbd5e1; margin-bottom: 24px; }
+    .btn { display: inline-block; width: 100%; background: #02438d; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 13px 20px; border-radius: 10px; border: 1px solid #2563eb; box-shadow: 0 6px 16px rgba(2,67,141,0.35); transition: background 0.15s ease; }
+    .btn:hover { background: #0353ad; }
+    .sub { display: inline-block; margin-top: 14px; font-size: 13px; color: #94a3b8; text-decoration: none; }
+    .sub:hover { color: #f5ae04; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="/brand/ugondu-logo.svg" alt="Ugondu" />
+    <span class="badge">${badge}</span>
+    <h1>${heading}</h1>
+    <p>${summary}</p>
+    <a class="btn" href="https://ugondu.airroofers.eu">Go to Ugondu Portal</a>
+    <a class="sub" href="https://airroofers.eu">Return to Air Roofers</a>
+  </main>
+</body>
+</html>`;
+
+app.get('/favicon.ico', (_req: express.Request, res: express.Response) => {
+  res.sendFile(path.join(brandWebDir, 'favicon.ico'));
+});
+
+app.get('/brand/ugondu-logo.svg', (_req: express.Request, res: express.Response) => {
+  res.sendFile(path.join(brandWebDir, 'ugondu-logo.svg'));
+});
+
+app.get('/', (req: express.Request, res: express.Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if ((req.headers.accept || '').includes('text/html')) {
+    res.status(200).type('html').send(renderUgonduHtml(
+      'Ugondu Delivery API',
+      'Protected Control Plane',
+      'This endpoint is restricted to authenticated Ugondu delivery clients and signed governance sessions.'
+    ));
+    return;
+  }
+  res.status(200).json({ status: 'ok', gateway: 'ugondu-control-plane' });
+});
+
 app.use('/v1/keys',      keysRouter);
 app.use('/v1/telemetry', telemetryRouter);
 app.use('/v1/deploy',    passportGuardMiddleware, createDeployRouter(keyState, BILLING_GATEWAY_URL));

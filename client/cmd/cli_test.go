@@ -247,3 +247,36 @@ func TestHelpCoversAllCommandsGroupsExamplesAnd12Locales(t *testing.T) {
 		t.Fatalf("expected ugondu --locale fr-FR --help to succeed, got code=%d env=%+v", codeHelp, envHelp)
 	}
 }
+
+func TestParseGlobalFlagsConfigAndEnvPrecedence(t *testing.T) {
+	tmpDir := t.TempDir()
+	cfgPath := filepath.Join(tmpDir, "config.json")
+	if err := os.WriteFile(cfgPath, []byte(`{"locale":{"autoDetect":true,"fallback":"en-US"},"defaultProvider":"aws","defaultRegion":"eu-west-3","targetEnv":"production"}`), 0600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+
+	t.Setenv("UGONDU_CONFIG_PATH", cfgPath)
+	t.Setenv("UGONDU_PROVIDER", "")
+	t.Setenv("UGONDU_REGION", "")
+	t.Setenv("UGONDU_TARGET_ENV", "")
+
+	// Config defaults apply when env and CLI flags are absent
+	opts := ParseGlobalFlags([]string{"ugondu", "status"})
+	if opts.Provider != "aws" || opts.Region != "eu-west-3" || opts.Target != "production" {
+		t.Fatalf("expected config defaults (aws/eu-west-3/production), got %+v", opts)
+	}
+
+	// Environment variables override config defaults
+	t.Setenv("UGONDU_PROVIDER", "gcp")
+	t.Setenv("UGONDU_REGION", "europe-west1")
+	optsEnv := ParseGlobalFlags([]string{"ugondu", "status"})
+	if optsEnv.Provider != "gcp" || optsEnv.Region != "europe-west1" {
+		t.Fatalf("expected env override (gcp/europe-west1), got %+v", optsEnv)
+	}
+
+	// Explicit CLI flags override both env and config
+	optsCli := ParseGlobalFlags([]string{"ugondu", "--provider", "azure", "--region", "westeurope", "status"})
+	if optsCli.Provider != "azure" || optsCli.Region != "westeurope" {
+		t.Fatalf("expected CLI override (azure/westeurope), got %+v", optsCli)
+	}
+}

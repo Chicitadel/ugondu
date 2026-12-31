@@ -73,28 +73,15 @@ export interface EvaluatedDependencyStatus {
 
 export interface LivenessPayload {
     status: 'alive';
-    service: string;
-    version: string;
-    checkedAt: string;
 }
+
 
 export interface ReadinessPayload {
     status: 'ready' | 'not_ready';
-    service: string;
-    version: string;
-    buildSha: string;
-    checkedAt: string;
-    dependencies: Record<string, EvaluatedDependencyStatus>;
 }
 
 export interface HealthSummaryPayload {
-    status: 'ok' | 'ready' | 'not_ready';
-    readiness: 'ready' | 'not_ready';
-    service: string;
-    version: string;
-    buildSha: string;
-    checkedAt: string;
-    dependencies: Record<string, EvaluatedDependencyStatus>;
+    status: 'ok' | 'not_ready';
 }
 
 export interface ServiceMetadataPayload {
@@ -103,6 +90,11 @@ export interface ServiceMetadataPayload {
     buildSha: string;
     schemaVersion: string;
     capabilities: string[];
+}
+
+export interface PublicMetadataPayload {
+    status: 'ok';
+    schemaVersion: string;
 }
 
 import { __t } from './i18n';
@@ -223,43 +215,36 @@ export function createHealthAndMetadataRouter(options: HealthAndMetadataOptions)
     };
 
     const handleLive = (_req: any, res: any): void => {
-        const payload: LivenessPayload = {
-            status: 'alive',
-            service: options.service,
-            version: resolveVersion(),
-            checkedAt: new Date().toISOString()
-        };
+        const payload: LivenessPayload = { status: 'alive' };
         res.status(200).json(payload);
     };
 
     const handleReady = async (_req: any, res: any): Promise<void> => {
         const { ready, dependencies } = await evaluateReadinessChecks(options);
-        const payload: ReadinessPayload = {
-            status: ready ? 'ready' : 'not_ready',
-            service: options.service,
-            version: resolveVersion(),
-            buildSha: resolveBuildSha(),
-            checkedAt: new Date().toISOString(),
-            dependencies
-        };
+        // Public probe returns outcome only. Dependency names, timings and
+        // details are restricted to authenticated operator diagnostics.
+        const payload: ReadinessPayload = { status: ready ? 'ready' : 'not_ready' };
         res.status(ready ? 200 : 503).json(payload);
     };
 
     const handleHealth = async (_req: any, res: any): Promise<void> => {
         const { ready, dependencies } = await evaluateReadinessChecks(options);
-        const payload: HealthSummaryPayload = {
-            status: ready ? 'ok' : 'not_ready',
-            readiness: ready ? 'ready' : 'not_ready',
-            service: options.service,
-            version: resolveVersion(),
-            buildSha: resolveBuildSha(),
-            checkedAt: new Date().toISOString(),
-            dependencies
-        };
+        // Public health is deliberately minimal and never content-negotiates
+        // into a branded page or dependency inventory.
+        const payload: HealthSummaryPayload = { status: ready ? 'ok' : 'not_ready' };
         res.status(ready ? 200 : 503).json(payload);
     };
 
     const handleMetadata = async (_req: any, res: any): Promise<void> => {
+        const isProd = process.env.NODE_ENV === 'production' || process.env.UGONDU_ENV === 'production';
+        if (isProd) {
+            const payload: PublicMetadataPayload = {
+                status: 'ok',
+                schemaVersion: resolveSchemaVersion(),
+            };
+            res.status(200).json(payload);
+            return;
+        }
         const capabilities = await resolveCapabilities();
         const payload: ServiceMetadataPayload = {
             service: options.service,
