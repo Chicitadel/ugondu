@@ -42,6 +42,7 @@ import {
 import { corsMiddleware }               from './bootstrap/cors-config';
 import { loadOrGeneratePersistentKeys } from './bootstrap/key-manager';
 import { keysRouter }                   from './routes/keys';
+import { releaseGovernanceRouter }      from './routes/release-governance';
 import { telemetryRouter }              from './routes/telemetry';
 import { createDeployRouter }           from './routes/deploy';
 import { recoveryRouter }               from './routes/recovery';
@@ -327,21 +328,6 @@ export const ENGINE_CAPABILITIES: ReadonlyArray<string> = Object.freeze([
   'ai.inference_gateway',
 ]);
 
-app.get('/health', (req: express.Request, res: express.Response, next: express.NextFunction) => {
-  if ((req.headers.accept || '').includes('text/html')) {
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.status(200).type('html').send(renderUgonduHtml(
-      'Ugondu Control Plane',
-      'Operational · Ready',
-      'Control plane services are operational. Public portal and workspace access are hosted separately.'
-    ));
-    return;
-  }
-  next();
-});
-
 app.use(
   createHealthAndMetadataRouter({
     service: 'engine-core',
@@ -426,8 +412,9 @@ app.get('/', (req: express.Request, res: express.Response) => {
   res.status(200).json({ status: 'ok', gateway: 'ugondu-control-plane' });
 });
 
-app.use('/v1/keys',      keysRouter);
-app.use('/v1/telemetry', telemetryRouter);
+app.use('/v1/keys',       keysRouter);
+app.use('/v1/governance', releaseGovernanceRouter);
+app.use('/v1/telemetry',  telemetryRouter);
 app.use('/v1/deploy',    passportGuardMiddleware, createDeployRouter(keyState, BILLING_GATEWAY_URL));
 app.use('/v1/recovery',  recoveryRouter);
 app.use('/v1/ai',        aiRouter);

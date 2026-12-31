@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "sourceRegistry": "config/qualification/target-matrix.json",
+  "updatedAt": "2026-12-31T23:45:00Z",
+  "tiers": [
+    {
+      "tier": "PRODUCTION_QUALIFIED",
+      "badgeEn": "Production-Qualified",
+      "badgeFr": "Qualifié Production",
+      "targets": [
+        { "id": "aws", "name": "AWS (eu-west-3 OIDC / ECS / ECR / KMS)", "evidence": "Physical Gate & v1.0.0 KMS Run 50531479686" },
+        { "id": "cli-tier1", "name": "Native CLI (Windows AMD64, Linux AMD64, macOS ARM64)", "evidence": "Hosted Native Runner Matrix Verified" }
+      ]
+    },
+    {
+      "tier": "CONDITIONALLY_SUPPORTED",
+      "badgeEn": "Conditionally Supported",
+      "badgeFr": "Support Conditionnel",
+      "targets": [
+        { "id": "docker", "name": "Docker & OCI Compose Stack", "evidence": "Automated Compose Readiness & Smoke Gate Tested" },
+        { "id": "cli-tier2", "name": "Cross-Compiled CLI (Linux ARM64, macOS AMD64)", "evidence": "Cross-Compiled Build Verified" }
+      ]
+    },
+    {
+      "tier": "ADAPTER_AVAILABLE",
+      "badgeEn": "Adapter Available (Receipts Pending)",
+      "badgeFr": "Adaptateur Disponible (Reçus en cours)",
+      "targets": [
+        { "id": "directadmin", "name": "DirectAdmin Shared Hosting Adapter", "evidence": "Adapter & Safety Suite Implemented · Physical Cutover Gate Pending" },
+        { "id": "cpanel", "name": "cPanel Shared Hosting Adapter", "evidence": "Adapter Implemented · Physical Cutover Gate Pending" },
+        { "id": "ssh-vps", "name": "Linux / Private VPS (SSH) Adapter", "evidence": "Adapter Implemented · Physical Cutover Gate Pending" },
+        { "id": "kubernetes", "name": "Kubernetes Cluster Adapter", "evidence": "Adapter & Helm Manifests Implemented · Physical Cluster Gate Pending" }
+      ]
+    },
+    {
+      "tier": "PLANNED_OR_UNQUALIFIED",
+      "badgeEn": "Planned / Not Yet Qualified",
+      "badgeFr": "Planifié / Non Encore Qualifié",
+      "targets": [
+        { "id": "gcp", "name": "Google Cloud (europe-west9)", "evidence": "Bootstrap Safety Guards Present · Physical Qualification Not Executed" },
+        { "id": "azure", "name": "Microsoft Azure (francecentral)", "evidence": "Target Registered · Physical Qualification Not Executed" }
+      ]
+    }
+  ]
+}

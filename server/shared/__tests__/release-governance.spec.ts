@@ -1,0 +1,100 @@
+import {
+  buildUanNotificationBundle,
+  deriveAuthoritativeSupportMatrix,
+  evaluateClientUpdatePolicy,
+  getCentralizedEditionPricingMatrix,
+  getPlainLanguageChangelogHighlights,
+  getRelatedAirRoofersProducts,
+} from '../release-governance';
+
+describe('Centralized Release Governance, Updater, UAN, Pricing & Discovery', () => {
+  it('enforces mandatory update below minimumSupportedVersion and critical enforcement flag', () => {
+    const outdated = evaluateClientUpdatePolicy({
+      installedVersion: '0.9.5',
+      minimumSupportedVersion: '1.0.0',
+      latestVersion: '1.0.1',
+    });
+    expect(outdated.action).toBe('MANDATORY_ENFORCED_UPDATE');
+    expect(outdated.allowExecution).toBe(false);
+
+    const critical = evaluateClientUpdatePolicy({
+      installedVersion: '1.0.0',
+      minimumSupportedVersion: '1.0.0',
+      latestVersion: '1.0.1',
+      securityCriticalEnforcement: true,
+    });
+    expect(critical.action).toBe('MANDATORY_ENFORCED_UPDATE');
+    expect(critical.allowExecution).toBe(false);
+
+    const optionalBg = evaluateClientUpdatePolicy({
+      installedVersion: '1.0.0',
+      minimumSupportedVersion: '1.0.0',
+      latestVersion: '1.0.1',
+    });
+    expect(optionalBg.action).toBe('PROMPT_BACKGROUND_UPDATE');
+    expect(optionalBg.allowExecution).toBe(true);
+    expect(optionalBg.requiresUserConsentForBackgroundInstall).toBe(true);
+
+    const current = evaluateClientUpdatePolicy({
+      installedVersion: '1.0.1',
+      minimumSupportedVersion: '1.0.0',
+      latestVersion: '1.0.1',
+    });
+    expect(current.action).toBe('UP_TO_DATE');
+    expect(current.allowExecution).toBe(true);
+  });
+
+  it('builds locale-adapted UAN notifications with plain-language changelog hyperlinks', () => {
+    const frBundle = buildUanNotificationBundle({
+      installedVersion: '1.0.0',
+      latestVersion: '1.0.1',
+      locale: 'fr-FR',
+    });
+    expect(frBundle.locale).toBe('fr');
+    expect(frBundle.channels.email.highlights.length).toBeGreaterThanOrEqual(4);
+    for (const h of frBundle.channels.email.highlights) {
+      expect(h.changelogUrl).toMatch(/^https:\/\/ugondu\.airroofers\.eu\/#changelog-/);
+    }
+
+    const enHighlights = getPlainLanguageChangelogHighlights('en-US');
+    expect(enHighlights.map((h) => h.slug)).toContain('honest-host-support');
+  });
+
+  it('derives truthful 4-tier provider matrix from config/qualification/target-matrix.json', () => {
+    const matrix = deriveAuthoritativeSupportMatrix();
+    const prodHosts = matrix.productionQualified
+      .filter((r) => r.category === 'host_provider')
+      .map((r) => r.id);
+    const condHosts = matrix.conditionallySupported
+      .filter((r) => r.category === 'host_provider')
+      .map((r) => r.id);
+    const adapterHosts = matrix.adapterAvailable
+      .filter((r) => r.category === 'host_provider')
+      .map((r) => r.id);
+    const plannedHosts = matrix.plannedOrUnqualified
+      .filter((r) => r.category === 'host_provider')
+      .map((r) => r.id);
+
+    expect(prodHosts).toEqual(['aws']);
+    expect(condHosts).toContain('docker');
+    expect(adapterHosts).toEqual(expect.arrayContaining(['directadmin', 'cpanel', 'ssh-vps', 'kubernetes']));
+    expect(plannedHosts).toEqual(expect.arrayContaining(['gcp', 'azure']));
+  });
+
+  it('provides centralized AeroBill edition pricing with duplicate-subscription guard and related Air Roofers discovery', () => {
+    const editions = getCentralizedEditionPricingMatrix();
+    expect(editions.map((e) => e.editionId)).toEqual(['free', 'starter', 'pro', 'team', 'enterprise']);
+    for (const ed of editions) {
+      expect(ed.serverAuthorityUrl).toBe('https://billing.airroofers.eu/api/v1/catalog?product=ugondu');
+      expect(ed.preventDuplicateActiveSubscription).toBe(true);
+      expect(ed.activeSubscriberPolicy).toBe('EXTEND_OR_UPGRADE_ONLY');
+    }
+
+    const related = getRelatedAirRoofersProducts();
+    expect(related.length).toBeGreaterThanOrEqual(8);
+    expect(related.map((p) => p.slug)).toEqual(
+      expect.arrayContaining(['akpati', 'nein', 'dumcholu', 'wazobiakey', 'azerty-plus', 'ukwuanikey', 'mandatag', 'aerobill'])
+    );
+    expect(related.map((p) => p.slug)).not.toContain('ugondu');
+  });
+});

@@ -3,22 +3,22 @@
   Project        : Ugondu — Universal Deployment Intelligence Platform
   Module         : Official Product Gateway (ugondu.airroofers.eu)
   File           : web/ugondu.airroofers.eu/index.html
-  Version        : 1.1.0
+  Version        : 1.2.0
   Author         : Ignatus Chika Ujomor & Ujomor Systems Engineering & Governance Authority
   Organization   : Air Roofers SASU
   Created Date   : 2026-10-27
-  Last Modified  : 2026-12-20
+  Last Modified  : 2026-12-31
   Classification : ENTERPRISE | PUBLIC
-  Governance     : Corporate Policy Governed · Security Reviewed · Brand Manifest Bound
+  Governance     : Corporate Policy Governed · Security Reviewed · Brand Manifest Bound · PSAF-011 / TAA / SRBC / UAN
   Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ugondu (v1.0.0) — Universal Website Deployment, Hosting Migration &amp; Server Recovery | Air Roofers</title>
-  <meta name="description" content="Deploy calmly, migrate safely, and recover any live website without sleepless nights. Universal website upload, deployment, DevOps automation, host-to-host migration, drift repair, and instant rollback across DirectAdmin, cPanel, VPS, AWS, Google Cloud, Azure, and Kubernetes.">
-  <meta name="keywords" content="Ugondu, Air Roofers, website upload, website deployment, web hosting deployment, DevOps automation, server fix, website recovery, website restoration, host migration, cPanel deployment, DirectAdmin deployment, VPS deployment, AWS deployment, Google Cloud, Azure, Kubernetes, atomic rollback">
+  <title>Ugondu (v1.0.0) — Governed Deployment, Host Migration &amp; Server Recovery | Air Roofers</title>
+  <meta name="description" content="Deploy calmly and recover safely with Ugondu by Air Roofers: production-qualified on AWS and native CLI, conditionally supported on Docker/OCI, with DirectAdmin, cPanel, VPS, and Kubernetes adapters and planned GCP/Azure targets.">
+  <meta name="keywords" content="Ugondu, Air Roofers, governed deployment, DevOps automation, server recovery, host migration, AWS deployment, Docker OCI, DirectAdmin adapter, cPanel adapter, VPS adapter, Kubernetes adapter, atomic rollback">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="author" content="Ignatus Chika Ujomor (Air Roofers SASU)">
   <meta name="theme-color" content="#060b16">
@@ -27,20 +27,24 @@
   <meta property="og:site_name" content="Air Roofers">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="fr_FR">
-  <meta property="og:title" content="Ugondu (v1.0.0) — Universal Website Deployment, Hosting Migration &amp; Server Recovery | Air Roofers">
-  <meta property="og:description" content="Deploy calmly, migrate safely, and recover any live website without sleepless nights. Universal website upload, deployment, DevOps automation, host-to-host migration, drift repair, and instant rollback across DirectAdmin, cPanel, VPS, AWS, Google Cloud, Azure, and Kubernetes.">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:locale:alternate" content="es_ES">
+  <meta property="og:locale:alternate" content="it_IT">
+  <meta property="og:locale:alternate" content="ar_AR">
+  <meta property="og:title" content="Ugondu (v1.0.0) — Governed Deployment, Host Migration &amp; Server Recovery | Air Roofers">
+  <meta property="og:description" content="Production-qualified AWS &amp; native CLI delivery, Docker/OCI compose support, DirectAdmin/cPanel/VPS/Kubernetes adapters, and atomic rollback.">
   <meta property="og:url" content="https://ugondu.airroofers.eu/">
   <meta property="og:image" content="https://airroofers.eu/assets/blog/ugondu-og-card.png">
   <meta property="og:image:secure_url" content="https://airroofers.eu/assets/blog/ugondu-og-card.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Ugondu v1.0.0 by Air Roofers — Universal Website Deployment, Hosting Migration &amp; Server Recovery">
+  <meta property="og:image:alt" content="Ugondu v1.0.0 by Air Roofers — Governed Deployment, Host Migration &amp; Server Recovery">
   <meta property="og:logo" content="https://airroofers.eu/static/brands/mandatag/logo.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@airroofers">
-  <meta name="twitter:title" content="Ugondu (v1.0.0) — Universal Website Deployment, Hosting Migration &amp; Server Recovery | Air Roofers">
-  <meta name="twitter:description" content="Zero-surprise website deployment, host-to-host migration, drift repair, and instant rollback across DirectAdmin, cPanel, VPS, AWS, Google Cloud, Azure, and Kubernetes.">
+  <meta name="twitter:title" content="Ugondu (v1.0.0) — Governed Deployment, Host Migration &amp; Server Recovery | Air Roofers">
+  <meta name="twitter:description" content="Production-qualified AWS &amp; native CLI delivery, Docker/OCI support, DirectAdmin/cPanel/VPS/Kubernetes adapters, and atomic rollback.">
   <meta name="twitter:image" content="https://airroofers.eu/assets/blog/ugondu-og-card.png">
   <link rel="icon" type="image/x-icon" href="/assets/brand/favicon.ico">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/ugondu-symbol.svg">
@@ -55,17 +59,16 @@
       --brand-blue-light: #388bfd;
       --brand-gold: #f5ae04;
       --brand-gold-soft: #fde68a;
+      --accent-green: #22c55e;
+      --accent-cyan: #38bdf8;
+      --accent-purple: #a78bfa;
+      --accent-coral: #fb7185;
       --text: #f8fafc;
       --muted: #cbd5e1;
       --subtle: #94a3b8;
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html {
-      scroll-behavior: smooth;
-      -webkit-text-size-adjust: 100%;
-      max-width: 100%;
-      overflow-x: clip;
-    }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; max-width: 100%; overflow-x: clip; }
     body {
       background: radial-gradient(circle at 18% 0%, rgba(2, 67, 141, 0.36), transparent 44%),
                   radial-gradient(circle at 85% 8%, rgba(245, 174, 4, 0.14), transparent 36%),
@@ -83,13 +86,36 @@
       outline: 3px solid var(--brand-gold);
       outline-offset: 2px;
     }
+    .uan-banner {
+      background: linear-gradient(90deg, rgba(2, 67, 141, 0.92), rgba(17, 30, 54, 0.96));
+      border-bottom: 1px solid rgba(245, 174, 4, 0.45);
+      padding: 0.55rem 1.25rem;
+      font-size: 0.86rem;
+    }
+    .uan-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .uan-link {
+      color: var(--brand-gold-soft);
+      font-weight: 700;
+      text-decoration: underline;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
     header {
       position: sticky;
       top: 0;
       z-index: 40;
       border-bottom: 1px solid var(--border);
-      padding: 0.75rem 1.25rem;
-      background: rgba(6, 11, 22, 0.94);
+      padding: 0.7rem 1.25rem;
+      background: rgba(6, 11, 22, 0.95);
       backdrop-filter: blur(10px);
     }
     .header-content {
@@ -101,378 +127,197 @@
       gap: 0.75rem;
       flex-wrap: wrap;
     }
-    .brand-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      flex-wrap: wrap;
-    }
+    .brand-group { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
     .corp-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      background: rgba(255, 255, 255, 0.96);
-      color: #06101f;
-      border-radius: 10px;
-      padding: 4px 9px;
-      text-decoration: none;
-      font-size: 0.78rem;
-      font-weight: 800;
-      min-height: 40px;
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      background: rgba(255, 255, 255, 0.96); color: #06101f;
+      border-radius: 10px; padding: 4px 10px; text-decoration: none;
+      font-size: 0.78rem; font-weight: 800; min-height: 44px;
     }
-    .corp-chip img {
-      height: 24px;
-      width: auto;
-      display: block;
-    }
-    .brand-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      text-decoration: none;
-      color: var(--text);
-      min-height: 44px;
-    }
+    .corp-chip img { height: 24px; width: auto; display: block; }
+    .brand-link { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--text); min-height: 44px; }
     .brand-logo-chip {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: #ffffff;
-      border-radius: 10px;
-      padding: 4px 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #ffffff; border-radius: 10px; padding: 4px 10px;
       border: 1px solid rgba(245, 174, 4, 0.45);
     }
-    .brand-logo-chip img {
-      height: 30px;
-      width: auto;
-      display: block;
-    }
+    .brand-logo-chip img { height: 30px; width: auto; display: block; }
     .badge {
-      font-size: 0.73rem;
-      background: rgba(2, 67, 141, 0.65);
-      border: 1px solid rgba(56, 139, 253, 0.45);
-      color: #dbeafe;
-      padding: 0.22rem 0.62rem;
-      border-radius: 999px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      white-space: nowrap;
+      font-size: 0.73rem; background: rgba(2, 67, 141, 0.65);
+      border: 1px solid rgba(56, 139, 253, 0.45); color: #dbeafe;
+      padding: 0.22rem 0.62rem; border-radius: 999px; font-weight: 700; white-space: nowrap;
     }
-    .top-nav {
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-      flex-wrap: wrap;
-    }
+    .top-nav { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
     .nav-link {
-      display: inline-flex;
-      align-items: center;
-      min-height: 42px;
-      padding: 0.4rem 0.78rem;
-      border-radius: 10px;
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 0.88rem;
-      font-weight: 600;
-      border: 1px solid transparent;
+      display: inline-flex; align-items: center; min-height: 44px;
+      padding: 0.4rem 0.75rem; border-radius: 10px; color: var(--muted);
+      text-decoration: none; font-size: 0.86rem; font-weight: 600; border: 1px solid transparent;
     }
-    .nav-link:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.06);
-      border-color: var(--border);
-    }
+    .nav-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.06); border-color: var(--border); }
     .lang-switch {
-      display: inline-flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
+      display: inline-flex; align-items: center; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
     }
     .lang-btn {
-      min-height: 40px;
-      min-width: 40px;
-      padding: 0.35rem 0.62rem;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
+      min-height: 44px; min-width: 44px; padding: 0.35rem 0.65rem;
+      border: 0; background: transparent; color: var(--muted);
+      font-size: 0.8rem; font-weight: 700; cursor: pointer;
     }
-    .lang-btn.active {
-      background: var(--brand-gold);
-      color: #06101f;
+    .lang-btn.active { background: var(--brand-gold); color: #06101f; }
+    .explainer-toggle {
+      min-height: 44px; min-width: 44px; padding: 0.35rem 0.7rem;
+      border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.12); color: #bae6fd;
+      font-size: 0.82rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem;
     }
+    .explainer-box {
+      display: none; margin-top: 0.75rem; padding: 0.85rem 1rem;
+      border-radius: 12px; background: rgba(2, 67, 141, 0.25);
+      border: 1px solid rgba(56, 189, 248, 0.45); color: #e0f2fe;
+      font-size: 0.9rem; text-align: left;
+    }
+    .explainer-box.open { display: block; }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-      min-height: 44px;
-      padding: 0.62rem 1.12rem;
-      border-radius: 10px;
-      font-size: 0.91rem;
-      font-weight: 700;
-      text-decoration: none;
-      cursor: pointer;
-      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+      min-height: 46px; padding: 0.65rem 1.2rem; border-radius: 10px;
+      font-size: 0.92rem; font-weight: 700; text-decoration: none; cursor: pointer;
     }
-    .btn-primary {
-      background: var(--brand-gold);
-      color: #06101f;
-      border: 1px solid #fbbf24;
-    }
-    .btn-primary:hover { background: #fbbf24; }
-    .btn-secondary {
-      background: var(--surface-elev);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .btn-secondary:hover { border-color: var(--brand-blue-light); }
-    main {
-      flex: 1;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 2.35rem 1.25rem 3.25rem;
-      width: 100%;
-    }
+    .btn-primary { background: var(--brand-gold); color: #06101f; border: 1px solid #fbbf24; }
+    .btn-secondary { background: var(--surface-elev); color: var(--text); border: 1px solid var(--border); }
+    main { flex: 1; max-width: 1180px; margin: 0 auto; padding: 2rem 1.25rem 3rem; width: 100%; }
     .hero {
-      text-align: center;
-      margin-bottom: 2.5rem;
+      text-align: center; margin-bottom: 2rem; padding: 1.75rem 1.25rem;
+      background: linear-gradient(180deg, rgba(12, 21, 39, 0.88), rgba(6, 11, 22, 0.6));
+      border: 1px solid var(--border); border-radius: 18px;
     }
     .hero-mark {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: #ffffff;
-      padding: 10px 20px;
-      border-radius: 16px;
-      border: 2px solid rgba(245, 174, 4, 0.55);
-      box-shadow: 0 12px 32px rgba(2, 67, 141, 0.35);
-      margin-bottom: 1.15rem;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: #ffffff; padding: 10px 20px; border-radius: 16px;
+      border: 2px solid rgba(245, 174, 4, 0.55); margin-bottom: 1rem;
     }
-    .hero-mark img {
-      width: 88px;
-      height: 96px;
-      object-fit: contain;
-      display: block;
-    }
+    .hero-mark img { width: 84px; height: 92px; object-fit: contain; display: block; }
     .hero-slogan {
-      display: inline-block;
-      margin: 0 auto 0.85rem;
-      padding: 0.35rem 0.9rem;
-      border-radius: 999px;
-      background: rgba(245, 174, 4, 0.12);
-      border: 1px solid rgba(245, 174, 4, 0.38);
-      color: var(--brand-gold-soft);
-      font-size: 0.88rem;
-      font-weight: 600;
-      max-width: 760px;
+      display: inline-block; margin: 0 auto 0.8rem; padding: 0.35rem 0.9rem;
+      border-radius: 999px; background: rgba(245, 174, 4, 0.12);
+      border: 1px solid rgba(245, 174, 4, 0.38); color: var(--brand-gold-soft);
+      font-size: 0.86rem; font-weight: 600; max-width: 760px;
     }
     .hero h1 {
-      font-size: clamp(1.85rem, 4.2vw, 2.85rem);
-      font-weight: 800;
-      line-height: 1.16;
-      margin-bottom: 0.85rem;
-      letter-spacing: -0.025em;
-      color: #ffffff;
+      font-size: clamp(1.75rem, 4vw, 2.65rem); font-weight: 800; line-height: 1.18;
+      margin-bottom: 0.8rem; color: #ffffff;
     }
     .hero h1 span { color: var(--brand-gold); }
-    .hero p {
-      font-size: 1.05rem;
-      color: var(--muted);
-      max-width: 780px;
-      margin: 0 auto 1.35rem;
+    .hero p { font-size: 1rem; color: var(--muted); max-width: 760px; margin: 0 auto 1.25rem; }
+    .hero-primary-focus {
+      display: flex; justify-content: center; align-items: center; gap: 0.65rem; flex-wrap: wrap;
     }
-    .hero-actions {
-      display: flex;
-      justify-content: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
+    .psaf-stack { display: grid; gap: 1rem; }
+    details.psaf-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden; scroll-margin-top: 148px;
     }
-    .install-strip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1rem 1.15rem;
-      margin: 0 auto 2.4rem;
-      max-width: 920px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.85rem;
-      flex-wrap: wrap;
+    details.psaf-panel.panel-matrix { border-left: 4px solid var(--accent-cyan); }
+    details.psaf-panel.panel-editions { border-left: 4px solid var(--brand-gold); }
+    details.psaf-panel.panel-changelog { border-left: 4px solid var(--accent-green); }
+    details.psaf-panel.panel-discovery { border-left: 4px solid var(--accent-purple); }
+    details.psaf-panel.panel-share { border-left: 4px solid var(--accent-coral); }
+    summary.psaf-summary {
+      list-style: none; cursor: pointer; min-height: 56px; padding: 0.95rem 1.2rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+      font-weight: 800; font-size: 1.05rem; color: #ffffff; background: rgba(17, 30, 54, 0.55);
     }
-    .install-strip code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.85rem;
-      color: var(--brand-gold-soft);
-      overflow-wrap: anywhere;
+    summary.psaf-summary::-webkit-details-marker { display: none; }
+    .psaf-chip {
+      font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.6rem;
+      border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--muted);
+      white-space: nowrap;
     }
-    .section-title {
-      font-size: 1.42rem;
-      font-weight: 800;
-      margin-bottom: 1rem;
-      color: #ffffff;
-    }
+    .psaf-body { padding: 1.2rem; border-top: 1px solid var(--border); }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-      gap: 1.15rem;
-      margin-bottom: 2.6rem;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 1rem;
     }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.35rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 0.85rem;
+      background: var(--surface-elev); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.15rem;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem;
     }
-    .card h2, .card h3 {
-      font-size: 1.12rem;
-      font-weight: 700;
-      color: #f1f5f9;
-      margin-bottom: 0.45rem;
+    .card h3 { font-size: 1.04rem; font-weight: 700; color: #f1f5f9; }
+    .card p { color: var(--muted); font-size: 0.9rem; }
+    .tier-badge {
+      display: inline-block; font-size: 0.74rem; font-weight: 800; padding: 0.2rem 0.55rem;
+      border-radius: 999px; margin-bottom: 0.45rem;
     }
-    .card p { color: var(--muted); font-size: 0.93rem; }
-    .card a.card-link {
-      color: #7dd3fc;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 0.9rem;
-      min-height: 44px;
-      display: inline-flex;
-      align-items: center;
+    .tier-PRODUCTION_QUALIFIED { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .tier-CONDITIONALLY_SUPPORTED { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .tier-ADAPTER_AVAILABLE { background: rgba(245, 174, 4, 0.16); color: #fde68a; border: 1px solid rgba(245, 174, 4, 0.45); }
+    .tier-PLANNED_OR_UNQUALIFIED { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
+    .pricing-note {
+      font-size: 0.85rem; color: var(--brand-gold-soft); margin-bottom: 0.95rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;
     }
-    .card a.card-link:hover { text-decoration: underline; }
     .pricing-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
       gap: 0.95rem;
-      margin-bottom: 2.6rem;
     }
     .plan-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.2rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.55rem;
+      background: var(--surface-elev); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.1rem; display: flex; flex-direction: column; gap: 0.55rem;
     }
-    .plan-card.featured {
-      border-color: var(--brand-gold);
-      background: linear-gradient(180deg, rgba(2, 67, 141, 0.28) 0%, var(--surface) 100%);
+    .plan-card.featured { border-color: var(--brand-gold); }
+    .plan-name { font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-gold); font-weight: 800; }
+    .plan-price { font-size: 1.65rem; font-weight: 800; color: #ffffff; }
+    .plan-price small { font-size: 0.82rem; color: var(--subtle); font-weight: 600; }
+    .plan-desc { font-size: 0.85rem; color: var(--muted); flex: 1; }
+    .install-strip {
+      background: var(--surface-elev); border: 1px solid var(--border); border-radius: 12px;
+      padding: 0.9rem 1rem; margin-top: 1rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
     }
-    .plan-name { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-gold); font-weight: 800; }
-    .plan-price { font-size: 1.75rem; font-weight: 800; color: #ffffff; }
-    .plan-price small { font-size: 0.85rem; color: var(--subtle); font-weight: 600; }
-    .plan-desc { font-size: 0.86rem; color: var(--muted); flex: 1; }
-    .faq-list {
-      display: grid;
-      gap: 0.85rem;
-      margin-bottom: 2.6rem;
-    }
-    .faq-item {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1rem 1.2rem;
-    }
-    .faq-item summary {
-      font-weight: 700;
-      color: #f8fafc;
-      cursor: pointer;
-      min-height: 36px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-    }
-    .faq-item p {
-      margin-top: 0.65rem;
-      color: var(--muted);
-      font-size: 0.93rem;
-    }
-    .share-panel {
-      background: linear-gradient(145deg, rgba(2, 67, 141, 0.24), rgba(12, 21, 39, 0.96));
-      border: 1px solid rgba(56, 139, 253, 0.4);
-      border-radius: 16px;
-      padding: 1.45rem;
-      margin-bottom: 1.5rem;
-    }
-    .share-panel h2 {
-      font-size: 1.25rem;
-      margin-bottom: 0.4rem;
-      color: #ffffff;
-    }
-    .share-panel p {
-      color: var(--muted);
-      font-size: 0.93rem;
-      margin-bottom: 1rem;
-    }
-    .share-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.55rem;
-    }
+    .install-strip code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; color: var(--brand-gold-soft); overflow-wrap: anywhere; }
+    .share-buttons { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.75rem; }
     .share-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.42rem;
-      min-height: 44px;
-      padding: 0.5rem 0.95rem;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-elev);
-      color: #ffffff;
-      font-size: 0.86rem;
-      font-weight: 700;
-      text-decoration: none;
-      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0.5rem 0.9rem; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-elev);
+      color: #ffffff; font-size: 0.85rem; font-weight: 700; text-decoration: none; cursor: pointer;
     }
-    .share-pill:hover { border-color: var(--brand-gold); }
-    .share-pill.wa { border-color: rgba(37, 211, 102, 0.45); color: #86efac; }
-    .share-pill.li { border-color: rgba(10, 102, 194, 0.55); color: #93c5fd; }
-    .share-pill.fb { border-color: rgba(24, 119, 242, 0.55); color: #bfdbfe; }
-    .share-pill.tg { border-color: rgba(34, 158, 217, 0.55); color: #7dd3fc; }
-    .share-status {
-      margin-top: 0.7rem;
-      min-height: 1.3rem;
-      font-size: 0.86rem;
-      color: var(--brand-gold-soft);
-      font-weight: 600;
-    }
+    .share-status { margin-top: 0.65rem; min-height: 1.25rem; font-size: 0.85rem; color: var(--brand-gold-soft); font-weight: 600; }
     footer {
-      border-top: 1px solid var(--border);
-      padding: 1.75rem 1.25rem;
-      text-align: center;
-      font-size: 0.86rem;
-      color: var(--subtle);
-      background: var(--surface);
+      border-top: 1px solid var(--border); padding: 1.5rem 1.25rem;
+      text-align: center; font-size: 0.85rem; color: var(--subtle); background: var(--surface);
     }
-    footer a { color: #7dd3fc; text-decoration: none; }
-    footer a:hover { text-decoration: underline; }
-    .footer-socials {
-      margin-top: 0.65rem;
-      display: flex;
-      justify-content: center;
-      gap: 0.85rem;
-      flex-wrap: wrap;
-    }
+    footer a { color: #7dd3fc; text-decoration: none; display: inline-flex; align-items: center; min-height: 36px; }
+    .footer-socials { margin-top: 0.5rem; display: flex; justify-content: center; gap: 0.85rem; flex-wrap: wrap; }
     @media (max-width: 640px) {
-      header { padding: 0.68rem 0.85rem; }
-      main { padding: 1.55rem 0.9rem 2.25rem; }
-      .hero-mark img { width: 74px; height: 80px; }
+      .uan-banner { padding: 0.38rem 0.8rem; font-size: 0.78rem; line-height: 1.35; }
+      .uan-link { min-height: 36px; }
+      header { padding: 0.45rem 0.75rem; }
+      .header-content { gap: 0.45rem; }
+      .top-nav { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+      .top-nav::-webkit-scrollbar { display: none; }
+      .nav-link { white-space: nowrap; padding: 0.35rem 0.62rem; font-size: 0.82rem; }
+      main { padding: 0.9rem 0.8rem 1.75rem; }
+      .hero { padding: 1rem 0.85rem; margin-bottom: 1.15rem; }
+      .hero-mark { padding: 6px 14px; margin-bottom: 0.65rem; }
+      .hero-mark img { width: 54px; height: 58px; }
+      .hero-slogan { font-size: 0.8rem; margin-bottom: 0.55rem; padding: 0.25rem 0.7rem; }
+      .hero h1 { font-size: 1.5rem; margin-bottom: 0.55rem; }
+      .hero p { font-size: 0.9rem; line-height: 1.45; margin-bottom: 0.85rem; }
     }
   </style>
 </head>
 <body>
+  <div class="uan-banner" id="uan-update-banner" role="region" aria-label="Product update notification">
+    <div class="uan-inner">
+      <span data-i18n="uan_notice">Release v1.0.0 is active. Candidate v1.0.1-rc.1 brings private health probes, clear host qualification tiers, and 9 governed guidance workflows.</span>
+      <a class="uan-link" href="#changelog" id="uan-open-changelog" data-i18n="uan_cta">Read Plain-Language What's New &rarr;</a>
+    </div>
+  </div>
+
   <header>
     <div class="header-content">
       <div class="brand-group">
@@ -488,10 +333,10 @@
         </a>
       </div>
       <nav class="top-nav" aria-label="Primary Ugondu navigation">
-        <a class="nav-link" href="https://support.airroofers.eu/docs/ugondu/" data-i18n="nav_manual">Official Manual</a>
-        <a class="nav-link" href="#editions" data-i18n="nav_editions">EUR Editions</a>
-        <a class="nav-link" href="#share-ugondu" data-i18n="nav_share">Share</a>
-        <a class="nav-link" href="https://github.com/Chicitadel/ugondu/releases" data-i18n="nav_releases">Releases</a>
+        <a class="nav-link" href="#host-qualification" data-i18n="nav_hosts">Host Tiers</a>
+        <a class="nav-link" href="#editions" data-i18n="nav_editions">Pricing</a>
+        <a class="nav-link" href="#changelog" data-i18n="nav_changelog">What's New</a>
+        <a class="nav-link" href="#related-products" data-i18n="nav_ecosystem">Ecosystem</a>
         <a class="nav-link" href="https://policies.airroofers.eu/?product=ugondu" data-i18n="nav_policies">Policies</a>
         <div class="lang-switch" role="group" aria-label="Language switcher">
           <button type="button" class="lang-btn active" data-set-lang="en">EN</button>
@@ -502,123 +347,140 @@
   </header>
 
   <main>
-    <section class="hero">
+    <!-- PSAF Primary Focus: One immediate decision above the fold -->
+    <section class="hero" aria-labelledby="hero-title">
       <div class="hero-mark">
-        <img src="/assets/brand/ugondu-logo.svg" width="88" height="96" alt="Ugondu — Universal Deployment Intelligence Platform Official Two-Colour Logo">
+        <img src="/assets/brand/ugondu-logo.svg" width="84" height="92" alt="Ugondu — Universal Deployment Intelligence Platform Official Two-Colour Logo">
       </div>
       <div>
         <span class="hero-slogan" id="ugondu-live-slogan">Deploy calmly, migrate safely, and recover any live website without sleepless nights.</span>
       </div>
-      <h1 data-i18n-html="hero_h1">Zero-Surprise Website Deployment, Host Migration &amp; <span>Server Recovery</span></h1>
-      <p data-i18n="hero_lead">Upload websites, automate DevOps releases, migrate between hosts, detect drift, repair broken servers, and trigger atomic rollback across DirectAdmin, cPanel, VPS, Docker/OCI, Kubernetes, AWS, Google Cloud, and Azure.</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="https://support.airroofers.eu/docs/ugondu/" data-i18n="cta_manual">Read Official v1.0.0 Manual &amp; Bootstrap Guide &rarr;</a>
-        <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#distribution-channels" data-i18n="cta_install">Install CLI &amp; OCI Containers</a>
-        <button type="button" class="btn btn-secondary" id="hero-native-share-btn" data-i18n="cta_share">Share Ugondu</button>
+      <h1 id="hero-title" data-i18n-html="hero_h1">Governed Deployment, Host Migration &amp; <span>Server Recovery</span></h1>
+      <p data-i18n="hero_lead">Production-qualified on AWS and native Windows/Linux/macOS CLI, conditionally supported on Docker/OCI, with DirectAdmin, cPanel, VPS/SSH, and Kubernetes adapters and planned Google Cloud and Azure targets.</p>
+      <div class="hero-primary-focus">
+        <a class="btn btn-primary" href="https://support.airroofers.eu/docs/ugondu/" data-i18n="cta_manual">Start with Official v1.0.0 Manual &amp; Bootstrap Guide &rarr;</a>
+        <button type="button" class="explainer-toggle" data-explainer-target="exp-hero" aria-expanded="false" aria-controls="exp-hero" data-i18n="btn_explain">? Explain</button>
+      </div>
+      <div class="explainer-box" id="exp-hero" role="region" data-i18n="exp_hero_text">
+        Ugondu checks every required server and IAM permission before touching production, signs an atomic execution recipe, and keeps a deterministic model-free rollback path ready at all times. Tap any section below to inspect host qualification tiers, live edition pricing, plain-language updates, or related Air Roofers tools.
       </div>
     </section>
 
-    <div class="install-strip" aria-label="Quick CLI installation commands">
-      <code>brew install Chicitadel/tap/ugondu &nbsp;|&nbsp; scoop bucket add airroofers https://github.com/Chicitadel/scoop-bucket &amp;&amp; scoop install ugondu</code>
-      <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#cli-reference" data-i18n="cta_cli">All 23 CLI Commands</a>
-    </div>
+    <!-- PSAF Progressive Disclosure Workspaces -->
+    <div class="psaf-stack">
+      <!-- 1. Capabilities & Authoritative Host Qualification Matrix -->
+      <details class="psaf-panel panel-matrix" id="host-qualification">
+        <summary class="psaf-summary">
+          <span data-i18n="sec_matrix_title">1. Capabilities &amp; Verified Host Qualification Matrix</span>
+          <span class="psaf-chip" data-i18n="sec_matrix_chip">4 Truthful Tiers</span>
+        </summary>
+        <div class="psaf-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.9rem;">
+            <p style="color:var(--muted);font-size:0.92rem;" data-i18n="sec_matrix_lead">Derived directly from config/qualification/target-matrix.json so support claims always match verified engineering evidence.</p>
+            <button type="button" class="explainer-toggle" data-explainer-target="exp-matrix" aria-expanded="false" aria-controls="exp-matrix" data-i18n="btn_explain">? Explain</button>
+          </div>
+          <div class="explainer-box" id="exp-matrix" role="region" data-i18n="exp_matrix_text" style="margin-bottom:1rem;">
+            Production-Qualified targets have completed hosted physical qualification and cryptographic signing. Adapter-Available targets have implemented adapters and safety tests awaiting final candidate-bound physical host receipts. Planned targets are registered in the matrix but never advertised as active production targets until qualified.
+          </div>
 
-    <h2 class="section-title" data-i18n="cap_title">Universal Deployment, Migration &amp; Recovery Capabilities</h2>
-    <div class="grid">
-      <article class="card">
-        <div>
-          <h3 data-i18n="cap1_title">V9 Zero-Trust Permission Closure</h3>
-          <p data-i18n="cap1_desc">74-artifact detached RSA-PSS/SHA-256 bundle reserves deployer-assigned names and verifies 100% effective host &amp; IAM permissions before touching production.</p>
+          <div class="grid" id="capability-matrix-grid"></div>
+
+          <div class="install-strip" aria-label="Quick CLI installation commands">
+            <code>brew install Chicitadel/tap/ugondu &nbsp;|&nbsp; scoop bucket add airroofers https://github.com/Chicitadel/scoop-bucket &amp;&amp; scoop install ugondu</code>
+            <a class="btn btn-secondary" href="https://github.com/Chicitadel/ugondu/releases/tag/v1.0.0" data-i18n="cta_install">Verified v1.0.0 Release Assets</a>
+          </div>
         </div>
-        <a class="card-link" href="https://support.airroofers.eu/docs/ugondu/#bootstrap-guide" data-i18n="cap1_link">Open V9 Bootstrap Guide &rarr;</a>
-      </article>
-
-      <article class="card">
-        <div>
-          <h3 data-i18n="cap2_title">Host-to-Host Migration &amp; Server Repair</h3>
-          <p data-i18n="cap2_desc">Migrate websites cleanly between DirectAdmin, cPanel, VPS, and cloud providers, detect live configuration drift (DEISE), and restore broken deployments (URRE).</p>
-        </div>
-        <a class="card-link" href="/health.json" data-i18n="cap2_link">Inspect Live Health Probe (/health.json) &rarr;</a>
-      </article>
-
-      <article class="card">
-        <div>
-          <h3 data-i18n="cap3_title">AeroBill &amp; Mandatag Federation</h3>
-          <p data-i18n="cap3_desc">Centralized EUR billing through AeroBill and fail-closed Ed25519 JWS capability verification via Mandatag across every supported edition.</p>
-        </div>
-        <a class="card-link" href="https://policies.airroofers.eu/?product=ugondu&amp;policy=security" data-i18n="cap3_link">Security &amp; Compliance Suite &rarr;</a>
-      </article>
-    </div>
-
-    <h2 class="section-title" id="editions" data-i18n="editions_title">Active Commercial Editions (EUR &middot; 30-Day Cycle)</h2>
-    <div class="pricing-grid">
-      <article class="plan-card">
-        <span class="plan-name">Free</span>
-        <div class="plan-price">&euro;0 <small>/ 30d</small></div>
-        <p class="plan-desc" data-i18n="plan_free_desc">Local CLI diagnostics (doctor), offline plan preview, single-project permission gap check &amp; 12 CLI locales.</p>
-        <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#overview-quickstart" data-i18n="plan_free_cta">Get Started Free</a>
-      </article>
-      <article class="plan-card">
-        <span class="plan-name">Starter</span>
-        <div class="plan-price">&euro;19 <small>/ 30d</small></div>
-        <p class="plan-desc" data-i18n="plan_starter_desc">Single-operator cloud, VPS, cPanel &amp; DirectAdmin website deployments, host migration, and atomic rollback.</p>
-        <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#editions-pricing" data-i18n="plan_starter_cta">View Starter Scope</a>
-      </article>
-      <article class="plan-card featured">
-        <span class="plan-name">Pro</span>
-        <div class="plan-price">&euro;49 <small>/ 30d</small></div>
-        <p class="plan-desc" data-i18n="plan_pro_desc">Multi-environment pipelines, drift detection &amp; server restoration, V9 policy-pack compilation &amp; signed receipts.</p>
-        <a class="btn btn-primary" href="https://support.airroofers.eu/docs/ugondu/#editions-pricing" data-i18n="plan_pro_cta">Explore Pro Edition</a>
-      </article>
-      <article class="plan-card">
-        <span class="plan-name">Team</span>
-        <div class="plan-price">&euro;149 <small>/ 30d</small></div>
-        <p class="plan-desc" data-i18n="plan_team_desc">Concurrent multi-operator lease fencing, shared environment locks, delegated approvals &amp; CI release automation.</p>
-        <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#editions-pricing" data-i18n="plan_team_cta">View Team Scope</a>
-      </article>
-      <article class="plan-card">
-        <span class="plan-name">Enterprise</span>
-        <div class="plan-price">&euro;499 <small>/ 30d</small></div>
-        <p class="plan-desc" data-i18n="plan_ent_desc">Dedicated customer KMS trust roots, IAM Access Analyzer gates, private plugin registries &amp; compliance SLA.</p>
-        <a class="btn btn-secondary" href="https://support.airroofers.eu/docs/ugondu/#editions-pricing" data-i18n="plan_ent_cta">Enterprise Details</a>
-      </article>
-    </div>
-
-    <h2 class="section-title" data-i18n="faq_title">Frequently Asked Questions</h2>
-    <div class="faq-list">
-      <details class="faq-item" open>
-        <summary data-i18n="faq1_q">Which hosting and cloud platforms does Ugondu support for website upload, deployment, and server recovery?</summary>
-        <p data-i18n="faq1_a">Ugondu v1.0.0 uploads, deploys, migrates, repairs, and restores websites and applications across DirectAdmin, cPanel, Linux/Windows VPS, Docker/OCI containers, Kubernetes, AWS, Google Cloud, and Microsoft Azure with atomic rollback.</p>
       </details>
-      <details class="faq-item">
-        <summary data-i18n="faq2_q">How does Ugondu prevent mid-deployment failures and recover broken live websites?</summary>
-        <p data-i18n="faq2_a">Before touching production, Ugondu V9 Zero-Trust permission closure verifies 100% of required host and IAM permissions, detects environment drift (DEISE), fences concurrent writers, and prepares signed atomic rollback and durable website restoration (URRE).</p>
+
+      <!-- 2. Commercial Editions & Server-Verified Pricing -->
+      <details class="psaf-panel panel-editions" id="editions">
+        <summary class="psaf-summary">
+          <span data-i18n="editions_title">2. Commercial Editions &amp; Live Server Pricing (EUR &middot; 30-Day Cycle)</span>
+          <span class="psaf-chip" id="pricing-sync-badge">AeroBill Authority</span>
+        </summary>
+        <div class="psaf-body">
+          <div class="pricing-note">
+            <span id="pricing-authority-note" data-i18n="pricing_note">Synchronized with billing.airroofers.eu · Active subscribers extend or upgrade without duplicate billing.</span>
+            <button type="button" class="explainer-toggle" data-explainer-target="exp-pricing" aria-expanded="false" aria-controls="exp-pricing" data-i18n="btn_explain">? Explain</button>
+          </div>
+          <div class="explainer-box" id="exp-pricing" role="region" data-i18n="exp_pricing_text" style="margin-bottom:1rem;">
+            Prices are governed centrally by AeroBill (admin.airroofers.eu) and enforced via Mandatag Ed25519 capability tokens. Selecting an edition opens the checkout/extension flow where existing active subscribers are protected against accidental double subscriptions.
+          </div>
+          <div class="pricing-grid" id="editions-pricing-grid"></div>
+        </div>
+      </details>
+
+      <!-- 3. Plain-Language What's New & Updater Governance -->
+      <details class="psaf-panel panel-changelog" id="changelog">
+        <summary class="psaf-summary">
+          <span data-i18n="sec_changelog_title">3. What's New — Plain-Language Changelog &amp; Update Policy</span>
+          <span class="psaf-chip">v1.0.0 &rarr; v1.0.1-rc.1</span>
+        </summary>
+        <div class="psaf-body">
+          <p style="color:var(--muted);font-size:0.92rem;margin-bottom:0.95rem;" data-i18n="sec_changelog_lead">Every update highlight is written in plain everyday language across Air Roofers locales and linked directly from in-app, device, and email update notifications.</p>
+          <div class="grid" id="changelog-highlights-grid"></div>
+        </div>
+      </details>
+
+      <!-- 4. Air Roofers Related Products Discovery -->
+      <details class="psaf-panel panel-discovery" id="related-products">
+        <summary class="psaf-summary">
+          <span data-i18n="sec_discovery_title">4. Explore Related Air Roofers Products</span>
+          <span class="psaf-chip">Air Roofers Ecosystem</span>
+        </summary>
+        <div class="psaf-body">
+          <p style="color:var(--muted);font-size:0.92rem;margin-bottom:0.95rem;" data-i18n="sec_discovery_lead">Connected platforms from the Air Roofers Global Product Registry (products.airroofers.eu).</p>
+          <div class="grid" id="related-products-grid"></div>
+        </div>
+      </details>
+
+      <!-- 5. FAQ & Device-Locale Share -->
+      <details class="psaf-panel panel-share" id="share-ugondu">
+        <summary class="psaf-summary">
+          <span data-i18n="sec_faq_share_title">5. Frequently Asked Questions &amp; Share Ugondu</span>
+          <span class="psaf-chip" data-i18n="nav_share">Share</span>
+        </summary>
+        <div class="psaf-body">
+          <div class="grid" style="margin-bottom:1.1rem;">
+            <article class="card">
+              <div>
+                <h3 data-i18n="faq1_q">Which hosting and cloud platforms are production-qualified vs adapter-supported today?</h3>
+                <p data-i18n="faq1_a">AWS (eu-west-3 OIDC/ECS/ECR/KMS) and native Windows/Linux/macOS CLI binaries are production-qualified. Docker/OCI Compose is conditionally supported, DirectAdmin, cPanel, Linux VPS (SSH), and Kubernetes have implemented adapters pending candidate physical host receipts, and Google Cloud and Azure are planned targets.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div>
+                <h3 data-i18n="faq2_q">Can intelligent guidance execute server changes without deterministic approval?</h3>
+                <p data-i18n="faq2_a">Never. Guidance workflows only generate structured proposals. Every deployment or restoration action must pass Mandatag entitlement checks, V9 permission closure, policy validation, and signed passport execution — and core deployment/recovery always works in a 100% model-free deterministic mode.</p>
+              </div>
+            </article>
+          </div>
+
+          <h3 style="color:#ffffff;font-size:1.05rem;margin-bottom:0.35rem;" data-i18n="share_title">Share Ugondu with a Developer, Founder, or Hosting Team</h3>
+          <p style="color:var(--muted);font-size:0.9rem;" data-i18n="share_desc">Shared links adapt to your recipient's device language with 1200&times;630 preview cards.</p>
+          <div class="share-buttons">
+            <button type="button" class="btn btn-primary" id="panel-native-share-btn" data-i18n="share_native">Share via Device</button>
+            <a class="share-pill" id="share-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a class="share-pill" id="share-li" href="https://www.linkedin.com/sharing/share-offsite/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+            <a class="share-pill" id="share-x" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
+            <a class="share-pill" id="share-fb" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">Facebook</a>
+            <a class="share-pill" id="share-tg" href="https://t.me/share/url" target="_blank" rel="noopener noreferrer">Telegram</a>
+            <button type="button" class="share-pill" id="share-copy-btn" data-i18n="share_copy">Copy Share Link</button>
+          </div>
+          <div class="share-status" id="share-status" role="status" aria-live="polite"></div>
+        </div>
       </details>
     </div>
-
-    <section class="share-panel" id="share-ugondu" aria-labelledby="share-heading">
-      <h2 id="share-heading" data-i18n="share_title">Share Ugondu with a Developer, Founder, or Hosting Team</h2>
-      <p data-i18n="share_desc">Shared links automatically adapt to your recipient's device language (French, English, German, Spanish, Italian, or Arabic) with rich preview thumbnails.</p>
-      <div class="share-buttons">
-        <button type="button" class="btn btn-primary" id="panel-native-share-btn" data-i18n="share_native">Share via Device</button>
-        <a class="share-pill wa" id="share-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-        <a class="share-pill li" id="share-li" href="https://www.linkedin.com/sharing/share-offsite/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-        <a class="share-pill" id="share-x" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
-        <a class="share-pill fb" id="share-fb" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">Facebook</a>
-        <a class="share-pill tg" id="share-tg" href="https://t.me/share/url" target="_blank" rel="noopener noreferrer">Telegram</a>
-        <button type="button" class="share-pill" id="share-copy-btn" data-i18n="share_copy">Copy Share Link</button>
-      </div>
-      <div class="share-status" id="share-status" role="status" aria-live="polite"></div>
-    </section>
   </main>
 
   <footer>
     <p>&copy; 2026 Air Roofers SASU. All rights reserved. | Architectural Authority: Ignatus Chika Ujomor</p>
     <p style="margin-top: 0.45rem;">
       <a href="https://airroofers.eu/">Air Roofers</a> &middot;
+      <a href="https://products.airroofers.eu/">All Products</a> &middot;
       <a href="https://support.airroofers.eu/docs/ugondu/" data-i18n="footer_docs">Official Manual</a> &middot;
-      <a href="https://airroofers.eu/blog/ugondu-universal-deployment-platform" data-i18n="footer_blog">Ugondu Blog</a> &middot;
       <a href="https://policies.airroofers.eu/?product=ugondu" data-i18n="footer_policies">Legal &amp; Security Policies</a> &middot;
+      <a href="/health.json">Gateway Health</a> &middot;
       <a href="/sitemap.xml">Sitemap</a>
     </p>
     <div class="footer-socials" aria-label="Official Air Roofers social channels">
@@ -634,128 +496,155 @@
     (function () {
       var I18N = {
         en: {
+          uan_notice: 'Release v1.0.0 is active. Candidate v1.0.1-rc.1 brings private health probes, clear host qualification tiers, and 9 governed guidance workflows.',
+          uan_cta: 'Read Plain-Language What\u2019s New \u2192',
           badge: 'v1.0.0 Production Gateway',
-          nav_manual: 'Official Manual',
-          nav_editions: 'EUR Editions',
+          nav_hosts: 'Host Tiers',
+          nav_editions: 'Pricing',
+          nav_changelog: 'What\u2019s New',
+          nav_ecosystem: 'Ecosystem',
           nav_share: 'Share',
-          nav_releases: 'Releases',
           nav_policies: 'Policies',
-          hero_h1: 'Zero-Surprise Website Deployment, Host Migration &amp; <span>Server Recovery</span>',
-          hero_lead: 'Upload websites, automate DevOps releases, migrate between hosts, detect drift, repair broken servers, and trigger atomic rollback across DirectAdmin, cPanel, VPS, Docker/OCI, Kubernetes, AWS, Google Cloud, and Azure.',
-          cta_manual: 'Read Official v1.0.0 Manual & Bootstrap Guide \u2192',
-          cta_install: 'Install CLI & OCI Containers',
-          cta_share: 'Share Ugondu',
-          cta_cli: 'All 23 CLI Commands',
-          cap_title: 'Universal Deployment, Migration & Recovery Capabilities',
-          cap1_title: 'V9 Zero-Trust Permission Closure',
-          cap1_desc: '74-artifact detached RSA-PSS/SHA-256 bundle reserves deployer-assigned names and verifies 100% effective host & IAM permissions before touching production.',
-          cap1_link: 'Open V9 Bootstrap Guide \u2192',
-          cap2_title: 'Host-to-Host Migration & Server Repair',
-          cap2_desc: 'Migrate websites cleanly between DirectAdmin, cPanel, VPS, and cloud providers, detect live configuration drift (DEISE), and restore broken deployments (URRE).',
-          cap2_link: 'Inspect Live Health Probe (/health.json) \u2192',
-          cap3_title: 'AeroBill & Mandatag Federation',
-          cap3_desc: 'Centralized EUR billing through AeroBill and fail-closed Ed25519 JWS capability verification via Mandatag across every supported edition.',
-          cap3_link: 'Security & Compliance Suite \u2192',
-          editions_title: 'Active Commercial Editions (EUR \u00b7 30-Day Cycle)',
-          plan_free_desc: 'Local CLI diagnostics (doctor), offline plan preview, single-project permission gap check & 12 CLI locales.',
-          plan_free_cta: 'Get Started Free',
-          plan_starter_desc: 'Single-operator cloud, VPS, cPanel & DirectAdmin website deployments, host migration, and atomic rollback.',
-          plan_starter_cta: 'View Starter Scope',
-          plan_pro_desc: 'Multi-environment pipelines, drift detection & server restoration, V9 policy-pack compilation & signed receipts.',
-          plan_pro_cta: 'Explore Pro Edition',
-          plan_team_desc: 'Concurrent multi-operator lease fencing, shared environment locks, delegated approvals & CI release automation.',
-          plan_team_cta: 'View Team Scope',
-          plan_ent_desc: 'Dedicated customer KMS trust roots, IAM Access Analyzer gates, private plugin registries & compliance SLA.',
-          plan_ent_cta: 'Enterprise Details',
-          faq_title: 'Frequently Asked Questions',
-          faq1_q: 'Which hosting and cloud platforms does Ugondu support for website upload, deployment, and server recovery?',
-          faq1_a: 'Ugondu v1.0.0 uploads, deploys, migrates, repairs, and restores websites and applications across DirectAdmin, cPanel, Linux/Windows VPS, Docker/OCI containers, Kubernetes, AWS, Google Cloud, and Microsoft Azure with atomic rollback.',
-          faq2_q: 'How does Ugondu prevent mid-deployment failures and recover broken live websites?',
-          faq2_a: 'Before touching production, Ugondu V9 Zero-Trust permission closure verifies 100% of required host and IAM permissions, detects environment drift (DEISE), fences concurrent writers, and prepares signed atomic rollback and durable website restoration (URRE).',
+          btn_explain: '? Explain',
+          hero_h1: 'Governed Deployment, Host Migration &amp; <span>Server Recovery</span>',
+          hero_lead: 'Production-qualified on AWS and native Windows/Linux/macOS CLI, conditionally supported on Docker/OCI, with DirectAdmin, cPanel, VPS/SSH, and Kubernetes adapters and planned Google Cloud and Azure targets.',
+          cta_manual: 'Start with Official v1.0.0 Manual & Bootstrap Guide \u2192',
+          cta_install: 'Verified v1.0.0 Release Assets',
+          exp_hero_text: 'Ugondu checks every required server and IAM permission before touching production, signs an atomic execution recipe, and keeps a deterministic model-free rollback path ready at all times. Tap any section below to inspect host qualification tiers, live edition pricing, plain-language updates, or related Air Roofers tools.',
+          sec_matrix_title: '1. Capabilities & Verified Host Qualification Matrix',
+          sec_matrix_chip: '4 Truthful Tiers',
+          sec_matrix_lead: 'Derived directly from config/qualification/target-matrix.json so support claims always match verified engineering evidence.',
+          exp_matrix_text: 'Production-Qualified targets have completed hosted physical qualification and cryptographic signing. Adapter-Available targets have implemented adapters and safety tests awaiting final candidate-bound physical host receipts. Planned targets are registered in the matrix but never advertised as active production targets until qualified.',
+          editions_title: '2. Commercial Editions & Live Server Pricing (EUR \u00b7 30-Day Cycle)',
+          pricing_note: 'Synchronized with billing.airroofers.eu \u00b7 Active subscribers extend or upgrade without duplicate billing.',
+          exp_pricing_text: 'Prices are governed centrally by AeroBill (admin.airroofers.eu) and enforced via Mandatag Ed25519 capability tokens. Selecting an edition opens the checkout/extension flow where existing active subscribers are protected against accidental double subscriptions.',
+          sec_changelog_title: '3. What\u2019s New \u2014 Plain-Language Changelog & Update Policy',
+          sec_changelog_lead: 'Every update highlight is written in plain everyday language across Air Roofers locales and linked directly from in-app, device, and email update notifications.',
+          sec_discovery_title: '4. Explore Related Air Roofers Products',
+          sec_discovery_lead: 'Connected platforms from the Air Roofers Global Product Registry (products.airroofers.eu).',
+          sec_faq_share_title: '5. Frequently Asked Questions & Share Ugondu',
+          faq1_q: 'Which hosting and cloud platforms are production-qualified vs adapter-supported today?',
+          faq1_a: 'AWS (eu-west-3 OIDC/ECS/ECR/KMS) and native Windows/Linux/macOS CLI binaries are production-qualified. Docker/OCI Compose is conditionally supported, DirectAdmin, cPanel, Linux VPS (SSH), and Kubernetes have implemented adapters pending candidate physical host receipts, and Google Cloud and Azure are planned targets.',
+          faq2_q: 'Can intelligent guidance execute server changes without deterministic approval?',
+          faq2_a: 'Never. Guidance workflows only generate structured proposals. Every deployment or restoration action must pass Mandatag entitlement checks, V9 permission closure, policy validation, and signed passport execution \u2014 and core deployment/recovery always works in a 100% model-free deterministic mode.',
           share_title: 'Share Ugondu with a Developer, Founder, or Hosting Team',
-          share_desc: 'Shared links automatically adapt to your recipient\u2019s device language with rich 1200\u00d7630 preview cards showing Air Roofers & Ugondu.',
+          share_desc: 'Shared links adapt to your recipient\u2019s device language with 1200\u00d7630 preview cards.',
           share_native: 'Share via Device',
           share_copy: 'Copy Share Link',
           share_copied: 'Share message & link copied to clipboard.',
           footer_docs: 'Official Manual',
-          footer_blog: 'Ugondu Blog',
           footer_policies: 'Legal & Security Policies',
+          cta_subscribe: 'Subscribe / Extend \u2192',
+          cta_free: 'Activate Free CLI \u2192',
+          cta_open_product: 'Open Platform \u2192',
           slogans: [
             'Deploy calmly, migrate safely, and recover any live website without sleepless nights.',
             'Your hard work deserves a deployment engine that checks every permission before touching production.',
-            'From shared hosting to multi-cloud: upload, fix, migrate, and restore servers with confidence.',
-            'Zero-surprise website deployment, instant rollback, and clean server recovery in one command.'
+            'Truthful host qualification, signed execution passports, and instant atomic rollback.'
           ]
         },
         fr: {
+          uan_notice: 'La version v1.0.0 est active. La candidate v1.0.1-rc.1 apporte des sondes de sant\u00e9 priv\u00e9es, des niveaux d\u2019h\u00e9bergeurs v\u00e9rifi\u00e9s et 9 flux de conseil gouvern\u00e9s.',
+          uan_cta: 'Lire les nouveaut\u00e9s en langage clair \u2192',
           badge: 'Passerelle Production v1.0.0',
-          nav_manual: 'Manuel Officiel',
-          nav_editions: '\u00c9ditions EUR',
+          nav_hosts: 'H\u00e9bergeurs',
+          nav_editions: 'Tarifs',
+          nav_changelog: 'Nouveaut\u00e9s',
+          nav_ecosystem: '\u00c9cosyst\u00e8me',
           nav_share: 'Partager',
-          nav_releases: 'Versions',
           nav_policies: 'Politiques',
-          hero_h1: 'D\u00e9ploiement Web Sans Surprise, Migration d\u2019H\u00f4te &amp; <span>Restauration Serveur</span>',
-          hero_lead: 'Publiez vos sites web, automatisez vos livraisons DevOps, migrez entre h\u00e9bergeurs, corrigez les d\u00e9rives et restaurez vos serveurs avec retour arri\u00e8re atomique sur DirectAdmin, cPanel, VPS, Docker/OCI, Kubernetes, AWS, Google Cloud et Azure.',
-          cta_manual: 'Lire le Manuel Officiel v1.0.0 & Guide Bootstrap \u2192',
-          cta_install: 'Installer le CLI & Conteneurs OCI',
-          cta_share: 'Partager Ugondu',
-          cta_cli: 'Les 23 Commandes CLI',
-          cap_title: 'Capacit\u00e9s Universelles de D\u00e9ploiement, Migration & Restauration',
-          cap1_title: 'Fermeture de Permissions Zero-Trust V9',
-          cap1_desc: 'Le bundle sign\u00e9 RSA-PSS/SHA-256 r\u00e9serve les ressources et v\u00e9rifie 100 % des permissions h\u00f4te et IAM avant toute action en production.',
-          cap1_link: 'Ouvrir le Guide Bootstrap V9 \u2192',
-          cap2_title: 'Migration entre H\u00f4tes & R\u00e9paration Serveur',
-          cap2_desc: 'Migrez proprement vos sites entre DirectAdmin, cPanel, VPS et clouds, d\u00e9tectez la d\u00e9rive (DEISE) et restaurez vos environnements (URRE).',
-          cap2_link: 'Voir la Sonde de Sant\u00e9 (/health.json) \u2192',
-          cap3_title: 'F\u00e9d\u00e9ration AeroBill & Mandatag',
-          cap3_desc: 'Facturation centralis\u00e9e en EUR via AeroBill et v\u00e9rification Ed25519 JWS des droits via Mandatag.',
-          cap3_link: 'Suite S\u00e9curit\u00e9 & Conformit\u00e9 \u2192',
-          editions_title: '\u00c9ditions Commerciales Actives (EUR \u00b7 Cycle 30 Jours)',
-          plan_free_desc: 'Diagnostic CLI local (doctor), aper\u00e7u hors ligne, v\u00e9rification des permissions et 12 langues CLI.',
-          plan_free_cta: 'D\u00e9marrer Gratuitement',
-          plan_starter_desc: 'D\u00e9ploiements web cloud, VPS, cPanel & DirectAdmin, migration d\u2019h\u00f4te et retour arri\u00e8re atomique.',
-          plan_starter_cta: 'Voir l\u2019\u00c9dition Starter',
-          plan_pro_desc: 'Pipelines multi-environnements, d\u00e9tection de d\u00e9rive & restauration serveur, compilation V9 et re\u00e7us sign\u00e9s.',
-          plan_pro_cta: 'Explorer l\u2019\u00c9dition Pro',
-          plan_team_desc: 'Verrous multi-op\u00e9rateurs, environnements partag\u00e9s, approbations d\u00e9l\u00e9gu\u00e9es et automatisation CI.',
-          plan_team_cta: 'Voir l\u2019\u00c9dition Team',
-          plan_ent_desc: 'Racines KMS d\u00e9di\u00e9es, contr\u00f4les IAM Access Analyzer, registres priv\u00e9s et SLA de conformit\u00e9.',
-          plan_ent_cta: 'D\u00e9tails Enterprise',
-          faq_title: 'Questions Fr\u00e9quentes',
-          faq1_q: 'Quelles plateformes d\u2019h\u00e9bergement et de cloud Ugondu prend-il en charge pour d\u00e9ployer ou r\u00e9parer un site web ?',
-          faq1_a: 'Ugondu v1.0.0 d\u00e9ploie, migre, r\u00e9pare et restaure des sites web et applications sur DirectAdmin, cPanel, VPS Linux/Windows, conteneurs Docker/OCI, Kubernetes, AWS, Google Cloud et Microsoft Azure avec retour arri\u00e8re atomique.',
-          faq2_q: 'Comment Ugondu \u00e9vite-t-il les \u00e9checs \u00e0 mi-d\u00e9ploiement et permet-il la restauration rapide d\u2019un serveur ?',
-          faq2_a: 'Avant toute modification en production, la fermeture V9 Zero-Trust v\u00e9rifie 100 % des permissions IAM et h\u00f4tes, d\u00e9tecte la d\u00e9rive (DEISE) et pr\u00e9pare une restauration atomique sign\u00e9e (URRE).',
+          btn_explain: '? Expliquer',
+          hero_h1: 'D\u00e9ploiement Gouvern\u00e9, Migration d\u2019H\u00f4te &amp; <span>Restauration Serveur</span>',
+          hero_lead: 'Qualifi\u00e9 en production sur AWS et CLI natif Windows/Linux/macOS, support conditionnel Docker/OCI, adaptateurs DirectAdmin, cPanel, VPS/SSH et Kubernetes, et cibles Google Cloud et Azure planifi\u00e9es.',
+          cta_manual: 'D\u00e9marrer avec le Manuel Officiel v1.0.0 & Guide Bootstrap \u2192',
+          cta_install: 'Binaires Sign\u00e9s v1.0.0',
+          exp_hero_text: 'Ugondu v\u00e9rifie chaque permission serveur et IAM avant toute action en production, signe une recette atomique et maintient un chemin d\u00e9terministe sans mod\u00e8le pour la restauration. Touchez une section ci-dessous pour consulter les niveaux de qualification, les tarifs en direct ou les produits Air Roofers.',
+          sec_matrix_title: '1. Capacit\u00e9s & Matrice V\u00e9rifi\u00e9e de Qualification des H\u00e9bergeurs',
+          sec_matrix_chip: '4 Niveaux V\u00e9rifi\u00e9s',
+          sec_matrix_lead: 'D\u00e9riv\u00e9e directement de config/qualification/target-matrix.json afin que chaque affirmation corresponde aux preuves techniques.',
+          exp_matrix_text: 'Les cibles Qualifi\u00e9es Production ont valid\u00e9 les tests physiques et la signature KMS. Les cibles Adaptateur Disponible disposent d\u2019adaptateurs test\u00e9s en attente du re\u00e7u physique final. Les cibles Planifi\u00e9es ne sont jamais pr\u00e9sent\u00e9es comme actives avant qualification.',
+          editions_title: '2. \u00c9ditions Commerciales & Tarifs Serveur en Direct (EUR \u00b7 30 Jours)',
+          pricing_note: 'Synchronis\u00e9 avec billing.airroofers.eu \u00b7 Protection active contre les doubles abonnements.',
+          exp_pricing_text: 'Les tarifs proviennent du serveur AeroBill (admin.airroofers.eu) et sont contr\u00f4l\u00e9s par Mandatag. Les abonn\u00e9s actifs peuvent prolonger ou changer d\u2019offre sans double facturation.',
+          sec_changelog_title: '3. Nouveaut\u00e9s en Langage Clair & Politique de Mise \u00e0 Jour',
+          sec_changelog_lead: 'Chaque am\u00e9lioration est expliqu\u00e9e simplement sans jargon technique et reli\u00e9e aux notifications applicatives et e-mail.',
+          sec_discovery_title: '4. D\u00e9couvrir les Produits Associ\u00e9s Air Roofers',
+          sec_discovery_lead: 'Plateformes connect\u00e9es issues du Registre Global des Produits Air Roofers (products.airroofers.eu).',
+          sec_faq_share_title: '5. Questions Fr\u00e9quentes & Partager Ugondu',
+          faq1_q: 'Quels h\u00e9bergeurs sont qualifi\u00e9s en production ou disponibles par adaptateur aujourd\u2019hui ?',
+          faq1_a: 'AWS (eu-west-3 OIDC/ECS/ECR/KMS) et les binaires CLI natifs Windows/Linux/macOS sont qualifi\u00e9s en production. Docker/OCI est support\u00e9 sous condition, DirectAdmin, cPanel, VPS Linux (SSH) et Kubernetes disposent d\u2019adaptateurs en attente de re\u00e7us physiques, et Google Cloud et Azure sont planifi\u00e9s.',
+          faq2_q: 'Les flux de conseil intelligents peuvent-ils modifier un serveur sans validation d\u00e9terministe ?',
+          faq2_a: 'Jamais. Les flux proposent uniquement un plan. Toute ex\u00e9cution exige la v\u00e9rification Mandatag, la fermeture V9 des permissions et un passeport sign\u00e9 \u2014 avec un mode 100 % d\u00e9terministe autonome toujours disponible.',
           share_title: 'Partager Ugondu avec un D\u00e9veloppeur, Fondateur ou \u00c9quipe Web',
-          share_desc: 'Les liens partag\u00e9s s\u2019adaptent automatiquement \u00e0 la langue de l\u2019appareil du destinataire avec une vignette 1200\u00d7630 Air Roofers & Ugondu.',
+          share_desc: 'Les liens partag\u00e9s s\u2019adaptent \u00e0 la langue du destinataire avec aper\u00e7u 1200\u00d7630.',
           share_native: 'Partager via l\u2019appareil',
           share_copy: 'Copier le lien de partage',
-          share_copied: 'Message et lien de partage copi\u00e9s dans le presse-papiers.',
+          share_copied: 'Message et lien de partage copi\u00e9s.',
           footer_docs: 'Manuel Officiel',
-          footer_blog: 'Blog Ugondu',
           footer_policies: 'Politiques Juridiques & S\u00e9curit\u00e9',
+          cta_subscribe: 'S\u2019abonner / Prolonger \u2192',
+          cta_free: 'Activer le CLI Gratuit \u2192',
+          cta_open_product: 'Ouvrir la Plateforme \u2192',
           slogans: [
             'D\u00e9ployez sereinement, migrez sans stress et restaurez tout site web en production en toute confiance.',
-            'Votre travail m\u00e9rite un moteur de d\u00e9ploiement qui v\u00e9rifie chaque permission avant de toucher au serveur.',
-            'De l\u2019h\u00e9bergement mutualis\u00e9 au multi-cloud : publiez, r\u00e9parez, migrez et restaurez vos serveurs simplement.',
-            'D\u00e9ploiement web sans mauvaise surprise, retour arri\u00e8re atomique et r\u00e9paration serveur en une commande.'
+            'Qualification transparente des h\u00e9bergeurs, passeports sign\u00e9s et retour arri\u00e8re atomique.'
           ]
         }
       };
 
+      var FALLBACK_EDITIONS = [
+        { id: 'free', name: 'Free', priceEur: 0, featured: false, descEn: 'Local CLI diagnostics (doctor), offline plan preview, single-project permission check & 12 CLI locales.', descFr: 'Diagnostic CLI local (doctor), aper\u00e7u hors ligne, v\u00e9rification des permissions et 12 langues CLI.' },
+        { id: 'starter', name: 'Starter', priceEur: 19, featured: false, descEn: 'Single-operator AWS qualified delivery plus adapter-supported VPS/container workflows & atomic rollback.', descFr: 'D\u00e9ploiement AWS qualifi\u00e9 mono-op\u00e9rateur, flux adaptateurs VPS/conteneurs et retour arri\u00e8re atomique.' },
+        { id: 'pro', name: 'Pro', priceEur: 49, featured: true, descEn: 'Multi-environment pipelines, drift detection (DEISE), durable restoration (URRE), V9 policy-pack & signed receipts.', descFr: 'Pipelines multi-environnements, d\u00e9tection de d\u00e9rive (DEISE), restauration (URRE), compilation V9 et re\u00e7us sign\u00e9s.' },
+        { id: 'team', name: 'Team', priceEur: 149, featured: false, descEn: 'Concurrent multi-operator lease fencing, shared environment locks, delegated approvals & CI automation.', descFr: 'Verrous multi-op\u00e9rateurs, environnements partag\u00e9s, approbations d\u00e9l\u00e9gu\u00e9es et automatisation CI.' },
+        { id: 'enterprise', name: 'Enterprise', priceEur: 499, featured: false, descEn: 'Dedicated customer KMS trust roots, IAM Access Analyzer gates, private plugin registries & compliance SLA.', descFr: 'Racines KMS d\u00e9di\u00e9es, contr\u00f4les IAM Access Analyzer, registres priv\u00e9s et SLA de conformit\u00e9.' }
+      ];
+
+      var FALLBACK_RELATED_PRODUCTS = [
+        { slug: 'akpati', name: 'Akpati: Pro Camera & Studio', category: 'Computational Imaging & Evidence', summary: 'Computational magnification camera, Live Event Director, and SHA-256 field media custody.', url: 'https://akpati.io/' },
+        { slug: 'nein', name: 'NEIN Civic: Election Integrity', category: 'Civic Verification', summary: 'Polling unit lookup, cryptographic result-sheet evidence capture, and multi-source tally reconciliation.', url: 'https://nein-civic.org/' },
+        { slug: 'dumcholu', name: 'Dumcholu', category: 'Cross-Border Mobility', summary: 'Country-adaptive administrative guides, opportunity discovery, and structured workflow checklists.', url: 'https://dumcholu.com/' },
+        { slug: 'wazobiakey', name: 'WazobiaKey', category: 'Multilingual Input', summary: 'Precision Nigerian and international multilingual keyboard across Android and iOS.', url: 'https://airroofers.eu/?page=products#wazobiakey' },
+        { slug: 'azerty-plus', name: 'AZERTY+', category: 'Multilingual Input', summary: 'Enhanced French and European typographic AZERTY keyboard for mobile and desktop.', url: 'https://airroofers.eu/?page=products#azerty-plus' },
+        { slug: 'ukwuanikey', name: 'UkwuaniKey', category: 'Multilingual Input', summary: 'Dedicated tonal diacritic and orthographic keyboard for Ukwuani and regional languages.', url: 'https://airroofers.eu/?page=products#ukwuanikey' },
+        { slug: 'mandatag', name: 'Mandatag', category: 'Cryptographic Licensing', summary: 'Fail-closed Ed25519 capability verification across all Air Roofers products.', url: 'https://license.airroofers.eu/public/verify' },
+        { slug: 'aerobill', name: 'AeroBill', category: 'Federated Billing', summary: 'Multi-currency edition pricing, prepaid credit metering, and signed webhook reconciliation.', url: 'https://billing.airroofers.eu/' }
+      ];
+
+      var FALLBACK_MATRIX = [
+        { tier: 'PRODUCTION_QUALIFIED', badgeEn: 'Production-Qualified', badgeFr: 'Qualifi\u00e9 Production', targets: [{ name: 'AWS (eu-west-3 OIDC / ECS / ECR / KMS)', evidence: 'Physical Gate & v1.0.0 KMS Run 50531479686' }, { name: 'Native CLI (Windows AMD64, Linux AMD64, macOS ARM64)', evidence: 'Hosted Native Runner Matrix Verified' }] },
+        { tier: 'CONDITIONALLY_SUPPORTED', badgeEn: 'Conditionally Supported', badgeFr: 'Support Conditionnel', targets: [{ name: 'Docker & OCI Compose Stack', evidence: 'Automated Compose Readiness & Smoke Gate Tested' }, { name: 'Cross-Compiled CLI (Linux ARM64, macOS AMD64)', evidence: 'Cross-Compiled Build Verified' }] },
+        { tier: 'ADAPTER_AVAILABLE', badgeEn: 'Adapter Available (Receipts Pending)', badgeFr: 'Adaptateur Disponible (Re\u00e7us en cours)', targets: [{ name: 'DirectAdmin, cPanel, Linux VPS (SSH) & Kubernetes Adapters', evidence: 'Adapters Implemented \u00b7 Candidate Physical Cutover Receipts Pending' }] },
+        { tier: 'PLANNED_OR_UNQUALIFIED', badgeEn: 'Planned / Not Yet Qualified', badgeFr: 'Planifi\u00e9 / Non Encore Qualifi\u00e9', targets: [{ name: 'Google Cloud (europe-west9) & Microsoft Azure (francecentral)', evidence: 'Target Registered \u00b7 Physical Qualification Not Yet Executed' }] }
+      ];
+
+      var FALLBACK_CHANGELOG = {
+        en: [
+          { slug: 'health-privacy', title: 'Private Server Status Checks', summary: 'Public status links confirm Ugondu is online without revealing internal server names or build details.' },
+          { slug: 'smart-guidance', title: 'Guided Deployment & Recovery Suggestions', summary: 'Nine governed workflows help plan releases, check drift, and prepare recovery while keeping final approval deterministic.' },
+          { slug: 'honest-host-support', title: 'Clear Hosting Support Labels', summary: 'Every cloud and hosting target clearly shows whether it is production-qualified, conditionally supported, adapter-available, or planned.' },
+          { slug: 'language-and-defaults', title: 'Saved Language & Region Preferences', summary: 'Your preferred language, default provider, and region stay safely saved across CLI updates.' }
+        ],
+        fr: [
+          { slug: 'health-privacy', title: 'V\u00e9rifications de disponibilit\u00e9 prot\u00e9g\u00e9es', summary: 'Les sondes publiques confirment le bon fonctionnement sans exposer les noms internes ni les d\u00e9tails de build.' },
+          { slug: 'smart-guidance', title: 'Conseils guid\u00e9s de d\u00e9ploiement et restauration', summary: 'Neuf flux gouvern\u00e9s aident \u00e0 planifier un d\u00e9ploiement et pr\u00e9parer une restauration tout en gardant votre validation finale.' },
+          { slug: 'honest-host-support', title: 'Niveaux de qualification clairs par h\u00e9bergeur', summary: 'Chaque plateforme indique clairement si elle est qualifi\u00e9e en production, support\u00e9e sous condition, disponible par adaptateur ou planifi\u00e9e.' },
+          { slug: 'language-and-defaults', title: 'Pr\u00e9f\u00e9rences de langue et de r\u00e9gion pr\u00e9serv\u00e9es', summary: 'Votre langue, votre fournisseur par d\u00e9faut et votre r\u00e9gion restent enregistr\u00e9s de mani\u00e8re fiable.' }
+        ]
+      };
+
       var root = document.documentElement;
-      function getCookie(name) {
-        var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
-        return m ? decodeURIComponent(m[1]) : '';
-      }
+      var loadedMatrix = FALLBACK_MATRIX;
+      var loadedChangelog = FALLBACK_CHANGELOG;
+      var livePricesByEdition = {};
+
       function detectLang() {
         var params = new URLSearchParams(window.location.search);
         var q = (params.get('lang') || '').toLowerCase();
         if (q === 'fr' || q === 'en') return q;
-        var c = (getCookie('ugondu_lang') || '').toLowerCase();
+        var m = document.cookie.match(/(?:^|; )ugondu_lang=([^;]*)/);
+        var c = m ? decodeURIComponent(m[1]).toLowerCase() : '';
         if (c === 'fr' || c === 'en') return c;
-        var srv = (root.getAttribute('data-initial-lang') || '').toLowerCase();
-        if (srv === 'fr' || srv === 'en') return srv;
         var navs = navigator.languages || [navigator.language || 'en'];
         for (var i = 0; i < navs.length; i++) {
           var code = String(navs[i] || '').toLowerCase();
@@ -765,44 +654,118 @@
         return 'en';
       }
 
-      function randomSeed() {
-        var arr = new Uint32Array(1);
-        if (window.crypto && window.crypto.getRandomValues) {
-          window.crypto.getRandomValues(arr);
-          return arr[0].toString(36).slice(0, 6);
-        }
-        return Math.random().toString(36).slice(2, 8);
-      }
-
-      var activeSeed = root.getAttribute('data-share-seed') || randomSeed();
       var currentLang = detectLang();
 
-      function buildSharePayload(lang) {
-        var dict = I18N[lang] || I18N.en;
-        var srvSlogan = root.getAttribute('data-share-slogan');
-        var list = dict.slogans;
-        var slogan = (srvSlogan && lang === (root.getAttribute('data-initial-lang') || 'en'))
-          ? srvSlogan
-          : list[Math.floor(Math.random() * list.length)];
-        var url = 'https://ugondu.airroofers.eu/?s=' + encodeURIComponent(activeSeed);
-        var cta = lang === 'fr'
-          ? 'D\u00e9couvrez Ugondu v1.0.0 par Air Roofers (DirectAdmin, cPanel, VPS, AWS, GCP, Azure) :'
-          : 'Explore Ugondu v1.0.0 by Air Roofers (DirectAdmin, cPanel, VPS, AWS, GCP, Azure):';
-        return {
-          title: 'Ugondu (v1.0.0) \u2014 Air Roofers',
-          slogan: slogan,
-          url: url,
-          fullText: slogan + ' ' + cta + ' ' + url
-        };
+      function renderMatrix() {
+        var grid = document.getElementById('capability-matrix-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        loadedMatrix.forEach(function (group) {
+          var card = document.createElement('article');
+          card.className = 'card';
+          var badgeText = currentLang === 'fr' ? (group.badgeFr || group.badgeEn) : group.badgeEn;
+          var itemsHtml = (group.targets || []).map(function (t) {
+            return '<li style="margin-bottom:0.45rem;"><strong>' + t.name + '</strong><br><span style="font-size:0.82rem;color:var(--subtle);">' + t.evidence + '</span></li>';
+          }).join('');
+          card.innerHTML = '<div><span class="tier-badge tier-' + group.tier + '">' + badgeText + '</span><ul style="list-style:none;padding:0;margin-top:0.35rem;color:var(--muted);font-size:0.88rem;">' + itemsHtml + '</ul></div>';
+          grid.appendChild(card);
+        });
       }
 
+      function renderPricing() {
+        var grid = document.getElementById('editions-pricing-grid');
+        if (!grid) return;
+        var dict = I18N[currentLang] || I18N.en;
+        grid.innerHTML = '';
+        FALLBACK_EDITIONS.forEach(function (ed) {
+          var liveVal = livePricesByEdition[ed.id];
+          var price = typeof liveVal === 'number' ? liveVal : ed.priceEur;
+          var card = document.createElement('article');
+          card.className = 'plan-card' + (ed.featured ? ' featured' : '');
+          var mode = ed.id === 'free' ? 'activate' : 'subscribe_or_extend';
+          var cartUrl = 'https://billing.airroofers.eu/checkout?product=ugondu&edition=' + encodeURIComponent(ed.id) + '&mode=' + mode + '&prevent_duplicate=1';
+          var ctaText = ed.id === 'free' ? dict.cta_free : dict.cta_subscribe;
+          var desc = currentLang === 'fr' ? ed.descFr : ed.descEn;
+          card.innerHTML =
+            '<span class="plan-name">' + ed.name + '</span>' +
+            '<div class="plan-price">\u20ac' + price + ' <small>/ 30d</small></div>' +
+            '<p class="plan-desc">' + desc + '</p>' +
+            '<a class="btn ' + (ed.featured ? 'btn-primary' : 'btn-secondary') + '" href="' + cartUrl + '">' + ctaText + '</a>';
+          grid.appendChild(card);
+        });
+      }
+
+      function renderChangelog() {
+        var grid = document.getElementById('changelog-highlights-grid');
+        if (!grid) return;
+        var items = (loadedChangelog && loadedChangelog[currentLang]) || FALLBACK_CHANGELOG[currentLang] || FALLBACK_CHANGELOG.en;
+        grid.innerHTML = '';
+        items.forEach(function (item) {
+          var card = document.createElement('article');
+          card.className = 'card';
+          card.id = 'changelog-' + item.slug;
+          card.innerHTML = '<div><h3>' + item.title + '</h3><p style="margin-top:0.4rem;">' + item.summary + '</p></div>';
+          grid.appendChild(card);
+        });
+      }
+
+      function renderRelatedProducts(list) {
+        var grid = document.getElementById('related-products-grid');
+        if (!grid) return;
+        var dict = I18N[currentLang] || I18N.en;
+        grid.innerHTML = '';
+        (list || FALLBACK_RELATED_PRODUCTS).forEach(function (prod) {
+          var card = document.createElement('article');
+          card.className = 'card';
+          card.innerHTML =
+            '<div><span class="psaf-chip" style="display:inline-block;margin-bottom:0.45rem;">' + prod.category + '</span>' +
+            '<h3>' + prod.name + '</h3>' +
+            '<p style="margin-top:0.35rem;">' + prod.summary + '</p></div>' +
+            '<a class="btn btn-secondary" href="' + prod.url + '" target="_blank" rel="noopener noreferrer">' + dict.cta_open_product + '</a>';
+          grid.appendChild(card);
+        });
+      }
+
+      // TAA: Touch + keyboard accessible explainers (zero hover dependency)
+      document.querySelectorAll('[data-explainer-target]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-explainer-target');
+          var box = document.getElementById(targetId);
+          if (!box) return;
+          var isOpen = box.classList.toggle('open');
+          btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+      });
+
+      // Auto-open target progressive panel when navigating to anchor
+      function openHashPanel() {
+        var h = (window.location.hash || '').replace(/^#/, '');
+        if (!h) return;
+        var el = document.getElementById(h);
+        if (!el) return;
+        if (el.tagName === 'DETAILS') {
+          el.open = true;
+        } else {
+          var parentDetails = el.closest && el.closest('details');
+          if (parentDetails) parentDetails.open = true;
+        }
+      }
+      window.addEventListener('hashchange', openHashPanel);
+      document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+        a.addEventListener('click', function () {
+          setTimeout(openHashPanel, 30);
+        });
+      });
+
       function updateShareLinks(lang) {
-        var p = buildSharePayload(lang);
+        var dict = I18N[lang] || I18N.en;
+        var slogan = dict.slogans[0];
         var sloganEl = document.getElementById('ugondu-live-slogan');
-        if (sloganEl) sloganEl.textContent = p.slogan;
-        var encUrl = encodeURIComponent(p.url);
-        var encText = encodeURIComponent(p.fullText);
-        var encSlogan = encodeURIComponent(p.slogan + ' \u2014 Ugondu v1.0.0');
+        if (sloganEl) sloganEl.textContent = slogan;
+        var url = 'https://ugondu.airroofers.eu/';
+        var fullText = slogan + ' ' + url;
+        var encUrl = encodeURIComponent(url);
+        var encText = encodeURIComponent(fullText);
         var wa = document.getElementById('share-wa');
         var li = document.getElementById('share-li');
         var x = document.getElementById('share-x');
@@ -811,9 +774,9 @@
         if (wa) wa.href = 'https://wa.me/?text=' + encText;
         if (li) li.href = 'https://www.linkedin.com/sharing/share-offsite/?url=' + encUrl;
         if (x) x.href = 'https://twitter.com/intent/tweet?text=' + encText;
-        if (fb) fb.href = 'https://www.facebook.com/sharer/sharer.php?u=' + encUrl + '&quote=' + encSlogan;
-        if (tg) tg.href = 'https://t.me/share/url?url=' + encUrl + '&text=' + encSlogan;
-        return p;
+        if (fb) fb.href = 'https://www.facebook.com/sharer/sharer.php?u=' + encUrl;
+        if (tg) tg.href = 'https://t.me/share/url?url=' + encUrl + '&text=' + encodeURIComponent(slogan);
+        return { title: 'Ugondu (v1.0.0) \u2014 Air Roofers', slogan: slogan, url: url, fullText: fullText };
       }
 
       function applyLang(lang, persist) {
@@ -834,61 +797,111 @@
         document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
           btn.classList.toggle('active', btn.getAttribute('data-set-lang') === currentLang);
         });
+        renderMatrix();
+        renderPricing();
+        renderChangelog();
+        renderRelatedProducts();
         updateShareLinks(currentLang);
       }
 
       document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          activeSeed = randomSeed();
           applyLang(btn.getAttribute('data-set-lang'), true);
         });
       });
 
-      function copyText(text) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return false; });
-        }
-        var ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        var ok = false;
-        try { ok = document.execCommand('copy'); } catch (e) {}
-        ta.remove();
-        return Promise.resolve(ok);
-      }
-
-      function triggerNativeShare() {
-        activeSeed = randomSeed();
-        var p = updateShareLinks(currentLang);
-        var statusEl = document.getElementById('share-status');
-        if (navigator.share) {
-          navigator.share({ title: p.title, text: p.slogan, url: p.url }).catch(function () {});
-        } else {
-          copyText(p.fullText).then(function () {
-            if (statusEl) statusEl.textContent = (I18N[currentLang] || I18N.en).share_copied;
-          });
-        }
-      }
-
-      var heroShare = document.getElementById('hero-native-share-btn');
       var panelShare = document.getElementById('panel-native-share-btn');
       var copyBtn = document.getElementById('share-copy-btn');
-      if (heroShare) heroShare.addEventListener('click', triggerNativeShare);
-      if (panelShare) panelShare.addEventListener('click', triggerNativeShare);
-      if (copyBtn) {
-        copyBtn.addEventListener('click', function () {
-          var p = updateShareLinks(currentLang);
-          var statusEl = document.getElementById('share-status');
-          copyText(p.fullText).then(function () {
+      function copyShare() {
+        var p = updateShareLinks(currentLang);
+        var statusEl = document.getElementById('share-status');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(p.fullText).then(function () {
             if (statusEl) statusEl.textContent = (I18N[currentLang] || I18N.en).share_copied;
           });
+        }
+      }
+      if (panelShare) {
+        panelShare.addEventListener('click', function () {
+          var p = updateShareLinks(currentLang);
+          if (navigator.share) {
+            navigator.share({ title: p.title, text: p.slogan, url: p.url }).catch(function () {});
+          } else {
+            copyShare();
+          }
         });
       }
+      if (copyBtn) copyBtn.addEventListener('click', copyShare);
 
+      // Initial render
       applyLang(currentLang, false);
+      openHashPanel();
+
+      // SRBC: Remote server behavior configuration
+      fetch('/behavior-config.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (cfg) {
+        if (!cfg) return;
+        if (cfg.showUpdateBanner === false) {
+          var b = document.getElementById('uan-update-banner');
+          if (b) b.style.display = 'none';
+        }
+        if (cfg.explainersEnabled === false) {
+          document.querySelectorAll('[data-explainer-target]').forEach(function (el) { el.style.display = 'none'; });
+        }
+        if (cfg.showRelatedProductsDiscovery === false) {
+          var d = document.getElementById('related-products');
+          if (d) d.style.display = 'none';
+        }
+        if (cfg.defaultExpandedSection && cfg.defaultExpandedSection !== 'none') {
+          var sec = document.getElementById(cfg.defaultExpandedSection);
+          if (sec && sec.tagName === 'DETAILS') sec.open = true;
+        }
+      }).catch(function () {});
+
+      // Authoritative capability matrix & plain-language changelog fetch
+      fetch('/capability-matrix.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
+        if (m && Array.isArray(m.tiers)) { loadedMatrix = m.tiers; renderMatrix(); }
+      }).catch(function () {});
+
+      fetch('/changelog.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+        if (c && c.highlights) { loadedChangelog = c.highlights; renderChangelog(); }
+      }).catch(function () {});
+
+      // Live AeroBill server pricing sync (zero hardcoded-only pricing)
+      fetch('https://billing.airroofers.eu/api/v1/catalog?product=ugondu', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (cat) {
+          if (!cat || !Array.isArray(cat.editions)) return;
+          cat.editions.forEach(function (item) {
+            var key = String(item.id || item.edition || '').toLowerCase();
+            if (key && typeof item.priceMonthly === 'number') {
+              livePricesByEdition[key] = item.priceMonthly;
+            }
+          });
+          var badge = document.getElementById('pricing-sync-badge');
+          if (badge) badge.textContent = 'AeroBill Live Verified';
+          renderPricing();
+        }).catch(function () {});
+
+      // Live Air Roofers Global Product Registry related-products discovery sync
+      fetch('https://products.airroofers.eu/products.json', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (reg) {
+          var arr = (reg && Array.isArray(reg.products)) ? reg.products : (Array.isArray(reg) ? reg : null);
+          if (!arr) return;
+          var mapped = arr.filter(function (p) {
+            var slug = String(p.slug || p.code || '').toLowerCase();
+            return slug && slug !== 'ugondu' && p.public_release !== false;
+          }).slice(0, 8).map(function (p) {
+            return {
+              slug: p.slug || p.code,
+              name: p.name || p.code,
+              category: p.category || 'Air Roofers Platform',
+              summary: p.description || '',
+              url: (p.endpoints && p.endpoints.web) || ('https://airroofers.eu/?page=products#' + encodeURIComponent(p.slug || p.code))
+            };
+          });
+          if (mapped.length >= 4) renderRelatedProducts(mapped);
+        }).catch(function () {});
     })();
   </script>
 </body>

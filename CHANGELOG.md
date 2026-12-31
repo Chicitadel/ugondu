@@ -6,6 +6,17 @@ All notable changes to this product will be documented here.
 
 ---
 
+## [1.0.1-rc.1] — 2026-12-31 — Release Candidate Qualification & Governance Alignment
+
+### Plain-Language Highlights (Everyday Overview)
+- **Private Server Status Checks (`#changelog-health-privacy`):** Public status links (`/health`, `/health/live`, `/health/ready`, `/v1/metadata`) now confirm whether Ugondu is online without revealing internal server names, dependency details, or build identifiers.
+- **Guided Deployment & Recovery Suggestions (`#changelog-smart-guidance`):** Nine governed intelligence workflows help plan deployments, diagnose drift, review permissions, and prepare server recovery while keeping final execution approval strictly deterministic and preserving a full model-free operating path.
+- **Clear Hosting Support Labels (`#changelog-honest-host-support`):** Every hosting and cloud target displays its verified support tier from `config/qualification/target-matrix.json` — separating Production-Qualified (`AWS`, native Windows/Linux/macOS CLI), Conditionally Supported (`Docker`), Adapter-Available (`DirectAdmin`, `cPanel`, `VPS/SSH`, `Kubernetes`), and Planned (`Google Cloud`, `Microsoft Azure`).
+- **Saved Language & Region Preferences (`#changelog-language-and-defaults`):** 8-tier locale resolution and atomic `~/.ugondu/config.json` updates preserve default provider, region, and language choices safely across CLI sessions.
+- **Centralized Update Alerts, Live Pricing & Air Roofers Discovery (`#changelog-updater-discovery`):** Built-in update enforcement, locale-adapted notifications (`en`, `fr`, and 10 additional locales), live AeroBill edition pricing with duplicate-subscription protection, and related Air Roofers product discovery.
+
+---
+
 ## [1.0.0] — 2026-09-29 — Initial Commercial Release
 
 ### Added

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0",
+  "productId": "prod_ugondu",
+  "srbcEnabled": true,
+  "explainersEnabled": true,
+  "explainerTriggerMode": "tap_and_keyboard",
+  "hoverOnlyInteractionsPermitted": false,
+  "defaultExpandedSection": "none",
+  "showUpdateBanner": true,
+  "latestReleaseCandidate": "1.0.1-rc.1",
+  "currentPublishedRelease": "1.0.0",
+  "minimumSupportedVersion": "1.0.0",
+  "showRelatedProductsDiscovery": true,
+  "pricingAuthorityUrl": "https://billing.airroofers.eu/api/v1/catalog?product=ugondu",
+  "discoveryAuthorityUrl": "https://products.airroofers.eu/products.json"
+}
