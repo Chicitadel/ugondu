@@ -47,9 +47,9 @@
         },
         {
           "id": "os-ssh-hosts",
-          "name": "Windows local NTFS release target, Linux SSH host and SSH-VPS server (remote Windows WinRM/IIS/service/DSC qualification remains pending)",
+          "name": "Windows local NTFS release target, Linux POSIX SSH host and provider-neutral SSH-VPS release target",
           "nameFr": "Hôtes Windows (PowerShell / Jonction NTFS), Hôtes Linux & Serveurs VPS SSH",
-          "evidence": "45 Ed25519-signed LIVE_PROVIDER_VERIFIED receipts across Windows local NTFS, Linux SSH and SSH-VPS (15 per target); all eight lifecycle operations and backup/restore digest checks verified. The Windows receipts use a legacy 'winrm' label but enforce local-host execution only.",
+          "evidence": "45 Ed25519-signed LIVE_PROVIDER_VERIFIED receipts across Windows local NTFS, Linux POSIX SSH and SSH-VPS (15 per target); all eight archive/release-directory lifecycle operations and backup/restore digest checks verified. Linux/VPS evidence does not qualify systemd, web-server configuration, firewall, TLS, database or container-host management; Windows remains local-only.",
           "evidenceFr": "Exercice réel en 8 opérations sur cible jetable, sauvegarde Tar/SHA-256 et restauration vérifiés · Portail production en attente"
         },
         {

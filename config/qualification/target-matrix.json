@@ -240,7 +240,7 @@
           "rollback",
           "verify"
         ],
-        "qualificationScopeNote": "Live Linux POSIX host over SSH verified across all eight lifecycle operations with a real archive backup, restore drill and post-restore digest verification."
+        "qualificationScopeNote": "Live Linux POSIX host over SSH verified across all eight lifecycle operations for signed archive staging, release-directory provisioning, atomic symlink swap, digest verification, ownership repair, rollback and cleanup. systemd, Nginx/Apache/PHP-FPM configuration, firewall, TLS and database lifecycle operations remain outside this verified scope."
       },
       {
         "provider": "macos",
@@ -469,7 +469,7 @@
           "rollback",
           "verify"
         ],
-        "qualificationScopeNote": "Live SSH-VPS target verified across all eight lifecycle operations with a real archive backup, restore drill and post-restore digest verification."
+        "qualificationScopeNote": "Provider-neutral live SSH-VPS target verified across all eight POSIX archive/release-directory lifecycle operations. Provider-native OVHcloud/Hetzner/DigitalOcean APIs, firewall, TLS, systemd, database and container-host management remain unqualified."
       },
       {
         "provider": "control-panels",

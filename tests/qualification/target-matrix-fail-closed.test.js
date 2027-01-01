@@ -379,6 +379,8 @@ test('QUAL-GATE-006: Mandatory cloud & host families carry truthful 5-stage prog
     }
     if (provider === 'windows') assert.match(entry.qualificationScopeNote, /remote Windows Server WinRM.*pending/i);
     if (provider === 'directadmin') assert.match(entry.qualificationScopeNote, /unrestricted DirectAdmin CMD_API.*pending/i);
+    if (provider === 'linux') assert.match(entry.qualificationScopeNote, /systemd, Nginx\/Apache\/PHP-FPM.*outside this verified scope/i);
+    if (provider === 'ssh-vps') assert.match(entry.qualificationScopeNote, /provider-native OVHcloud\/Hetzner\/DigitalOcean APIs.*remain unqualified/i);
     assert.ok(globalTargetAdapterRegistry.normalizePlatform(provider));
   }
 

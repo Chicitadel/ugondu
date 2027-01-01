@@ -261,7 +261,9 @@
       "reviewCycle": "quarterly-governance-audit",
       "reviewDate": "2027-01-01",
       "evidenceRef": "docs/security/evidence/disposable_host_lifecycle_receipts_2027-01-01.json",
-      "verifiedScope": "live-linux-posix-ssh"
+      "verifiedScope": "live-linux-posix-ssh-artifact-release-directory",
+      "unqualifiedScope": "systemd-nginx-apache-phpfpm-firewall-tls-database-lifecycle",
+      "qualificationScopeNote": "Live Linux POSIX host over SSH verified across all eight lifecycle operations for signed archive staging, release-directory provisioning, atomic symlink swap, digest verification, ownership repair, rollback and cleanup. systemd, Nginx/Apache/PHP-FPM configuration, firewall, TLS and database lifecycle operations remain outside this verified scope."
     },
     {
       "id": "delivery-macos-host",
@@ -439,7 +441,9 @@
       "reviewCycle": "quarterly-governance-audit",
       "reviewDate": "2027-01-01",
       "evidenceRef": "docs/security/evidence/disposable_host_lifecycle_receipts_2027-01-01.json",
-      "verifiedScope": "live-ssh-vps"
+      "verifiedScope": "live-provider-neutral-ssh-vps-posix-artifact-release-directory",
+      "unqualifiedScope": "provider-native-cloud-api-firewall-tls-systemd-database-container-management",
+      "qualificationScopeNote": "Provider-neutral live SSH-VPS target verified across all eight POSIX archive/release-directory lifecycle operations. Provider-native OVHcloud/Hetzner/DigitalOcean APIs, firewall, TLS, systemd, database and container-host management remain unqualified."
     },
     {
       "id": "delivery-kubernetes",
