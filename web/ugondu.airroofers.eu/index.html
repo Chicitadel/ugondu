@@ -837,9 +837,36 @@
       applyLang(currentLang, false);
       openHashPanel();
 
+      // Centralized Air Roofers Adaptive Explainer SDK (desktop hover + mobile tap-down long-press + SRBC remote sync)
+      function mountCentralExplainer() {
+        if (!window.AirRoofersExplainer || window.__ugonduExplainer) return;
+        window.__ugonduExplainer = window.AirRoofersExplainer.init({
+          product: 'ugondu',
+          storagePrefix: 'ar_ugondu_explainer',
+          locale: currentLang,
+          longPressMs: 480,
+          longPressEnabled: true
+        });
+      }
+      mountCentralExplainer();
+      document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (window.__ugonduExplainer && typeof window.__ugonduExplainer.setLocale === 'function') {
+            window.__ugonduExplainer.setLocale(btn.getAttribute('data-set-lang') || 'en');
+          }
+        });
+      });
+
       // SRBC: Remote server behavior configuration
       fetch('/behavior-config.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (cfg) {
         if (!cfg) return;
+        if (window.__ugonduExplainer && typeof window.__ugonduExplainer.applyRemoteConfig === 'function') {
+          window.__ugonduExplainer.applyRemoteConfig({
+            enabled: cfg.explainersEnabled !== false,
+            long_press_enabled: cfg.explainerLongPressEnabled !== false,
+            long_press_ms: typeof cfg.explainerLongPressMs === 'number' ? cfg.explainerLongPressMs : 480
+          });
+        }
         if (cfg.showUpdateBanner === false) {
           var b = document.getElementById('uan-update-banner');
           if (b) b.style.display = 'none';
@@ -903,6 +930,18 @@
           if (mapped.length >= 4) renderRelatedProducts(mapped);
         }).catch(function () {});
     })();
+  </script>
+  <script src="/assets/airroofers-explainer.js?v=1.1.1"></script>
+  <script>
+    if (window.AirRoofersExplainer && !window.__ugonduExplainer) {
+      window.__ugonduExplainer = window.AirRoofersExplainer.init({
+        product: 'ugondu',
+        storagePrefix: 'ar_ugondu_explainer',
+        locale: document.documentElement.lang || 'en',
+        longPressMs: 480,
+        longPressEnabled: true
+      });
+    }
   </script>
 </body>
 </html>
