@@ -262,3 +262,10 @@ The PR updates the central product registry, legacy alias map and Admin pricing 
 - The local workstation repository and working tree were not available to this session; local changes, uncommitted files and local/GitHub synchronization remain unverified.
 
 **Final disposition:** `NOT COR CERTIFIED — PUBLIC EDITION CATALOGUE AND SOURCE PRICING REMEDIATION IMPLEMENTED; EXACT-HEAD CI, CENTRAL AEROBILL PLAN MAPPING, LIVE END-TO-END PRICING, PRODUCTION CUTOVER AND REMAINING PROVIDER/SECURITY GATES OPEN.`
+
+
+### 10.6 Akpati source-status reconciliation
+
+The pinned Akpati source commit `d9c720269ac044a2b051ad5f51a5b3daf06f0d2b` was re-opened. All 83 Media Manager catalogue entries carry two source references and an explicit `INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED` status. Their provenance split is 34 entries marked `AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED`, 44 entries marked `AKPATI_SOURCE_MODULE_EXPORTED`, and 5 entries marked `AKPATI_POLICY_REGISTRY_CERTIFIED`. The 22 connector-scope entries remain excluded from Ugondu editions and individually describe incomplete/no-op or declaration-only behaviour.
+
+The Akpati source records are not fully consistent: `PRODUCT_CAPABILITIES.yaml` declares frozen/verified phases, while `domains/media/README.md` describes some AI work as a later-level deliverable and `PRODUCT_BACKLOG.md` retains 71 unchecked tasks (one checked item). The public editions page already displays this discrepancy as a visible warning and does not claim Akpati production readiness. A broken source reference to `domains/media/src/README.md` was corrected to the verified `domains/media/README.md` path. This source-status discrepancy remains an Akpati qualification/documentation blocker, not a Ugondu edition-price fallback.
