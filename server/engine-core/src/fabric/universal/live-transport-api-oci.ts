@@ -419,7 +419,7 @@ export class ProductionTransportDriverRouter implements UniversalTransportDriver
   public readonly driverMode = 'LIVE_AUTHENTICATED' as const;
 
   private readonly sshDriver = new SshPosixTransportDriver();
-  private readonly winDriver = new LocalAndWinRmPowerShellTransportDriver();
+  private readonly winDriver = new LocalWindowsPowerShellTransportDriver();
   private readonly httpApiDriver = new AuthenticatedHttpApiTransportDriver();
   private readonly ociDriver = new OciContainerCliTransportDriver();
 
