@@ -471,6 +471,30 @@
         "#f5ae04"
       ],
       "validationMethod": "npm-package-brand-metadata-check"
+    },
+    {
+      "id": "BRAND-SURF-028",
+      "surface": "public-editions-capability-matrix-web",
+      "targetPath": "web/ugondu.airroofers.eu/editions/index.html",
+      "variant": "full+symbol",
+      "expectedDimensions": { "width": 160, "height": 72 },
+      "assetRefs": [
+        "web/ugondu-logo.svg",
+        "web/ugondu-symbol.svg",
+        "web/favicon.ico",
+        "desktop/app-icon.png"
+      ],
+      "altTextRequired": true,
+      "applicableToCurrentRelease": true,
+      "requiredSubstrings": [
+        "/assets/brand/ugondu-logo.svg",
+        "/assets/brand/ugondu-symbol.svg",
+        "/assets/brand/favicon.ico",
+        "#02438d",
+        "#f5ae04",
+        "alt="
+      ],
+      "validationMethod": "static-markup-and-authority-check"
     }
   ]
 }

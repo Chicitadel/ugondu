@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.2.0",
   "product": "Ugondu",
-  "catalogueUpdatedAt": "2027-01-01T17:26:01.630Z",
+  "catalogueUpdatedAt": "2027-01-01T18:45:00.000Z",
   "canonicalEditions": [
     {
       "id": "community",
@@ -131,6 +131,10 @@
       "path": "config/product_catalog.json",
       "url": "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json",
       "role": "PLATFORM_ENTITLEMENT_SOURCE"
+    },
+    {
+      "product": "Akpati (Reconciled Qualification Ledger PR #41)",
+      "path": "https://github.com/Chicitadel/akpati/blob/9741a5fae2f78ab2a47bf7b9c1a652848ec84b77/PRODUCT_BACKLOG.md"
     }
   ],
   "groups": [
@@ -2261,7 +2265,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/ingestion/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/security/media-security-ingestion.service.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2287,7 +2291,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/metadata/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/metadata/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2313,7 +2317,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/transformation/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/transformation/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2339,7 +2343,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/lifecycle/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/lifecycle/AssetLifecycleEngine.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2365,7 +2369,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/ingestion/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/application/workflow/batch-upload.service.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2391,7 +2395,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/transformation/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/transformation/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2417,7 +2421,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2443,7 +2447,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2469,7 +2473,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/dam/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/dam/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2495,7 +2499,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/lifecycle/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/lifecycle/versioning.service.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2521,7 +2525,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/lifecycle/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/lifecycle/recycle-bin.service.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2547,7 +2551,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2573,7 +2577,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/preview/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/preview/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2599,7 +2603,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/metadata/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/metadata/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2625,7 +2629,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/search/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/search/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2651,7 +2655,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2677,7 +2681,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/governance/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/governance/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2703,7 +2707,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2729,7 +2733,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/api/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/api/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2755,7 +2759,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2781,7 +2785,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2807,7 +2811,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2833,7 +2837,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2859,7 +2863,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/search/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/search/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2885,7 +2889,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2913,7 +2917,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2939,7 +2943,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/knowledge/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/knowledge/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2967,7 +2971,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/workflow/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/workflow/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -2993,7 +2997,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/collaboration/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/collaboration/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3019,7 +3023,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/provenance-interop/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/provenance-interop/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3045,7 +3049,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/integration/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/integration/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3071,7 +3075,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/analytics/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/analytics/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3097,7 +3101,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage-mobility/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage-mobility/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3123,7 +3127,7 @@
       ],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/api/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/api/index.ts"
       ],
       "implementationStatus": "AKPATI_MANIFEST_MARKED_FROZEN_VERIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3147,7 +3151,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/dam/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/dam/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3171,7 +3175,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/dam/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/dam/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3195,7 +3199,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/dam/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/dam/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3219,7 +3223,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/governance/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/governance/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3243,7 +3247,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/governance/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/governance/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3267,7 +3271,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/governance/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/governance/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3291,7 +3295,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/governance/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/governance/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3315,7 +3319,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/rights/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/rights/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3339,7 +3343,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/rights/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/rights/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3363,7 +3367,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/rights/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/rights/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3387,7 +3391,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drp/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drp/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3411,7 +3415,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drp/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drp/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3435,7 +3439,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drp/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drp/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3459,7 +3463,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drp/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drp/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3483,7 +3487,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drx/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drx/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3507,7 +3511,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drx/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drx/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3531,7 +3535,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drx/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/drx/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3555,7 +3559,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/provenance-interop/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/provenance-interop/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3579,7 +3583,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage-mobility/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage-mobility/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3603,7 +3607,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/security/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/security/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3627,7 +3631,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/enterprise/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/enterprise/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3651,7 +3655,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/forensics/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/forensics/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3675,7 +3679,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3699,7 +3703,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3723,7 +3727,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3747,7 +3751,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/intelligence/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3771,7 +3775,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3795,7 +3799,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3819,7 +3823,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage-mobility/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage-mobility/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3843,7 +3847,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/api/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/api/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3867,7 +3871,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/trust/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/trust/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3891,7 +3895,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/trust/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/trust/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3915,7 +3919,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/search/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/search/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3939,7 +3943,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/search/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/search/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3963,7 +3967,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/enterprise/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/enterprise/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -3986,8 +3990,7 @@
       "deliveryMode": "AKPATI_INTEGRATION",
       "sourceCapabilityIds": [],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts"
       ],
       "implementationStatus": "AKPATI_POLICY_REGISTRY_CERTIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4012,8 +4015,7 @@
       "deliveryMode": "AKPATI_INTEGRATION",
       "sourceCapabilityIds": [],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts"
       ],
       "implementationStatus": "AKPATI_POLICY_REGISTRY_CERTIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4038,8 +4040,7 @@
       "deliveryMode": "AKPATI_INTEGRATION",
       "sourceCapabilityIds": [],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts"
       ],
       "implementationStatus": "AKPATI_POLICY_REGISTRY_CERTIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4064,8 +4065,7 @@
       "deliveryMode": "AKPATI_INTEGRATION",
       "sourceCapabilityIds": [],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts"
       ],
       "implementationStatus": "AKPATI_POLICY_REGISTRY_CERTIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4090,8 +4090,7 @@
       "deliveryMode": "AKPATI_INTEGRATION",
       "sourceCapabilityIds": [],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts"
       ],
       "implementationStatus": "AKPATI_POLICY_REGISTRY_CERTIFIED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4117,7 +4116,7 @@
       "sourceCapabilityIds": [],
       "sourceRefs": [
         "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/operations/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/operations/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4142,8 +4141,8 @@
         "CAP-001"
       ],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/domain/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/README.md",
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/domain/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4168,8 +4167,8 @@
         "CAP-005"
       ],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/ingestion/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/README.md",
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/api/routes/storage.routes.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4194,8 +4193,8 @@
         "CAP-001"
       ],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/ingestion/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/README.md",
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/domain/media-asset.aggregate.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4220,8 +4219,8 @@
         "CAP-002"
       ],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/metadata/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/README.md",
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/metadata/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4246,8 +4245,8 @@
         "CAP-012"
       ],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/README.md",
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4272,8 +4271,8 @@
         "CAP-017"
       ],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/events/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/README.md",
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/infrastructure/outbox.writer.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4298,8 +4297,8 @@
         "CAP-016"
       ],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/README.md",
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4324,8 +4323,8 @@
         "CAP-003"
       ],
       "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
-        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/transformation/index.ts"
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/README.md",
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/transformation/index.ts"
       ],
       "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
       "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
@@ -4417,10 +4416,12 @@
     "extensionDependenciesPermissionsAndResourceLimits": "DECLARED_ONLY",
     "mediaCapabilityManifest": "FROZEN_VERIFIED_AS_DECLARED_IN_AKPATI_REGISTRY",
     "mediaReadmeAIStatus": "LEVEL_2_DELIVERABLE",
-    "mediaBacklogStatus": "RECONCILIATION_REQUIRED",
+    "mediaBacklogStatus": "RECONCILED_IN_AKPATI_PR_41_RUNTIME_GATES_OPEN",
     "capabilityPolicyRegistry": "SIX_CAPABILITIES_MARKED_CERTIFIED_IN_AKPATI_INTERNAL_REGISTRY",
     "ugonduCorStatus": "NOT_IMPLIED_BY_AKPATI_SOURCE_OR_POLICY_FLAGS"
   },
   "nativeCapabilityCount": 60,
-  "platformEntitlementCount": 18
+  "platformEntitlementCount": 18,
+  "akpatiReconciliationCommit": "9741a5fae2f78ab2a47bf7b9c1a652848ec84b77",
+  "akpatiReconciliationPr": "https://github.com/Chicitadel/akpati/pull/41"
 }

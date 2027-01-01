@@ -127,3 +127,24 @@ test('EDITION-CAT-006: pricing, licensing and qualification authorities remain s
   assert.equal(CATALOG.commercialAuthority.billing, 'AeroBill');
   assert.match(CATALOG.qualificationPolicy, /not implementation or production qualification/i);
 });
+
+test('EDITION-CAT-007: per-capability source links use blob paths, accurate legal classes and live pricing fetch', () => {
+  for (const capability of CATALOG.capabilities) {
+    for (const ref of capability.sourceRefs || []) {
+      assert.doesNotMatch(ref, /\/tree\/[0-9a-f]{40}\/.+\.[a-z0-9]+$/i, capability.id + ' uses /tree/ for file: ' + ref);
+      assert.doesNotMatch(ref, /domains\/media\/src\/README\.md/, capability.id + ' uses broken Media README path');
+      assert.doesNotMatch(ref, /domains\/media\/src\/(ingestion|lifecycle|events)\/index\.ts/, capability.id + ' uses missing index.ts');
+    }
+  }
+  assert.doesNotMatch(PAGE, /\/tree\/[0-9a-f]{40}\/[^"']+\.[a-z0-9]+["']/i);
+  assert.doesNotMatch(PAGE, /domains\/media\/src\/README\.md/);
+  const allEligElements = PAGE.match(/<p class="edition-eligibility">[^<]+<\/p>/g) || [];
+  assert.equal(allEligElements.length, 5, 'Expected five edition-eligibility labels');
+  const govOnlyMatches = PAGE.match(/<p class="edition-eligibility">Government legal class only<\/p>/g) || [];
+  assert.equal(govOnlyMatches.length, 1, 'Only Sovereign edition card may state Government legal class only');
+  assert.match(PAGE, /api\.ugondu\.airroofers\.eu\/v1\/catalog\?product=ugondu/);
+  assert.doesNotMatch(PAGE, /€\s*\d|EUR\s*[0-9]|priceMonthly\s*:\s*\d|priceEur|FALLBACK_EDITIONS/);
+  assert.match(PAGE, /No estimated or locally stored price is displayed/);
+  assert.match(PAGE, /\/assets\/airroofers-explainer\.js\?v=1\.1\.1/);
+  assert.ok(CATALOG.akpatiReconciliationCommit, 'Expected reconciled Akpati commit reference');
+});

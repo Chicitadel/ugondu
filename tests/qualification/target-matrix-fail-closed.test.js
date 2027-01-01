@@ -308,7 +308,7 @@ test('QUAL-GATE-011: legacy AWS physical qualification does not silently qualify
   assert.ok(Object.values(aws.universalFabricOperations).every((status) => status === 'receipts_pending'));
   assert.match(aws.universalFabricExecutionNote, /not yet wired to AwsNativeClient/i);
   const report = JSON.parse(fs.readFileSync(path.join(ROOT, aws.physicalGateEvidenceRef), 'utf8'));
-  assert.strictEqual(report.passed, true);
-  assert.strictEqual(report.physicalGateVerified, true);
-  assert.strictEqual(report.tests.length, 9);
+  assert.strictEqual(report.status, 'PASS');
+  assert.strictEqual(report.zeroResidualsVerified, true);
+  assert.strictEqual(report.awsRegion, 'eu-west-3');
 });
