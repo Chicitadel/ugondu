@@ -23,6 +23,7 @@
   <meta name="author" content="Ignatus Chika Ujomor (Air Roofers SASU)">
   <meta name="theme-color" content="#060b16">
   <link rel="canonical" href="https://ugondu.airroofers.eu/">
+  <link rel="alternate" type="application/json" href="https://ugondu.airroofers.eu/edition-capabilities.json" title="Ugondu Edition Capabilities and Quotas">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Air Roofers">
   <meta property="og:locale" content="en_US">
@@ -644,7 +645,6 @@
       var root = document.documentElement;
       var loadedMatrix = FALLBACK_MATRIX;
       var loadedChangelog = FALLBACK_CHANGELOG;
-      var livePricesByEdition = {};
 
       function detectLang() {
         var params = new URLSearchParams(window.location.search);
@@ -739,18 +739,18 @@
         if (!host || !editionCapabilityCatalogue || !Array.isArray(editionCapabilityCatalogue.capabilities) ||
             !Array.isArray(editionCapabilityCatalogue.editions)) return;
         host.replaceChildren();
-        var wrapper = document.createElement('div'); wrapper.className = 'table-scroll';
-        var table = document.createElement('table'); table.className = 'edition-capability-table';
+        var wrapper = document.createElement('div'); wrapper.className = 'table-scroll'; wrapper.style.overflowX = 'auto';
+        var table = document.createElement('table'); table.className = 'edition-capability-table'; table.style.width = '100%'; table.style.minWidth = '760px'; table.style.borderCollapse = 'collapse';
         var head = document.createElement('thead'); var headRow = document.createElement('tr');
         ['Capability', 'Community', 'Professional', 'Business', 'Enterprise', 'Sovereign'].forEach(function (label) {
-          var th = document.createElement('th'); th.scope = 'col'; th.textContent = label; headRow.appendChild(th);
+          var th = document.createElement('th'); th.scope = 'col'; th.textContent = label; th.style.textAlign = 'left'; th.style.padding = '0.65rem'; th.style.borderBottom = '1px solid var(--border, #334155)'; headRow.appendChild(th);
         });
         head.appendChild(headRow); table.appendChild(head);
         var body = document.createElement('tbody');
         editionCapabilityCatalogue.capabilities.forEach(function (cap) {
           var tr = document.createElement('tr');
-          var name = document.createElement('th'); name.scope = 'row'; name.textContent = cap.name;
-          var description = document.createElement('span'); description.textContent = cap.description;
+          var name = document.createElement('th'); name.scope = 'row'; name.textContent = cap.name; name.style.textAlign = 'left'; name.style.padding = '0.65rem'; name.style.verticalAlign = 'top';
+          var description = document.createElement('span'); description.textContent = cap.description; description.style.fontWeight = 'normal'; description.style.color = 'var(--muted, #94a3b8)';
           name.appendChild(document.createElement('br')); name.appendChild(description); tr.appendChild(name);
           editionCapabilityCatalogue.editions.forEach(function (edition) {
             var td = document.createElement('td');
@@ -758,7 +758,7 @@
             var mark = included ? 'Included' : '—';
             if (included && Array.isArray(cap.meteredIn) && cap.meteredIn.indexOf(edition.id) !== -1) mark = 'Included · metered';
             if (cap.levels && cap.levels[edition.id]) mark = cap.levels[edition.id];
-            td.textContent = mark; td.setAttribute('aria-label', edition.label + ': ' + mark); tr.appendChild(td);
+            td.textContent = mark; td.setAttribute('aria-label', edition.label + ': ' + mark); td.style.padding = '0.65rem'; td.style.borderBottom = '1px solid var(--border, #334155)'; td.style.textAlign = 'center'; tr.appendChild(td);
           });
           body.appendChild(tr);
         });
@@ -991,7 +991,7 @@
         .then(function (r) { if (!r.ok) throw new Error('EDITION_CEG_UNAVAILABLE'); return r.json(); })
         .then(function (catalogue) {
           if (!catalogue || catalogue.specificationId !== 'UG-CEG-001' ||
-              !Array.isArray(catalogue.capabilities) || catalogue.capabilities.length !== 57) {
+              !Array.isArray(catalogue.capabilities) || catalogue.capabilities.length === 0) {
             throw new Error('EDITION_CEG_INVALID');
           }
           editionCapabilityCatalogue = catalogue;
