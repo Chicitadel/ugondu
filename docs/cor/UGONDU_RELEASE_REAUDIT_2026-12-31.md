@@ -172,3 +172,42 @@ Following the Section 7 code-level audit at `8a395e2e` / `c08c688e`, all eight a
    - Protected-branch AWS Physical Qualification Gate & Protected KMS COR Release Signing on `main`.
    - Production cutover to `api.ugondu.airroofers.eu` / `ugondu.airroofers.eu` and post-cutover runtime & physical-device UX re-verification.
    - External consumer installation verification across claimed third-party package managers and marketplaces (`UG-DIST-001`).
+
+
+---
+
+## 8. Edition Capability Marketing & AeroBill Pricing Re-audit — 2027-01-01
+
+**Finding IDs:** `UG-WEB-EDITION-MATRIX-001`, `UG-WEB-PRICE-AUTHORITY-001`  
+**Status:** `IMPLEMENTED — VERIFICATION PENDING`  
+**Candidate branch:** `cor/ugondu-edition-capabilities-pricing-2027-01-01`
+
+### Source-of-truth reconciliation
+
+- The governed edition hierarchy is `COMMUNITY → PROFESSIONAL → BUSINESS → ENTERPRISE → SOVEREIGN`.
+- `OEM` and `MSP` are commercial overlays, not ranked editions.
+- The authoritative eligibility and quota source is `docs/CEG-CAPABILITY-ENTITLEMENT-GRAPH.md` (UG-CEG-001). It defines 57 capability entries and Section 20 quotas.
+- The existing `capability-matrix.json` is the five-stage provider/host qualification matrix. It must not be repurposed as an edition-entitlement matrix: qualification evidence and commercial entitlement are separate dimensions.
+- Mandatag remains the entitlement authority; AeroBill remains the sole commercial catalogue, price, billing and invoicing authority. The public CEG catalogue expressly states that entitlement eligibility is not implementation or production qualification.
+
+### Implemented on the candidate branch
+
+1. Added `web/ugondu.airroofers.eu/edition-capabilities.json`, a public, machine-readable catalogue derived from UG-CEG-001:
+   - five canonical editions and two commercial overlays;
+   - all 57 individual capability entries, grouped by the CEG domains;
+   - included edition ranges, metered-edition labels and graduated autonomy levels;
+   - all Section 20 quotas, preserving `UNLIMITED`, `NEGOTIATED`, `POLICY_DEFINED`, and `NOT_INCLUDED` as distinct values;
+   - explicit warning that eligibility is not proof of implementation/provider/production qualification.
+2. Updated the public Ugondu page with a separately labelled edition capability comparison, a direct link to the JSON catalogue, and an alternate machine-readable resource link. The existing five-stage host qualification matrix remains separate.
+3. Removed the public page's hard-coded `FALLBACK_EDITIONS` catalogue and all `priceEur` fallback values. Edition cards now render only from the AeroBill catalogue response and require a valid server-supplied edition ID, name, numeric `priceMonthly`, and currency. Missing/unavailable/invalid catalogue data produces an explicit unavailable state; no local price is substituted.
+4. Checkout URLs are restricted to HTTPS on `billing.airroofers.eu`; the edition and checkout mode are taken from the server catalogue where supplied. Card content is created with DOM text nodes rather than interpolating catalogue strings into HTML.
+
+### Verification boundary and remaining checks
+
+- GitHub content writes succeeded on the candidate branch. These are source-control write receipts, not test or deployment evidence.
+- The live AeroBill endpoint was not independently readable through the available public fetch channel during this audit. Its production response must be verified to provide `editions[].id`, `name`, `priceMonthly`, `currency`, and preferably `billingPeriodLabel`, `description`, `featured`, `checkoutMode` or `checkoutUrl`. If currency is absent, the new renderer intentionally withholds prices rather than assuming EUR.
+- The exact-head web build, JSON/schema validation, capability parity test against `CEG_CAPABILITY_MATRIX`, browser rendering, accessibility, SEO crawl/render check, and live AeroBill checkout/price reconciliation have not yet been executed for this candidate.
+- No local workstation repository was available in this session. Local branch, uncommitted changes, local commit and local/remote synchronization therefore remain unverified; the GitHub candidate branch is not evidence that local changes were reconciled.
+- No production deployment or publication is claimed. Independent review, merge, protected AWS/KMS qualification, remaining provider receipts, post-cutover verification and marketplace consumer installation gates remain open as recorded in Sections 7 and 8.
+
+**Disposition:** `EDITION MATRIX & PRICE FALLBACK REMEDIATION IMPLEMENTED ON GITHUB CANDIDATE — FINAL RELEASE STILL BLOCKED / NOT COR CERTIFIED.`
