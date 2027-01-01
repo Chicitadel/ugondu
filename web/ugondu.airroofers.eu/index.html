@@ -410,7 +410,20 @@
         </div>
       </details>
 
-      <!-- 3. Plain-Language What's New & Updater Governance -->
+      <!-- Public, machine-readable CEG edition feature matrix -->
+      <details class="psaf-panel panel-edition-capabilities" id="edition-capabilities">
+        <summary class="psaf-summary">
+          <span>3. Complete Edition Capabilities &amp; Usage Limits</span>
+          <span class="psaf-chip">57 CEG capabilities · 5 editions</span>
+        </summary>
+        <div class="psaf-body">
+          <p>Compare every governed Ugondu capability across Community, Professional, Business, Enterprise and Sovereign. Eligibility is defined by the Capability Entitlement Graph (UG-CEG-001); it does not imply that a provider or feature has passed its separate integration, physical or production qualification gates.</p>
+          <p><a href="/edition-capabilities.json">View the complete machine-readable edition capability and quota catalogue</a></p>
+          <div id="edition-capabilities-table" aria-live="polite"></div>
+        </div>
+      </details>
+
+      <!-- 4. Plain-Language What's New & Updater Governance -->
       <details class="psaf-panel panel-changelog" id="changelog">
         <summary class="psaf-summary">
           <span data-i18n="sec_changelog_title">3. What's New — Plain-Language Changelog &amp; Update Policy</span>
@@ -592,13 +605,9 @@
         }
       };
 
-      var FALLBACK_EDITIONS = [
-        { id: 'free', name: 'Free', priceEur: 0, featured: false, descEn: 'Local CLI diagnostics (doctor), offline plan preview, single-project permission check & 12 CLI locales.', descFr: 'Diagnostic CLI local (doctor), aper\u00e7u hors ligne, v\u00e9rification des permissions et 12 langues CLI.' },
-        { id: 'starter', name: 'Starter', priceEur: 19, featured: false, descEn: 'Single-operator AWS qualified delivery plus adapter-supported VPS/container workflows & atomic rollback.', descFr: 'D\u00e9ploiement AWS qualifi\u00e9 mono-op\u00e9rateur, flux adaptateurs VPS/conteneurs et retour arri\u00e8re atomique.' },
-        { id: 'pro', name: 'Pro', priceEur: 49, featured: true, descEn: 'Multi-environment pipelines, drift detection (DEISE), durable restoration (URRE), V9 policy-pack & signed receipts.', descFr: 'Pipelines multi-environnements, d\u00e9tection de d\u00e9rive (DEISE), restauration (URRE), compilation V9 et re\u00e7us sign\u00e9s.' },
-        { id: 'team', name: 'Team', priceEur: 149, featured: false, descEn: 'Concurrent multi-operator lease fencing, shared environment locks, delegated approvals & CI automation.', descFr: 'Verrous multi-op\u00e9rateurs, environnements partag\u00e9s, approbations d\u00e9l\u00e9gu\u00e9es et automatisation CI.' },
-        { id: 'enterprise', name: 'Enterprise', priceEur: 499, featured: false, descEn: 'Dedicated customer KMS trust roots, IAM Access Analyzer gates, private plugin registries & compliance SLA.', descFr: 'Racines KMS d\u00e9di\u00e9es, contr\u00f4les IAM Access Analyzer, registres priv\u00e9s et SLA de conformit\u00e9.' }
-      ];
+      // Commercial plans and monetary values are loaded only from AeroBill.
+      var loadedEditions = [];
+      var editionCapabilityCatalogue = null;
 
       var FALLBACK_RELATED_PRODUCTS = [
         { slug: 'akpati', name: 'Akpati: Pro Camera & Studio', category: 'Computational Imaging & Evidence', summary: 'Computational magnification camera, Live Event Director, and SHA-256 field media custody.', url: 'https://akpati.io/' },
@@ -677,23 +686,86 @@
         var grid = document.getElementById('editions-pricing-grid');
         if (!grid) return;
         var dict = I18N[currentLang] || I18N.en;
-        grid.innerHTML = '';
-        FALLBACK_EDITIONS.forEach(function (ed) {
-          var liveVal = livePricesByEdition[ed.id];
-          var price = typeof liveVal === 'number' ? liveVal : ed.priceEur;
+        grid.replaceChildren();
+        if (!loadedEditions.length) {
+          var unavailable = document.createElement('p');
+          unavailable.className = 'pricing-unavailable';
+          unavailable.setAttribute('role', 'status');
+          unavailable.textContent = currentLang === 'fr'
+            ? 'Tarification indisponible : aucune offre tarifée vérifiée n’a été renvoyée par AeroBill.'
+            : 'Pricing unavailable: AeroBill has not returned a verified priced offer catalogue.';
+          grid.appendChild(unavailable);
+          return;
+        }
+        loadedEditions.forEach(function (ed) {
+          if (!ed || typeof ed.id !== 'string' || typeof ed.name !== 'string' ||
+              typeof ed.priceMonthly !== 'number' || !Number.isFinite(ed.priceMonthly) ||
+              ed.priceMonthly < 0 || typeof ed.currency !== 'string' || !ed.currency) return;
           var card = document.createElement('article');
-          card.className = 'plan-card' + (ed.featured ? ' featured' : '');
-          var mode = ed.id === 'free' ? 'activate' : 'subscribe_or_extend';
-          var cartUrl = 'https://billing.airroofers.eu/checkout?product=ugondu&edition=' + encodeURIComponent(ed.id) + '&mode=' + mode + '&prevent_duplicate=1';
-          var ctaText = ed.id === 'free' ? dict.cta_free : dict.cta_subscribe;
-          var desc = currentLang === 'fr' ? ed.descFr : ed.descEn;
-          card.innerHTML =
-            '<span class="plan-name">' + ed.name + '</span>' +
-            '<div class="plan-price">\u20ac' + price + ' <small>/ 30d</small></div>' +
-            '<p class="plan-desc">' + desc + '</p>' +
-            '<a class="btn ' + (ed.featured ? 'btn-primary' : 'btn-secondary') + '" href="' + cartUrl + '">' + ctaText + '</a>';
+          card.className = 'plan-card' + (ed.featured === true ? ' featured' : '');
+          var name = document.createElement('span');
+          name.className = 'plan-name'; name.textContent = ed.name;
+          var price = document.createElement('div');
+          price.className = 'plan-price';
+          price.textContent = new Intl.NumberFormat(currentLang, { style: 'currency', currency: ed.currency }).format(ed.priceMonthly);
+          if (typeof ed.billingPeriodLabel === 'string' && ed.billingPeriodLabel) {
+            var period = document.createElement('small'); period.textContent = ' / ' + ed.billingPeriodLabel; price.appendChild(period);
+          }
+          var desc = document.createElement('p'); desc.className = 'plan-desc';
+          desc.textContent = typeof ed.description === 'string' ? ed.description : '';
+          var cta = document.createElement('a');
+          cta.className = 'btn ' + (ed.featured === true ? 'btn-primary' : 'btn-secondary');
+          cta.textContent = ed.checkoutLabel || (ed.checkoutMode === 'activate' ? dict.cta_free : dict.cta_subscribe);
+          var checkoutUrl = typeof ed.checkoutUrl === 'string' ? ed.checkoutUrl :
+            'https://billing.airroofers.eu/checkout?product=ugondu&edition=' + encodeURIComponent(ed.id) +
+            '&mode=' + encodeURIComponent(ed.checkoutMode || 'subscribe_or_extend') + '&prevent_duplicate=1';
+          try {
+            var parsedCheckout = new URL(checkoutUrl, window.location.origin);
+            if (parsedCheckout.protocol !== 'https:' || parsedCheckout.hostname !== 'billing.airroofers.eu') return;
+            cta.href = parsedCheckout.href;
+          } catch (_) { return; }
+          card.appendChild(name); card.appendChild(price); card.appendChild(desc); card.appendChild(cta);
           grid.appendChild(card);
         });
+        if (!grid.children.length) {
+          var invalid = document.createElement('p'); invalid.setAttribute('role', 'status');
+          invalid.textContent = currentLang === 'fr' ? 'Aucune offre valide et tarifée n’est actuellement disponible.' : 'No valid priced offers are currently available.';
+          grid.appendChild(invalid);
+        }
+      }
+
+      function renderEditionCapabilities() {
+        var host = document.getElementById('edition-capabilities-table');
+        if (!host || !editionCapabilityCatalogue || !Array.isArray(editionCapabilityCatalogue.capabilities) ||
+            !Array.isArray(editionCapabilityCatalogue.editions)) return;
+        host.replaceChildren();
+        var wrapper = document.createElement('div'); wrapper.className = 'table-scroll';
+        var table = document.createElement('table'); table.className = 'edition-capability-table';
+        var head = document.createElement('thead'); var headRow = document.createElement('tr');
+        ['Capability', 'Community', 'Professional', 'Business', 'Enterprise', 'Sovereign'].forEach(function (label) {
+          var th = document.createElement('th'); th.scope = 'col'; th.textContent = label; headRow.appendChild(th);
+        });
+        head.appendChild(headRow); table.appendChild(head);
+        var body = document.createElement('tbody');
+        editionCapabilityCatalogue.capabilities.forEach(function (cap) {
+          var tr = document.createElement('tr');
+          var name = document.createElement('th'); name.scope = 'row'; name.textContent = cap.name;
+          var description = document.createElement('span'); description.textContent = cap.description;
+          name.appendChild(document.createElement('br')); name.appendChild(description); tr.appendChild(name);
+          editionCapabilityCatalogue.editions.forEach(function (edition) {
+            var td = document.createElement('td');
+            var included = Array.isArray(cap.includedIn) && cap.includedIn.indexOf(edition.id) !== -1;
+            var mark = included ? 'Included' : '—';
+            if (included && Array.isArray(cap.meteredIn) && cap.meteredIn.indexOf(edition.id) !== -1) mark = 'Included · metered';
+            if (cap.levels && cap.levels[edition.id]) mark = cap.levels[edition.id];
+            td.textContent = mark; td.setAttribute('aria-label', edition.label + ': ' + mark); tr.appendChild(td);
+          });
+          body.appendChild(tr);
+        });
+        table.appendChild(body); wrapper.appendChild(table); host.appendChild(wrapper);
+        var note = document.createElement('p'); note.className = 'capability-source-note';
+        note.textContent = 'Quota semantics: LIMITED values are edition caps; UNLIMITED remains subject to global safety/fair-use controls; NEGOTIATED and POLICY_DEFINED values require approved authority resolution; NOT_INCLUDED is not an unlimited entitlement.';
+        host.appendChild(note);
       }
 
       function renderChangelog() {
@@ -894,21 +966,40 @@
         if (c && c.highlights) { loadedChangelog = c.highlights; renderChangelog(); }
       }).catch(function () {});
 
-      // Live AeroBill server pricing sync (zero hardcoded-only pricing)
+      // AeroBill is the sole source of commercial editions, currencies and prices.
       fetch('https://billing.airroofers.eu/api/v1/catalog?product=ugondu', { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (r) { if (!r.ok) throw new Error('AEROBILL_CATALOG_UNAVAILABLE'); return r.json(); })
         .then(function (cat) {
-          if (!cat || !Array.isArray(cat.editions)) return;
-          cat.editions.forEach(function (item) {
-            var key = String(item.id || item.edition || '').toLowerCase();
-            if (key && typeof item.priceMonthly === 'number') {
-              livePricesByEdition[key] = item.priceMonthly;
-            }
+          if (!cat || !Array.isArray(cat.editions)) throw new Error('AEROBILL_CATALOG_INVALID');
+          loadedEditions = cat.editions.filter(function (item) {
+            return item && typeof item.id === 'string' && typeof item.name === 'string' &&
+              typeof item.priceMonthly === 'number' && Number.isFinite(item.priceMonthly) &&
+              item.priceMonthly >= 0 && typeof item.currency === 'string' && item.currency.length > 0;
           });
           var badge = document.getElementById('pricing-sync-badge');
-          if (badge) badge.textContent = 'AeroBill Live Verified';
+          if (badge) badge.textContent = loadedEditions.length ? 'AeroBill · Live catalogue' : 'AeroBill · No verified offers';
           renderPricing();
-        }).catch(function () {});
+        }).catch(function () {
+          loadedEditions = [];
+          var badge = document.getElementById('pricing-sync-badge');
+          if (badge) badge.textContent = 'AeroBill · Unavailable';
+          renderPricing();
+        });
+
+      // Public CEG matrix is distinct from the provider qualification matrix.
+      fetch('/edition-capabilities.json', { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('EDITION_CEG_UNAVAILABLE'); return r.json(); })
+        .then(function (catalogue) {
+          if (!catalogue || catalogue.specificationId !== 'UG-CEG-001' ||
+              !Array.isArray(catalogue.capabilities) || catalogue.capabilities.length !== 57) {
+            throw new Error('EDITION_CEG_INVALID');
+          }
+          editionCapabilityCatalogue = catalogue;
+          renderEditionCapabilities();
+        }).catch(function () {
+          var host = document.getElementById('edition-capabilities-table');
+          if (host) host.textContent = 'The governed edition capability catalogue is temporarily unavailable.';
+        });
 
       // Live Air Roofers Global Product Registry related-products discovery sync
       fetch('https://products.airroofers.eu/products.json', { cache: 'no-store' })
