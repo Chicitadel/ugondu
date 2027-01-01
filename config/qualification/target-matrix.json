@@ -189,7 +189,7 @@
           "rollback",
           "verify"
         ],
-        "qualificationScopeNote": "Local Windows NTFS junction lifecycle verified across all eight operations; remote Windows Server WinRM physical-host qualification remains pending.",
+        "qualificationScopeNote": "Local Windows NTFS release-directory/junction lifecycle verified across all eight operations. The signed receipts retain the legacy transport label 'winrm', but the driver enforces local-host authorization and process.platform=win32; this did not test remote WinRM. Remote Windows Server WinRM, IIS, SCM/service and PowerShell DSC operations remain pending.",
         "remoteWinRmOperations": {
           "discover": "receipts_pending",
           "preflight": "receipts_pending",

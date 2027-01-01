@@ -46,7 +46,7 @@ function sha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
-export class LocalAndWinRmPowerShellTransportDriver implements UniversalTransportDriver {
+export class LocalWindowsPowerShellTransportDriver implements UniversalTransportDriver {
   public readonly driverId = 'ugondu-live-windows-ps-v1';
   public readonly driverMode = 'LIVE_AUTHENTICATED' as const;
 

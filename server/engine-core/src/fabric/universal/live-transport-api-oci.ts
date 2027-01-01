@@ -41,7 +41,7 @@ import {
   UniversalTransportDriver,
 } from './universal-execution-contract';
 import { SshPosixTransportDriver } from './live-transport-posix-ssh';
-import { LocalAndWinRmPowerShellTransportDriver } from './live-transport-windows';
+import { LocalWindowsPowerShellTransportDriver } from './live-transport-windows';
 
 const execFileAsync = promisify(execFile);
 
@@ -428,10 +428,12 @@ export class ProductionTransportDriverRouter implements UniversalTransportDriver
       case 'ssh':
       case 'package-archive':
         return this.sshDriver;
-      case 'winrm':
+      case 'powershell-local':
         return this.winDriver;
+      case 'winrm':
+        throw new UniversalExecutionError('UGONDU_WINRM_TRANSPORT_NOT_IMPLEMENTED');
       case 'secure-agent':
-        return conn.osHint === 'windows' || conn.providerFamily === 'windows' ? this.winDriver : this.httpApiDriver;
+        return this.httpApiDriver;
       case 'oci-cli':
         return this.ociDriver;
       case 'native-api':

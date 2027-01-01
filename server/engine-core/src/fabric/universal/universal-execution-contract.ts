@@ -103,6 +103,7 @@ export type TransportProtocol =
   | 'cloud-sdk'
   | 'ssh'
   | 'winrm'
+  | 'powershell-local'
   | 'secure-agent'
   | 'iac-runner'
   | 'oci-cli'
