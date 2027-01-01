@@ -48,6 +48,8 @@ import { createDeployRouter }           from './routes/deploy';
 import { recoveryRouter }               from './routes/recovery';
 import { aiRouter }                     from './routes/ai';
 import { passportGuardMiddleware }      from './middleware/passport-guard.middleware';
+import { hardenedGet }                  from './http/hardened-client';
+import { createCommercialCatalogProxyRouter } from './routes/commercial-catalog';
 import { admissionController }          from './passport/gatekeeper/admission-controller';
 
 import {
@@ -326,6 +328,7 @@ export const ENGINE_CAPABILITIES: ReadonlyArray<string> = Object.freeze([
   'telemetry.ingest',
   'passport.admission',
   'ai.inference_gateway',
+  'commercial.catalog.read',
 ]);
 
 app.use(
@@ -412,6 +415,7 @@ app.get('/', (req: express.Request, res: express.Response) => {
   res.status(200).json({ status: 'ok', gateway: 'ugondu-control-plane' });
 });
 
+app.use('/v1', createCommercialCatalogProxyRouter({ billingGatewayBaseUrl: BILLING_GATEWAY_URL, get: hardenedGet }));
 app.use('/v1/keys',       keysRouter);
 app.use('/v1/governance', releaseGovernanceRouter);
 app.use('/v1/telemetry',  telemetryRouter);
