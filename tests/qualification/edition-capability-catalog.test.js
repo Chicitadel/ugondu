@@ -75,7 +75,7 @@ test('EDITION-CAT-003: Akpati extension and WordPress connector scope is truthfu
 });
 
 test('EDITION-CAT-004: public edition page is crawlable and covers every capability', () => {
-  assert.match(PAGE, /<h1>Ugondu Editions & Complete Capability Matrix<\/h1>/);
+  assert.match(PAGE, /<h1>Ugondu Editions &amp; Complete Capability Matrix<\/h1>/);
   assert.match(PAGE, /application\/ld\+json/);
   assert.match(PAGE, /rel="canonical" href="https:\/\/ugondu\.airroofers\.eu\/editions\//);
   assert.match(PAGE, /WordPress connector/i);

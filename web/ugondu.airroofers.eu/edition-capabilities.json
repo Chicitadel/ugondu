@@ -92,7 +92,7 @@
     "licensingUrl": "https://license.airroofers.eu",
     "policy": "Mandatag is the sole authority for signed edition entitlements. Client-side presentation never grants access."
   },
-  "qualificationPolicy": "Edition checkmarks describe Ugondu entitlement eligibility only. Akpati Media Manager features require independent Akpati runtime/integration qualification. The Akpati WordPress connector and extension-domain features are shown as source scope only and are not currently included in Ugondu editions. Akpati manifest, README and backlog status discrepancies must be reconciled before public production-readiness claims.",
+  "qualificationPolicy": "Edition checkmarks describe Ugondu entitlement eligibility only; they do not indicate implementation or production qualification. Akpati Media Manager features require independent Akpati runtime/integration qualification. The Akpati WordPress connector and extension-domain features are shown as source scope only and are not currently included in Ugondu editions. Akpati manifest, README and backlog status discrepancies must be reconciled before public production-readiness claims.",
   "sourceReferences": [
     {
       "product": "Ugondu",

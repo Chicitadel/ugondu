@@ -43,6 +43,7 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
     'SAFETY_KERNEL',
     'BASIC_AUDIT_TRAIL',
     'CPANEL_TARGET_SUPPORT',
+    'LOCAL_ENVIRONMENT_DIAGNOSTICS',
   ].map((capabilityId) => ({
     capabilityId,
     group: 'FOUNDATION' as const,
@@ -65,6 +66,8 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
   ...[
     'MIGRATION_PLANNING',
     'FLEET_DEPLOYMENT',
+    'MULTI_OPERATOR_LEASE_FENCING',
+    'DELEGATED_APPROVAL_WORKFLOWS',
   ].map((capabilityId) => ({
     capabilityId,
     group: 'DELIVERY' as const,
