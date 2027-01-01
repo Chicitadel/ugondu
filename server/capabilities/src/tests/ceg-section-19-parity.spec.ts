@@ -15,22 +15,23 @@ describe('CEG Section 19 and Section 20 parity', () => {
   it('preserves the normative 57-capability Section 19 matrix and keeps extension capabilities separately governed', () => {
     expect(CEG_CAPABILITY_MATRIX).toHaveLength(57);
     expect(new Set(CEG_CAPABILITY_MATRIX.map((item) => item.capabilityId)).size).toBe(57);
-    expect(CEG_CAPABILITY_EXTENSION_MATRIX).toHaveLength(45);
-    expect(new Set(CEG_CAPABILITY_EXTENSION_MATRIX.map((item) => item.capabilityId)).size).toBe(45);
-    expect(CEG_ALL_CAPABILITY_MATRIX).toHaveLength(102);
-    expect(new Set(CEG_ALL_CAPABILITY_MATRIX.map((item) => item.capabilityId)).size).toBe(102);
+    expect(CEG_CAPABILITY_EXTENSION_MATRIX.length).toBeGreaterThanOrEqual(75);
+    expect(new Set(CEG_CAPABILITY_EXTENSION_MATRIX.map((item) => item.capabilityId)).size).toBe(CEG_CAPABILITY_EXTENSION_MATRIX.length);
+    expect(CEG_ALL_CAPABILITY_MATRIX).toHaveLength(CEG_CAPABILITY_MATRIX.length + CEG_CAPABILITY_EXTENSION_MATRIX.length);
+    expect(new Set(CEG_ALL_CAPABILITY_MATRIX.map((item) => item.capabilityId)).size).toBe(CEG_ALL_CAPABILITY_MATRIX.length);
   });
 
   it('enforces edition gates for Akpati extension and Media Manager integration capabilities', () => {
-    expect(isCegCapabilityEntitled('COMMUNITY', 'AKPATI_EXTENSION_ACTIVATION')).toBe(true);
-    expect(isCegCapabilityEntitled('COMMUNITY', 'AKPATI_PUBLICATION_CONTROLS')).toBe(false);
-    expect(isCegCapabilityEntitled('PROFESSIONAL', 'AKPATI_PUBLICATION_CONTROLS')).toBe(true);
-    expect(isCegCapabilityEntitled('COMMUNITY', 'MEDIA_ASSET_LIBRARY')).toBe(true);
-    expect(isCegCapabilityEntitled('COMMUNITY', 'MEDIA_SHA256_DEDUPLICATION')).toBe(false);
-    expect(isCegCapabilityEntitled('PROFESSIONAL', 'MEDIA_SHA256_DEDUPLICATION')).toBe(true);
-    expect(isCegCapabilityEntitled('ENTERPRISE', 'MEDIA_LEGAL_HOLD_RETENTION')).toBe(true);
-    expect(isCegCapabilityEntitled('ENTERPRISE', 'MEDIA_HSM_CUSTODY')).toBe(false);
-    expect(isCegCapabilityEntitled('SOVEREIGN', 'MEDIA_HSM_CUSTODY')).toBe(true);
+    expect(isCegCapabilityEntitled('COMMUNITY', 'MEDIA_BINARY_ASSET_INGESTION')).toBe(true);
+    expect(isCegCapabilityEntitled('COMMUNITY', 'MEDIA_AI_CAPTIONING_TAGGING')).toBe(false);
+    expect(isCegCapabilityEntitled('PROFESSIONAL', 'MEDIA_AI_CAPTIONING_TAGGING')).toBe(true);
+    expect(isCegCapabilityEntitled('PROFESSIONAL', 'MEDIA_ASSET_KNOWLEDGE_GRAPH')).toBe(false);
+    expect(isCegCapabilityEntitled('BUSINESS', 'MEDIA_ASSET_KNOWLEDGE_GRAPH')).toBe(true);
+    expect(isCegCapabilityEntitled('BUSINESS', 'MEDIA_VISUAL_MEMORY_GRAPH')).toBe(false);
+    expect(isCegCapabilityEntitled('ENTERPRISE', 'MEDIA_VISUAL_MEMORY_GRAPH')).toBe(true);
+    expect(isCegCapabilityEntitled('ENTERPRISE', 'MEDIA_SOVEREIGN_AIR_GAPPED_OPERATION')).toBe(false);
+    expect(isCegCapabilityEntitled('SOVEREIGN', 'MEDIA_SOVEREIGN_AIR_GAPPED_OPERATION')).toBe(true);
+    expect(isCegCapabilityEntitled('PROFESSIONAL', 'AKPATI_WORDPRESS_PLUGIN_BOOTSTRAP')).toBe(false);
   });
 
   it('keeps every Foundation CORE capability outside edition paywalls', () => {

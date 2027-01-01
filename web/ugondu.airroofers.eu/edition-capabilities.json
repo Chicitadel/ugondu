@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.1.0",
   "product": "Ugondu",
-  "catalogueUpdatedAt": "2027-01-01T16:57:09.098Z",
+  "catalogueUpdatedAt": "2027-01-01T16:58:35.311Z",
   "canonicalEditions": [
     {
       "id": "community",
@@ -2383,9 +2383,9 @@
       "qualificationNote": "Akpati source module is exported; independent Akpati runtime and integration qualification is still required."
     },
     {
-      "id": "MEDIA_RIGHTS_EMBARGO_LEGAL_HOLD",
+      "id": "MEDIA_LEGAL_HOLD_RETENTION",
       "group": "media-rights",
-      "name": "Embargo and legal-hold controls",
+      "name": "Legal hold, embargo and retention governance",
       "description": "Apply embargo time locks and legal-hold restrictions to protected assets.",
       "minimumEdition": "ENTERPRISE",
       "editionAccess": {
@@ -3689,10 +3689,218 @@
       "implementationStatus": "REQUIREMENTS_DECLARED_ONLY",
       "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
       "qualificationNote": "Security, governance, observability and contract requirements are declared; this is a requirement set, not a certified runtime feature."
+    },
+    {
+      "id": "MEDIA_ASSET_LIBRARY",
+      "group": "media-core",
+      "name": "Unified media asset library",
+      "description": "Provide a canonical library view for media assets and their lifecycle.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Manager",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "sourceCapabilityIds": [
+        "CAP-001"
+      ],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
+        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/domain/index.ts"
+      ],
+      "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
+      "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
+      "qualificationNote": "Akpati source documentation and module exports declare this capability; independent Akpati runtime and integration qualification is still required."
+    },
+    {
+      "id": "MEDIA_TWO_PHASE_SIGNED_UPLOAD",
+      "group": "media-core",
+      "name": "Two-phase signed media upload",
+      "description": "Stage and verify media uploads through a two-phase signed upload protocol.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Manager",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "sourceCapabilityIds": [
+        "CAP-005"
+      ],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
+        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/ingestion/index.ts"
+      ],
+      "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
+      "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
+      "qualificationNote": "Akpati source documentation and module exports declare this capability; independent Akpati runtime and integration qualification is still required."
+    },
+    {
+      "id": "MEDIA_SHA256_DEDUPLICATION",
+      "group": "media-core",
+      "name": "SHA-256 media deduplication",
+      "description": "Detect duplicate media content through SHA-256 digest comparison.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Manager",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "sourceCapabilityIds": [
+        "CAP-001"
+      ],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
+        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/ingestion/index.ts"
+      ],
+      "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
+      "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
+      "qualificationNote": "Akpati source documentation and module exports declare this capability; independent Akpati runtime and integration qualification is still required."
+    },
+    {
+      "id": "MEDIA_EXIF_IPTC_METADATA_PROVIDERS",
+      "group": "media-metadata",
+      "name": "EXIF and IPTC metadata providers",
+      "description": "Extract and normalize EXIF and IPTC metadata from supported media files.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Manager",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "sourceCapabilityIds": [
+        "CAP-002"
+      ],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
+        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/metadata/index.ts"
+      ],
+      "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
+      "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
+      "qualificationNote": "Akpati source documentation and module exports declare this capability; independent Akpati runtime and integration qualification is still required."
+    },
+    {
+      "id": "MEDIA_STORAGE_PROVIDER_ABSTRACTION",
+      "group": "media-storage",
+      "name": "Storage provider abstraction",
+      "description": "Use a logical storage-provider abstraction across configured media backends.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Manager",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "sourceCapabilityIds": [
+        "CAP-012"
+      ],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
+        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/storage/index.ts"
+      ],
+      "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
+      "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
+      "qualificationNote": "Akpati source documentation and module exports declare this capability; independent Akpati runtime and integration qualification is still required."
+    },
+    {
+      "id": "MEDIA_DOMAIN_EVENT_OUTBOX",
+      "group": "media-integration",
+      "name": "Media domain events and outbox",
+      "description": "Publish media domain events through the supported event/outbox integration surface.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Manager",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "sourceCapabilityIds": [
+        "CAP-017"
+      ],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
+        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/events/index.ts"
+      ],
+      "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
+      "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
+      "qualificationNote": "Akpati source documentation and module exports declare this capability; independent Akpati runtime and integration qualification is still required."
+    },
+    {
+      "id": "MEDIA_RBAC_PERMISSION_MATRIX",
+      "group": "media-enterprise",
+      "name": "Media RBAC permission matrix",
+      "description": "Apply the media domain's scoped role and permission matrix.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Manager",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "sourceCapabilityIds": [
+        "CAP-016"
+      ],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
+        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/admin/index.ts"
+      ],
+      "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
+      "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
+      "qualificationNote": "Akpati source documentation and module exports declare this capability; independent Akpati runtime and integration qualification is still required."
+    },
+    {
+      "id": "MEDIA_TRANSFORM_PIPELINE",
+      "group": "media-metadata",
+      "name": "Media transformation pipeline",
+      "description": "Run supported media transformations through the domain transformation pipeline.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Manager",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "sourceCapabilityIds": [
+        "CAP-003"
+      ],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/README.md",
+        "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/transformation/index.ts"
+      ],
+      "implementationStatus": "AKPATI_SOURCE_MODULE_EXPORTED",
+      "qualificationStatus": "INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED",
+      "qualificationNote": "Akpati source documentation and module exports declare this capability; independent Akpati runtime and integration qualification is still required."
     }
   ],
-  "capabilityCount": 157,
-  "akpatiIntegrationCount": 75,
+  "capabilityCount": 165,
+  "akpatiIntegrationCount": 83,
   "akpatiConnectorScopeCount": 22,
   "assuranceControls": [
     {
