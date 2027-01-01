@@ -8,6 +8,14 @@ export type CegCapabilityGroup =
   | 'GOVERNANCE'
   | 'UPPIE'
   | 'SOVEREIGN'
+  | 'MEDIA_CORE'
+  | 'MEDIA_AI'
+  | 'MEDIA_STORAGE'
+  | 'MEDIA_GOVERNANCE'
+  | 'MEDIA_RIGHTS'
+  | 'MEDIA_SECURITY'
+  | 'MEDIA_PROVENANCE'
+  | 'MEDIA_SOVEREIGN'
   | 'EXTENSIONS'
   | 'MEDIA'
   | 'STORAGE'
@@ -247,14 +255,14 @@ export const CEG_CAPABILITY_EXTENSION_MATRIX = [
   { capabilityId: 'MEDIA_ACCESSIBILITY_ALT_TEXT', group: 'MEDIA_AI', minimumEdition: 'PROFESSIONAL', capabilityClass: 'EDITION', description: 'Generate and manage accessibility-oriented alternative text.' },
   { capabilityId: 'MEDIA_ASSET_KNOWLEDGE_GRAPH', group: 'MEDIA_AI', minimumEdition: 'BUSINESS', capabilityClass: 'EDITION', description: 'Model relationships between media assets, entities and associated knowledge.' },
   { capabilityId: 'MEDIA_WORKFLOW_AUTOMATION_PIPELINE', group: 'AUTOMATION', minimumEdition: 'BUSINESS', capabilityClass: 'EDITION', description: 'Coordinate supported media processing and editorial workflow stages.' },
-  { capabilityId: 'MEDIA_COLLABORATIVE_REVIEW_ANNOTATION', group: 'WORKSPACE', minimumEdition: 'BUSINESS', capabilityClass: 'EDITION', description: 'Support collaborative media review and annotation workflows.' },
+  { capabilityId: 'MEDIA_COLLABORATIVE_REVIEW_ANNOTATION', group: 'COLLABORATION', minimumEdition: 'BUSINESS', capabilityClass: 'EDITION', description: 'Support collaborative media review and annotation workflows.' },
   { capabilityId: 'MEDIA_IMMUTABLE_PROVENANCE_CUSTODY', group: 'MEDIA_PROVENANCE', minimumEdition: 'ENTERPRISE', capabilityClass: 'EDITION', description: 'Preserve provenance and custody evidence through supported immutable records.' },
   { capabilityId: 'MEDIA_ENTERPRISE_CONNECTOR_SYNC', group: 'MEDIA_CORE', minimumEdition: 'ENTERPRISE', capabilityClass: 'EDITION', description: 'Synchronize approved enterprise connector and external-system data.' },
   { capabilityId: 'MEDIA_OPERATIONAL_STORAGE_ANALYTICS', group: 'MEDIA_STORAGE', minimumEdition: 'BUSINESS', capabilityClass: 'EDITION', description: 'Expose operational storage and media usage analytics.' },
   { capabilityId: 'MEDIA_MULTI_CLOUD_STORAGE_FAILOVER', group: 'MEDIA_STORAGE', minimumEdition: 'ENTERPRISE', capabilityClass: 'EDITION', description: 'Apply supported multi-cloud storage failover policies.' },
   { capabilityId: 'MEDIA_API_CONTRACT_SDK_GATEWAY', group: 'MEDIA_CORE', minimumEdition: 'ENTERPRISE', capabilityClass: 'EDITION', description: 'Provide governed API contracts and SDK integration surfaces.' },
   { capabilityId: 'MEDIA_DAM_EDITORIAL_WORKFLOW', group: 'AUTOMATION', minimumEdition: 'BUSINESS', capabilityClass: 'EDITION', description: 'Coordinate editorial states and review stages for media workspaces.' },
-  { capabilityId: 'MEDIA_DAM_TIMECODED_ANNOTATIONS', group: 'WORKSPACE', minimumEdition: 'BUSINESS', capabilityClass: 'EDITION', description: 'Attach time-coded annotations to supported audio and video assets.' },
+  { capabilityId: 'MEDIA_DAM_TIMECODED_ANNOTATIONS', group: 'COLLABORATION', minimumEdition: 'BUSINESS', capabilityClass: 'EDITION', description: 'Attach time-coded annotations to supported audio and video assets.' },
   { capabilityId: 'MEDIA_DAM_WORKSPACE_LIFECYCLE', group: 'MEDIA_CORE', minimumEdition: 'COMMUNITY', capabilityClass: 'EDITION', description: 'Manage the lifecycle of media workspaces and their asset collections.' },
   { capabilityId: 'MEDIA_GOVERNANCE_POLICY_COMPILER', group: 'MEDIA_GOVERNANCE', minimumEdition: 'ENTERPRISE', capabilityClass: 'EDITION', description: 'Compile declared media governance policies into evaluable policy artifacts.' },
   { capabilityId: 'MEDIA_GOVERNANCE_RISK_ASSESSMENT', group: 'MEDIA_GOVERNANCE', minimumEdition: 'ENTERPRISE', capabilityClass: 'EDITION', description: 'Assess policy and asset-governance risks through the Akpati governance module.' },
