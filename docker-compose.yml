@@ -86,7 +86,7 @@ services:
       - UGONDU_RECIPE_PRIVATE_KEY=${UGONDU_RECIPE_PRIVATE_KEY:-}
       - UGONDU_KEY_REF=${UGONDU_KEY_REF:-}
       - UGONDU_PRIVATE_KEY=${UGONDU_PRIVATE_KEY:-}
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://console.airroofers.eu}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://console.airroofers.eu,https://ugondu.airroofers.eu}
     mem_limit: 512m
     init: true
     security_opt:

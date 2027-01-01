@@ -1,0 +1,53 @@
+{
+  "productId": "prod_ugondu",
+  "publishedVersion": "1.0.0",
+  "candidateVersion": "1.0.1-rc.1",
+  "updatedAt": "2027-01-01T02:15:00Z",
+  "supportedLocales": ["en", "fr", "de", "es", "it", "ar", "pt", "nl", "ja", "ko", "zh", "hi"],
+  "highlights": {
+    "en": [
+      {
+        "slug": "health-privacy",
+        "title": "Private Server Status Checks",
+        "summary": "Public status links confirm Ugondu is online without revealing internal server names or build details."
+      },
+      {
+        "slug": "smart-guidance",
+        "title": "Guided Deployment & Recovery Suggestions",
+        "summary": "Nine governed workflows help plan releases, check server drift, and prepare safe recovery while keeping final approval in your hands."
+      },
+      {
+        "slug": "honest-host-support",
+        "title": "Clear 5-Stage Universal Hosting Support Labels",
+        "summary": "All 13 mandatory cloud, OS, container, and control-panel families share one unified execution engine and clearly show whether each target is Production-Qualified or Integration-Tested pending physical host receipts."
+      },
+      {
+        "slug": "language-and-defaults",
+        "title": "Saved Language, Region & Mobile Long-Press Explainers",
+        "summary": "Your preferred language, default provider, and region stay safely saved, and mobile users can press-and-hold any control for plain-language help."
+      }
+    ],
+    "fr": [
+      {
+        "slug": "health-privacy",
+        "title": "Vérifications de disponibilité protégées",
+        "summary": "Les sondes publiques confirment le bon fonctionnement sans exposer les noms internes ni les identifiants de compilation."
+      },
+      {
+        "slug": "smart-guidance",
+        "title": "Conseils guidés de déploiement et restauration",
+        "summary": "Neuf flux gouvernés aident à planifier un déploiement, analyser une dérive et préparer une restauration tout en gardant votre validation finale."
+      },
+      {
+        "slug": "honest-host-support",
+        "title": "Qualification universelle transparente en 5 étapes",
+        "summary": "Les 13 familles obligatoires (cloud, OS, conteneurs et panneaux web) fonctionnent sur un moteur unifié et affichent clairement leur étape exacte de qualification."
+      },
+      {
+        "slug": "language-and-defaults",
+        "title": "Préférences de langue et aide mobile par appui prolongé",
+        "summary": "Votre langue et votre région restent enregistrées, et un appui prolongé sur mobile affiche l’explication claire de chaque commande."
+      }
+    ]
+  }
+}

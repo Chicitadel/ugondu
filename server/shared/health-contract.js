@@ -136,40 +136,28 @@ function createHealthAndMetadataRouter(options) {
         return Array.isArray(options.capabilities) ? [...options.capabilities] : [];
     };
     const handleLive = (_req, res) => {
-        const payload = {
-            status: 'alive',
-            service: options.service,
-            version: resolveVersion(),
-            checkedAt: new Date().toISOString()
-        };
+        const payload = { status: 'alive' };
         res.status(200).json(payload);
     };
     const handleReady = async (_req, res) => {
-        const { ready, dependencies } = await evaluateReadinessChecks(options);
-        const payload = {
-            status: ready ? 'ready' : 'not_ready',
-            service: options.service,
-            version: resolveVersion(),
-            buildSha: resolveBuildSha(),
-            checkedAt: new Date().toISOString(),
-            dependencies
-        };
+        const { ready } = await evaluateReadinessChecks(options);
+        const payload = { status: ready ? 'ready' : 'not_ready' };
         res.status(ready ? 200 : 503).json(payload);
     };
     const handleHealth = async (_req, res) => {
-        const { ready, dependencies } = await evaluateReadinessChecks(options);
-        const payload = {
-            status: ready ? 'ok' : 'not_ready',
-            readiness: ready ? 'ready' : 'not_ready',
-            service: options.service,
-            version: resolveVersion(),
-            buildSha: resolveBuildSha(),
-            checkedAt: new Date().toISOString(),
-            dependencies
-        };
+        const { ready } = await evaluateReadinessChecks(options);
+        const payload = { status: ready ? 'ok' : 'not_ready' };
         res.status(ready ? 200 : 503).json(payload);
     };
     const handleMetadata = async (_req, res) => {
+        const isProd = process.env.NODE_ENV === 'production' || process.env.UGONDU_ENV === 'production';
+        if (isProd) {
+            res.status(200).json({
+                status: 'ok',
+                schemaVersion: resolveSchemaVersion(),
+            });
+            return;
+        }
         const capabilities = await resolveCapabilities();
         const payload = {
             service: options.service,

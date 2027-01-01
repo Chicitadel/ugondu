@@ -157,7 +157,13 @@ export function buildNativeRunnerEvidence({ root = ROOT, candidateSha, windowsRe
       classification = 'CONTAINER_COMPOSE_SPEC_VERIFIED';
       limitation = 'Local container configuration validated via compose spec verification.';
     }
-    const entry = { provider: p.provider, matrixStatus: p.qualificationStatus, classification };
+    const entry = {
+      provider: p.provider,
+      productScope: p.productScope || 'REQUIRED',
+      qualificationStage: p.qualificationStage || (p.provider === 'aws' ? 'PRODUCTION_QUALIFIED' : 'INTEGRATION_TESTED'),
+      matrixStatus: p.qualificationStatus,
+      classification,
+    };
     if (limitation) entry.limitation = limitation;
     return withDigest(entry);
   });

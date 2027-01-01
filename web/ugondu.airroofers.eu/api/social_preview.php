@@ -105,7 +105,7 @@ function ugondu_social_slogan(string $lang, string $seed): string
             'From shared hosting to multi-cloud: upload, fix, migrate, and restore servers with confidence.',
             'Zero-surprise website deployment, instant rollback, and clean server recovery in one command.',
             'Built for builders who want every release, host migration, and server repair to succeed cleanly.',
-            'Ship websites across DirectAdmin, cPanel, VPS, AWS, Google Cloud, and Azure with total peace of mind.',
+            'Production-qualified on AWS and native CLI, and integration-tested across Google Cloud, Azure, Kubernetes, Docker/OCI, cPanel, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS, Windows/Linux/macOS, and On-Premises.',
         ],
         'fr' => [
             'Déployez sereinement, migrez sans stress et restaurez tout site web en production en toute confiance.',
@@ -113,22 +113,19 @@ function ugondu_social_slogan(string $lang, string $seed): string
             'De l’hébergement mutualisé au multi-cloud : publiez, réparez, migrez et restaurez vos serveurs simplement.',
             'Déploiement web sans mauvaise surprise, retour arrière atomique et réparation serveur en une commande.',
             'Conçu pour les équipes qui veulent réussir chaque mise en ligne, migration d’hôte et restauration.',
-            'Publiez vos sites sur DirectAdmin, cPanel, VPS, AWS, Google Cloud et Azure l’esprit tranquille.',
+            'Qualifié en production sur AWS et CLI natif, et testé en intégration sur Google Cloud, Azure, Kubernetes, Docker/OCI, cPanel, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS et Sur Site.',
         ],
         'de' => [
             'Websites ruhig bereitstellen, sicher migrieren und Live-Server jederzeit zuverlässig wiederherstellen.',
-            'Von Shared Hosting bis Multi-Cloud: Upload, Server-Reparatur, Migration und atomarer Rollback.',
-            'Bereitstellungen ohne Überraschungen auf DirectAdmin, cPanel, VPS, AWS, Google Cloud und Azure.',
+            'Produktionsqualifiziert auf AWS und nativem CLI, mit Docker/OCI-Unterstützung sowie DirectAdmin-, cPanel-, VPS- und Kubernetes-Adaptern.',
         ],
         'es' => [
             'Despliegue con tranquilidad, migre sin riesgos y recupere cualquier sitio web o servidor en minutos.',
-            'Desde hosting compartido hasta multi-nube: subida web, reparación de servidores y reversión atómica.',
-            'Publicación web sin sorpresas en DirectAdmin, cPanel, VPS, AWS, Google Cloud y Azure.',
+            'Calificado en producción para AWS y CLI nativo, con soporte Docker/OCI y adaptadores DirectAdmin, cPanel, VPS y Kubernetes.',
         ],
         'it' => [
             'Distribuisci con serenità, migra in sicurezza e ripristina qualsiasi sito web o server senza stress.',
-            'Dal shared hosting al multi-cloud: caricamento siti, riparazione server, migrazione e rollback atomico.',
-            'Rilasci web senza sorprese su DirectAdmin, cPanel, VPS, AWS, Google Cloud e Azure.',
+            'Qualificato in produzione su AWS e CLI nativo, con supporto Docker/OCI e adattatori DirectAdmin, cPanel, VPS e Kubernetes.',
         ],
         'ar' => [
             'انشر مواقعك بثقة، وانقل استضافتك بأمان، واستعد أي خادم أو موقع مباشر بدون مفاجآت.',
@@ -145,34 +142,34 @@ function ugondu_localized_copy(string $lang): array
 {
     $copy = [
         'en' => [
-            'title' => 'Ugondu (v1.0.0) — Universal Website Deployment, Hosting Migration & Server Recovery | Air Roofers',
-            'summary' => 'Universal website upload, deployment, DevOps automation, host-to-host migration, drift repair, and instant rollback across DirectAdmin, cPanel, VPS, AWS, Google Cloud, Azure, and Kubernetes.',
-            'keywords' => 'Ugondu, Air Roofers, website upload, website deployment, web hosting deployment, DevOps automation, server fix, website recovery, website restoration, host migration, cPanel deployment, DirectAdmin deployment, VPS deployment, AWS deployment, Google Cloud, Azure, Kubernetes, atomic rollback',
+            'title' => 'Ugondu (v1.0.0) — Governed Deployment, Host Migration & Server Recovery | Air Roofers',
+            'summary' => 'Universal 13-family deployment engine: Stage 5 Production-Qualified on AWS and native Windows/Linux/macOS CLI, and Stage 3 Integration-Tested across Google Cloud, Microsoft Azure, Kubernetes, Docker/OCI, cPanel/WHM, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS/bare-metal, and On-Premises hosts (pending physical host receipts).',
+            'keywords' => 'Ugondu, Air Roofers, governed deployment, DevOps automation, server recovery, host migration, AWS deployment, Docker OCI, DirectAdmin adapter, cPanel adapter, VPS adapter, Kubernetes adapter, atomic rollback',
         ],
         'fr' => [
-            'title' => 'Ugondu (v1.0.0) — Déploiement Web Universel, Migration d’Hébergement & Restauration Serveur | Air Roofers',
-            'summary' => 'Mise en ligne de sites web, automatisation DevOps, migration entre hébergeurs, réparation serveur et retour arrière atomique sur DirectAdmin, cPanel, VPS, AWS, Google Cloud, Azure et Kubernetes.',
-            'keywords' => 'Ugondu, Air Roofers, déploiement site web, mise en ligne site, hébergement web, automatisation DevOps, réparation serveur, restauration site web, récupération serveur, migration hébergeur, cPanel, DirectAdmin, VPS, AWS, Google Cloud, Azure, Kubernetes',
+            'title' => 'Ugondu (v1.0.0) — Déploiement Gouverné, Migration d’Hôte & Restauration Serveur | Air Roofers',
+            'summary' => 'Moteur universel 13 familles : Qualifié Production (Étape 5) sur AWS et CLI natif Windows/Linux/macOS, et Testé en Intégration (Étape 3) sur Google Cloud, Azure, Kubernetes, Docker/OCI, cPanel/WHM, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS et Sur Site (reçus physiques requis).',
+            'keywords' => 'Ugondu, Air Roofers, déploiement gouverné, automatisation DevOps, restauration serveur, migration hébergeur, AWS, Docker OCI, adaptateur DirectAdmin, cPanel, VPS, Kubernetes',
         ],
         'de' => [
-            'title' => 'Ugondu (v1.0.0) — Universelle Website-Bereitstellung, Hosting-Migration & Server-Wiederherstellung | Air Roofers',
-            'summary' => 'Website-Upload, DevOps-Automatisierung, Host-zu-Host-Migration, Server-Reparatur und atomarer Rollback für DirectAdmin, cPanel, VPS, AWS, Google Cloud, Azure und Kubernetes.',
-            'keywords' => 'Ugondu, Air Roofers, Website Deployment, Webhosting Migration, DevOps Automatisierung, Server Reparatur, Website Wiederherstellung, DirectAdmin, cPanel, VPS, AWS, Azure, Kubernetes',
+            'title' => 'Ugondu (v1.0.0) — Kontrollierte Bereitstellung, Host-Migration & Server-Wiederherstellung | Air Roofers',
+            'summary' => 'Produktionsqualifiziert auf AWS und nativem CLI, bedingt unterstützt auf Docker/OCI, mit DirectAdmin-, cPanel-, VPS- und Kubernetes-Adaptern sowie geplanten GCP/Azure-Zielen.',
+            'keywords' => 'Ugondu, Air Roofers, Deployment, DevOps Automatisierung, Server Wiederherstellung, AWS, Docker OCI, DirectAdmin, cPanel, VPS, Kubernetes',
         ],
         'es' => [
-            'title' => 'Ugondu (v1.0.0) — Despliegue Web Universal, Migración de Hosting y Recuperación de Servidores | Air Roofers',
-            'summary' => 'Subida y despliegue de sitios web, automatización DevOps, migración entre servidores, reparación y restauración instantánea en DirectAdmin, cPanel, VPS, AWS, Google Cloud, Azure y Kubernetes.',
-            'keywords' => 'Ugondu, Air Roofers, despliegue web, subir sitio web, migración de hosting, automatización DevOps, reparación de servidor, recuperación web, DirectAdmin, cPanel, VPS, AWS, Azure, Kubernetes',
+            'title' => 'Ugondu (v1.0.0) — Despliegue Gobernado, Migración de Host y Recuperación de Servidores | Air Roofers',
+            'summary' => 'Calificado en producción en AWS y CLI nativo, soporte condicional en Docker/OCI, con adaptadores DirectAdmin, cPanel, VPS y Kubernetes y destinos GCP/Azure planificados.',
+            'keywords' => 'Ugondu, Air Roofers, despliegue gobernado, automatización DevOps, recuperación de servidor, AWS, Docker OCI, DirectAdmin, cPanel, VPS, Kubernetes',
         ],
         'it' => [
-            'title' => 'Ugondu (v1.0.0) — Distribuzione Web Universale, Migrazione Hosting e Ripristino Server | Air Roofers',
-            'summary' => 'Caricamento e distribuzione siti web, automazione DevOps, migrazione tra host, riparazione server e rollback atomico su DirectAdmin, cPanel, VPS, AWS, Google Cloud, Azure e Kubernetes.',
-            'keywords' => 'Ugondu, Air Roofers, distribuzione sito web, migrazione hosting, automazione DevOps, riparazione server, ripristino sito web, DirectAdmin, cPanel, VPS, AWS, Azure, Kubernetes',
+            'title' => 'Ugondu (v1.0.0) — Distribuzione Governata, Migrazione Host e Ripristino Server | Air Roofers',
+            'summary' => 'Qualificato in produzione su AWS e CLI nativo, supporto condizionale Docker/OCI, adattatori DirectAdmin, cPanel, VPS e Kubernetes e destinazioni GCP/Azure pianificate.',
+            'keywords' => 'Ugondu, Air Roofers, distribuzione governata, automazione DevOps, ripristino server, AWS, Docker OCI, DirectAdmin, cPanel, VPS, Kubernetes',
         ],
         'ar' => [
-            'title' => 'Ugondu (v1.0.0) — منصة نشر المواقع ونقل الاستضافة واستعادة الخوادم | Air Roofers',
-            'summary' => 'رفع ونشر المواقع وأتمتة DevOps ونقل الاستضافة وإصلاح واستعادة الخوادم والتراجع الفوري عبر DirectAdmin وcPanel وVPS وAWS وGoogle Cloud وAzure وKubernetes.',
-            'keywords' => 'Ugondu, Air Roofers, نشر المواقع, رفع موقع, نقل الاستضافة, إصلاح الخادم, استعادة الموقع, DevOps, DirectAdmin, cPanel, VPS, AWS, Azure, Kubernetes',
+            'title' => 'Ugondu (v1.0.0) — منصة النشر المحكوم ونقل الاستضافة واستعادة الخوادم | Air Roofers',
+            'summary' => 'مؤهل للإنتاج على AWS وواجهة سطر الأوامر الأصلية، ومدعوم بشروط على Docker/OCI، مع محولات DirectAdmin وcPanel وVPS وKubernetes وأهداف GCP/Azure المخطط لها.',
+            'keywords' => 'Ugondu, Air Roofers, نشر محكوم, أتمتة DevOps, استعادة الخادم, AWS, Docker OCI, DirectAdmin, cPanel, VPS, Kubernetes',
         ],
     ];
     return $copy[$lang] ?? $copy['en'];
@@ -273,7 +270,7 @@ $schemaGraph = [
             'name' => 'Ugondu — Universal Deployment Intelligence Platform',
             'applicationCategory' => 'DeveloperApplication',
             'applicationSubCategory' => 'Website Deployment, DevOps Automation, Host Migration & Server Recovery',
-            'operatingSystem' => 'Windows, macOS, Linux, Docker, OCI, Kubernetes, DirectAdmin, cPanel, VPS, AWS, Google Cloud, Azure',
+            'operatingSystem' => 'Windows AMD64, Linux AMD64, macOS ARM64 (Production-Qualified Native CLI); AWS (Production-Qualified); Windows/Linux/macOS Hosts, GCP, Azure, Kubernetes, Docker/OCI, cPanel/WHM, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS, On-Premises (Integration-Tested)',
             'softwareVersion' => '1.0.0',
             'inLanguage' => $lang,
             'url' => $canonUrl,
@@ -309,8 +306,8 @@ $schemaGraph = [
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
                         'text' => $lang === 'fr'
-                            ? 'Ugondu v1.0.0 déploie, migre, répare et restaure des sites web et applications sur DirectAdmin, cPanel, serveurs VPS Linux/Windows, conteneurs Docker/OCI, Kubernetes, AWS, Google Cloud et Microsoft Azure avec retour arrière atomique.'
-                            : 'Ugondu v1.0.0 uploads, deploys, migrates, repairs, and restores websites and applications across DirectAdmin, cPanel, Linux/Windows VPS, Docker/OCI containers, Kubernetes, AWS, Google Cloud, and Microsoft Azure with atomic rollback.',
+                            ? 'AWS (eu-west-3 OIDC/ECS/ECR/KMS) et les binaires CLI natifs Windows/Linux/macOS sont Qualifiés Production (Étape 5). Les hôtes Windows/Linux/macOS, Google Cloud, Microsoft Azure, Kubernetes, Docker/OCI, cPanel/WHM, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS et Sur Site sont Testés en Intégration (Étape 3) avec repli sécurisé négocié, en attente des reçus physiques.'
+                            : 'AWS (eu-west-3 OIDC/ECS/ECR/KMS) and native Windows/Linux/macOS CLI binaries are Stage 5 Production-Qualified. Windows/Linux/macOS hosts, Google Cloud, Microsoft Azure, Kubernetes, Docker/OCI, cPanel/WHM, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS/bare-metal, and On-Premises/Private Cloud are Stage 3 Integration-Tested with negotiated secure fallback workflows, pending physical host qualification receipts.',
                     ],
                 ],
                 [

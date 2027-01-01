@@ -282,17 +282,11 @@ describe('COR-016 & COR-021: Durable Deployment State Machine, Idempotency, Targ
     expect(preview1.body.steps.some((s: any) => s.action === 'PLUGIN_CANARY_ANALYZER')).toBe(true);
   });
 
-  it('supports all 8 canonical platforms in TargetAdapterRegistry (COR-021)', async () => {
+  it('supports all 13 canonical platforms in TargetAdapterRegistry (COR-021)', async () => {
     const registry = new TargetAdapterRegistry();
     const expectedPlatforms: SupportedTargetPlatform[] = [
-      'linux',
-      'windows',
-      'macos',
-      'docker',
-      'aws-ecs-fargate',
-      'kubernetes',
-      'cpanel',
-      'directadmin',
+      'linux', 'windows', 'macos', 'docker', 'aws-ecs-fargate', 'gcp', 'azure',
+      'kubernetes', 'cpanel', 'directadmin', 'ssh-vps', 'control-panels', 'on-prem',
     ];
 
     expect(registry.listPlatforms()).toEqual(expectedPlatforms);

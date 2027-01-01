@@ -41,6 +41,7 @@ const (
 	SourceTenantPolicy      = "tenant_organization_policy"
 	SourceProjectPolicy     = "project_policy"
 	SourceOSDetection       = "OS / environment detection"
+	SourceConfigFallback    = "config_fallback_locale"
 	SourceBootstrapFallback = "core_bootstrap_fallback"
 )
 
@@ -52,7 +53,39 @@ type UserLocaleConfig struct {
 }
 
 type GlobalUgonduConfig struct {
-	Locale UserLocaleConfig `json:"locale"`
+	Locale          UserLocaleConfig `json:"locale"`
+	DefaultProvider string           `json:"defaultProvider,omitempty"`
+	DefaultRegion   string           `json:"defaultRegion,omitempty"`
+	TargetEnv       string           `json:"targetEnv,omitempty"`
+	ApiURL          string           `json:"apiUrl,omitempty"`
+	AuthURL         string           `json:"authUrl,omitempty"`
+}
+
+// LoadGlobalConfig reads ~/.ugondu/config.json with safe defaults.
+func LoadGlobalConfig() (*GlobalUgonduConfig, error) {
+	path, err := getConfigFilePath()
+	if err != nil {
+		return nil, err
+	}
+
+	root := &GlobalUgonduConfig{
+		Locale: UserLocaleConfig{AutoDetect: true, Fallback: "en-US"},
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return root, nil
+		}
+		return nil, err
+	}
+
+	if err := json.Unmarshal(data, root); err != nil {
+		return nil, err
+	}
+	if root.Locale.Fallback == "" {
+		root.Locale.Fallback = "en-US"
+	}
+	return root, nil
 }
 
 func getConfigFilePath() (string, error) {
@@ -83,7 +116,7 @@ func LoadUserConfig() (*UserLocaleConfig, error) {
 
 	var root GlobalUgonduConfig
 	if err := json.Unmarshal(data, &root); err != nil {
-		return &UserLocaleConfig{AutoDetect: true, Fallback: "en-US"}, nil
+		return nil, err
 	}
 
 	if root.Locale.Fallback == "" {
@@ -105,8 +138,15 @@ func SaveUserConfig(cfg *UserLocaleConfig) error {
 	}
 
 	var root GlobalUgonduConfig
-	if data, err := os.ReadFile(path); err == nil {
-		_ = json.Unmarshal(data, &root)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if !os.IsNotExist(err) {
+			return err
+		}
+	} else if len(strings.TrimSpace(string(data))) > 0 {
+		if err := json.Unmarshal(data, &root); err != nil {
+			return err
+		}
 	}
 
 	root.Locale = *cfg
@@ -115,13 +155,38 @@ func SaveUserConfig(cfg *UserLocaleConfig) error {
 		return err
 	}
 
-	tmpPath := path + ".tmp"
-	if err := os.WriteFile(tmpPath, encoded, 0600); err != nil {
+	tmpFile, err := os.CreateTemp(dir, "config-*.json.tmp")
+	if err != nil {
 		return err
 	}
+	tmpPath := tmpFile.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpPath)
+		}
+	}()
 
-	_ = os.Remove(path)
-	return os.Rename(tmpPath, path)
+	if err := tmpFile.Chmod(0600); err != nil {
+		_ = tmpFile.Close()
+		return err
+	}
+	if _, err := tmpFile.Write(encoded); err != nil {
+		_ = tmpFile.Close()
+		return err
+	}
+	if err := tmpFile.Sync(); err != nil {
+		_ = tmpFile.Close()
+		return err
+	}
+	if err := tmpFile.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
 }
 
 // SetUserPreference saves persistent user locale choice
@@ -129,11 +194,13 @@ func SetUserPreference(locale string) error {
 	normalized := NormalizeLocale(locale)
 	cfg, err := LoadUserConfig()
 	if err != nil {
-		cfg = &UserLocaleConfig{}
+		return err
 	}
 	cfg.Preference = normalized
 	cfg.AutoDetect = false
-	cfg.Fallback = "en-US"
+	if cfg.Fallback == "" {
+		cfg.Fallback = "en-US"
+	}
 	return SaveUserConfig(cfg)
 }
 
@@ -141,11 +208,13 @@ func SetUserPreference(locale string) error {
 func ClearUserPreference() error {
 	cfg, err := LoadUserConfig()
 	if err != nil {
-		cfg = &UserLocaleConfig{}
+		return err
 	}
 	cfg.Preference = ""
 	cfg.AutoDetect = true
-	cfg.Fallback = "en-US"
+	if cfg.Fallback == "" {
+		cfg.Fallback = "en-US"
+	}
 	return SaveUserConfig(cfg)
 }
 
@@ -162,8 +231,8 @@ func ResolveEffectiveLocale(cliFlag string) (locale string, source string) {
 	}
 
 	// Tier 3: Persistent user preference
-	cfg, _ := LoadUserConfig()
-	if cfg != nil && !cfg.AutoDetect && strings.TrimSpace(cfg.Preference) != "" {
+	cfg, err := LoadUserConfig()
+	if err == nil && cfg != nil && !cfg.AutoDetect && strings.TrimSpace(cfg.Preference) != "" {
 		return NormalizeLocale(cfg.Preference), SourceUserPreference
 	}
 
@@ -183,6 +252,11 @@ func ResolveEffectiveLocale(cliFlag string) (locale string, source string) {
 		return det.Normalized, SourceOSDetection
 	}
 
-	// Tier 7: Bootstrap fallback
+	// Tier 7: Configured fallback locale
+	if err == nil && cfg != nil && strings.TrimSpace(cfg.Fallback) != "" && NormalizeLocale(cfg.Fallback) != "en-US" {
+		return NormalizeLocale(cfg.Fallback), SourceConfigFallback
+	}
+
+	// Tier 8: Bootstrap fallback
 	return "en-US", SourceBootstrapFallback
 }

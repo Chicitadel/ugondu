@@ -159,8 +159,9 @@ async function runEntrypointParitySuite() {
         const res = await get('/health', profile.headers);
         assert.strictEqual(res.status, 200);
         assert.strictEqual(res.body.status, 'ok');
-        assert.strictEqual(res.body.readiness, 'ready');
-        assert.strictEqual(res.body.service, 'engine-core');
+        const readyRes = await get('/health/ready', profile.headers);
+        assert.strictEqual(readyRes.status, 200);
+        assert.strictEqual(readyRes.body.status, 'ready');
       }
     });
 

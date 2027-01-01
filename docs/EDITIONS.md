@@ -1,71 +1,63 @@
-<!--
-/******************************************************************************
- * Project        : Ugondu — Universal Delivery Operating System
- * Module         : Commercial Edition Reference (Superseded)
- * File           : EDITIONS.md
- * Version        : 2.0.0
- * Author         : Ujomor Systems Engineering & Governance Authority
- * Organization   : Air Roofers (Société par actions simplifiée, RCS Paris 943 432 534)
- * Last Modified  : 2026-10-02
- * Classification : PUBLIC
- *
- * Governance:
- * - Architecture Controlled
- *
- * Copyright (c) 2026 Air Roofers Ltd. All Rights Reserved.
- ******************************************************************************/
--->
+# Ugondu Editions and Capability Governance
 
-# Ugondu Edition Reference
+**Catalogue version:** 1.2.1  
+**Catalogue timestamp:** 2027-01-01T18:45:00.000Z  
+**Canonical editions:** Community, Professional, Business, Enterprise, Sovereign (Government-only)
 
-> **Air Roofers Ltd | Ujomor Systems Engineering Authority | Classification: PUBLIC**
+The public, crawlable 183-row matrix is published at [ugondu.airroofers.eu/editions/](https://ugondu.airroofers.eu/editions/) and the machine-readable source is [edition-capabilities.json](https://ugondu.airroofers.eu/edition-capabilities.json).
 
-> [!IMPORTANT]
-> **Canonical reference:** The complete version-controlled authoritative CEG blueprint (1,670 lines) is [`architecture/ugondu_capability_entitlement_blueprint_v1_2026-10-02.md`](architecture/ugondu_capability_entitlement_blueprint_v1_2026-10-02.md), with a concise extract in [`CEG-CAPABILITY-ENTITLEMENT-GRAPH.md`](CEG-CAPABILITY-ENTITLEMENT-GRAPH.md).
+## Capability inventory
 
----
+- Total catalogue rows: **183**
+- Ugondu native runtime capabilities: **60**
+- Central AeroBill/Mandatag edition entitlements: **18**
+- Akpati Media Manager integration capabilities: **83**
+- Akpati Extension / WordPress connector scope items: **22** (not currently included in any Ugondu edition)
+- Akpati assurance controls: **3**
+- Akpati assurance programmes: **6**
 
-## Edition Hierarchy (Summary)
+## Canonical editions
 
-Ugondu uses the Air Roofers platform-wide canonical edition hierarchy (AR-STD-PKG-005):
+1. **Community** — foundational capabilities and entry-level deployment workflows.
+2. **Professional** — professional deployment and media intelligence capabilities.
+3. **Business** — workflow, knowledge and collaboration capabilities.
+4. **Enterprise** — advanced governance, trust, enterprise and forensic capabilities.
+5. **Sovereign** — Government-only sovereign and air-gapped capability profile.
 
-```
-COMMUNITY (1) → PROFESSIONAL (2) → BUSINESS (3) → ENTERPRISE (4) → SOVEREIGN (5)
-```
+The Sovereign edition is restricted to the Government legal class. Edition checkmarks mean entitlement eligibility, not provider production qualification or third-party runtime certification. The 18 central entitlement rows are distinct from the 60 native runtime capabilities and 83 Akpati Media Manager capability rows.
 
-- **OEM** and **MSP** are commercial distribution overlays on ENTERPRISE or SOVEREIGN, not ranked editions.
-- Licensing and entitlement is owned exclusively by **Mandatag** (`license.airroofers.eu`).
-- Billing and payment is owned exclusively by **AeroBill** (`billing.airroofers.eu`).
-- Ugondu itself does not implement billing, payment, or entitlement authority.
+## Central platform edition entitlements
 
-## Commercial Authority
+The matrix separately lists 18 commercial entitlement controls sourced from the canonical platform-core/AeroBill product catalogue: advanced reports, API access, audit export, audit logs, basic reports, community support, cross-agency governance, custom retention, integrations, policy controls, priority support, sovereign data residency, sovereign key control, SSO federation, standard support, team management, workflow automation and workspace access. These rows document edition eligibility and Mandatag entitlement mapping only; they do not prove that a provider adapter or connected service is production-qualified.
 
-| Authority | Service | Owns |
-| :--- | :--- | :--- |
-| **Mandatag** | `license.airroofers.eu` | Entitlement issuance, token signing, feature gating |
-| **AeroBill** | `billing.airroofers.eu` | Billing, invoicing, payment, taxation |
-| **Ugondu Control Plane** | `ugondu.airroofers.eu` | Capability resolution, manifest delivery, execution authorization |
+## Akpati Media Manager
 
-## Feature Enforcement
+The catalogue individually lists asset ingestion, two-phase uploads, SHA-256 deduplication, EXIF/IPTC metadata, transformations, asset lifecycle, folders, smart albums, version history, recycle/restore, cloud storage adapters, preview/CDN, RBAC, audit events, bulk operations, REST/GraphQL, AI scene/object recognition, multilingual OCR, speech-to-text, video keyframes, visual similarity, captioning, accessibility, knowledge graphs, workflows, collaboration, provenance, enterprise connectors, analytics, rights/ownership, DRP/DRX, storage mobility, security, forensics, visual memory, trust and sovereign policy capabilities.
 
-Feature enforcement is **server-side and cryptographically signed**. The thin client presents capabilities based on the server-issued `CapabilityManifest` — it does not decide what it is entitled to.
+The Akpati mainline source commit audited for this catalogue is `d9c720269ac044a2b051ad5f51a5b3daf06f0d2b`. Its historical July 2026 capability manifest marked the named phases `FROZEN_VERIFIED` while its Media README and `PRODUCT_BACKLOG.md` contained status discrepancies; those three records have been reconciled on [Akpati PR #41 commit `9741a5fae2f78ab2a47bf7b9c1a652848ec84b77`](https://github.com/Chicitadel/akpati/commit/9741a5fae2f78ab2a47bf7b9c1a652848ec84b77) to distinguish source-implemented modules from open production runtime and physical-device qualification gates. Those labels do not establish Ugondu COR certification or independently prove production runtime qualification.
 
-```
-Mandatag → CapabilityManifest (signed) → Event Bus → Client
-                                              │
-                                      Capability refresh
-                                              │
-                                      Feature enabled/disabled
-```
+## Akpati Extension / WordPress connector scope
 
-Upgrading does **not** require reinstalling Ugondu or downloading proprietary code.
+The WordPress connector and generic extension domain are listed separately with no edition checkmarks. Source inspection found:
+- WordPress plugin bootstrap is a scaffold.
+- WordPress provider initialize/fetchLatest/shutdown are no-op or empty-result paths.
+- Attachment validation, metadata extraction, canonical mapping, upload-event mapping and HMAC-SHA256 webhook verification have source implementations.
+- Extension signature validation is currently a signature-presence check, not cryptographic verification.
+- Dependency, permission and resource-limit metadata is declared, but runtime enforcement is not evidenced.
+- Execution profiling is declared in the connector manifest but implementation was not found.
 
----
+These items are not currently included in Ugondu editions and must not be marketed as production-ready integrations.
 
-*For the complete version-controlled CEG blueprint, capability matrix, and metered limits:*
-*→ [Ugondu CEG Blueprint v1.0](architecture/ugondu_capability_entitlement_blueprint_v1_2026-10-02.md)*
-*→ [CEG Capability Entitlement Graph (Summary Extract)](CEG-CAPABILITY-ENTITLEMENT-GRAPH.md)*
+## Pricing and entitlements
 
----
+- **Billing/pricing:** AeroBill server catalogue. The Ugondu site fetches live prices, currency, billing intervals and checkout URLs from the server. No local static amount or checkout fallback is permitted.
+- **Licensing/entitlements:** Mandatag signed entitlement authority.
+- **Qualification:** Provider and Akpati runtime stages remain separately evidence-gated.
 
-*Copyright © 2026 Air Roofers Ltd. All Rights Reserved.*
+## Source references
+
+- [Akpati PRODUCT_CAPABILITIES.yaml (mainline)](https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/PRODUCT_CAPABILITIES.yaml)
+- [Akpati Media README (mainline)](https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/README.md)
+- [Akpati capability policy registry](https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src/commerce/capability-policy.registry.ts)
+- [Akpati PRODUCT_BACKLOG.md (reconciled on PR #41)](https://github.com/Chicitadel/akpati/blob/9741a5fae2f78ab2a47bf7b9c1a652848ec84b77/PRODUCT_BACKLOG.md)
+- [Ugondu CEG matrix](https://github.com/Chicitadel/ugondu/blob/cor/ugondu-final-release-qualification-2026-12-31/server/capabilities/src/edition-registry/CegCapabilityMatrix.ts)

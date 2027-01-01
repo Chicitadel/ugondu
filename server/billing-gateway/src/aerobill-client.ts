@@ -162,6 +162,28 @@ export class AeroBillClient {
         }
     }
 
+    async getCatalog(productCode: string, countryCode?: string, correlationId?: string): Promise<Record<string, any>> {
+        const base = this.getBaseUrl();
+        const params = new URLSearchParams({ product: productCode });
+        if (countryCode) params.set('country', countryCode);
+        try {
+            const res = await axios.get(
+                `${base}/api/v1/catalog?${params.toString()}`,
+                {
+                    headers: buildAeroBillHeaders(correlationId),
+                    timeout: this.timeoutMs,
+                }
+            );
+            return res.data;
+        } catch (err: any) {
+            const status = Number(err?.response?.status || 0);
+            if (status >= 400 && status < 500) {
+                throw new AeroBillAuthorityError('AEROBILL_REQUEST_REJECTED', status);
+            }
+            throw new AeroBillAuthorityError('UPSTREAM_UNAVAILABLE', 503);
+        }
+    }
+
     async getSubscription(tenantId: string, correlationId?: string): Promise<Record<string, any>> {
         const base = this.getBaseUrl();
         try {

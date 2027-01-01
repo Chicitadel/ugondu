@@ -187,6 +187,7 @@ describe('Billing Gateway — Governance, Entitlements, Telemetry & License Life
             expect(resolveAllowedOrigins()).toEqual([
                 'https://console.airroofers.eu',
                 'http://localhost:4001',
+                'https://ugondu.airroofers.eu',
             ]);
         });
     });

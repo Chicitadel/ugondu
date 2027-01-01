@@ -111,13 +111,89 @@ commercialRouter.get('/health/ready', (_req: Request, res: Response) => {
     });
 });
 
+commercialRouter.get('/v1/catalog', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const product = String(req.query.product || 'ugondu').trim().toLowerCase();
+    if (product !== 'ugondu') {
+        return res.status(404).json({ error: __t('auth_rejected'), code: 'PUBLIC_CATALOG_PRODUCT_NOT_FOUND' });
+    }
+    const countryCode = String(req.query.country || '').trim().toUpperCase();
+    if (countryCode && !/^[A-Z]{2}$/.test(countryCode)) {
+        return res.status(400).json({ error: __t('auth_rejected'), code: 'INVALID_CATALOG_COUNTRY' });
+    }
+    try {
+        // The product-scoped AeroBill subscription:read credential remains server-side.
+        // Only the public, approved Ugondu plan projection is returned to the browser.
+        const upstream = await defaultAeroBillClient.getCatalog(product, countryCode || undefined, (req as any).correlationId);
+        const catalog = Array.isArray(upstream?.catalog) ? upstream.catalog : [];
+        const productRecord = catalog.find((entry: any) =>
+            String(entry?.code || entry?.slug || '').trim().toLowerCase() === 'ugondu'
+        );
+        const sourcePlans = Array.isArray(productRecord?.plans) ? productRecord.plans : [];
+        const canonicalEditions = new Set(['COMMUNITY', 'PROFESSIONAL', 'BUSINESS', 'ENTERPRISE', 'SOVEREIGN']);
+        const editions = sourcePlans.flatMap((plan: any) => {
+            if (!plan || typeof plan !== 'object') return [];
+            const edition = String(plan.edition || '').trim().toUpperCase();
+            const planId = String(plan.planId || '').trim();
+            if (!canonicalEditions.has(edition) || !/^PLN_[A-Z0-9_]{3,80}$/.test(planId)) return [];
+            const currency = String(plan.currency || '').trim().toUpperCase();
+            const validCurrency = /^[A-Z]{3}$/.test(currency);
+            const monthlyCents = typeof plan.monthlyCents === 'number' && Number.isSafeInteger(plan.monthlyCents) && plan.monthlyCents >= 0
+                ? plan.monthlyCents : null;
+            const annualCents = typeof plan.annualCents === 'number' && Number.isSafeInteger(plan.annualCents) && plan.annualCents >= 0
+                ? plan.annualCents : null;
+            const paygUnitCents = typeof plan.paygUnitCents === 'number' && Number.isSafeInteger(plan.paygUnitCents) && plan.paygUnitCents >= 0
+                ? plan.paygUnitCents : null;
+            const billingIntervals = Array.isArray(plan.billingIntervals)
+                ? plan.billingIntervals.filter((value: unknown) => value === 'monthly' || value === 'annual')
+                : [];
+            const checkoutBase = resolveAeroBillBaseUrl();
+            let checkoutUrl: string | null = null;
+            try {
+                const parsedBase = new URL(checkoutBase);
+                if (parsedBase.protocol === 'https:' && parsedBase.hostname === 'billing.airroofers.eu') {
+                    const query = new URLSearchParams({ edition: edition.toLowerCase(), planId });
+                    checkoutUrl = `${parsedBase.origin}/products/ugondu/checkout?${query.toString()}`;
+                }
+            } catch (_) {
+                checkoutUrl = null;
+            }
+            return [{
+                id: planId,
+                canonicalEdition: edition.toLowerCase(),
+                edition: edition.toLowerCase(),
+                name: String(plan.label || plan.name || edition),
+                description: typeof plan.description === 'string' ? plan.description : undefined,
+                currency: validCurrency ? currency : null,
+                monthlyCents,
+                annualCents,
+                billingIntervals,
+                validityDays: Number.isSafeInteger(plan.validityDays) && plan.validityDays > 0 ? plan.validityDays : null,
+                pricingModel: typeof plan.pricingModel === 'string' ? plan.pricingModel : undefined,
+                paygUnitCents,
+                paygUnitLabel: typeof plan.paygUnitLabel === 'string' ? plan.paygUnitLabel : undefined,
+                checkoutUrl,
+            }];
+        });
+        return res.status(200).json({
+            authority: 'AeroBill',
+            product: 'ugondu',
+            catalogStatus: editions.length > 0 ? 'ACTIVE' : 'NO_ACTIVE_CANONICAL_PLANS',
+            editions,
+            fetchedAt: new Date().toISOString(),
+        });
+    } catch (err) {
+        return handleAuthorityError(err, res, (req as any).correlationId);
+    }
+});
+
 commercialRouter.get('/v1/metadata', (_req: Request, res: Response) => {
     res.status(200).json({
         service: 'billing-gateway',
         version: '2026.4.0-LTS',
         editions: Object.keys(CENTRAL_EDITION_TABLE),
         endpoints: [
-            '/health', '/health/live', '/health/ready', '/v1/metadata',
+            '/health', '/health/live', '/health/ready', '/v1/metadata', '/v1/catalog',
             '/v1/authorize', '/v1/checkout', '/v1/checkout/session',
             '/v1/upgrade', '/v1/upgrade/session',
             '/v1/subscriptions/:tenantId', '/v1/invoices/:tenantId',

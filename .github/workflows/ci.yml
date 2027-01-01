@@ -21,9 +21,9 @@ name: Ugondu CI/CD Pipeline
 
 on:
   push:
-    branches: [main, develop, 'release/**', 'phase*/**', 'stabilization/**', 'audit/**', 'fix/**']
+    branches: [main, develop, 'release/**', 'phase*/**', 'stabilization/**', 'audit/**', 'fix/**', 'cor/**']
   pull_request:
-    branches: [main, develop, 'release/**', 'phase*/**', 'stabilization/**', 'audit/**', 'fix/**']
+    branches: [main, develop, 'release/**', 'phase*/**', 'stabilization/**', 'audit/**', 'fix/**', 'cor/**']
   workflow_dispatch:
 
 concurrency:
@@ -229,6 +229,9 @@ jobs:
       - name: Validate capability & product registries
         run: node scripts/governance/validate-capability-registry.mjs
 
+      - name: Validate Ugondu edition capability catalogue and pricing guardrails
+        run: node --test tests/qualification/edition-capability-catalog.test.js
+
       - name: Validate workspace gate & test coverage
         run: node scripts/governance/validate-test-coverage.mjs
 
@@ -279,7 +282,7 @@ jobs:
     needs: [build-services, release-integrity]
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:16-alpine
+        image: mirror.gcr.io/library/postgres:16-alpine
         env:
           POSTGRES_USER: ugondu_test
           POSTGRES_PASSWORD: ugondu_test_pg_pwd
