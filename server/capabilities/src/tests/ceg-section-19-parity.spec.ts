@@ -1,6 +1,8 @@
 import {
   AUTONOMOUS_OPERATIONS_LEVEL,
   CEG_CAPABILITY_MATRIX,
+  CEG_CAPABILITY_EXTENSION_MATRIX,
+  CEG_ALL_CAPABILITY_MATRIX,
   EDITION_LIMITS,
   isCegCapabilityEntitled,
   CapabilityManifestSchema,
@@ -10,9 +12,25 @@ import {
 import { CEG_EDITION_LIMITS } from '@ugondu/shared';
 
 describe('CEG Section 19 and Section 20 parity', () => {
-  it('declares all 57 unique capabilities from the supplied Section 19 matrix', () => {
+  it('preserves the normative 57-capability Section 19 matrix and keeps extension capabilities separately governed', () => {
     expect(CEG_CAPABILITY_MATRIX).toHaveLength(57);
     expect(new Set(CEG_CAPABILITY_MATRIX.map((item) => item.capabilityId)).size).toBe(57);
+    expect(CEG_CAPABILITY_EXTENSION_MATRIX).toHaveLength(45);
+    expect(new Set(CEG_CAPABILITY_EXTENSION_MATRIX.map((item) => item.capabilityId)).size).toBe(45);
+    expect(CEG_ALL_CAPABILITY_MATRIX).toHaveLength(102);
+    expect(new Set(CEG_ALL_CAPABILITY_MATRIX.map((item) => item.capabilityId)).size).toBe(102);
+  });
+
+  it('enforces edition gates for Akpati extension and Media Manager integration capabilities', () => {
+    expect(isCegCapabilityEntitled('COMMUNITY', 'AKPATI_EXTENSION_ACTIVATION')).toBe(true);
+    expect(isCegCapabilityEntitled('COMMUNITY', 'AKPATI_PUBLICATION_CONTROLS')).toBe(false);
+    expect(isCegCapabilityEntitled('PROFESSIONAL', 'AKPATI_PUBLICATION_CONTROLS')).toBe(true);
+    expect(isCegCapabilityEntitled('COMMUNITY', 'MEDIA_ASSET_LIBRARY')).toBe(true);
+    expect(isCegCapabilityEntitled('COMMUNITY', 'MEDIA_SHA256_DEDUPLICATION')).toBe(false);
+    expect(isCegCapabilityEntitled('PROFESSIONAL', 'MEDIA_SHA256_DEDUPLICATION')).toBe(true);
+    expect(isCegCapabilityEntitled('ENTERPRISE', 'MEDIA_LEGAL_HOLD_RETENTION')).toBe(true);
+    expect(isCegCapabilityEntitled('ENTERPRISE', 'MEDIA_HSM_CUSTODY')).toBe(false);
+    expect(isCegCapabilityEntitled('SOVEREIGN', 'MEDIA_HSM_CUSTODY')).toBe(true);
   });
 
   it('keeps every Foundation CORE capability outside edition paywalls', () => {

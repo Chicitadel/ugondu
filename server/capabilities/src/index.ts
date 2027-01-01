@@ -23,7 +23,7 @@
  ******************************************************************************/
 
 export type { UgonduEdition, EditionLimits } from './edition-registry/EditionDefinition';
-export { CEG_CAPABILITY_MATRIX, AUTONOMOUS_OPERATIONS_LEVEL, isCegCapabilityEntitled } from './edition-registry/CegCapabilityMatrix';
+export { CEG_CAPABILITY_MATRIX, CEG_CAPABILITY_EXTENSION_MATRIX, CEG_ALL_CAPABILITY_MATRIX, AUTONOMOUS_OPERATIONS_LEVEL, isCegCapabilityEntitled } from './edition-registry/CegCapabilityMatrix';
 export type { CegCapabilityDefinition, CegCapabilityGroup } from './edition-registry/CegCapabilityMatrix';
 export {
   CANONICAL_UGONDU_EDITIONS,

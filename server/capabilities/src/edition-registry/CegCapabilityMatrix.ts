@@ -213,6 +213,9 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
     minimumEdition: 'SOVEREIGN' as const,
     capabilityClass: 'EDITION' as const,
   })),
+] as const;
+
+export const CEG_CAPABILITY_EXTENSION_MATRIX = [
   ...[
     'LOCAL_ENVIRONMENT_DIAGNOSTICS'
   ].map((capabilityId) => ({
@@ -379,6 +382,12 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
   })),
 ] as const;
 
+export const CEG_ALL_CAPABILITY_MATRIX = [
+  ...CEG_CAPABILITY_MATRIX,
+  ...CEG_CAPABILITY_EXTENSION_MATRIX,
+] as const;
+
+
 export const AUTONOMOUS_OPERATIONS_LEVEL: Readonly<Record<
   'COMMUNITY' | 'PROFESSIONAL' | 'BUSINESS' | 'ENTERPRISE' | 'SOVEREIGN',
   'LIMITED' | 'ASSISTED' | 'ADVANCED' | 'GOVERNED' | 'SOVEREIGN'
@@ -390,7 +399,7 @@ export const AUTONOMOUS_OPERATIONS_LEVEL: Readonly<Record<
   SOVEREIGN: 'SOVEREIGN',
 });
 
-const capabilityById = new Map(CEG_CAPABILITY_MATRIX.map((entry) => [entry.capabilityId, entry] as const));
+const capabilityById = new Map(CEG_ALL_CAPABILITY_MATRIX.map((entry) => [entry.capabilityId, entry] as const));
 
 export function isCegCapabilityEntitled(edition: UgonduEdition, capabilityId: string): boolean {
   const entry = capabilityById.get(capabilityId);
