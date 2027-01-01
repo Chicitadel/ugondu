@@ -21,6 +21,14 @@ describe('CEG Section 19 and Section 20 parity', () => {
     expect(new Set(CEG_ALL_CAPABILITY_MATRIX.map((item) => item.capabilityId)).size).toBe(CEG_ALL_CAPABILITY_MATRIX.length);
   });
 
+  it('keeps extended CORE capabilities outside edition paywalls', () => {
+    const extendedCoreEntries = CEG_CAPABILITY_EXTENSION_MATRIX.filter((entry) => entry.capabilityClass === 'CORE');
+    for (const entry of extendedCoreEntries) {
+      expect(CORE_CAPABILITY_IDS.has(entry.capabilityId)).toBe(true);
+      expect(isCegCapabilityEntitled('COMMUNITY', entry.capabilityId)).toBe(true);
+    }
+  });
+
   it('enforces edition gates for Akpati extension and Media Manager integration capabilities', () => {
     expect(isCegCapabilityEntitled('COMMUNITY', 'MEDIA_BINARY_ASSET_INGESTION')).toBe(true);
     expect(isCegCapabilityEntitled('COMMUNITY', 'MEDIA_AI_CAPTIONING_TAGGING')).toBe(false);
