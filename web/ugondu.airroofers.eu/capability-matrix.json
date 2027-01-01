@@ -105,6 +105,12 @@
     "pricingAuthority": "AeroBill",
     "pricingProxy": "https://api.ugondu.airroofers.eu/v1/catalog?product=ugondu",
     "entitlementAuthority": "Mandatag",
-    "qualificationNote": "Edition entitlements do not replace provider, extension or connected-product qualification."
+    "qualificationNote": "Edition entitlements do not replace provider, extension or connected-product qualification.",
+    "machineReadableUrl": "/edition-capabilities.json",
+    "capabilityCount": 165,
+    "akpatiIntegrationCount": 83,
+    "connectorScopeCount": 22,
+    "akpatiSourceCommit": "d9c720269ac044a2b051ad5f51a5b3daf06f0d2b",
+    "lastUpdated": "2027-01-01T16:58:35.311Z"
   }
 }
