@@ -28,6 +28,7 @@ test("billing gateway has internal service discovery, persistent outbox volume, 
 test("engine ingress is loopback-only and aligned to the EC2 bootstrap port", () => {
   const block = serviceBlock("engine-core");
   assert.match(block, /127\.0\.0\.1:\$\{UGONDU_BIND_PORT:-8081\}:4001/);
+  assert.match(block, /ALLOWED_ORIGINS=\$\{ALLOWED_ORIGINS:-https:\/\/console\.airroofers\.eu,https:\/\/ugondu\.airroofers\.eu\}/);
   assert.doesNotMatch(block, /["'](?:0\.0\.0\.0:|4001:4001)/);
 });
 
