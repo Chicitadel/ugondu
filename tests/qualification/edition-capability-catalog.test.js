@@ -16,6 +16,9 @@ test('EDITION-CAT-001: canonical editions, explicit access and CEG alignment', (
   assert.deepEqual(CATALOG.canonicalEditions.map((e) => e.id), ['community', 'professional', 'business', 'enterprise', 'sovereign']);
   assert.deepEqual(CATALOG.canonicalEditions.find((e) => e.id === 'sovereign').eligibleLegalClasses, ['GOVERNMENT']);
   assert.equal(CATALOG.capabilityCount, CATALOG.capabilities.length);
+  assert.equal(CATALOG.capabilityCount, 183);
+  assert.equal(CATALOG.nativeCapabilityCount, 60);
+  assert.equal(CATALOG.platformEntitlementCount, 18);
   assert.equal(new Set(CATALOG.capabilities.map((c) => c.id)).size, CATALOG.capabilities.length);
   const ranks = { community: 1, professional: 2, business: 3, enterprise: 4, sovereign: 5 };
   for (const capability of CATALOG.capabilities) {
@@ -29,7 +32,14 @@ test('EDITION-CAT-001: canonical editions, explicit access and CEG alignment', (
     }
     assert.ok(capability.minimumEdition);
     assert.equal(capability.editionAccess[capability.minimumEdition.toLowerCase()], true, capability.id);
-    assert.ok(CEG.includes("'" + capability.id + "'"), 'Missing CEG capability: ' + capability.id);
+    if (capability.deliveryMode === 'PLATFORM_ENTITLEMENT') {
+      assert.equal(capability.implementationStatus, 'CENTRAL_ENTITLEMENT_DECLARED');
+      assert.equal(capability.qualificationStatus, 'ENTITLEMENT_MAPPING_ONLY');
+      assert.ok(capability.sourceRefs?.some((ref) => ref.includes('platform-core/blob/')), capability.id);
+    } else {
+      assert.ok(['NATIVE', 'AKPATI_INTEGRATION'].includes(capability.deliveryMode), capability.id);
+      assert.ok(CEG.includes("'" + capability.id + "'"), 'Missing CEG capability: ' + capability.id);
+    }
     for (const edition of CATALOG.canonicalEditions) {
       assert.equal(capability.editionAccess[edition.id], edition.rank >= ranks[capability.minimumEdition.toLowerCase()], capability.id);
     }
@@ -40,6 +50,7 @@ test('EDITION-CAT-002: Akpati Media Manager capabilities are detailed and source
   const akpati = CATALOG.capabilities.filter((c) => c.deliveryMode === 'AKPATI_INTEGRATION');
   assert.ok(akpati.length >= 80);
   assert.equal(CATALOG.akpatiIntegrationCount, akpati.length);
+  assert.equal(akpati.length, 83);
   assert.ok(akpati.every((c) => c.owner === 'Akpati Media Manager'));
   assert.ok(akpati.every((c) => c.sourceRefs?.length > 0));
   assert.ok(akpati.every((c) => c.qualificationStatus === 'INDEPENDENT_AKPATI_RUNTIME_QUALIFICATION_REQUIRED'));
@@ -60,6 +71,7 @@ test('EDITION-CAT-003: Akpati extension and WordPress connector scope is truthfu
   const connectorScope = CATALOG.capabilities.filter((c) => c.deliveryMode === 'AKPATI_CONNECTOR_SCOPE');
   assert.ok(connectorScope.length >= 20);
   assert.equal(CATALOG.akpatiConnectorScopeCount, connectorScope.length);
+  assert.equal(connectorScope.length, 22);
   assert.ok(connectorScope.every((c) => c.sourceRefs?.length > 0));
   assert.ok(connectorScope.every((c) => Object.values(c.editionAccess).every((included) => included === false)));
   assert.equal(CATALOG.akpatiIntegrationStatus.wordpressConnector, 'SCAFFOLD');
@@ -79,12 +91,16 @@ test('EDITION-CAT-004: public edition page is crawlable and covers every capabil
   assert.match(PAGE, /application\/ld\+json/);
   assert.match(PAGE, /rel="canonical" href="https:\/\/ugondu\.airroofers\.eu\/editions\//);
   assert.match(PAGE, /WordPress connector/i);
+  assert.match(PAGE, /183 individual catalogue entries/i);
+  assert.match(PAGE, /18 platform entitlements/i);
   for (const capability of CATALOG.capabilities) assert.ok(PAGE.includes('data-capability="' + capability.id + '"'), capability.id);
   const ldMatch = PAGE.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   assert.ok(ldMatch, 'Edition page must expose JSON-LD.');
   const ld = JSON.parse(ldMatch[1]);
   assert.equal(ld.operatingSystem, 'Windows, macOS, Linux');
-  for (const capability of CATALOG.capabilities) assert.ok(ld.featureList.includes(capability.name), 'Missing SEO feature ' + capability.id);
+  const editionMapped = CATALOG.capabilities.filter((c) => c.deliveryMode !== 'AKPATI_CONNECTOR_SCOPE');
+  assert.equal(ld.featureList.length, editionMapped.length);
+  for (const capability of editionMapped) assert.ok(ld.featureList.includes(capability.name), 'Missing SEO feature ' + capability.id);
   assert.ok(SITEMAP.includes('https://ugondu.airroofers.eu/editions/'));
   assert.equal(MATRIX.editionCapabilityCatalog.detailUrl, '/editions/');
 });

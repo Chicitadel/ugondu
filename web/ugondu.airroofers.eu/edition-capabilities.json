@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "product": "Ugondu",
-  "catalogueUpdatedAt": "2027-01-01T16:58:35.311Z",
+  "catalogueUpdatedAt": "2027-01-01T17:26:01.630Z",
   "canonicalEditions": [
     {
       "id": "community",
@@ -125,6 +125,12 @@
     {
       "product": "Akpati",
       "path": "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress"
+    },
+    {
+      "label": "Canonical Ugondu platform edition entitlement catalogue",
+      "path": "config/product_catalog.json",
+      "url": "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json",
+      "role": "PLATFORM_ENTITLEMENT_SOURCE"
     }
   ],
   "groups": [
@@ -169,6 +175,13 @@
       "name": "UPPIE Authority and Policy Intelligence",
       "owner": "Ugondu Core",
       "deliveryMode": "NATIVE"
+    },
+    {
+      "id": "platform-entitlements",
+      "name": "Ugondu Platform Edition Entitlements",
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "note": "Commercial entitlement declarations sourced from the canonical platform-core product catalogue; runtime/provider qualification is independent."
     },
     {
       "id": "akpati-connector-scope",
@@ -1308,6 +1321,908 @@
       "owner": "Ugondu Core",
       "deliveryMode": "NATIVE",
       "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "advanced_reports",
+      "group": "reporting",
+      "name": "Advanced reports",
+      "description": "Provides advanced reports as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "api_access",
+      "group": "integration",
+      "name": "API access",
+      "description": "Provides api access as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "audit_export",
+      "group": "audit",
+      "name": "Audit export",
+      "description": "Provides audit export as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "audit_logs",
+      "group": "audit",
+      "name": "Audit logs",
+      "description": "Provides audit logs as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "basic_reports",
+      "group": "reporting",
+      "name": "Basic reports",
+      "description": "Provides basic reports as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "community_support",
+      "group": "support",
+      "name": "Community support",
+      "description": "Provides community support as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "cross_agency_governance",
+      "group": "governance",
+      "name": "Cross-agency governance",
+      "description": "Provides cross-agency governance as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "custom_retention",
+      "group": "data-governance",
+      "name": "Custom retention",
+      "description": "Provides custom retention as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "integrations",
+      "group": "integration",
+      "name": "Integrations",
+      "description": "Provides integrations as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "policy_controls",
+      "group": "governance",
+      "name": "Policy controls",
+      "description": "Provides policy controls as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "priority_support",
+      "group": "support",
+      "name": "Priority support",
+      "description": "Provides priority support as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "sovereign_data_residency",
+      "group": "sovereign",
+      "name": "Sovereign data residency",
+      "description": "Provides sovereign data residency as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "sovereign_key_control",
+      "group": "sovereign",
+      "name": "Sovereign key control",
+      "description": "Provides sovereign key control as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "sso_federation",
+      "group": "identity-workspace",
+      "name": "SSO federation",
+      "description": "Provides sso federation as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "standard_support",
+      "group": "support",
+      "name": "Standard support",
+      "description": "Provides standard support as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "team_management",
+      "group": "identity-workspace",
+      "name": "Team management",
+      "description": "Provides team management as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "workflow_automation",
+      "group": "automation",
+      "name": "Workflow automation",
+      "description": "Provides workflow automation as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "workspace_access",
+      "group": "identity-workspace",
+      "name": "Workspace access",
+      "description": "Provides workspace access as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT",
+      "implementationStatus": "CENTRAL_ENTITLEMENT_DECLARED",
+      "qualificationStatus": "ENTITLEMENT_MAPPING_ONLY",
+      "sourceRefs": [
+        "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
+      ],
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+    },
+    {
+      "id": "AKPATI_EXTENSION_MANIFEST_SCHEMA",
+      "group": "akpati-connector-scope",
+      "name": "Extension manifest schema",
+      "description": "Manifest schema and metadata fields are defined in the Akpati extension domain.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
+      ],
+      "implementationStatus": "SOURCE_IMPLEMENTED",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Manifest schema and metadata fields are defined in the Akpati extension domain."
+    },
+    {
+      "id": "AKPATI_EXTENSION_COMPATIBILITY_CHECK",
+      "group": "akpati-connector-scope",
+      "name": "Extension compatibility check",
+      "description": "Compatibility checks currently test host-key presence; version-range enforcement is not evidenced.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/aggregates/Extension.ts"
+      ],
+      "implementationStatus": "BASIC_CHECK_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Compatibility checks currently test host-key presence; version-range enforcement is not evidenced."
+    },
+    {
+      "id": "AKPATI_EXTENSION_DEPENDENCY_DECLARATIONS",
+      "group": "akpati-connector-scope",
+      "name": "Extension dependency declarations",
+      "description": "Required and optional dependencies are declared in the manifest; runtime dependency resolution is not evidenced.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
+      ],
+      "implementationStatus": "DECLARED_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Required and optional dependencies are declared in the manifest; runtime dependency resolution is not evidenced."
+    },
+    {
+      "id": "AKPATI_EXTENSION_PERMISSION_DECLARATIONS",
+      "group": "akpati-connector-scope",
+      "name": "Extension permission declarations",
+      "description": "READ, WRITE, EXECUTE and ADMIN permissions are declared; runtime permission enforcement is not evidenced.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
+      ],
+      "implementationStatus": "DECLARED_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "READ, WRITE, EXECUTE and ADMIN permissions are declared; runtime permission enforcement is not evidenced."
+    },
+    {
+      "id": "AKPATI_EXTENSION_RESOURCE_LIMIT_DECLARATIONS",
+      "group": "akpati-connector-scope",
+      "name": "Extension resource-limit declarations",
+      "description": "Memory, CPU, timeout, storage and network limits are declared; runtime enforcement is not evidenced.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
+      ],
+      "implementationStatus": "DECLARED_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Memory, CPU, timeout, storage and network limits are declared; runtime enforcement is not evidenced."
+    },
+    {
+      "id": "AKPATI_EXTENSION_SIGNATURE_PRESENCE_GATE",
+      "group": "akpati-connector-scope",
+      "name": "Extension signature-presence gate",
+      "description": "The current aggregate checks that a signature string is present; it does not perform cryptographic signature verification.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/aggregates/Extension.ts"
+      ],
+      "implementationStatus": "PRESENCE_ONLY_NOT_CRYPTOGRAPHIC",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "The current aggregate checks that a signature string is present; it does not perform cryptographic signature verification."
+    },
+    {
+      "id": "AKPATI_EXTENSION_CHECKSUM_DECLARATION",
+      "group": "akpati-connector-scope",
+      "name": "Extension checksum declaration",
+      "description": "A checksum field is present in the manifest; runtime digest verification is not evidenced.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
+      ],
+      "implementationStatus": "DECLARED_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "A checksum field is present in the manifest; runtime digest verification is not evidenced."
+    },
+    {
+      "id": "AKPATI_EXTENSION_INSTALL_LIFECYCLE",
+      "group": "akpati-connector-scope",
+      "name": "Extension install lifecycle state",
+      "description": "The extension aggregate models install-state transitions.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/aggregates/Extension.ts"
+      ],
+      "implementationStatus": "SOURCE_IMPLEMENTED",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "The extension aggregate models install-state transitions."
+    },
+    {
+      "id": "AKPATI_EXTENSION_ACTIVATION_DEACTIVATION",
+      "group": "akpati-connector-scope",
+      "name": "Extension activation and deactivation lifecycle",
+      "description": "The extension aggregate models activation, deactivation and uninstall state transitions.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/aggregates/Extension.ts"
+      ],
+      "implementationStatus": "SOURCE_IMPLEMENTED",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "The extension aggregate models activation, deactivation and uninstall state transitions."
+    },
+    {
+      "id": "AKPATI_EXTENSION_HEALTHCHECK_DECLARATION",
+      "group": "akpati-connector-scope",
+      "name": "Extension health-check declarations",
+      "description": "Health-check metadata is declared; execution against a live extension host is not evidenced.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
+      ],
+      "implementationStatus": "DECLARED_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Health-check metadata is declared; execution against a live extension host is not evidenced."
+    },
+    {
+      "id": "AKPATI_EXTENSION_CONFIGURATION_SCHEMA",
+      "group": "akpati-connector-scope",
+      "name": "Extension configuration schema",
+      "description": "Configuration metadata is declared in the extension manifest.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
+      ],
+      "implementationStatus": "DECLARED_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Configuration metadata is declared in the extension manifest."
+    },
+    {
+      "id": "AKPATI_EXTENSION_MARKETPLACE_METADATA",
+      "group": "akpati-connector-scope",
+      "name": "Extension marketplace metadata",
+      "description": "Marketplace metadata is declared; private-registry distribution is not evidenced.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
+      ],
+      "implementationStatus": "DECLARED_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Marketplace metadata is declared; private-registry distribution is not evidenced."
+    },
+    {
+      "id": "AKPATI_WORDPRESS_PLUGIN_BOOTSTRAP",
+      "group": "akpati-connector-scope",
+      "name": "WordPress connector plugin bootstrap",
+      "description": "The WordPress PHP entrypoint is a bootstrap scaffold; a complete production plugin UI/runtime is not evidenced.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/akpati.php"
+      ],
+      "implementationStatus": "SCAFFOLD_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "The WordPress PHP entrypoint is a bootstrap scaffold; a complete production plugin UI/runtime is not evidenced."
+    },
+    {
+      "id": "AKPATI_WORDPRESS_PROVIDER_LIFECYCLE",
+      "group": "akpati-connector-scope",
+      "name": "WordPress provider lifecycle",
+      "description": "Provider initialize, fetchLatest and shutdown methods are currently no-op or return an empty result.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/WordPressProvider.ts"
+      ],
+      "implementationStatus": "NO_OP_STUB",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Provider initialize, fetchLatest and shutdown methods are currently no-op or return an empty result."
+    },
+    {
+      "id": "AKPATI_WORDPRESS_ATTACHMENT_VALIDATION",
+      "group": "akpati-connector-scope",
+      "name": "WordPress attachment validation",
+      "description": "The connector validates the attachment payload shape before mapping.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/hooks/MediaUploadHook.ts"
+      ],
+      "implementationStatus": "SOURCE_IMPLEMENTED",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "The connector validates the attachment payload shape before mapping."
+    },
+    {
+      "id": "AKPATI_WORDPRESS_METADATA_EXTRACTION",
+      "group": "akpati-connector-scope",
+      "name": "WordPress attachment metadata extraction",
+      "description": "Extracts supported WordPress attachment fields including alt text, caption and media dimensions.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/extractors/MetadataExtractor.ts"
+      ],
+      "implementationStatus": "SOURCE_IMPLEMENTED",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Extracts supported WordPress attachment fields including alt text, caption and media dimensions."
+    },
+    {
+      "id": "AKPATI_WORDPRESS_CANONICAL_ASSET_MAPPING",
+      "group": "akpati-connector-scope",
+      "name": "WordPress-to-canonical media mapping",
+      "description": "Maps WordPress MIME and attachment metadata into the canonical MediaAsset representation.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/mappers/CanonicalMapper.ts"
+      ],
+      "implementationStatus": "SOURCE_IMPLEMENTED",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Maps WordPress MIME and attachment metadata into the canonical MediaAsset representation."
+    },
+    {
+      "id": "AKPATI_WORDPRESS_MEDIA_UPLOAD_EVENT",
+      "group": "akpati-connector-scope",
+      "name": "WordPress media upload event mapping",
+      "description": "Maps the media-upload hook into the canonical asset-created event.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/hooks/MediaUploadHook.ts"
+      ],
+      "implementationStatus": "SOURCE_IMPLEMENTED",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Maps the media-upload hook into the canonical asset-created event."
+    },
+    {
+      "id": "AKPATI_WORDPRESS_WEBHOOK_HMAC_VERIFICATION",
+      "group": "akpati-connector-scope",
+      "name": "WordPress webhook HMAC verification",
+      "description": "Verifies webhook payload signatures using HMAC-SHA256.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/transport/WebhookVerifier.ts"
+      ],
+      "implementationStatus": "SOURCE_IMPLEMENTED",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Verifies webhook payload signatures using HMAC-SHA256."
+    },
+    {
+      "id": "AKPATI_WORDPRESS_BEARER_AUTH_CONTEXT",
+      "group": "akpati-connector-scope",
+      "name": "WordPress bearer API-key context",
+      "description": "A basic API-key authorization context exists; production secret-vault integration and rotation evidence remain required.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/auth/AuthContext.ts"
+      ],
+      "implementationStatus": "BASIC_AUTH_IMPLEMENTED_REQUIRES_VAULT",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "A basic API-key authorization context exists; production secret-vault integration and rotation evidence remain required."
+    },
+    {
+      "id": "AKPATI_WORDPRESS_EXECUTION_PROFILING_DECLARATION",
+      "group": "akpati-connector-scope",
+      "name": "WordPress execution-profiling declaration",
+      "description": "Execution profiling is declared in the connector manifest; implementation evidence is not present in the audited provider lifecycle.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/manifest.json"
+      ],
+      "implementationStatus": "DECLARED_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Execution profiling is declared in the connector manifest; implementation evidence is not present in the audited provider lifecycle."
+    },
+    {
+      "id": "AKPATI_WORDPRESS_CERTIFICATION_REQUIREMENTS",
+      "group": "akpati-connector-scope",
+      "name": "WordPress connector certification requirements",
+      "description": "Security, governance, observability and contract requirements are declared; this is a requirement set, not a certified runtime feature.",
+      "minimumEdition": null,
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": false
+      },
+      "owner": "Akpati Extension / WordPress Connector",
+      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
+      "sourceCapabilityIds": [],
+      "sourceRefs": [
+        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/manifest.json"
+      ],
+      "implementationStatus": "REQUIREMENTS_DECLARED_ONLY",
+      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
+      "qualificationNote": "Security, governance, observability and contract requirements are declared; this is a requirement set, not a certified runtime feature."
     },
     {
       "id": "MEDIA_BINARY_ASSET_INGESTION",
@@ -3192,512 +4107,6 @@
       "qualificationNote": "Akpati source module is exported; independent Akpati runtime and integration qualification is still required."
     },
     {
-      "id": "AKPATI_EXTENSION_MANIFEST_SCHEMA",
-      "group": "akpati-connector-scope",
-      "name": "Extension manifest schema",
-      "description": "Manifest schema and metadata fields are defined in the Akpati extension domain.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
-      ],
-      "implementationStatus": "SOURCE_IMPLEMENTED",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Manifest schema and metadata fields are defined in the Akpati extension domain."
-    },
-    {
-      "id": "AKPATI_EXTENSION_COMPATIBILITY_CHECK",
-      "group": "akpati-connector-scope",
-      "name": "Extension compatibility check",
-      "description": "Compatibility checks currently test host-key presence; version-range enforcement is not evidenced.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/aggregates/Extension.ts"
-      ],
-      "implementationStatus": "BASIC_CHECK_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Compatibility checks currently test host-key presence; version-range enforcement is not evidenced."
-    },
-    {
-      "id": "AKPATI_EXTENSION_DEPENDENCY_DECLARATIONS",
-      "group": "akpati-connector-scope",
-      "name": "Extension dependency declarations",
-      "description": "Required and optional dependencies are declared in the manifest; runtime dependency resolution is not evidenced.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
-      ],
-      "implementationStatus": "DECLARED_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Required and optional dependencies are declared in the manifest; runtime dependency resolution is not evidenced."
-    },
-    {
-      "id": "AKPATI_EXTENSION_PERMISSION_DECLARATIONS",
-      "group": "akpati-connector-scope",
-      "name": "Extension permission declarations",
-      "description": "READ, WRITE, EXECUTE and ADMIN permissions are declared; runtime permission enforcement is not evidenced.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
-      ],
-      "implementationStatus": "DECLARED_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "READ, WRITE, EXECUTE and ADMIN permissions are declared; runtime permission enforcement is not evidenced."
-    },
-    {
-      "id": "AKPATI_EXTENSION_RESOURCE_LIMIT_DECLARATIONS",
-      "group": "akpati-connector-scope",
-      "name": "Extension resource-limit declarations",
-      "description": "Memory, CPU, timeout, storage and network limits are declared; runtime enforcement is not evidenced.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
-      ],
-      "implementationStatus": "DECLARED_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Memory, CPU, timeout, storage and network limits are declared; runtime enforcement is not evidenced."
-    },
-    {
-      "id": "AKPATI_EXTENSION_SIGNATURE_PRESENCE_GATE",
-      "group": "akpati-connector-scope",
-      "name": "Extension signature-presence gate",
-      "description": "The current aggregate checks that a signature string is present; it does not perform cryptographic signature verification.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/aggregates/Extension.ts"
-      ],
-      "implementationStatus": "PRESENCE_ONLY_NOT_CRYPTOGRAPHIC",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "The current aggregate checks that a signature string is present; it does not perform cryptographic signature verification."
-    },
-    {
-      "id": "AKPATI_EXTENSION_CHECKSUM_DECLARATION",
-      "group": "akpati-connector-scope",
-      "name": "Extension checksum declaration",
-      "description": "A checksum field is present in the manifest; runtime digest verification is not evidenced.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
-      ],
-      "implementationStatus": "DECLARED_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "A checksum field is present in the manifest; runtime digest verification is not evidenced."
-    },
-    {
-      "id": "AKPATI_EXTENSION_INSTALL_LIFECYCLE",
-      "group": "akpati-connector-scope",
-      "name": "Extension install lifecycle state",
-      "description": "The extension aggregate models install-state transitions.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/aggregates/Extension.ts"
-      ],
-      "implementationStatus": "SOURCE_IMPLEMENTED",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "The extension aggregate models install-state transitions."
-    },
-    {
-      "id": "AKPATI_EXTENSION_ACTIVATION_DEACTIVATION",
-      "group": "akpati-connector-scope",
-      "name": "Extension activation and deactivation lifecycle",
-      "description": "The extension aggregate models activation, deactivation and uninstall state transitions.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/aggregates/Extension.ts"
-      ],
-      "implementationStatus": "SOURCE_IMPLEMENTED",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "The extension aggregate models activation, deactivation and uninstall state transitions."
-    },
-    {
-      "id": "AKPATI_EXTENSION_HEALTHCHECK_DECLARATION",
-      "group": "akpati-connector-scope",
-      "name": "Extension health-check declarations",
-      "description": "Health-check metadata is declared; execution against a live extension host is not evidenced.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
-      ],
-      "implementationStatus": "DECLARED_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Health-check metadata is declared; execution against a live extension host is not evidenced."
-    },
-    {
-      "id": "AKPATI_EXTENSION_CONFIGURATION_SCHEMA",
-      "group": "akpati-connector-scope",
-      "name": "Extension configuration schema",
-      "description": "Configuration metadata is declared in the extension manifest.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
-      ],
-      "implementationStatus": "DECLARED_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Configuration metadata is declared in the extension manifest."
-    },
-    {
-      "id": "AKPATI_EXTENSION_MARKETPLACE_METADATA",
-      "group": "akpati-connector-scope",
-      "name": "Extension marketplace metadata",
-      "description": "Marketplace metadata is declared; private-registry distribution is not evidenced.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src/value-objects/ExtensionManifest.ts"
-      ],
-      "implementationStatus": "DECLARED_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Marketplace metadata is declared; private-registry distribution is not evidenced."
-    },
-    {
-      "id": "AKPATI_WORDPRESS_PLUGIN_BOOTSTRAP",
-      "group": "akpati-connector-scope",
-      "name": "WordPress connector plugin bootstrap",
-      "description": "The WordPress PHP entrypoint is a bootstrap scaffold; a complete production plugin UI/runtime is not evidenced.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/akpati.php"
-      ],
-      "implementationStatus": "SCAFFOLD_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "The WordPress PHP entrypoint is a bootstrap scaffold; a complete production plugin UI/runtime is not evidenced."
-    },
-    {
-      "id": "AKPATI_WORDPRESS_PROVIDER_LIFECYCLE",
-      "group": "akpati-connector-scope",
-      "name": "WordPress provider lifecycle",
-      "description": "Provider initialize, fetchLatest and shutdown methods are currently no-op or return an empty result.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/WordPressProvider.ts"
-      ],
-      "implementationStatus": "NO_OP_STUB",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Provider initialize, fetchLatest and shutdown methods are currently no-op or return an empty result."
-    },
-    {
-      "id": "AKPATI_WORDPRESS_ATTACHMENT_VALIDATION",
-      "group": "akpati-connector-scope",
-      "name": "WordPress attachment validation",
-      "description": "The connector validates the attachment payload shape before mapping.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/hooks/MediaUploadHook.ts"
-      ],
-      "implementationStatus": "SOURCE_IMPLEMENTED",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "The connector validates the attachment payload shape before mapping."
-    },
-    {
-      "id": "AKPATI_WORDPRESS_METADATA_EXTRACTION",
-      "group": "akpati-connector-scope",
-      "name": "WordPress attachment metadata extraction",
-      "description": "Extracts supported WordPress attachment fields including alt text, caption and media dimensions.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/extractors/MetadataExtractor.ts"
-      ],
-      "implementationStatus": "SOURCE_IMPLEMENTED",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Extracts supported WordPress attachment fields including alt text, caption and media dimensions."
-    },
-    {
-      "id": "AKPATI_WORDPRESS_CANONICAL_ASSET_MAPPING",
-      "group": "akpati-connector-scope",
-      "name": "WordPress-to-canonical media mapping",
-      "description": "Maps WordPress MIME and attachment metadata into the canonical MediaAsset representation.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/mappers/CanonicalMapper.ts"
-      ],
-      "implementationStatus": "SOURCE_IMPLEMENTED",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Maps WordPress MIME and attachment metadata into the canonical MediaAsset representation."
-    },
-    {
-      "id": "AKPATI_WORDPRESS_MEDIA_UPLOAD_EVENT",
-      "group": "akpati-connector-scope",
-      "name": "WordPress media upload event mapping",
-      "description": "Maps the media-upload hook into the canonical asset-created event.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/hooks/MediaUploadHook.ts"
-      ],
-      "implementationStatus": "SOURCE_IMPLEMENTED",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Maps the media-upload hook into the canonical asset-created event."
-    },
-    {
-      "id": "AKPATI_WORDPRESS_WEBHOOK_HMAC_VERIFICATION",
-      "group": "akpati-connector-scope",
-      "name": "WordPress webhook HMAC verification",
-      "description": "Verifies webhook payload signatures using HMAC-SHA256.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/transport/WebhookVerifier.ts"
-      ],
-      "implementationStatus": "SOURCE_IMPLEMENTED",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Verifies webhook payload signatures using HMAC-SHA256."
-    },
-    {
-      "id": "AKPATI_WORDPRESS_BEARER_AUTH_CONTEXT",
-      "group": "akpati-connector-scope",
-      "name": "WordPress bearer API-key context",
-      "description": "A basic API-key authorization context exists; production secret-vault integration and rotation evidence remain required.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/src/auth/AuthContext.ts"
-      ],
-      "implementationStatus": "BASIC_AUTH_IMPLEMENTED_REQUIRES_VAULT",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "A basic API-key authorization context exists; production secret-vault integration and rotation evidence remain required."
-    },
-    {
-      "id": "AKPATI_WORDPRESS_EXECUTION_PROFILING_DECLARATION",
-      "group": "akpati-connector-scope",
-      "name": "WordPress execution-profiling declaration",
-      "description": "Execution profiling is declared in the connector manifest; implementation evidence is not present in the audited provider lifecycle.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/manifest.json"
-      ],
-      "implementationStatus": "DECLARED_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Execution profiling is declared in the connector manifest; implementation evidence is not present in the audited provider lifecycle."
-    },
-    {
-      "id": "AKPATI_WORDPRESS_CERTIFICATION_REQUIREMENTS",
-      "group": "akpati-connector-scope",
-      "name": "WordPress connector certification requirements",
-      "description": "Security, governance, observability and contract requirements are declared; this is a requirement set, not a certified runtime feature.",
-      "minimumEdition": null,
-      "editionAccess": {
-        "community": false,
-        "professional": false,
-        "business": false,
-        "enterprise": false,
-        "sovereign": false
-      },
-      "owner": "Akpati Extension / WordPress Connector",
-      "deliveryMode": "AKPATI_CONNECTOR_SCOPE",
-      "sourceCapabilityIds": [],
-      "sourceRefs": [
-        "https://github.com/Chicitadel/akpati/blob/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/adapters/wordpress/manifest.json"
-      ],
-      "implementationStatus": "REQUIREMENTS_DECLARED_ONLY",
-      "qualificationStatus": "NOT_INCLUDED_PENDING_IMPLEMENTATION_AND_INDEPENDENT_QUALIFICATION",
-      "qualificationNote": "Security, governance, observability and contract requirements are declared; this is a requirement set, not a certified runtime feature."
-    },
-    {
       "id": "MEDIA_ASSET_LIBRARY",
       "group": "media-core",
       "name": "Unified media asset library",
@@ -3906,7 +4315,7 @@
       "qualificationNote": "Akpati source documentation and module exports declare this capability; independent Akpati runtime and integration qualification is still required."
     }
   ],
-  "capabilityCount": 165,
+  "capabilityCount": 183,
   "akpatiIntegrationCount": 83,
   "akpatiConnectorScopeCount": 22,
   "assuranceControls": [
@@ -3994,5 +4403,7 @@
     "mediaBacklogStatus": "RECONCILIATION_REQUIRED",
     "capabilityPolicyRegistry": "SIX_CAPABILITIES_MARKED_CERTIFIED_IN_AKPATI_INTERNAL_REGISTRY",
     "ugonduCorStatus": "NOT_IMPLIED_BY_AKPATI_SOURCE_OR_POLICY_FLAGS"
-  }
+  },
+  "nativeCapabilityCount": 60,
+  "platformEntitlementCount": 18
 }
