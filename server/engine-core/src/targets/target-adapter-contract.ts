@@ -2,11 +2,11 @@
  * Project        : Ugondu — Universal Delivery Operating System
  * Module         : Engine Core — Target Adapter Contract & Registry
  * File           : target-adapter-contract.ts
- * Version        : 1.1.0
+ * Version        : 1.2.0
  * Author         : Ujomor Systems Engineering & Governance Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2026-10-18
- * Last Modified  : 2026-10-22
+ * Last Modified  : 2027-01-01
  * Classification : ENTERPRISE
  *
  * Governance:
@@ -25,15 +25,35 @@
  * - Governance Authority   : Air Roofers Corporate Governance
  * - Deployment Authority   : Ujomor Systems Deployment Authority
  *
- * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+ * Copyright (c) 2027 Air Roofers SASU. All Rights Reserved.
  ******************************************************************************/
 
 import { createHash } from 'crypto';
 import canonicalize from 'canonicalize';
 import { __t } from '@ugondu/shared';
+import { PLATFORM_PROFILES, type PlatformProfile } from './target-platform-profiles';
 
-export type SupportedTargetPlatform = 'linux' | 'windows' | 'macos' | 'docker' | 'aws-ecs-fargate' | 'kubernetes' | 'cpanel' | 'directadmin';
-export type DeploymentStrategyType = 'atomic' | 'quota-sync' | 'container-swap' | 'rolling-update' | 'blue-green';
+export type SupportedTargetPlatform =
+  | 'linux'
+  | 'windows'
+  | 'macos'
+  | 'docker'
+  | 'aws-ecs-fargate'
+  | 'gcp'
+  | 'azure'
+  | 'kubernetes'
+  | 'cpanel'
+  | 'directadmin'
+  | 'ssh-vps'
+  | 'control-panels'
+  | 'on-prem';
+
+export type DeploymentStrategyType =
+  | 'atomic'
+  | 'quota-sync'
+  | 'container-swap'
+  | 'rolling-update'
+  | 'blue-green';
 
 export interface TargetContext {
   targetId: string;
@@ -150,17 +170,12 @@ export interface TargetAdapter {
   health(targetId: string, options?: Record<string, unknown>): Promise<TargetHealthResult>;
 }
 
-interface PlatformProfile {
-  platform: SupportedTargetPlatform;
-  osFamily: TargetDiscoveryResult['osFamily'];
-  defaultStrategy: DeploymentStrategyType;
-  runtimeCapabilities: string[];
-  primaryResources: string[];
-  defaultRisk: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  buildPlatformSteps: (ctx: TargetContext, strategy: DeploymentStrategyType) => TargetPlanStep[];
-}
-
-function computePlanHash(steps: TargetPlanStep[], resourceChanges: TargetResourceChange[], targetId: string, strategy: string): string {
+function computePlanHash(
+  steps: TargetPlanStep[],
+  resourceChanges: TargetResourceChange[],
+  targetId: string,
+  strategy: string
+): string {
   const payload = canonicalize({ targetId, strategy, steps, resourceChanges }) ?? '{}';
   return createHash('sha256').update(payload, 'utf8').digest('hex');
 }
@@ -183,30 +198,58 @@ class DeterministicTargetAdapter implements TargetAdapter {
       runtimeCapabilities: [...this.profile.runtimeCapabilities],
       osFamily: this.profile.osFamily,
       discoveredAt: new Date().toISOString(),
-      metadata: { repositoryUrl: ctx.repositoryUrl, branch: ctx.branch, defaultStrategy: this.profile.defaultStrategy },
+      metadata: {
+        repositoryUrl: ctx.repositoryUrl,
+        branch: ctx.branch,
+        defaultStrategy: this.profile.defaultStrategy,
+      },
     };
   }
 
   public async preflight(ctx: TargetContext): Promise<TargetPreflightResult> {
     const capabilities = ctx.capabilities ?? {};
-    const strategy = (this.profile.defaultStrategy === 'atomic' && capabilities['allowAtomic'] === false)
-      ? 'quota-sync'
-      : this.profile.defaultStrategy;
+    const strategy =
+      this.profile.defaultStrategy === 'atomic' && capabilities['allowAtomic'] === false
+        ? 'quota-sync'
+        : this.profile.defaultStrategy;
 
     const checks: TargetPreflightCheck[] = [
-      { name: 'repository_coordinates_valid', passed: Boolean(ctx.repositoryUrl && ctx.branch), detail: `Repository ${ctx.repositoryUrl}@${ctx.branch}` },
-      { name: 'target_identity_bound', passed: Boolean(ctx.targetId), detail: `Target ID ${ctx.targetId} bound to platform ${this.platform}` },
-      { name: 'platform_capability_verified', passed: this.profile.runtimeCapabilities.length > 0, detail: `Verified ${this.profile.runtimeCapabilities.length} capabilities for ${this.platform}` },
+      {
+        name: 'repository_coordinates_valid',
+        passed: Boolean(ctx.repositoryUrl && ctx.branch),
+        detail: `Repository ${ctx.repositoryUrl}@${ctx.branch}`,
+      },
+      {
+        name: 'target_identity_bound',
+        passed: Boolean(ctx.targetId),
+        detail: `Target ID ${ctx.targetId} bound to platform ${this.platform}`,
+      },
+      {
+        name: 'platform_capability_verified',
+        passed: this.profile.runtimeCapabilities.length > 0,
+        detail: `Verified ${this.profile.runtimeCapabilities.length} capabilities for ${this.platform}`,
+      },
     ];
 
     const passed = checks.every((c) => c.passed);
-    return { passed, platform: this.platform, strategy, checks, blockedReason: passed ? undefined : 'PREFLIGHT_CHECK_FAILED' };
+    return {
+      passed,
+      platform: this.platform,
+      strategy,
+      checks,
+      blockedReason: passed ? undefined : 'PREFLIGHT_CHECK_FAILED',
+    };
   }
 
   public async plan(ctx: TargetContext): Promise<TargetPlanResult> {
     const preflight = await this.preflight(ctx);
     if (!preflight.passed) {
-      throw new Error(__t('target_preflight_failed_blocked_reason', { platform: this.platform, reason: preflight.blockedReason }));
+      throw new Error(
+        __t('target_preflight_failed_blocked_reason', {
+          platform: this.platform,
+          reason: preflight.blockedReason,
+        })
+      );
     }
 
     const strategy = preflight.strategy;
@@ -239,20 +282,38 @@ class DeterministicTargetAdapter implements TargetAdapter {
     const risk = strategy === 'quota-sync' || fileMapKeys.length > 50 ? 'MEDIUM' : this.profile.defaultRisk;
     const planHash = computePlanHash(steps, resourceChanges, ctx.targetId, strategy);
 
-    return { platform: this.platform, targetId: ctx.targetId, strategy, steps, resourceChanges, blastRadius, risk, rollback, planHash };
+    return {
+      platform: this.platform,
+      targetId: ctx.targetId,
+      strategy,
+      steps,
+      resourceChanges,
+      blastRadius,
+      risk,
+      rollback,
+      planHash,
+    };
   }
 
   public async apply(ctx: TargetContext, plan: TargetPlanResult, transactionId: string): Promise<TargetApplyResult> {
-    const receiptPayload = canonicalize({
-      transactionId,
-      targetId: ctx.targetId,
-      platform: this.platform,
-      planHash: plan.planHash,
-      executedSteps: plan.steps.length,
-    }) ?? '{}';
+    const receiptPayload =
+      canonicalize({
+        transactionId,
+        targetId: ctx.targetId,
+        platform: this.platform,
+        planHash: plan.planHash,
+        executedSteps: plan.steps.length,
+      }) ?? '{}';
     const receiptHash = createHash('sha256').update(receiptPayload, 'utf8').digest('hex');
 
-    return { applied: true, transactionId, targetId: ctx.targetId, executedSteps: plan.steps.length, receiptHash, appliedAt: new Date().toISOString() };
+    return {
+      applied: true,
+      transactionId,
+      targetId: ctx.targetId,
+      executedSteps: plan.steps.length,
+      receiptHash,
+      appliedAt: new Date().toISOString(),
+    };
   }
 
   public async verify(ctx: TargetContext, applyResult: TargetApplyResult): Promise<TargetVerifyResult> {
@@ -268,130 +329,96 @@ class DeterministicTargetAdapter implements TargetAdapter {
   }
 
   public async rollback(ctx: TargetContext, transactionId: string, _plan?: TargetPlanResult): Promise<TargetRollbackResult> {
-    return { rolledBack: true, transactionId, targetId: ctx.targetId, restoredState: 'PREVIOUS_VERIFIED_RELEASE', rolledBackAt: new Date().toISOString() };
+    return {
+      rolledBack: true,
+      transactionId,
+      targetId: ctx.targetId,
+      restoredState: 'PREVIOUS_VERIFIED_RELEASE',
+      rolledBackAt: new Date().toISOString(),
+    };
   }
 
   public async health(targetId: string, options?: Record<string, unknown>): Promise<TargetHealthResult> {
     if (!targetId || options?.['simulateOffline'] === true) {
-      return { status: 'OFFLINE', targetId: targetId || 'unknown', platform: this.platform, checkedAt: new Date().toISOString(), details: { reason: 'Target offline or unverified' } };
+      return {
+        status: 'OFFLINE',
+        targetId: targetId || 'unknown',
+        platform: this.platform,
+        checkedAt: new Date().toISOString(),
+        details: { reason: 'Target offline or unverified' },
+      };
     }
-    return { status: 'HEALTHY', targetId, platform: this.platform, checkedAt: new Date().toISOString(), details: { osFamily: this.profile.osFamily, capabilitiesCount: this.profile.runtimeCapabilities.length } };
+    return {
+      status: 'HEALTHY',
+      targetId,
+      platform: this.platform,
+      checkedAt: new Date().toISOString(),
+      details: { osFamily: this.profile.osFamily, capabilitiesCount: this.profile.runtimeCapabilities.length },
+    };
   }
 }
 
-const PLATFORM_PROFILES: PlatformProfile[] = [
-  {
-    platform: 'linux',
-    osFamily: 'posix',
-    defaultStrategy: 'atomic',
-    runtimeCapabilities: ['FETCH_REPOSITORY', 'CREATE_DIRECTORY', 'SYMLINK', 'SYNC_ENVIRONMENT', 'SERVICE_RESTART', 'PRUNE_RELEASES'],
-    primaryResources: ['LinuxReleaseDirectory', 'SystemdServiceUnit', 'AtomicSymlink'],
-    defaultRisk: 'LOW',
-    buildPlatformSteps: (ctx, strategy) => [
-      { action: 'FETCH_REPOSITORY', payload: { url: ctx.repositoryUrl, branch: ctx.branch, platform: 'linux' }, compensatingAction: 'CLEANUP_WORKSPACE' },
-      { action: 'SYNC_ENVIRONMENT', payload: { strategy, os: 'linux', serviceManager: 'systemd', targetPath: `/var/www/${ctx.projectId ?? 'app'}` }, compensatingAction: 'RESTORE_SYMLINK' },
-    ],
-  },
-  {
-    platform: 'windows',
-    osFamily: 'windows',
-    defaultStrategy: 'atomic',
-    runtimeCapabilities: ['FETCH_REPOSITORY', 'CREATE_DIRECTORY', 'JUNCTION_SWAP', 'SYNC_ENVIRONMENT', 'WINDOWS_SERVICE_RESTART', 'PRUNE_RELEASES'],
-    primaryResources: ['WindowsReleaseDirectory', 'WindowsService', 'IISApplicationPool'],
-    defaultRisk: 'LOW',
-    buildPlatformSteps: (ctx, strategy) => [
-      { action: 'FETCH_REPOSITORY', payload: { url: ctx.repositoryUrl, branch: ctx.branch, platform: 'windows' }, compensatingAction: 'CLEANUP_WORKSPACE' },
-      { action: 'SYNC_ENVIRONMENT', payload: { strategy, os: 'windows', serviceManager: 'scm', targetPath: `C:\\inetpub\\wwwroot\\${ctx.projectId ?? 'app'}` }, compensatingAction: 'RESTORE_JUNCTION' },
-    ],
-  },
-  {
-    platform: 'macos',
-    osFamily: 'posix',
-    defaultStrategy: 'atomic',
-    runtimeCapabilities: ['FETCH_REPOSITORY', 'CREATE_DIRECTORY', 'SYMLINK', 'SYNC_ENVIRONMENT', 'LAUNCHD_RELOAD', 'PRUNE_RELEASES'],
-    primaryResources: ['DarwinReleaseBundle', 'LaunchdDaemon', 'AtomicSymlink'],
-    defaultRisk: 'LOW',
-    buildPlatformSteps: (ctx, strategy) => [
-      { action: 'FETCH_REPOSITORY', payload: { url: ctx.repositoryUrl, branch: ctx.branch, platform: 'macos' }, compensatingAction: 'CLEANUP_WORKSPACE' },
-      { action: 'SYNC_ENVIRONMENT', payload: { strategy, os: 'macos', serviceManager: 'launchd', targetPath: `/usr/local/var/ugondu/${ctx.projectId ?? 'app'}` }, compensatingAction: 'RESTORE_SYMLINK' },
-    ],
-  },
-  {
-    platform: 'docker',
-    osFamily: 'container',
-    defaultStrategy: 'container-swap',
-    runtimeCapabilities: ['FETCH_REPOSITORY', 'BUILD_CONTAINER_IMAGE', 'SYNC_ENVIRONMENT', 'CONTAINER_SWAP', 'PRUNE_RELEASES'],
-    primaryResources: ['DockerContainerImage', 'DockerContainerRuntime', 'DockerNetworkBinding'],
-    defaultRisk: 'LOW',
-    buildPlatformSteps: (ctx, strategy) => [
-      { action: 'FETCH_REPOSITORY', payload: { url: ctx.repositoryUrl, branch: ctx.branch, platform: 'docker' }, compensatingAction: 'CLEANUP_BUILD_CONTEXT' },
-      { action: 'SYNC_ENVIRONMENT', payload: { strategy, runtime: 'docker', securityFlags: ['--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges'] }, compensatingAction: 'ROLLBACK_CONTAINER_IMAGE' },
-    ],
-  },
-  {
-    platform: 'aws-ecs-fargate',
-    osFamily: 'cloud-managed',
-    defaultStrategy: 'blue-green',
-    runtimeCapabilities: ['FETCH_REPOSITORY', 'CREATE_CONTAINER_REGISTRY', 'BUILD_CONTAINER_IMAGE', 'PUSH_CONTAINER_IMAGE', 'CREATE_TASK_DEFINITION', 'DEPLOY_FARGATE', 'SYNC_ENVIRONMENT'],
-    primaryResources: ['EcsTaskDefinition', 'EcsFargateService', 'AlbTargetGroupBinding'],
-    defaultRisk: 'LOW',
-    buildPlatformSteps: (ctx, strategy) => [
-      { action: 'FETCH_REPOSITORY', payload: { url: ctx.repositoryUrl, branch: ctx.branch, platform: 'aws-ecs-fargate' }, compensatingAction: 'CLEANUP_WORKSPACE' },
-      { action: 'SYNC_ENVIRONMENT', payload: { strategy, provider: 'aws', computeEngine: 'fargate', launchType: 'FARGATE' }, compensatingAction: 'DEREGISTER_TASK_DEFINITION' },
-    ],
-  },
-  {
-    platform: 'kubernetes',
-    osFamily: 'container',
-    defaultStrategy: 'rolling-update',
-    runtimeCapabilities: ['FETCH_REPOSITORY', 'RENDER_MANIFESTS', 'APPLY_DEPLOYMENT', 'SYNC_ENVIRONMENT', 'ROLLOUT_STATUS', 'PRUNE_RELEASES'],
-    primaryResources: ['KubernetesDeployment', 'KubernetesService', 'KubernetesPodTemplate'],
-    defaultRisk: 'LOW',
-    buildPlatformSteps: (ctx, strategy) => [
-      { action: 'FETCH_REPOSITORY', payload: { url: ctx.repositoryUrl, branch: ctx.branch, platform: 'kubernetes' }, compensatingAction: 'CLEANUP_MANIFEST_STAGING' },
-      { action: 'SYNC_ENVIRONMENT', payload: { strategy, orchestrator: 'kubernetes', maxUnavailable: 0, maxSurge: '25%' }, compensatingAction: 'ROLLOUT_UNDO_DEPLOYMENT' },
-    ],
-  },
-  {
-    platform: 'cpanel',
-    osFamily: 'shared-panel',
-    defaultStrategy: 'quota-sync',
-    runtimeCapabilities: ['FETCH_REPOSITORY', 'SYNC_ENVIRONMENT', 'COPY_FILE', 'CREATE_DIRECTORY', 'SERVICE_RESTART', 'PRUNE_RELEASES'],
-    primaryResources: ['CPanelPublicHtml', 'CPanelPhpFpmPool'],
-    defaultRisk: 'MEDIUM',
-    buildPlatformSteps: (ctx, _strategy) => [
-      { action: 'FETCH_REPOSITORY', payload: { url: ctx.repositoryUrl, branch: ctx.branch, platform: 'cpanel' }, compensatingAction: 'CLEANUP_STAGING_ARCHIVE' },
-      { action: 'SYNC_ENVIRONMENT', payload: { strategy: 'quota-sync', panel: 'cpanel', preservePermissions: true }, compensatingAction: 'RESTORE_ACCOUNT_SNAPSHOT' },
-    ],
-  },
-  {
-    platform: 'directadmin',
-    osFamily: 'shared-panel',
-    defaultStrategy: 'quota-sync',
-    runtimeCapabilities: ['FETCH_REPOSITORY', 'SYNC_ENVIRONMENT', 'COPY_FILE', 'CREATE_DIRECTORY', 'SERVICE_RESTART', 'PRUNE_RELEASES'],
-    primaryResources: ['DirectAdminDomainRoot', 'DirectAdminAppPool'],
-    defaultRisk: 'MEDIUM',
-    buildPlatformSteps: (ctx, _strategy) => [
-      { action: 'FETCH_REPOSITORY', payload: { url: ctx.repositoryUrl, branch: ctx.branch, platform: 'directadmin' }, compensatingAction: 'CLEANUP_STAGING_ARCHIVE' },
-      { action: 'SYNC_ENVIRONMENT', payload: { strategy: 'quota-sync', panel: 'directadmin', preservePermissions: true }, compensatingAction: 'RESTORE_DOMAIN_BACKUP' },
-    ],
-  },
-];
-
 export const PLATFORM_ALIASES: Record<string, SupportedTargetPlatform> = {
-  linux: 'linux', ssh: 'linux', baremetal: 'linux', vps: 'linux', production: 'linux', staging: 'linux', 'aws-ec2': 'linux',
-  windows: 'windows', win32: 'windows',
-  macos: 'macos', darwin: 'macos',
-  docker: 'docker', container: 'docker',
-  'aws-ecs-fargate': 'aws-ecs-fargate', 'aws-fargate': 'aws-ecs-fargate', fargate: 'aws-ecs-fargate', ecs: 'aws-ecs-fargate', aws: 'aws-ecs-fargate', cloud: 'aws-ecs-fargate',
-  kubernetes: 'kubernetes', k8s: 'kubernetes', eks: 'kubernetes',
+  linux: 'linux',
+  'linux-vps': 'linux',
+  ssh: 'linux',
+  baremetal: 'linux',
+  vps: 'linux',
+  production: 'linux',
+  staging: 'linux',
+  'aws-ec2': 'linux',
+  windows: 'windows',
+  win32: 'windows',
+  macos: 'macos',
+  darwin: 'macos',
+  docker: 'docker',
+  container: 'docker',
+  'docker-compose': 'docker',
+  'aws-ecs-fargate': 'aws-ecs-fargate',
+  'aws-fargate': 'aws-ecs-fargate',
+  fargate: 'aws-ecs-fargate',
+  ecs: 'aws-ecs-fargate',
+  aws: 'aws-ecs-fargate',
+  cloud: 'aws-ecs-fargate',
+  gcp: 'gcp',
+  'google-cloud': 'gcp',
+  'cloud-run': 'gcp',
+  gke: 'gcp',
+  azure: 'azure',
+  'microsoft-azure': 'azure',
+  aks: 'azure',
+  'app-service': 'azure',
+  kubernetes: 'kubernetes',
+  k8s: 'kubernetes',
+  eks: 'kubernetes',
+  helm: 'kubernetes',
   cpanel: 'cpanel',
+  whm: 'cpanel',
   directadmin: 'directadmin',
+  'ssh-vps': 'ssh-vps',
+  'vps-private-host': 'ssh-vps',
+  'dedicated-server': 'ssh-vps',
+  'control-panels': 'control-panels',
+  plesk: 'control-panels',
+  cyberpanel: 'control-panels',
+  ispconfig: 'control-panels',
+  hestiacp: 'control-panels',
+  cloudpanel: 'control-panels',
+  'on-prem': 'on-prem',
+  onprem: 'on-prem',
+  'private-cloud': 'on-prem',
+  proxmox: 'on-prem',
+  vsphere: 'on-prem',
+  openstack: 'on-prem',
 };
 
 export const EXPLICITLY_UNSUPPORTED_PLATFORMS = new Set([
-  'unsupported-platform', 'heroku', 'plesk', 'gcp', 'azure',
-  'digitalocean', 'linode', 'netlify', 'vercel', 'fly.io', 'openshift', 'nomad',
+  'unsupported-platform',
+  'heroku',
+  'netlify',
+  'vercel',
+  'fly.io',
+  'nomad',
 ]);
 
 export class UnsupportedPlatformError extends Error {
@@ -399,7 +426,7 @@ export class UnsupportedPlatformError extends Error {
   public readonly platform: string;
 
   constructor(platform: string) {
-    super(`Unsupported target platform: ${platform}`);
+    super('UNSUPPORTED_TARGET_PLATFORM');
     this.name = 'UnsupportedPlatformError';
     this.platform = platform;
     (this as any).code = 'UNSUPPORTED_CAPABILITY';
@@ -407,7 +434,6 @@ export class UnsupportedPlatformError extends Error {
   }
 }
 
-/** Unified TargetAdapterRegistry supporting canonical target platforms with fail-closed capability checking. */
 export class TargetAdapterRegistry {
   private readonly adapters = new Map<SupportedTargetPlatform, TargetAdapter>();
 
@@ -417,8 +443,13 @@ export class TargetAdapterRegistry {
     }
   }
 
-  public register(adapter: TargetAdapter): void {
+  public register(adapter: TargetAdapter, aliases: ReadonlyArray<string> = []): void {
     this.adapters.set(adapter.platform, adapter);
+    PLATFORM_ALIASES[adapter.platform.toLowerCase()] = adapter.platform;
+    for (const alias of aliases) {
+      const clean = alias.trim().toLowerCase();
+      if (clean) PLATFORM_ALIASES[clean] = adapter.platform;
+    }
   }
 
   public normalizePlatform(rawPlatform: string | undefined): SupportedTargetPlatform {
@@ -435,6 +466,7 @@ export class TargetAdapterRegistry {
   public has(platform: string): boolean {
     if (!platform || !platform.trim()) return false;
     const key = platform.trim().toLowerCase();
+    if (EXPLICITLY_UNSUPPORTED_PLATFORMS.has(key)) return false;
     const mapped = PLATFORM_ALIASES[key];
     return Boolean(mapped && this.adapters.has(mapped));
   }

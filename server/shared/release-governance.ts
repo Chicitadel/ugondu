@@ -2,11 +2,11 @@
  * Project        : Ugondu — Universal Deployment Intelligence Platform
  * Module         : Server / Shared / Centralized Release Governance & Discovery
  * File           : release-governance.ts
- * Version        : 1.0.0
+ * Version        : 1.1.0
  * Author         : Ignatus Chika Ujomor & Ujomor Systems Engineering Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2026-12-31
- * Last Modified  : 2026-12-31
+ * Last Modified  : 2027-01-01
  * Classification : ENTERPRISE | INTERNAL
  *
  * Governance:
@@ -19,11 +19,23 @@
  * Standards:
  * - ISO 27001 / SOC 2 Type II / OWASP ASVS / NIST SP 800-53
  *
- * Copyright (c) 2026 Air Roofers SASU. All Rights Reserved.
+ * Copyright (c) 2027 Air Roofers SASU. All Rights Reserved.
  ******************************************************************************/
 
 import * as fs from 'fs';
 import * as path from 'path';
+import {
+  buildCentralizedEditionPricingMatrix,
+  buildRelatedAirRoofersProducts,
+  LOCALIZED_HIGHLIGHTS,
+} from './release-governance-catalog';
+
+export type ProviderQualificationStage =
+  | 'REQUIRED'
+  | 'ADAPTER_IMPLEMENTED'
+  | 'INTEGRATION_TESTED'
+  | 'PHYSICALLY_QUALIFIED'
+  | 'PRODUCTION_QUALIFIED';
 
 export type ProviderQualificationTier =
   | 'PRODUCTION_QUALIFIED'
@@ -35,10 +47,14 @@ export interface AuthoritativeProviderRecord {
   id: string;
   category: 'host_provider' | 'os_architecture' | 'ide_integration';
   platformId: string;
+  productScope: 'REQUIRED' | 'OPTIONAL';
+  qualificationStage: ProviderQualificationStage;
   tier: ProviderQualificationTier;
   qualificationStatus: string;
   supportClaim: string;
   physicalGateVerified: boolean;
+  subProviders?: string[];
+  secureFallbackWorkflow?: string;
   publicClaimRule: string;
 }
 
@@ -46,6 +62,14 @@ export interface AuthoritativeSupportMatrix {
   schemaVersion: string;
   sourceRegistry: string;
   generatedAt: string;
+  qualificationStages: ReadonlyArray<ProviderQualificationStage>;
+  stages: {
+    productionQualified: AuthoritativeProviderRecord[];
+    physicallyQualified: AuthoritativeProviderRecord[];
+    integrationTested: AuthoritativeProviderRecord[];
+    adapterImplemented: AuthoritativeProviderRecord[];
+    requiredScope: AuthoritativeProviderRecord[];
+  };
   productionQualified: AuthoritativeProviderRecord[];
   conditionallySupported: AuthoritativeProviderRecord[];
   adapterAvailable: AuthoritativeProviderRecord[];
@@ -121,6 +145,14 @@ export interface RelatedAirRoofersProduct {
 const SUPPORTED_UAN_LOCALES = [
   'en', 'fr', 'de', 'es', 'it', 'ar', 'pt', 'nl', 'ja', 'ko', 'zh', 'hi',
 ] as const;
+
+export const CANONICAL_QUALIFICATION_STAGES: ReadonlyArray<ProviderQualificationStage> = Object.freeze([
+  'REQUIRED',
+  'ADAPTER_IMPLEMENTED',
+  'INTEGRATION_TESTED',
+  'PHYSICALLY_QUALIFIED',
+  'PRODUCTION_QUALIFIED',
+]);
 
 export function parseSemverTuple(version: string): [number, number, number] {
   const cleaned = String(version || '').trim().replace(/^v/i, '').split('-')[0];
@@ -204,68 +236,6 @@ function normalizeUanLocale(rawLocale?: string): string {
   return (SUPPORTED_UAN_LOCALES as readonly string[]).includes(base) ? base : 'en';
 }
 
-const LOCALIZED_HIGHLIGHTS: Record<string, {
-  subject: string;
-  intro: string;
-  cta: string;
-  items: Array<{ slug: string; title: string; summary: string }>;
-}> = {
-  en: {
-    subject: 'Ugondu Update Available — Safer Status Checks, Clearer Host Support & Smarter Guidance',
-    intro: 'A new Ugondu update is ready. Every improvement below is written in plain everyday language so you can review what changed and open any item for full details.',
-    cta: 'Review Update & Upgrade Now',
-    items: [
-      {
-        slug: 'health-privacy',
-        title: 'Private Server Status Checks',
-        summary: 'Public status links now confirm whether Ugondu is up without revealing internal server names or version details.',
-      },
-      {
-        slug: 'smart-guidance',
-        title: 'Guided Deployment & Recovery Suggestions',
-        summary: 'Ask for plain-English help planning a release, checking server issues, or recovering a broken site while keeping final approval in your hands.',
-      },
-      {
-        slug: 'honest-host-support',
-        title: 'Clear Hosting Support Labels',
-        summary: 'Every hosting provider now shows whether it is fully tested in production, available through an adapter, or planned next.',
-      },
-      {
-        slug: 'language-and-defaults',
-        title: 'Saved Language & Region Preferences',
-        summary: 'Your chosen language, default cloud provider, and region stay safely saved when updating settings.',
-      },
-    ],
-  },
-  fr: {
-    subject: 'Mise à jour Ugondu disponible — Statut protégé, support hébergeurs clair et aide guidée',
-    intro: 'Une nouvelle mise à jour Ugondu est prête. Chaque nouveauté est expliquée simplement afin que vous puissiez comprendre son utilité et lire les détails en un clic.',
-    cta: 'Voir les nouveautés et mettre à jour',
-    items: [
-      {
-        slug: 'health-privacy',
-        title: 'Vérifications de disponibilité plus discrètes',
-        summary: 'Les liens publics confirment que le service fonctionne sans exposer les détails internes du serveur.',
-      },
-      {
-        slug: 'smart-guidance',
-        title: 'Conseils guidés de déploiement et restauration',
-        summary: 'Obtenez des recommandations claires pour préparer une mise en ligne ou réparer un site tout en gardant la décision finale.',
-      },
-      {
-        slug: 'honest-host-support',
-        title: 'Niveaux de prise en charge transparents par hébergeur',
-        summary: 'Chaque plateforme affiche clairement si elle est qualifiée en production, disponible via adaptateur ou prévue.',
-      },
-      {
-        slug: 'language-and-defaults',
-        title: 'Préférences de langue et de région préservées',
-        summary: 'Votre langue, votre hébergeur par défaut et votre région restent enregistrés en toute sécurité.',
-      },
-    ],
-  },
-};
-
 export function getPlainLanguageChangelogHighlights(locale?: string): PlainLanguageHighlight[] {
   const norm = normalizeUanLocale(locale);
   const pack = LOCALIZED_HIGHLIGHTS[norm] ?? LOCALIZED_HIGHLIGHTS.en;
@@ -295,17 +265,8 @@ export function buildUanNotificationBundle(params: {
     locale,
     enforcementAction: policy.action,
     channels: {
-      inApp: {
-        headline: pack.subject,
-        body: pack.intro,
-        ctaLabel: pack.cta,
-        ctaUrl: policy.changelogUrl,
-      },
-      device: {
-        title: pack.subject,
-        body: highlights[0].summary,
-        deepLink: policy.changelogUrl,
-      },
+      inApp: { headline: pack.subject, body: pack.intro, ctaLabel: pack.cta, ctaUrl: policy.changelogUrl },
+      device: { title: pack.subject, body: highlights[0].summary, deepLink: policy.changelogUrl },
       email: {
         subject: pack.subject,
         intro: pack.intro,
@@ -331,9 +292,40 @@ function findTargetMatrixPath(customRoot?: string): string {
   throw new Error('TARGET_MATRIX_NOT_FOUND');
 }
 
+function inferHostQualificationStage(hp: Record<string, any>): ProviderQualificationStage {
+  const declared = String(hp.qualificationStage || '').trim() as ProviderQualificationStage;
+  if (CANONICAL_QUALIFICATION_STAGES.includes(declared)) {
+    if (declared === 'PRODUCTION_QUALIFIED' && hp.physicalGateVerified !== true) {
+      throw new Error('PRODUCTION_QUALIFIED_REQUIRES_PHYSICAL_GATE');
+    }
+    return declared;
+  }
+  if (hp.qualificationStatus === 'tested' && hp.supportClaim === 'supported' && hp.physicalGateVerified === true) {
+    return 'PRODUCTION_QUALIFIED';
+  }
+  if (hp.physicalGateVerified === true) {
+    return 'PHYSICALLY_QUALIFIED';
+  }
+  if (hp.integrationTested === true || hp.qualificationStatus === 'tested' || hp.qualificationStatus === 'partial') {
+    return 'INTEGRATION_TESTED';
+  }
+  if (hp.adapterImplemented === true) {
+    return 'ADAPTER_IMPLEMENTED';
+  }
+  return 'REQUIRED';
+}
+
 export function deriveAuthoritativeSupportMatrix(customRoot?: string): AuthoritativeSupportMatrix {
   const matrixPath = findTargetMatrixPath(customRoot);
   const raw = JSON.parse(fs.readFileSync(matrixPath, 'utf8'));
+
+  const stages: AuthoritativeSupportMatrix['stages'] = {
+    productionQualified: [],
+    physicallyQualified: [],
+    integrationTested: [],
+    adapterImplemented: [],
+    requiredScope: [],
+  };
 
   const productionQualified: AuthoritativeProviderRecord[] = [];
   const conditionallySupported: AuthoritativeProviderRecord[] = [];
@@ -342,58 +334,76 @@ export function deriveAuthoritativeSupportMatrix(customRoot?: string): Authorita
 
   for (const hp of raw.targets?.hostProviders ?? []) {
     const physicalVerified = Boolean(hp.physicalGateVerified === true);
-    let tier: ProviderQualificationTier = 'PLANNED_OR_UNQUALIFIED';
-    let rule = 'Planned or unverified; must not be advertised as active deployment target.';
+    const stage = inferHostQualificationStage(hp);
+    const productScope: 'REQUIRED' | 'OPTIONAL' = hp.productScope === 'OPTIONAL' ? 'OPTIONAL' : 'REQUIRED';
 
-    if (hp.qualificationStatus === 'tested' && hp.supportClaim === 'supported' && physicalVerified) {
+    let tier: ProviderQualificationTier = 'PLANNED_OR_UNQUALIFIED';
+    let rule = 'Mandatory product scope declared; physical qualification required before production claims.';
+
+    if (stage === 'PRODUCTION_QUALIFIED') {
       tier = 'PRODUCTION_QUALIFIED';
-      rule = 'Physically qualified in hosted gate; eligible for production support claims.';
-      productionQualified.push({
-        id: hp.provider, category: 'host_provider', platformId: hp.platformId, tier,
-        qualificationStatus: hp.qualificationStatus, supportClaim: hp.supportClaim,
-        physicalGateVerified: physicalVerified, publicClaimRule: rule,
-      });
-    } else if (hp.qualificationStatus === 'tested') {
+      rule = 'Full physical gate, operational, and recovery evidence verified; eligible for production support claims.';
+    } else if (stage === 'PHYSICALLY_QUALIFIED' || hp.qualificationStatus === 'tested') {
       tier = 'CONDITIONALLY_SUPPORTED';
-      rule = 'Integration-tested adapter; conditionally supported pending candidate physical host receipt.';
-      conditionallySupported.push({
-        id: hp.provider, category: 'host_provider', platformId: hp.platformId, tier,
-        qualificationStatus: hp.qualificationStatus, supportClaim: hp.supportClaim,
-        physicalGateVerified: physicalVerified, publicClaimRule: rule,
-      });
-    } else if (hp.qualificationStatus === 'partial') {
+      rule = 'Adapter integration-tested across all 8 lifecycle operations; full production sign-off pending physical host receipts.';
+    } else if (stage === 'INTEGRATION_TESTED' || stage === 'ADAPTER_IMPLEMENTED') {
       tier = 'ADAPTER_AVAILABLE';
-      rule = 'Adapter implemented; physical host cutover and rollback receipts pending.';
-      adapterAvailable.push({
-        id: hp.provider, category: 'host_provider', platformId: hp.platformId, tier,
-        qualificationStatus: hp.qualificationStatus, supportClaim: hp.supportClaim,
-        physicalGateVerified: physicalVerified, publicClaimRule: rule,
-      });
-    } else {
-      plannedOrUnqualified.push({
-        id: hp.provider, category: 'host_provider', platformId: hp.platformId, tier,
-        qualificationStatus: hp.qualificationStatus, supportClaim: hp.supportClaim,
-        physicalGateVerified: false, publicClaimRule: rule,
-      });
+      rule = 'Adapter implemented and lifecycle integration-tested; live physical host receipts required before production claims.';
     }
+
+    const rec: AuthoritativeProviderRecord = {
+      id: hp.provider,
+      category: 'host_provider',
+      platformId: hp.platformId,
+      productScope,
+      qualificationStage: stage,
+      tier,
+      qualificationStatus: hp.qualificationStatus,
+      supportClaim: hp.supportClaim,
+      physicalGateVerified: physicalVerified,
+      subProviders: Array.isArray(hp.subProviders) ? hp.subProviders : undefined,
+      secureFallbackWorkflow: typeof hp.secureFallbackWorkflow === 'string' ? hp.secureFallbackWorkflow : undefined,
+      publicClaimRule: rule,
+    };
+
+    if (stage === 'PRODUCTION_QUALIFIED') stages.productionQualified.push(rec);
+    else if (stage === 'PHYSICALLY_QUALIFIED') stages.physicallyQualified.push(rec);
+    else if (stage === 'INTEGRATION_TESTED') stages.integrationTested.push(rec);
+    else if (stage === 'ADAPTER_IMPLEMENTED') stages.adapterImplemented.push(rec);
+    else stages.requiredScope.push(rec);
+
+    if (tier === 'PRODUCTION_QUALIFIED') productionQualified.push(rec);
+    else if (tier === 'CONDITIONALLY_SUPPORTED') conditionallySupported.push(rec);
+    else if (tier === 'ADAPTER_AVAILABLE') adapterAvailable.push(rec);
+    else plannedOrUnqualified.push(rec);
   }
 
   for (const osTarget of raw.targets?.osArchitectures ?? []) {
     const native = Boolean(osTarget.nativeExecutionVerified === true);
-    if (osTarget.qualificationStatus === 'tested' && native) {
-      productionQualified.push({
-        id: osTarget.target, category: 'os_architecture', platformId: osTarget.platformId,
-        tier: 'PRODUCTION_QUALIFIED', qualificationStatus: osTarget.qualificationStatus,
-        supportClaim: osTarget.supportClaim, physicalGateVerified: true,
-        publicClaimRule: 'Native runner execution verified in hosted CI.',
-      });
+    const stage: ProviderQualificationStage =
+      osTarget.qualificationStatus === 'tested' && native ? 'PRODUCTION_QUALIFIED' : 'INTEGRATION_TESTED';
+    const tier: ProviderQualificationTier =
+      stage === 'PRODUCTION_QUALIFIED' ? 'PRODUCTION_QUALIFIED' : 'CONDITIONALLY_SUPPORTED';
+    const rec: AuthoritativeProviderRecord = {
+      id: osTarget.target,
+      category: 'os_architecture',
+      platformId: osTarget.platformId,
+      productScope: 'REQUIRED',
+      qualificationStage: stage,
+      tier,
+      qualificationStatus: osTarget.qualificationStatus,
+      supportClaim: osTarget.supportClaim,
+      physicalGateVerified: native,
+      publicClaimRule: native
+        ? 'Native runner execution verified in hosted CI.'
+        : 'Cross-compiled binary verified; native hardware gate pending.',
+    };
+    if (stage === 'PRODUCTION_QUALIFIED') {
+      stages.productionQualified.push(rec);
+      productionQualified.push(rec);
     } else {
-      conditionallySupported.push({
-        id: osTarget.target, category: 'os_architecture', platformId: osTarget.platformId,
-        tier: 'CONDITIONALLY_SUPPORTED', qualificationStatus: osTarget.qualificationStatus,
-        supportClaim: osTarget.supportClaim, physicalGateVerified: false,
-        publicClaimRule: 'Cross-compiled binary verified; native hardware gate pending.',
-      });
+      stages.integrationTested.push(rec);
+      conditionallySupported.push(rec);
     }
   }
 
@@ -401,6 +411,8 @@ export function deriveAuthoritativeSupportMatrix(customRoot?: string): Authorita
     schemaVersion: String(raw.schemaVersion || '1.0.0'),
     sourceRegistry: 'config/qualification/target-matrix.json',
     generatedAt: new Date().toISOString(),
+    qualificationStages: CANONICAL_QUALIFICATION_STAGES,
+    stages,
     productionQualified,
     conditionallySupported,
     adapterAvailable,
@@ -409,56 +421,9 @@ export function deriveAuthoritativeSupportMatrix(customRoot?: string): Authorita
 }
 
 export function getCentralizedEditionPricingMatrix(): CentralizedEditionPriceItem[] {
-  const authority = 'https://billing.airroofers.eu/api/v1/catalog?product=ugondu';
-  const baseCart = 'https://billing.airroofers.eu/checkout?product=ugondu';
-  return [
-    {
-      editionId: 'free', displayName: 'Free', aerobillPlanCode: 'PLN_UGONDU_FREE',
-      currency: 'EUR', billingCycleDays: 30, serverAuthorityUrl: authority, referencePriceEur: 0,
-      cartCheckoutUrl: `${baseCart}&edition=free&mode=activate`,
-      preventDuplicateActiveSubscription: true, activeSubscriberPolicy: 'EXTEND_OR_UPGRADE_ONLY',
-      capabilitiesSummary: 'Local CLI diagnostics (doctor), offline plan preview, single-project permission check & 12 CLI locales.',
-    },
-    {
-      editionId: 'starter', displayName: 'Starter', aerobillPlanCode: 'PLN_UGONDU_STARTER',
-      currency: 'EUR', billingCycleDays: 30, serverAuthorityUrl: authority, referencePriceEur: 19,
-      cartCheckoutUrl: `${baseCart}&edition=starter&mode=subscribe_or_extend`,
-      preventDuplicateActiveSubscription: true, activeSubscriberPolicy: 'EXTEND_OR_UPGRADE_ONLY',
-      capabilitiesSummary: 'Single-operator AWS qualified delivery plus adapter-supported VPS/container workflows & atomic rollback.',
-    },
-    {
-      editionId: 'pro', displayName: 'Pro', aerobillPlanCode: 'PLN_UGONDU_PRO',
-      currency: 'EUR', billingCycleDays: 30, serverAuthorityUrl: authority, referencePriceEur: 49,
-      cartCheckoutUrl: `${baseCart}&edition=pro&mode=subscribe_or_extend`,
-      preventDuplicateActiveSubscription: true, activeSubscriberPolicy: 'EXTEND_OR_UPGRADE_ONLY',
-      capabilitiesSummary: 'Multi-environment pipelines, drift detection (DEISE), durable restoration (URRE), V9 policy-pack compilation & signed receipts.',
-    },
-    {
-      editionId: 'team', displayName: 'Team', aerobillPlanCode: 'PLN_UGONDU_TEAM',
-      currency: 'EUR', billingCycleDays: 30, serverAuthorityUrl: authority, referencePriceEur: 149,
-      cartCheckoutUrl: `${baseCart}&edition=team&mode=subscribe_or_extend`,
-      preventDuplicateActiveSubscription: true, activeSubscriberPolicy: 'EXTEND_OR_UPGRADE_ONLY',
-      capabilitiesSummary: 'Concurrent multi-operator lease fencing, shared environment locks, delegated approvals & CI release automation.',
-    },
-    {
-      editionId: 'enterprise', displayName: 'Enterprise', aerobillPlanCode: 'PLN_UGONDU_ENTERPRISE',
-      currency: 'EUR', billingCycleDays: 30, serverAuthorityUrl: authority, referencePriceEur: 499,
-      cartCheckoutUrl: `${baseCart}&edition=enterprise&mode=subscribe_or_extend`,
-      preventDuplicateActiveSubscription: true, activeSubscriberPolicy: 'EXTEND_OR_UPGRADE_ONLY',
-      capabilitiesSummary: 'Dedicated customer KMS trust roots, IAM Access Analyzer gates, private plugin registries & enterprise compliance SLA.',
-    },
-  ];
+  return buildCentralizedEditionPricingMatrix();
 }
 
 export function getRelatedAirRoofersProducts(): RelatedAirRoofersProduct[] {
-  return [
-    { productId: 'prod_akpati', slug: 'akpati', name: 'Akpati: Pro Camera & Studio', category: 'Computational Imaging & Field Evidence', summary: 'Computational magnification camera, Live Event Director, and SHA-256 field media custody.', url: 'https://akpati.io/', docsUrl: 'https://support.airroofers.eu/docs/akpati/' },
-    { productId: 'prod_nein', slug: 'nein', name: 'NEIN Civic: Election Integrity', category: 'Civic Transparency & Verification', summary: 'Polling unit lookup, cryptographic result-sheet evidence capture, and multi-source tally reconciliation.', url: 'https://nein-civic.org/', docsUrl: 'https://nein-civic.org/orientation' },
-    { productId: 'prod_dumcholu', slug: 'dumcholu', name: 'Dumcholu', category: 'Cross-Border Opportunity & Mobility', summary: 'Country-adaptive administrative guides, opportunity discovery, and structured workflow checklists.', url: 'https://dumcholu.com/', docsUrl: 'https://support.airroofers.eu/docs/dumcholu/' },
-    { productId: 'prod_wazobiakey', slug: 'wazobiakey', name: 'WazobiaKey', category: 'Multilingual Input Systems', summary: 'Precision Nigerian and international multilingual keyboard across Android and iOS.', url: 'https://airroofers.eu/?page=products#wazobiakey', docsUrl: 'https://support.airroofers.eu/docs/wazobiakey/' },
-    { productId: 'prod_azerty_plus', slug: 'azerty-plus', name: 'AZERTY+', category: 'Multilingual Input Systems', summary: 'Enhanced French and European typographic AZERTY keyboard for mobile and desktop workflows.', url: 'https://airroofers.eu/?page=products#azerty-plus', docsUrl: 'https://support.airroofers.eu/docs/azerty-plus/' },
-    { productId: 'prod_ukwuanikey', slug: 'ukwuanikey', name: 'UkwuaniKey', category: 'Multilingual Input Systems', summary: 'Dedicated tonal diacritic and orthographic keyboard for Ukwuani and regional languages.', url: 'https://airroofers.eu/?page=products#ukwuanikey', docsUrl: 'https://support.airroofers.eu/docs/ukwuanikey/' },
-    { productId: 'prod_mandatag', slug: 'mandatag', name: 'Mandatag', category: 'Entitlement & Cryptographic Licensing', summary: 'Fail-closed Ed25519 capability verification and license governance across all Air Roofers products.', url: 'https://license.airroofers.eu/public/verify', docsUrl: 'https://support.airroofers.eu/docs/mandatag/' },
-    { productId: 'prod_aerobill', slug: 'aerobill', name: 'AeroBill', category: 'Federated Billing & Settlement', summary: 'Multi-currency edition pricing, prepaid credit metering, and signed webhook reconciliation.', url: 'https://billing.airroofers.eu/', docsUrl: 'https://support.airroofers.eu/docs/aerobill/' },
-  ];
+  return buildRelatedAirRoofersProducts();
 }

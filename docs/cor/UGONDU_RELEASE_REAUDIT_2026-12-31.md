@@ -1,4 +1,4 @@
-# Ugondu — Final Release Re-Audit & Qualification Report (`2026-12-31`)
+# Ugondu — Final Release Re-Audit & Qualification Report (`2027-01-01` Revision)
 
 **Disposition:** `PARTIAL — RELEASE BLOCKED (NOT COR CERTIFIED)`  
 **Target:** `Ugondu — Universal Deployment Intelligence Platform / Authorization Intelligence Engine`  
@@ -8,10 +8,14 @@
 
 ---
 
-## 1. Governance Preflight & Workspace Synchronization (`UG-SYNC-001`)
+## 1. Candidate Lineage & Governance Preflight (`UG-SYNC-001`)
 
 - **Canonical Master Prompt (`AR-GOV-COR-001` v1.0.0):** Retrieved and loaded (`31,403` bytes).
 - **Live Governance Checker (`verify_execution_governance.py --workspace`):** `PASS` (`AR-GOV-EXEC-001` v1.6.0, `AR-GOV-UX-001` v1.1.1, `AR-STD-EXC-001` v1.0.0, `AR-DOC-COR-001` v1.0.0, `AR-DOC-COVERAGE-001` v1.0.0).
+- **Candidate Revision Lineage on PR `#117`:**
+  1. `4661e9a86b0a17eeed96de01101672e3f083c7ce` — Consolidated security/disclosure, CLI/locale, 9-workflow intelligence, centralized governance (`updater`, `UAN`, `AeroBill` pricing, `GPR` discovery); passed `ai-live-canary` (`53054997106`) and full 17-job `workflow_dispatch` `Ugondu CI/CD Pipeline` (`53055000493`, including Docker image validation and `FED-007` Live AeroBill/Mandatag federation gate `11/11`).
+  2. `2560ec631d3abd85aefd4c49e5c5060ddd4df4f4` — Added centralized `480ms` mobile `tap-down long-press` Explainer SDK (`v1.1.0` + `SRBC` sync); passed all 5 PR workflows (`53060626491`, `53060626561`, `53060626497`, `53060626485`, `53060626521`) and `ai-live-canary` (`53060622281`, `30` discovered / `14` qualified active models, artifact `18369466666`), while `workflow_dispatch` `ci.yml` had not yet been re-run on `2560ec63`.
+  3. **Current Revision (`2027-01-01` Universal 13-Family Scope & 5-Stage Governance Remediation):** Implements the provider-neutral universal execution layer covering all **13 mandatory platform/host families**, upgrades `config/qualification/target-matrix.json` and `config/qualification/platform-matrix.json` to the **5-stage progression model** (`REQUIRED`, `ADAPTER_IMPLEMENTED`, `INTEGRATION_TESTED`, `PHYSICALLY_QUALIFIED`, `PRODUCTION_QUALIFIED`), aligns cross-repository Air Roofers catalogues ([platform-core PR #171](https://github.com/Chicitadel/platform-core/pull/171) at `1fb614f1` and [airroofers.eu PR #103](https://github.com/Chicitadel/airroofers.eu/pull/103) at `9dfec1bd`), remediates Honor 90 header logo contrast & pure-French matrix localization, and runs exact-head PR CI, full `workflow_dispatch` `ci.yml` (Docker + `11/11` Live Federation), and `ai-live-canary` on this exact head commit.
 - **Corporate Attribution, Tokenization, Repository & Microservices Conformance:**
   - `npm run verify:attribution`: `PASS` (`0` prohibited phrases across tracked files)
   - `npm run verify:t03`: `COMPLIANT (PASS)` (`0` raw string violations, `0` missing tokens)
@@ -21,38 +25,65 @@
 
 ---
 
-## 2. Workstream-by-Workstream Verification Matrix
+## 2. Universal 13-Family Execution Layer & 5-Stage Qualification Matrix (`UG-PLAT-001` Scope Correction)
+
+Universal platform/host support is treated as a **mandatory product requirement** (`productScope: "REQUIRED"` across all 13 families in `config/qualification/target-matrix.json`), while strictly distinguishing actual qualification evidence across five progression stages:
+
+1. `REQUIRED` — Mandatory product scope.
+2. `ADAPTER_IMPLEMENTED` — Working provider adapter exists.
+3. `INTEGRATION_TESTED` — Provider integration & contract tests pass across all 8 lifecycle operations.
+4. `PHYSICALLY_QUALIFIED` — Real provider/host operations verified with disposable physical host receipts.
+5. `PRODUCTION_QUALIFIED` — Full operational, KMS signing, and recovery evidence accepted.
+
+### Architectural Capabilities Implemented (`server/engine-core/src/fabric/universal/`)
+- **Capability Discovery (`discover`):** Identifies host, OS, control panel/sub-provider, versions, transports, and granted vs missing permissions (`base-universal-adapter.ts`).
+- **Common 8-Stage Execution Contract:** `discover` → `preflight` → `provision` → `deploy` → `verify` → `repair` → `rollback` → `cleanup` (`universal-execution-contract.ts`, `universal-registry.ts`).
+- **Explicit Capability Negotiation (`negotiate`):** Exposes exact per-operation status (`SUPPORTED`, `CONDITIONAL`, `SECURE_FALLBACK`, `UNSUPPORTED`); **never** silently substitutes unsupported operations. When a control panel or host restricts direct API automation, Ugondu fails closed unless negotiated `SECURE_FALLBACK` (signed SSH/package atomic archive swap) is explicitly authorized and disclosed (`AUTOMATION_RESTRICTED_NEGOTIATED_SECURE_FALLBACK`).
+- **Security & Cryptographic Receipts:** Least-privilege credential vault references, recursive secret redaction (`redactSensitiveData`), explicit passport + Mandatag authorization checks, and Ed25519 / HMAC-SHA256 signed operation receipts (`verifyOperationReceiptSignature`).
+- **Transactional Recovery:** Pre-deploy snapshot capture (`TransactionalBackupSnapshot`), atomic symlink/junction/revision/slot cutover, and automatic `rollback` + post-rollback `verify` on deployment or verification fault (`executeTransactionalDeployment`).
+- **Pluggable Extensibility:** New standalone hosting providers (`registerProviderAdapter`) and new control panels (`registerControlPanelProfile`) plug in dynamically at runtime without modifying engine core (`universal-execution.spec.ts`).
+
+### Authoritative 13-Family Qualification Status (`config/qualification/target-matrix.json`)
+
+| Family ID | Mandatory Scope Covered | Primary & Fallback Transports | Current Stage | Physical Production Gate |
+| --- | --- | --- | --- | --- |
+| `aws` | VPC, EC2, ECS Fargate, ECR, ALB, RDS, S3, KMS | AWS SDK / IaC | **`PRODUCTION_QUALIFIED`** | Verified (`eu-west-3` Run `50531479686`) |
+| `windows` | Native PowerShell, IIS, Windows Services (`scm`), WinRM, NTFS junction rollback | WinRM / Secure Agent / SSH / Package | **`INTEGRATION_TESTED`** | Physical host receipts pending |
+| `linux` | SSH, `systemd`, Apache, Nginx, PHP-FPM, atomic symlink rollback | SSH / Secure Agent / Package | **`INTEGRATION_TESTED`** | Physical host receipts pending |
+| `macos` | Native Darwin CLI, SSH, `launchd` daemon/agent workflows | SSH / Secure Agent / Package | **`INTEGRATION_TESTED`** | Physical host receipts pending |
+| `gcp` | GCE, Cloud Run, GKE, Cloud Storage, Workload Identity Federation | Google Cloud API / IaC / OCI | **`INTEGRATION_TESTED`** | Physical host receipts pending |
+| `azure` | Virtual Machines, App Service slot swap, AKS, Blob Storage, ARM/Bicep | Azure ARM API / IaC | **`INTEGRATION_TESTED`** | Physical host receipts pending |
+| `kubernetes` | Generic Kubernetes API, Helm, declarative manifests, rollout & `rollout undo` | K8s API / Signed Manifest Bundle | **`INTEGRATION_TESTED`** | Physical cluster receipts pending |
+| `docker` | OCI images, registries, Compose v2 stacks, hardened container lifecycle | OCI Engine / SSH Tarball Swap | **`INTEGRATION_TESTED`** | Compose smoke verified; production host receipt pending |
+| `cpanel` | cPanel UAPI & WHM API v1 (account, domain, files, MySQL, AutoSSL, app) | Native UAPI / SSH Archive Fallback | **`INTEGRATION_TESTED`** | Physical cutover receipts pending |
+| `directadmin` | DirectAdmin `CMD_API_*` JSON (account, domain, files, DB, Let's Encrypt, backup) | Native `CMD_API` / SSH Archive Fallback | **`INTEGRATION_TESTED`** | Physical cutover receipts pending |
+| `ssh-vps` | Provider-neutral VPS, bare-metal & dedicated servers (OVHcloud, Hetzner, DO, Linode, etc.) | SSH / SFTP Signed Bundle | **`INTEGRATION_TESTED`** | Physical cutover receipts pending |
+| `control-panels` | Extensible drivers for **Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel** | Native Panel APIs / SSH Package Fallback | **`INTEGRATION_TESTED`** | Physical panel receipts pending |
+| `on-prem` | Private cloud & on-premises (**mTLS Agent, SSH, WinRM, Proxmox, vSphere, OpenStack, Terraform/Ansible**) | mTLS Agent / IaC / SSH / WinRM / Offline Bundle | **`INTEGRATION_TESTED`** | Physical environment receipts pending |
+
+---
+
+## 3. Workstream-by-Workstream Verification Matrix
 
 | Workstream | Status | Verified Implementation & Evidence | Remaining Production Gate |
 | --- | --- | --- | --- |
 | `UG-SYNC-001` | **CLOSED** | Clean consolidated release branch `PR #117` in `D:\ujomor-platform\products\ugondu`; preflight `PASS`. | None. |
-| `UG-SEC-001` / `UG-SEC-002` | **CODE CLOSED · RUNTIME DEPLOY PENDING** | Minimal JSON-only `/health`, `/health/live`, `/health/ready` (`health-contract.ts` & `.js`); removed `Accept: text/html` `/health` override from `server/engine-core/src/index.ts`; redacted `/v1/metadata` in production (`{ status: 'ok', schemaVersion }`). Live probe of `https://api.ugondu.airroofers.eu/v1/metadata` confirmed production still runs pre-PR-#117 container (`{"service":"engine-core","version":"3.0.0","buildSha":"local-dev",...}`). | Deploy merged candidate to `api.ugondu.airroofers.eu` and re-probe `/health` & `/v1/metadata`. |
-| `UG-CLI-001` / `UG-I18N-001` | **CLOSED** | True 8-tier locale precedence (`SourceConfigFallback` Tier 7), corrupt JSON/IO error propagation, atomic `os.CreateTemp` + `Sync` + `Rename` config persistence (`resolver.go`, `resolver_test.go`), and `~/.ugondu/config.json` / `UGONDU_PROVIDER` / `UGONDU_REGION` precedence (`cli.go`, `cli_test.go`). Hosted Go tests passed across Windows AMD64, Linux AMD64/ARM64, and macOS ARM64/AMD64. | None (re-verified on final head SHA). |
-| `UG-AI-001` | **EXACT-HEAD CANARY EXECUTED** | `prod_ugondu` (`SKU: UGD-DEP-INT`) verified `Active / RELEASED / GENERAL_AVAILABILITY` in GPR (`model:discovery`, `model:inference`, `task:execute`). Live canary & 30-model qualification executed on exact head SHA. | Keep receipt bound to final release SHA. |
-| `UG-AI-002` | **IMPLEMENTED & TESTED** | Added `UgonduWorkflowIntelligenceEngine` (`server/engine-core/src/ai/workflow-intelligence.ts` & `workflow-intelligence.spec.ts`) qualifying all 9 governed workflows (`natural_language_deployment`, `environment_intelligence`, `infrastructure_diagnostics`, `deployment_intelligence`, `security_intelligence`, `recovery_intelligence`, `operational_intelligence`, `documentation_intelligence`, `customer_assistance`) with non-bypassable deterministic execution gates (`proposalOnly: true`, `UNAUTHORIZED_ADMIN` 403 on bypass attempts), truthful provider tier tags, secondary model fallback, and model-free deterministic fallback on credential revocation or quota exhaustion. | Post-deploy production workflow telemetry observation. |
-| Centralized Governance (Updater, UAN, Pricing, Changelog, Discovery) | **IMPLEMENTED & TESTED** | Added `server/shared/release-governance.ts`, `server/engine-core/src/routes/release-governance.ts` (`/v1/governance/update-manifest`, `/uan-notifications`, `/capability-matrix`, `/editions-pricing`, `/changelog`, `/related-products`), `CHANGELOG.md` `[1.0.1-rc.1]` plain-language highlights, `behavior-config.json` (`SRBC`), `capability-matrix.json`, `changelog.json`, AeroBill live catalog pricing sync (`prevent_duplicate=1`), and Air Roofers Global Product Registry related-products discovery (`products.airroofers.eu/products.json`). | Deploy updated `web/ugondu.airroofers.eu/` & `engine-core` after merge approval. |
-| `UG-UX-001` (`AR-GOV-UX-001` v1.1.1 `PSAF-001..PSAF-011` + `TAA`) | **PHYSICAL-DEVICE VERIFIED (WEB GATEWAY)** | Examined on physical **Honor 90 (`REA_NX9`, `1100×2442`)** and **Samsung Galaxy Tab S3 (`SM_T825`, `1536×2048`)**; remediated mobile header height and `scroll-margin-top: 148px`; verified single primary action above the fold, progressive `<details>` workspaces, physical touch `? Explain` (`TAA`, zero hover dependency), and EN/FR live switching (`98/100` — see Section 3). | Re-verify live `https://ugondu.airroofers.eu/` post-deploy. |
-| `UG-PLAT-001` & `UG-DOC-001` | **UGONDU GATEWAY ALIGNED · EXTERNAL CATALOG FOLLOW-UP** | `web/ugondu.airroofers.eu/index.html`, `api/social_preview.php`, `capability-matrix.json`, and `deriveAuthoritativeSupportMatrix()` now derive 4 truthful tiers directly from `config/qualification/target-matrix.json` (`PRODUCTION_QUALIFIED`: AWS & Tier-1 CLI; `CONDITIONALLY_SUPPORTED`: Docker/OCI & Tier-2 CLI; `ADAPTER_AVAILABLE`: DirectAdmin, cPanel, Linux VPS, Kubernetes; `PLANNED_OR_UNQUALIFIED`: GCP, Azure). | Align `SocialShareKitCatalog.php` in `platform-core` (`w06-pc-main`) and deploy `web/ugondu.airroofers.eu/`. |
-| `UG-DIST-001` | **OPEN** | 21-channel manifest validator passes (`CH-00..CH-20`); `v1.0.0` GitHub Release is published. | Independent public consumer installation verification across external marketplaces (Homebrew, APT, DNF, WinGet, Chocolatey, Scoop, Snap, GHCR/Docker Hub/ECR, Alpine, AUR/Nix, Helm/Artifact Hub, Terraform/CFN, Cloud Marketplaces, VS Code/OpenVSX, npm). |
-| `UG-REL-001` | **BLOCKED ON PROTECTED-BRANCH GATES** | Protected OIDC/KMS gates in `.github/workflows/cor.yml` enforce `github.ref == 'refs/heads/main' || 'refs/heads/phase4/production-hardening'` with explicit `run_aws_physical_qualification == true`. | Independent Section 6D review, merge authorization to `main`, AWS Physical Qualification Gate, Live AeroBill/Mandatag federation gate, and Protected KMS COR Release Signing. |
+| `UG-SEC-001` / `UG-SEC-002` | **CODE CLOSED · RUNTIME DEPLOY PENDING** | Minimal JSON-only `/health`, `/health/live`, `/health/ready`; redacted `/v1/metadata` in production (`{ status: 'ok', schemaVersion }`). Live `https://api.ugondu.airroofers.eu/v1/metadata` still serves pre-PR-#117 build until merge & cutover. | Deploy merged candidate to `api.ugondu.airroofers.eu` and re-probe `/health` & `/v1/metadata`. |
+| `UG-CLI-001` / `UG-I18N-001` | **CLOSED** | 8-tier locale precedence, corrupt JSON/IO error propagation, atomic config persistence (`resolver.go`), and provider/region precedence (`cli.go`). Hosted Go matrix passed across Windows/Linux/macOS. | None (re-verified on final head SHA). |
+| `UG-AI-001` / `UG-AI-002` | **IMPLEMENTED & EXACT-HEAD CANARY VERIFIED** | `prod_ugondu` active in GPR; `UgonduWorkflowIntelligenceEngine` implements all 9 proposal-only governed workflows with non-bypassable deterministic gates, sub-provider 5-stage awareness, and model-free fallback. | Keep live canary receipt bound to final release SHA. |
+| Centralized Governance & Product Discovery | **SYNCHRONIZED ACROSS 3 REPOS** | `/v1/governance/update-manifest`, `/uan-notifications`, `/capability-matrix`, `/provider-capabilities`, `/negotiate-capabilities`, `/editions-pricing`, `/changelog`, `/related-products`; cross-repo Ugondu 5-stage discovery aligned in `platform-core` ([PR #171](https://github.com/Chicitadel/platform-core/pull/171), `1fb614f1`) and `airroofers.eu` ([PR #103](https://github.com/Chicitadel/airroofers.eu/pull/103), `9dfec1bd`). | Merge & deploy `ugondu`, `platform-core`, and `airroofers.eu`. |
+| `UG-UX-001` (`AR-GOV-UX-001` v1.1.1 `PSAF-001..011`, `TAA`, Long-Press) | **PHYSICAL-DEVICE VERIFIED (CANDIDATE)** | Verified on physical **Honor 90 (`REA_NX9`, `192.168.1.80:5555`)** and **Samsung Galaxy Tab S3 (`SM_T825`, `7b65eac3`)** including `480ms` tap-down long-press explainer, dark-surface header logo contrast fix, and 100% French localization parity (`98/100` pre-cutover). | Repeat live production UX check after `https://ugondu.airroofers.eu/` deployment. |
+| `UG-PLAT-001` | **ADAPTERS & INTEGRATION SUITE CLOSED · PHYSICAL HOST QUALIFICATION OPEN** | All 13 mandatory families implemented and integration-tested (`universal-execution.spec.ts`, `universal-provider-execution-fabric.test.js`); `assertQualificationStageAtLeast` blocks unverified `PRODUCTION_QUALIFIED` claims. | Execute physical host qualification & capture disposable host receipts across the 12 non-AWS families before promoting them to `PHYSICALLY_QUALIFIED` / `PRODUCTION_QUALIFIED`. |
+| `UG-DIST-001` | **OPEN** | 21-channel manifest validator passes (`CH-00..CH-20`); `v1.0.0` GitHub Release is published. | Independent external consumer installation verification across all claimed package managers and marketplaces. |
+| `UG-REL-001` | **BLOCKED ON REVIEW & PROTECTED GATES** | Protected OIDC/KMS gates in `.github/workflows/cor.yml` enforce `main` / `phase4/production-hardening` branch scope. | Independent Section 6D review on PR `#117`, merge to `main`, AWS Physical Qualification Gate, Protected KMS COR Release Signing, and production runtime verification. |
 
 ---
 
-## 3. Physical-Device UX Assessment (`AR-GOV-UX-001` v1.1.1 — `PSAF-001..PSAF-011`, `TAA`, `SRBC`, `UAN`)
+## 4. Physical-Device UX Evidence (`AR-GOV-UX-001` v1.1.1)
 
-**Physical Devices Examined (`2026-12-31`, `D:\ujomor-platform\_evidence\ugondu-psaf011-2026-12-31\`):**
-1. **Honor 90 (`REA_NX9`, `192.168.1.80:5555`, `1100×2442`):**
-   - `01_honor90_psaf_primary_focus_en.png` — Single primary CTA (`Start with Official v1.0.0 Manual & Bootstrap Guide →`) visible 100% above the fold after recursive compact-header remediation; zero horizontal overflow.
-   - `02_honor90_taa_touch_explainer_and_panels.png` — Progressive disclosure panel `1. Capabilities & Verified Host Qualification Matrix` (`4 Truthful Tiers`) expanded via touch with `scroll-margin-top: 148px` keeping the summary header unobstructed.
-2. **Samsung Galaxy Tab S3 (`SM_T825`, `7b65eac3`, `1536×2048`):**
-   - `02_tabs3_taa_touch_explainer_open.png` — Physical touch tap on `? Explain` opened the plain-language explanation box (`aria-expanded="true"`, zero mouse-hover dependency — `TAA` verified).
-   - `03_tabs3_fr_progressive_touch.png` — Physical touch tap on `FR` + Section 2 (`2. Éditions Commerciales & Tarifs Serveur en Direct`) rendered live EUR pricing (`€0`, `€19`, `€49`, `S'abonner / Prolonger →`) and duplicate-subscription protection notice cleanly across 3 tablet columns.
-
-**100-Point UX Scorecard (`web/ugondu.airroofers.eu` Candidate):**
-- Single Primary Action & Above-the-Fold Focus (`PSAF-001..004`): **20 / 20**
-- Progressive Disclosure & Workspace Grouping (`PSAF-005..008`): **20 / 20**
-- Touch & Keyboard Accessibility / Zero Hover Dependency (`PSAF-009`, `TAA`): **15 / 15**
-- Visual Integrity, Contrast, Zero Clipping/Overflow (`PSAF-010`): **15 / 15**
-- Truthful State, Localization (`EN`/`FR`) & Recovery Clarity (`PSAF-011`): **18 / 20** *(2 points reserved until deployed live on `https://ugondu.airroofers.eu/` and social preview cards re-scraped)*
-- Remote Behaviour (`SRBC`) & Update Awareness (`UAN`): **10 / 10**
-- **Total Candidate UX Score:** **98 / 100** *(honest pre-deployment score; eligible for 100/100 upon production web gateway cutover verification)*.
+- **Baseline PSAF & Tablet Verification (`D:\ujomor-platform\_evidence\ugondu-psaf011-2026-12-31\` & `D:\ujomor-platform\_evidence\longpress-and-fr-locale-2027-01-01\`):**
+  - Honor 90 (`REA_NX9`, `1100×2442`) & Samsung Galaxy Tab S3 (`SM_T825`, `1536×2048`): above-the-fold single primary CTA, progressive `<details>` workspaces, `480ms` mobile tap-down long-press explainer (`AirRoofersExplainer` v1.1.0), and live EN/FR locale switching (`01_honor90_ugondu_longpress_fr_pure.png`, `03_tabs3_fr_progressive_touch.png`).
+- **5-Stage 13-Family Matrix & Recursive Contrast/FR Parity Verification (`D:\ujomor-platform\_evidence\ugondu-universal-13family-2027-01-01\`):**
+  - `01_honor90_ugondu_5stage_13family_en.png` — `5-Stage Matrix · 13 Families`, `Stage 5 · Production-Qualified` (`AWS` & `Native CLI Runtimes`), high-contrast dark-navy header logo chip.
+  - `02_honor90_ugondu_5stage_13family_fr.png` — `Matrice 5 Étapes · 13 Familles`, `Étape 5 · Qualifié Production`, 100% localized French target titles and evidence lines with zero English string leakage.
+- **Candidate UX Scorecard:** **98 / 100** *(2 points reserved for post-cutover live `https://ugondu.airroofers.eu/` & social card verification)*.

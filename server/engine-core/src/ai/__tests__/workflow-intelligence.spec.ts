@@ -157,8 +157,34 @@ describe('UG-AI-002: Governed 9-Workflow Intelligence & Non-Bypass Qualification
       targetProvider: 'gcp',
     });
     expect(gcpProposal.productionQualifiedTarget).toBe(false);
-    expect(gcpProposal.targetProviderTier).toBe('PLANNED_OR_UNQUALIFIED');
-    expect(gcpProposal.recommendation).toContain('QUALIFICATION_TIER_PLANNED_OR_UNQUALIFIED_gcp');
+    expect(gcpProposal.targetProviderTier).toBe('ADAPTER_AVAILABLE');
+    expect(gcpProposal.recommendation).toContain('QUALIFICATION_TIER_ADAPTER_AVAILABLE_gcp');
+
+    const pleskProposal = await engine.propose({
+      workflowId: 'environment_intelligence',
+      tenantId: 'tenant-1',
+      environment: 'production',
+      region: 'eu-west-3',
+      dataClassification: 'internal',
+      objective: 'Evaluate Plesk control panel target',
+      targetProvider: 'plesk',
+    });
+    expect(pleskProposal.productionQualifiedTarget).toBe(false);
+    expect(pleskProposal.targetProviderTier).toBe('ADAPTER_AVAILABLE');
+    expect(pleskProposal.recommendation).toContain('QUALIFICATION_TIER_ADAPTER_AVAILABLE_plesk');
+
+    const unlistedProposal = await engine.propose({
+      workflowId: 'deployment_intelligence',
+      tenantId: 'tenant-1',
+      environment: 'production',
+      region: 'eu-west-3',
+      dataClassification: 'internal',
+      objective: 'Evaluate unlisted external PaaS target',
+      targetProvider: 'heroku',
+    });
+    expect(unlistedProposal.productionQualifiedTarget).toBe(false);
+    expect(unlistedProposal.targetProviderTier).toBe('PLANNED_OR_UNQUALIFIED');
+    expect(unlistedProposal.recommendation).toContain('QUALIFICATION_TIER_PLANNED_OR_UNQUALIFIED_heroku');
   });
 
   it('proves secondary model fallback on retryable timeout and model-free deterministic fallback on missing/revoked credentials & quota enforcement', async () => {

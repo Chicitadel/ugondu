@@ -2,7 +2,7 @@
   "productId": "prod_ugondu",
   "publishedVersion": "1.0.0",
   "candidateVersion": "1.0.1-rc.1",
-  "updatedAt": "2026-12-31T23:45:00Z",
+  "updatedAt": "2027-01-01T02:15:00Z",
   "supportedLocales": ["en", "fr", "de", "es", "it", "ar", "pt", "nl", "ja", "ko", "zh", "hi"],
   "highlights": {
     "en": [
@@ -18,13 +18,13 @@
       },
       {
         "slug": "honest-host-support",
-        "title": "Clear Hosting Support Labels",
-        "summary": "Every cloud and hosting target clearly shows whether it is production-qualified, conditionally supported, available via adapter, or planned."
+        "title": "Clear 5-Stage Universal Hosting Support Labels",
+        "summary": "All 13 mandatory cloud, OS, container, and control-panel families share one unified execution engine and clearly show whether each target is Production-Qualified or Integration-Tested pending physical host receipts."
       },
       {
         "slug": "language-and-defaults",
-        "title": "Saved Language & Region Preferences",
-        "summary": "Your preferred language, default provider, and region stay safely saved across CLI updates."
+        "title": "Saved Language, Region & Mobile Long-Press Explainers",
+        "summary": "Your preferred language, default provider, and region stay safely saved, and mobile users can press-and-hold any control for plain-language help."
       }
     ],
     "fr": [
@@ -40,13 +40,13 @@
       },
       {
         "slug": "honest-host-support",
-        "title": "Niveaux de qualification clairs par hébergeur",
-        "summary": "Chaque plateforme indique clairement si elle est qualifiée en production, supportée sous condition, disponible par adaptateur ou planifiée."
+        "title": "Qualification universelle transparente en 5 étapes",
+        "summary": "Les 13 familles obligatoires (cloud, OS, conteneurs et panneaux web) fonctionnent sur un moteur unifié et affichent clairement leur étape exacte de qualification."
       },
       {
         "slug": "language-and-defaults",
-        "title": "Préférences de langue et de région préservées",
-        "summary": "Votre langue, votre fournisseur par défaut et votre région restent enregistrés de manière fiable."
+        "title": "Préférences de langue et aide mobile par appui prolongé",
+        "summary": "Votre langue et votre région restent enregistrées, et un appui prolongé sur mobile affiche l’explication claire de chaque commande."
       }
     ]
   }

@@ -83,28 +83,25 @@ test('NATIVE-001: evidence is built only from observed records and carries no un
   assert.ok(d.limitation);
   assert.ok(e.tier2CrossCompiledTargets.every((x) => x.nativeExecutionVerified === false));
 
-  // AWS is tested with verified physical gate evidence
+  // AWS is Stage 5 PRODUCTION_QUALIFIED with verified physical gate evidence
   const aws = e.hostProviders.find((p) => p.provider === 'aws');
   assert.equal(aws.matrixStatus, 'tested');
+  assert.equal(aws.qualificationStage, 'PRODUCTION_QUALIFIED');
   assert.equal(aws.classification, 'PHYSICAL_GATE_VERIFIED');
 
-  // Secondary host providers are partial / receipts_pending
-  const secondary = ['directadmin', 'cpanel', 'ssh-vps', 'kubernetes'];
-  for (const name of secondary) {
+  // All 11 partial required host families are Stage 3 INTEGRATION_TESTED with physical receipts pending
+  const integrationPendingPhysical = [
+    'windows', 'linux', 'macos', 'gcp', 'azure', 'kubernetes',
+    'cpanel', 'directadmin', 'ssh-vps', 'control-panels', 'on-prem',
+  ];
+  for (const name of integrationPendingPhysical) {
     const prov = e.hostProviders.find((p) => p.provider === name);
     assert.ok(prov, `Missing host provider in evidence: ${name}`);
+    assert.equal(prov.productScope, 'REQUIRED');
+    assert.equal(prov.qualificationStage, 'INTEGRATION_TESTED');
     assert.equal(prov.matrixStatus, 'partial');
     assert.equal(prov.classification, 'PARTIAL_DISPOSABLE_RECEIPTS_PENDING');
     assert.match(prov.limitation, /receipts are pending/);
-  }
-
-  // Unsupported cloud providers fail closed
-  const unsupported = ['gcp', 'azure'];
-  for (const name of unsupported) {
-    const prov = e.hostProviders.find((p) => p.provider === name);
-    assert.ok(prov, `Missing host provider in evidence: ${name}`);
-    assert.equal(prov.matrixStatus, 'unsupported');
-    assert.equal(prov.classification, 'UNSUPPORTED_FAIL_CLOSED_BY_MATRIX');
   }
 });
 

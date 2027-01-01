@@ -1,44 +1,93 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "sourceRegistry": "config/qualification/target-matrix.json",
-  "updatedAt": "2026-12-31T23:45:00Z",
+  "updatedAt": "2027-01-01T02:26:00Z",
+  "qualificationStages": [
+    "REQUIRED",
+    "ADAPTER_IMPLEMENTED",
+    "INTEGRATION_TESTED",
+    "PHYSICALLY_QUALIFIED",
+    "PRODUCTION_QUALIFIED"
+  ],
   "tiers": [
     {
       "tier": "PRODUCTION_QUALIFIED",
-      "badgeEn": "Production-Qualified",
-      "badgeFr": "Qualifié Production",
+      "stage": "PRODUCTION_QUALIFIED",
+      "badgeEn": "Stage 5 · Production-Qualified",
+      "badgeFr": "Étape 5 · Qualifié Production",
       "targets": [
-        { "id": "aws", "name": "AWS (eu-west-3 OIDC / ECS / ECR / KMS)", "evidence": "Physical Gate & v1.0.0 KMS Run 50531479686" },
-        { "id": "cli-tier1", "name": "Native CLI (Windows AMD64, Linux AMD64, macOS ARM64)", "evidence": "Hosted Native Runner Matrix Verified" }
+        {
+          "id": "aws",
+          "name": "AWS (eu-west-3 OIDC / VPC / EC2 / ECS Fargate / RDS / S3 / KMS)",
+          "nameFr": "AWS (eu-west-3 OIDC / VPC / EC2 / ECS Fargate / RDS / S3 / KMS)",
+          "evidence": "Physical Gate & v1.0.0 KMS Run 50531479686 Verified",
+          "evidenceFr": "Portail physique AWS et signature KMS v1.0.0 (Run 50531479686) vérifiés"
+        },
+        {
+          "id": "cli-tier1",
+          "name": "Native CLI Runtimes (Windows AMD64, Linux AMD64, macOS ARM64)",
+          "nameFr": "Exécutables CLI Natifs (Windows AMD64, Linux AMD64, macOS ARM64)",
+          "evidence": "Hosted Native Runner Matrix Execution Verified",
+          "evidenceFr": "Exécution native vérifiée sur runners hôtes CI"
+        }
       ]
     },
     {
       "tier": "CONDITIONALLY_SUPPORTED",
-      "badgeEn": "Conditionally Supported",
-      "badgeFr": "Support Conditionnel",
+      "stage": "INTEGRATION_TESTED",
+      "badgeEn": "Stage 3 · Integration-Tested (Cloud, Container & Native OS Hosts)",
+      "badgeFr": "Étape 3 · Testé Intégration (Cloud, Conteneurs & Hôtes OS)",
       "targets": [
-        { "id": "docker", "name": "Docker & OCI Compose Stack", "evidence": "Automated Compose Readiness & Smoke Gate Tested" },
-        { "id": "cli-tier2", "name": "Cross-Compiled CLI (Linux ARM64, macOS AMD64)", "evidence": "Cross-Compiled Build Verified" }
+        {
+          "id": "docker",
+          "name": "Docker & OCI (Images, Registries, Compose & Container Swap)",
+          "nameFr": "Docker & OCI (Images, Registres, Compose & Bascule Conteneurs)",
+          "evidence": "8-Operation Lifecycle & Compose Smoke Gate Tested",
+          "evidenceFr": "Cycle complet en 8 opérations et tests Compose vérifiés"
+        },
+        {
+          "id": "gcp-azure-k8s",
+          "name": "Google Cloud (GCE/Cloud Run/GKE), Microsoft Azure (VMs/App Service/AKS) & Kubernetes (K8s API/Helm)",
+          "nameFr": "Google Cloud (GCE/Cloud Run/GKE), Microsoft Azure (VMs/App Service/AKS) & Kubernetes (API K8s/Helm)",
+          "evidence": "Universal Adapter & 8-Operation Integration Suite Passed · Physical Host Receipts Pending",
+          "evidenceFr": "Adaptateur universel et suite d’intégration 8 opérations validés · Reçus physiques en attente"
+        },
+        {
+          "id": "os-hosts",
+          "name": "Windows (PowerShell/IIS/Services/WinRM), Linux (SSH/systemd/Apache/Nginx/PHP) & macOS (SSH/launchd)",
+          "nameFr": "Windows (PowerShell/IIS/Services/WinRM), Linux (SSH/systemd/Apache/Nginx/PHP) & macOS (SSH/launchd)",
+          "evidence": "Universal Adapter & Transactional Rollback Suite Passed · Physical Host Receipts Pending",
+          "evidenceFr": "Adaptateur universel et retour arrière transactionnel validés · Reçus physiques en attente"
+        }
       ]
     },
     {
       "tier": "ADAPTER_AVAILABLE",
-      "badgeEn": "Adapter Available (Receipts Pending)",
-      "badgeFr": "Adaptateur Disponible (Reçus en cours)",
+      "stage": "INTEGRATION_TESTED",
+      "badgeEn": "Stage 3 · Integration-Tested (Control Panels, VPS & On-Premises)",
+      "badgeFr": "Étape 3 · Testé Intégration (Panneaux Web, VPS & Sur Site)",
       "targets": [
-        { "id": "directadmin", "name": "DirectAdmin Shared Hosting Adapter", "evidence": "Adapter & Safety Suite Implemented · Physical Cutover Gate Pending" },
-        { "id": "cpanel", "name": "cPanel Shared Hosting Adapter", "evidence": "Adapter Implemented · Physical Cutover Gate Pending" },
-        { "id": "ssh-vps", "name": "Linux / Private VPS (SSH) Adapter", "evidence": "Adapter Implemented · Physical Cutover Gate Pending" },
-        { "id": "kubernetes", "name": "Kubernetes Cluster Adapter", "evidence": "Adapter & Helm Manifests Implemented · Physical Cluster Gate Pending" }
-      ]
-    },
-    {
-      "tier": "PLANNED_OR_UNQUALIFIED",
-      "badgeEn": "Planned / Not Yet Qualified",
-      "badgeFr": "Planifié / Non Encore Qualifié",
-      "targets": [
-        { "id": "gcp", "name": "Google Cloud (europe-west9)", "evidence": "Bootstrap Safety Guards Present · Physical Qualification Not Executed" },
-        { "id": "azure", "name": "Microsoft Azure (francecentral)", "evidence": "Target Registered · Physical Qualification Not Executed" }
+        {
+          "id": "cpanel-da",
+          "name": "cPanel / WHM & DirectAdmin Shared/Reseller Hosting",
+          "nameFr": "Hébergement Mutualisé / Revendeur cPanel / WHM & DirectAdmin",
+          "evidence": "Native UAPI / CMD_API + Negotiated SSH/Archive Secure Fallback Tested · Physical Cutover Receipts Pending",
+          "evidenceFr": "API natives UAPI / CMD_API + repli sécurisé SSH/archive testés · Reçus physiques en attente"
+        },
+        {
+          "id": "control-panels",
+          "name": "Extensible Control Panels (Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel)",
+          "nameFr": "Panneaux d’Hébergement Extensibles (Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel)",
+          "evidence": "Pluggable Panel Drivers + Restricted-Panel Secure Fallback Tested · Physical Cutover Receipts Pending",
+          "evidenceFr": "Pilotes modulaires + repli sécurisé pour panneaux restreints testés · Reçus physiques en attente"
+        },
+        {
+          "id": "vps-onprem",
+          "name": "VPS / Bare-Metal / Dedicated Servers (SSH) & On-Premises / Private Cloud (mTLS Agent / WinRM / IaC)",
+          "nameFr": "Serveurs VPS / Dédiés (SSH) & Infrastructure Sur Site / Cloud Privé (Agent mTLS / WinRM / IaC)",
+          "evidence": "8-Operation Lifecycle & State-Snapshot Rollback Tested · Physical Host Receipts Pending",
+          "evidenceFr": "Cycle de vie 8 opérations et restauration d’instantanés testés · Reçus physiques en attente"
+        }
       ]
     }
   ]

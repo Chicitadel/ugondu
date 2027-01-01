@@ -105,7 +105,7 @@ function ugondu_social_slogan(string $lang, string $seed): string
             'From shared hosting to multi-cloud: upload, fix, migrate, and restore servers with confidence.',
             'Zero-surprise website deployment, instant rollback, and clean server recovery in one command.',
             'Built for builders who want every release, host migration, and server repair to succeed cleanly.',
-            'Production-qualified on AWS and native CLI, with Docker/OCI support and DirectAdmin, cPanel, VPS, and Kubernetes adapters.',
+            'Production-qualified on AWS and native CLI, and integration-tested across Google Cloud, Azure, Kubernetes, Docker/OCI, cPanel, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS, Windows/Linux/macOS, and On-Premises.',
         ],
         'fr' => [
             'Déployez sereinement, migrez sans stress et restaurez tout site web en production en toute confiance.',
@@ -113,7 +113,7 @@ function ugondu_social_slogan(string $lang, string $seed): string
             'De l’hébergement mutualisé au multi-cloud : publiez, réparez, migrez et restaurez vos serveurs simplement.',
             'Déploiement web sans mauvaise surprise, retour arrière atomique et réparation serveur en une commande.',
             'Conçu pour les équipes qui veulent réussir chaque mise en ligne, migration d’hôte et restauration.',
-            'Qualifié en production sur AWS et CLI natif, avec support Docker/OCI et adaptateurs DirectAdmin, cPanel, VPS et Kubernetes.',
+            'Qualifié en production sur AWS et CLI natif, et testé en intégration sur Google Cloud, Azure, Kubernetes, Docker/OCI, cPanel, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS et Sur Site.',
         ],
         'de' => [
             'Websites ruhig bereitstellen, sicher migrieren und Live-Server jederzeit zuverlässig wiederherstellen.',
@@ -143,12 +143,12 @@ function ugondu_localized_copy(string $lang): array
     $copy = [
         'en' => [
             'title' => 'Ugondu (v1.0.0) — Governed Deployment, Host Migration & Server Recovery | Air Roofers',
-            'summary' => 'Production-qualified on AWS and native Windows/Linux/macOS CLI, conditionally supported on Docker/OCI, with DirectAdmin, cPanel, VPS/SSH, and Kubernetes adapters and planned GCP/Azure targets.',
+            'summary' => 'Universal 13-family deployment engine: Stage 5 Production-Qualified on AWS and native Windows/Linux/macOS CLI, and Stage 3 Integration-Tested across Google Cloud, Microsoft Azure, Kubernetes, Docker/OCI, cPanel/WHM, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS/bare-metal, and On-Premises hosts (pending physical host receipts).',
             'keywords' => 'Ugondu, Air Roofers, governed deployment, DevOps automation, server recovery, host migration, AWS deployment, Docker OCI, DirectAdmin adapter, cPanel adapter, VPS adapter, Kubernetes adapter, atomic rollback',
         ],
         'fr' => [
             'title' => 'Ugondu (v1.0.0) — Déploiement Gouverné, Migration d’Hôte & Restauration Serveur | Air Roofers',
-            'summary' => 'Qualifié en production sur AWS et CLI natif Windows/Linux/macOS, support conditionnel Docker/OCI, adaptateurs DirectAdmin, cPanel, VPS/SSH et Kubernetes, et cibles GCP/Azure planifiées.',
+            'summary' => 'Moteur universel 13 familles : Qualifié Production (Étape 5) sur AWS et CLI natif Windows/Linux/macOS, et Testé en Intégration (Étape 3) sur Google Cloud, Azure, Kubernetes, Docker/OCI, cPanel/WHM, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS et Sur Site (reçus physiques requis).',
             'keywords' => 'Ugondu, Air Roofers, déploiement gouverné, automatisation DevOps, restauration serveur, migration hébergeur, AWS, Docker OCI, adaptateur DirectAdmin, cPanel, VPS, Kubernetes',
         ],
         'de' => [
@@ -270,7 +270,7 @@ $schemaGraph = [
             'name' => 'Ugondu — Universal Deployment Intelligence Platform',
             'applicationCategory' => 'DeveloperApplication',
             'applicationSubCategory' => 'Website Deployment, DevOps Automation, Host Migration & Server Recovery',
-            'operatingSystem' => 'Windows AMD64, Linux AMD64, macOS ARM64 (Production-Qualified Native CLI); Docker/OCI (Conditionally Supported); DirectAdmin, cPanel, Linux VPS, Kubernetes (Adapters Available)',
+            'operatingSystem' => 'Windows AMD64, Linux AMD64, macOS ARM64 (Production-Qualified Native CLI); AWS (Production-Qualified); Windows/Linux/macOS Hosts, GCP, Azure, Kubernetes, Docker/OCI, cPanel/WHM, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS, On-Premises (Integration-Tested)',
             'softwareVersion' => '1.0.0',
             'inLanguage' => $lang,
             'url' => $canonUrl,
@@ -306,8 +306,8 @@ $schemaGraph = [
                     'acceptedAnswer' => [
                         '@type' => 'Answer',
                         'text' => $lang === 'fr'
-                            ? 'AWS (eu-west-3 OIDC/ECS/ECR/KMS) et les binaires CLI natifs Windows/Linux/macOS sont qualifiés en production. Docker/OCI est supporté sous condition, DirectAdmin, cPanel, VPS Linux (SSH) et Kubernetes disposent d’adaptateurs en attente de reçus physiques, et Google Cloud et Azure sont planifiés.'
-                            : 'AWS (eu-west-3 OIDC/ECS/ECR/KMS) and native Windows/Linux/macOS CLI binaries are production-qualified. Docker/OCI Compose is conditionally supported, DirectAdmin, cPanel, Linux VPS (SSH), and Kubernetes have implemented adapters pending candidate physical host receipts, and Google Cloud and Azure are planned targets.',
+                            ? 'AWS (eu-west-3 OIDC/ECS/ECR/KMS) et les binaires CLI natifs Windows/Linux/macOS sont Qualifiés Production (Étape 5). Les hôtes Windows/Linux/macOS, Google Cloud, Microsoft Azure, Kubernetes, Docker/OCI, cPanel/WHM, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS et Sur Site sont Testés en Intégration (Étape 3) avec repli sécurisé négocié, en attente des reçus physiques.'
+                            : 'AWS (eu-west-3 OIDC/ECS/ECR/KMS) and native Windows/Linux/macOS CLI binaries are Stage 5 Production-Qualified. Windows/Linux/macOS hosts, Google Cloud, Microsoft Azure, Kubernetes, Docker/OCI, cPanel/WHM, DirectAdmin, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, VPS/bare-metal, and On-Premises/Private Cloud are Stage 3 Integration-Tested with negotiated secure fallback workflows, pending physical host qualification receipts.',
                     ],
                 ],
                 [

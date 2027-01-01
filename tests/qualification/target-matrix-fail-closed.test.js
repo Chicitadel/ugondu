@@ -269,7 +269,8 @@ test('QUAL-GATE-001: Schema integrity and governance metadata validation', () =>
   const m = gate.matrix;
   assert.strictEqual(m.targets.osArchitectures.length, 5);
   assert.strictEqual(m.targets.ideIntegrations.length, 5);
-  assert.strictEqual(m.targets.hostProviders.length, 8);
+  assert.strictEqual(m.targets.hostProviders.length, 13);
+  assert.deepStrictEqual(m.qualificationStages, ['REQUIRED', 'ADAPTER_IMPLEMENTED', 'INTEGRATION_TESTED', 'PHYSICALLY_QUALIFIED', 'PRODUCTION_QUALIFIED']);
 });
 
 test('QUAL-GATE-002: Tier 1 Native Execution targets strictly recorded and verified', () => {
@@ -356,39 +357,35 @@ test('QUAL-GATE-005: Experimental IDE (vscode) fails closed on unverified capabi
   });
 });
 
-test('QUAL-GATE-006: Explicitly unsupported cloud providers fail closed with UNSUPPORTED_CAPABILITY', () => {
+test('QUAL-GATE-006: Mandatory cloud & host families carry 5-stage progression and block unverified production claims', () => {
   const gate = new TargetMatrixGate();
-  const unsupportedProviders = ['gcp', 'azure'];
-  const operations = ['discover', 'preflight', 'provision', 'verify', 'repair', 'rollback', 'cleanup'];
-
-  for (const provider of unsupportedProviders) {
+  const integrationProviders = ['windows', 'linux', 'macos', 'gcp', 'azure', 'kubernetes', 'cpanel', 'directadmin', 'ssh-vps', 'control-panels', 'on-prem'];
+  const operations = ['discover', 'preflight', 'provision', 'deploy', 'verify', 'repair', 'rollback', 'cleanup'];
+  for (const provider of integrationProviders) {
     const entry = gate.getHostProvider(provider);
-    assert.ok(entry, `Missing host provider: ${provider}`);
-    assert.strictEqual(entry.qualificationStatus, 'unsupported');
-
+    assert.ok(entry, `Missing mandatory host provider: ${provider}`);
+    assert.strictEqual(entry.productScope, 'REQUIRED');
+    assert.strictEqual(entry.qualificationStage, 'INTEGRATION_TESTED');
+    assert.strictEqual(entry.adapterImplemented, true);
+    assert.strictEqual(entry.integrationTested, true);
+    assert.strictEqual(entry.physicalGateVerified, false);
     for (const op of operations) {
-      assert.strictEqual(entry.operations[op], 'unsupported');
-      assert.throws(() => gate.evaluateProviderRequest(provider, op), (err) => {
-        assert.strictEqual(err.code, 'UNSUPPORTED_CAPABILITY');
-        assert.strictEqual(err.provider, provider);
-        return true;
-      });
+      assert.strictEqual(entry.operations[op], 'receipts_pending');
+      assert.throws(() => gate.evaluateProviderRequest(provider, op), (err) => err.code === 'UNSUPPORTED_CAPABILITY' && err.provider === provider);
+      assert.strictEqual(gate.evaluateProviderRequest(provider, op, { disposableReceiptAttached: true }).status, 'receipts_verified');
     }
-
-    assert.throws(() => globalTargetAdapterRegistry.normalizePlatform(provider), (err) => {
-      assert.ok(err instanceof UnsupportedPlatformError);
-      assert.strictEqual(err.code, 'UNSUPPORTED_CAPABILITY');
-      assert.strictEqual(err.platform, provider);
-      return true;
-    });
+    assert.ok(globalTargetAdapterRegistry.normalizePlatform(provider));
+  }
+  for (const unlisted of ['heroku', 'netlify', 'vercel']) {
+    assert.throws(() => globalTargetAdapterRegistry.normalizePlatform(unlisted), (err) => err instanceof UnsupportedPlatformError && err.code === 'UNSUPPORTED_CAPABILITY');
   }
 });
 
 test('QUAL-GATE-007: Tested host providers pass across all mandatory lifecycle operations', () => {
   const gate = new TargetMatrixGate();
   const testedProviders = ['aws', 'docker'];
-  const partialProviders = ['directadmin', 'cpanel', 'ssh-vps', 'kubernetes'];
-  const operations = ['discover', 'preflight', 'provision', 'verify', 'repair', 'rollback', 'cleanup'];
+  const partialProviders = ['directadmin', 'cpanel', 'ssh-vps', 'kubernetes', 'gcp', 'azure'];
+  const operations = ['discover', 'preflight', 'provision', 'deploy', 'verify', 'repair', 'rollback', 'cleanup'];
 
   for (const provider of testedProviders) {
     const entry = gate.getHostProvider(provider);
@@ -475,7 +472,7 @@ test('QUAL-GATE-010: Matrix mutation guard ensures tier invariants cannot be tam
   try {
     fs.writeFileSync(tmpTamperedPath, JSON.stringify(tamperedDefs));
     assert.throws(() => gate.validatePlatformMatrixConsistency(tmpTamperedPath), (err) => {
-      assert.match(err.message, /Host provider gcp must declare unsupported claim/);
+      assert.match(err.message, /Host provider gcp must declare experimental claim/);
       return true;
     });
   } finally {

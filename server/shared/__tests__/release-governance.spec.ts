@@ -1,5 +1,6 @@
 import {
   buildUanNotificationBundle,
+  CANONICAL_QUALIFICATION_STAGES,
   deriveAuthoritativeSupportMatrix,
   evaluateClientUpdatePolicy,
   getCentralizedEditionPricingMatrix,
@@ -7,7 +8,7 @@ import {
   getRelatedAirRoofersProducts,
 } from '../release-governance';
 
-describe('Centralized Release Governance, Updater, UAN, Pricing & Discovery', () => {
+describe('Centralized Release Governance, Updater, UAN, Pricing & 5-Stage Universal Discovery', () => {
   it('enforces mandatory update below minimumSupportedVersion and critical enforcement flag', () => {
     const outdated = evaluateClientUpdatePolicy({
       installedVersion: '0.9.5',
@@ -60,25 +61,59 @@ describe('Centralized Release Governance, Updater, UAN, Pricing & Discovery', ()
     expect(enHighlights.map((h) => h.slug)).toContain('honest-host-support');
   });
 
-  it('derives truthful 4-tier provider matrix from config/qualification/target-matrix.json', () => {
+  it('derives authoritative 5-stage 13-family matrix from config/qualification/target-matrix.json', () => {
     const matrix = deriveAuthoritativeSupportMatrix();
-    const prodHosts = matrix.productionQualified
-      .filter((r) => r.category === 'host_provider')
-      .map((r) => r.id);
-    const condHosts = matrix.conditionallySupported
-      .filter((r) => r.category === 'host_provider')
-      .map((r) => r.id);
-    const adapterHosts = matrix.adapterAvailable
-      .filter((r) => r.category === 'host_provider')
-      .map((r) => r.id);
-    const plannedHosts = matrix.plannedOrUnqualified
-      .filter((r) => r.category === 'host_provider')
-      .map((r) => r.id);
+    expect(matrix.qualificationStages).toEqual(CANONICAL_QUALIFICATION_STAGES);
 
+    const allHostRecords = [
+      ...matrix.stages.productionQualified,
+      ...matrix.stages.physicallyQualified,
+      ...matrix.stages.integrationTested,
+      ...matrix.stages.adapterImplemented,
+      ...matrix.stages.requiredScope,
+    ].filter((r) => r.category === 'host_provider');
+
+    expect(allHostRecords.map((r) => r.id).sort()).toEqual([
+      'aws',
+      'azure',
+      'control-panels',
+      'cpanel',
+      'directadmin',
+      'docker',
+      'gcp',
+      'kubernetes',
+      'linux',
+      'macos',
+      'on-prem',
+      'ssh-vps',
+      'windows',
+    ]);
+
+    for (const rec of allHostRecords) {
+      expect(rec.productScope).toBe('REQUIRED');
+    }
+
+    const prodHosts = matrix.stages.productionQualified
+      .filter((r) => r.category === 'host_provider')
+      .map((r) => r.id);
     expect(prodHosts).toEqual(['aws']);
-    expect(condHosts).toContain('docker');
-    expect(adapterHosts).toEqual(expect.arrayContaining(['directadmin', 'cpanel', 'ssh-vps', 'kubernetes']));
-    expect(plannedHosts).toEqual(expect.arrayContaining(['gcp', 'azure']));
+
+    const integrationHosts = matrix.stages.integrationTested
+      .filter((r) => r.category === 'host_provider')
+      .map((r) => r.id);
+    expect(integrationHosts).toEqual(
+      expect.arrayContaining([
+        'windows', 'linux', 'macos', 'gcp', 'azure',
+        'kubernetes', 'docker', 'cpanel', 'directadmin',
+        'ssh-vps', 'control-panels', 'on-prem',
+      ])
+    );
+
+    const controlPanels = allHostRecords.find((r) => r.id === 'control-panels');
+    expect(controlPanels?.subProviders).toEqual(
+      expect.arrayContaining(['plesk', 'cyberpanel', 'ispconfig', 'hestiacp', 'cloudpanel'])
+    );
+    expect(controlPanels?.secureFallbackWorkflow).toBe('panel-restricted-ssh-signed-package-swap');
   });
 
   it('provides centralized AeroBill edition pricing with duplicate-subscription guard and related Air Roofers discovery', () => {

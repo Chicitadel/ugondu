@@ -160,14 +160,17 @@ export class UgonduWorkflowIntelligenceEngine {
         }
         const normalized = providerId.trim().toLowerCase();
         const matrix = this.matrixResolver();
+        const matchEntry = (p: { id: string; subProviders?: string[] }) =>
+            p.id.toLowerCase() === normalized ||
+            (Array.isArray(p.subProviders) && p.subProviders.some((s) => s.toLowerCase() === normalized));
 
-        if (matrix.productionQualified.some((p) => p.id.toLowerCase() === normalized)) {
+        if (matrix.productionQualified.some(matchEntry)) {
             return { tier: 'PRODUCTION_QUALIFIED', productionQualified: true };
         }
-        if (matrix.conditionallySupported.some((p) => p.id.toLowerCase() === normalized)) {
+        if (matrix.conditionallySupported.some(matchEntry)) {
             return { tier: 'CONDITIONALLY_SUPPORTED', productionQualified: false };
         }
-        if (matrix.adapterAvailable.some((p) => p.id.toLowerCase() === normalized)) {
+        if (matrix.adapterAvailable.some(matchEntry)) {
             return { tier: 'ADAPTER_AVAILABLE', productionQualified: false };
         }
         return { tier: 'PLANNED_OR_UNQUALIFIED', productionQualified: false };
