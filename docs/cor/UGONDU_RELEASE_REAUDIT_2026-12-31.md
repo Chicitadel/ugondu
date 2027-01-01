@@ -202,7 +202,7 @@ The supplied execution record reports exact-head PR and full CI/CD workflow succ
 ## 10. Exact-Head Re-audit — Edition Catalogue, CEG Parity and Pricing Proxy (2027-01-01)
 
 **Candidate implementation:** PR #117 branch `cor/ugondu-final-release-qualification-2026-12-31`  
-**Follow-up integration branch:** `cor/ugondu-final-release-proxy-integration-2027-01-01`  
+**Audit record:** committed directly to the PR #117 working branch; no separate follow-up PR remains.  
 **Disposition:** `IMPLEMENTED IN SOURCE — EXACT-HEAD CI / LIVE PRICING VERIFICATION PENDING`
 
 ### 10.1 Edition catalogue and crawlability
