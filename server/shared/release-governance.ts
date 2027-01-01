@@ -346,9 +346,12 @@ export function deriveAuthoritativeSupportMatrix(customRoot?: string): Authorita
     } else if (stage === 'PHYSICALLY_QUALIFIED' || hp.qualificationStatus === 'tested') {
       tier = 'CONDITIONALLY_SUPPORTED';
       rule = 'Adapter integration-tested across all 8 lifecycle operations; full production sign-off pending physical host receipts.';
-    } else if (stage === 'INTEGRATION_TESTED' || stage === 'ADAPTER_IMPLEMENTED') {
+    } else if (stage === 'INTEGRATION_TESTED') {
       tier = 'ADAPTER_AVAILABLE';
-      rule = 'Adapter implemented and lifecycle integration-tested; live physical host receipts required before production claims.';
+      rule = 'Adapter and authenticated transport driver integration-tested on disposable target; full physical host receipts required before production claims.';
+    } else if (stage === 'ADAPTER_IMPLEMENTED') {
+      tier = 'ADAPTER_AVAILABLE';
+      rule = 'Adapter and authenticated transport driver implemented; live provider integration receipts required before Stage 3 promotion.';
     }
 
     const rec: AuthoritativeProviderRecord = {

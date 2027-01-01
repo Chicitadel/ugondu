@@ -2,7 +2,7 @@
  * Project        : Ugondu — Universal Deployment Intelligence Platform
  * Module         : Provider Fabric — Cloud & Container Universal Adapters
  * File           : adapters-cloud-container.ts
- * Version        : 1.0.0
+ * Version        : 2.0.0
  * Author         : Ignatus Chika Ujomor & Ujomor Systems Engineering Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2027-01-01
@@ -24,6 +24,7 @@
 
 import { BaseUniversalProviderAdapter } from './base-universal-adapter';
 import {
+  HttpStepSpec,
   NegotiatedOperationCapability,
   TransportProtocol,
   TransportStepCommand,
@@ -31,83 +32,144 @@ import {
   UniversalOperationRequest,
 } from './universal-execution-contract';
 
-function buildCloudSteps(
-  family: string,
+const CLOUD_API_ENDPOINTS: Record<
+  'aws' | 'gcp' | 'azure' | 'kubernetes',
+  Record<UniversalLifecycleOperation, { method: HttpStepSpec['method']; path: string }>
+> = {
+  aws: {
+    discover: { method: 'POST', path: '/v1/aws/ecs/describe-clusters' },
+    preflight: { method: 'POST', path: '/v1/aws/iam/simulate-principal-policy' },
+    provision: { method: 'POST', path: '/v1/aws/ecs/register-task-definition' },
+    deploy: { method: 'POST', path: '/v1/aws/ecs/update-service' },
+    verify: { method: 'POST', path: '/v1/aws/ecs/describe-services' },
+    repair: { method: 'POST', path: '/v1/aws/ecs/reconcile-service' },
+    rollback: { method: 'POST', path: '/v1/aws/ecs/rollback-task-revision' },
+    cleanup: { method: 'POST', path: '/v1/aws/ecs/deregister-superseded-revisions' },
+  },
+  gcp: {
+    discover: { method: 'GET', path: '/v2/projects/-/locations/-/services' },
+    preflight: { method: 'POST', path: '/v1/projects/-:testIamPermissions' },
+    provision: { method: 'POST', path: '/v2/projects/-/locations/-/services' },
+    deploy: { method: 'PATCH', path: '/v2/projects/-/locations/-/services/active' },
+    verify: { method: 'GET', path: '/v2/projects/-/locations/-/services/active/revisions/latest' },
+    repair: { method: 'PATCH', path: '/v2/projects/-/locations/-/services/active' },
+    rollback: { method: 'POST', path: '/v2/projects/-/locations/-/services/active:rollbackTraffic' },
+    cleanup: { method: 'DELETE', path: '/v2/projects/-/locations/-/revisions/superseded' },
+  },
+  azure: {
+    discover: { method: 'GET', path: '/subscriptions/current/providers/Microsoft.Web/sites' },
+    preflight: { method: 'POST', path: '/subscriptions/current/resourcegroups/default/providers/Microsoft.Resources/deployments/preflight/validate' },
+    provision: { method: 'PUT', path: '/subscriptions/current/resourcegroups/default/providers/Microsoft.Resources/deployments/provision' },
+    deploy: { method: 'POST', path: '/subscriptions/current/resourcegroups/default/providers/Microsoft.Web/sites/active/slots/staging/slotsswap' },
+    verify: { method: 'GET', path: '/subscriptions/current/resourcegroups/default/providers/Microsoft.Web/sites/active' },
+    repair: { method: 'POST', path: '/subscriptions/current/resourcegroups/default/providers/Microsoft.Web/sites/active/restart' },
+    rollback: { method: 'POST', path: '/subscriptions/current/resourcegroups/default/providers/Microsoft.Web/sites/active/slots/rollback/slotsswap' },
+    cleanup: { method: 'DELETE', path: '/subscriptions/current/resourcegroups/default/providers/Microsoft.Resources/deployments/staging' },
+  },
+  kubernetes: {
+    discover: { method: 'GET', path: '/version' },
+    preflight: { method: 'POST', path: '/apis/authorization.k8s.io/v1/selfsubjectaccessreviews' },
+    provision: { method: 'POST', path: '/apis/apps/v1/namespaces/default/deployments' },
+    deploy: { method: 'PATCH', path: '/apis/apps/v1/namespaces/default/deployments/active' },
+    verify: { method: 'GET', path: '/apis/apps/v1/namespaces/default/deployments/active/status' },
+    repair: { method: 'PATCH', path: '/apis/apps/v1/namespaces/default/deployments/active' },
+    rollback: { method: 'PATCH', path: '/apis/apps/v1/namespaces/default/deployments/active' },
+    cleanup: { method: 'DELETE', path: '/apis/batch/v1/namespaces/default/jobs/completed-staging' },
+  },
+};
+
+function buildHttpCloudSteps(
+  family: 'aws' | 'gcp' | 'azure' | 'kubernetes',
   operation: UniversalLifecycleOperation,
   req: UniversalOperationRequest,
   negotiated: NegotiatedOperationCapability,
-  subProvider: string,
-  actionPrefix: string
+  subProvider: string
 ): ReadonlyArray<TransportStepCommand> {
   const transport = negotiated.selectedTransport as TransportProtocol;
-  const baseParams = {
+  const route = CLOUD_API_ENDPOINTS[family][operation];
+  const baseParams: Record<string, unknown> = {
     targetId: req.connection.targetId,
     region: req.connection.region ?? 'eu-west-3',
     subProvider,
     workloadMode: req.connection.workloadMode ?? 'default',
     releaseVersion: req.releaseVersion,
     artifactDigestSha256: req.artifactDigestSha256,
+    ...(operation === 'rollback'
+      ? {
+          backupId: req.existingBackup?.backupId,
+          backupLocation: req.existingBackup?.backupLocation,
+          backupDigestSha256: req.existingBackup?.artifactDigestSha256,
+        }
+      : {}),
   };
 
-  switch (operation) {
-    case 'discover':
-      return [
-        { stepId: `${family}-discover-account`, transport, commandOrEndpoint: `${actionPrefix}:DISCOVER_TOPOLOGY`, parameters: baseParams },
-      ];
-    case 'preflight':
-      return [
-        { stepId: `${family}-preflight-iam`, transport, commandOrEndpoint: `${actionPrefix}:VERIFY_IAM_AND_QUOTAS`, parameters: baseParams },
-        { stepId: `${family}-preflight-network`, transport, commandOrEndpoint: `${actionPrefix}:VALIDATE_HEALTH_ENDPOINTS`, parameters: baseParams },
-      ];
-    case 'provision':
-      return [
-        {
-          stepId: `${family}-provision-infra`,
-          transport,
-          commandOrEndpoint: `${actionPrefix}:PROVISION_COMPUTE_AND_STORAGE`,
-          parameters: baseParams,
-          compensatingStep: `${actionPrefix}:DEPROVISION_STAGED_RESOURCES`,
+  return [
+    {
+      stepId: `${family}-${operation}`,
+      transport,
+      commandOrEndpoint: `${route.method} ${route.path}`,
+      parameters: baseParams,
+      executableSpec: {
+        kind: 'http-api',
+        method: route.method,
+        path: route.path,
+        ...(route.method === 'GET' ? {} : { body: baseParams }),
+        expectedStatuses: [200, 201, 202, 204],
+      },
+    },
+  ];
+}
+
+function buildDockerSteps(
+  operation: UniversalLifecycleOperation,
+  req: UniversalOperationRequest,
+  negotiated: NegotiatedOperationCapability,
+  subProvider: string
+): ReadonlyArray<TransportStepCommand> {
+  const transport = negotiated.selectedTransport as TransportProtocol;
+  const baseParams: Record<string, unknown> = {
+    targetId: req.connection.targetId,
+    subProvider,
+    releaseVersion: req.releaseVersion,
+    artifactDigestSha256: req.artifactDigestSha256,
+  };
+  if (transport === 'ssh' || transport === 'package-archive') {
+    return [
+      {
+        stepId: `docker-ssh-${operation}`,
+        transport,
+        commandOrEndpoint: `POSIX_SSH_OCI:${operation}`,
+        parameters: baseParams,
+        executableSpec: {
+          kind: 'posix-release-lifecycle',
+          lifecycleAction: operation,
+          releaseVersion: req.releaseVersion,
+          expectedDigestSha256:
+            operation === 'rollback'
+              ? req.existingBackup?.artifactDigestSha256 || req.artifactDigestSha256
+              : req.artifactDigestSha256,
+          backupId: req.existingBackup?.backupId,
+          backupLocation: req.existingBackup?.backupLocation,
         },
-      ];
-    case 'deploy':
-      return [
-        {
-          stepId: `${family}-snapshot-predeploy`,
-          transport,
-          commandOrEndpoint: `${actionPrefix}:CAPTURE_PREDEPLOY_REVISION_SNAPSHOT`,
-          parameters: baseParams,
-        },
-        {
-          stepId: `${family}-atomic-cutover`,
-          transport,
-          commandOrEndpoint: `${actionPrefix}:DEPLOY_REVISION_AND_SHIFT_TRAFFIC`,
-          parameters: baseParams,
-          compensatingStep: `${actionPrefix}:REVERT_TRAFFIC_TO_PREVIOUS_REVISION`,
-        },
-      ];
-    case 'verify':
-      return [
-        { stepId: `${family}-verify-readiness`, transport, commandOrEndpoint: `${actionPrefix}:VERIFY_LIVE_READINESS_PROBES`, parameters: baseParams },
-        { stepId: `${family}-verify-digest`, transport, commandOrEndpoint: `${actionPrefix}:VERIFY_RUNNING_IMAGE_DIGEST`, parameters: baseParams },
-      ];
-    case 'repair':
-      return [
-        { stepId: `${family}-reconcile-drift`, transport, commandOrEndpoint: `${actionPrefix}:RECONCILE_DESIRED_STATE_DRIFT`, parameters: baseParams },
-      ];
-    case 'rollback':
-      return [
-        {
-          stepId: `${family}-restore-revision`,
-          transport,
-          commandOrEndpoint: `${actionPrefix}:RESTORE_SNAPSHOT_REVISION`,
-          parameters: { ...baseParams, backupId: req.existingBackup?.backupId ?? 'required' },
-        },
-      ];
-    case 'cleanup':
-      return [
-        { stepId: `${family}-prune-staging`, transport, commandOrEndpoint: `${actionPrefix}:CLEANUP_SUPERSEDED_ARTIFACTS`, parameters: baseParams },
-      ];
+      },
+    ];
   }
+  return [
+    {
+      stepId: `docker-oci-${operation}`,
+      transport,
+      commandOrEndpoint: `docker:${operation}`,
+      parameters: baseParams,
+      executableSpec: {
+        kind: 'oci-container-lifecycle',
+        lifecycleAction: operation,
+        releaseVersion: req.releaseVersion,
+        expectedDigestSha256: req.artifactDigestSha256,
+        backupId: req.existingBackup?.backupId,
+        backupLocation: req.existingBackup?.backupLocation,
+      },
+    },
+  ];
 }
 
 export function createAwsUniversalAdapter(): BaseUniversalProviderAdapter {
@@ -132,7 +194,7 @@ export function createAwsUniversalAdapter(): BaseUniversalProviderAdapter {
       rollback: ['aws:ecs:updateService', 'aws:rds:restoreDBInstanceFromDBSnapshot'],
       cleanup: ['aws:ecs:deregisterTaskDefinition', 'aws:ecr:batchDeleteImage'],
     },
-    stepBuilder: (op, req, neg, sub) => buildCloudSteps('aws', op, req, neg, sub, 'AWS_SDK'),
+    stepBuilder: (op, req, neg, sub) => buildHttpCloudSteps('aws', op, req, neg, sub),
   });
 }
 
@@ -158,7 +220,7 @@ export function createGcpUniversalAdapter(): BaseUniversalProviderAdapter {
       rollback: ['gcp:run.services.updateTraffic', 'gcp:compute.disks.createSnapshot'],
       cleanup: ['gcp:run.revisions.delete', 'gcp:artifactregistry.versions.delete'],
     },
-    stepBuilder: (op, req, neg, sub) => buildCloudSteps('gcp', op, req, neg, sub, 'GCP_API'),
+    stepBuilder: (op, req, neg, sub) => buildHttpCloudSteps('gcp', op, req, neg, sub),
   });
 }
 
@@ -184,7 +246,7 @@ export function createAzureUniversalAdapter(): BaseUniversalProviderAdapter {
       rollback: ['azure:web.sites.slots.swap', 'azure:compute.restorePoints.write'],
       cleanup: ['azure:resources.deployments.delete', 'azure:containerregistry.manifests.delete'],
     },
-    stepBuilder: (op, req, neg, sub) => buildCloudSteps('azure', op, req, neg, sub, 'AZURE_ARM'),
+    stepBuilder: (op, req, neg, sub) => buildHttpCloudSteps('azure', op, req, neg, sub),
   });
 }
 
@@ -210,7 +272,7 @@ export function createKubernetesUniversalAdapter(): BaseUniversalProviderAdapter
       rollback: ['k8s:deployments:rolloutUndo', 'k8s:helm:rollback'],
       cleanup: ['k8s:replicasets:pruneOld', 'k8s:jobs:cleanupCompleted'],
     },
-    stepBuilder: (op, req, neg, sub) => buildCloudSteps('kubernetes', op, req, neg, sub, 'K8S_API'),
+    stepBuilder: (op, req, neg, sub) => buildHttpCloudSteps('kubernetes', op, req, neg, sub),
   });
 }
 
@@ -236,6 +298,6 @@ export function createDockerUniversalAdapter(): BaseUniversalProviderAdapter {
       rollback: ['docker:compose:rollbackDigest'],
       cleanup: ['docker:image:pruneDangling', 'docker:buildx:pruneCache'],
     },
-    stepBuilder: (op, req, neg, sub) => buildCloudSteps('docker', op, req, neg, sub, 'OCI_ENGINE'),
+    stepBuilder: (op, req, neg, sub) => buildDockerSteps(op, req, neg, sub),
   });
 }

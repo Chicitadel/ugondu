@@ -100,14 +100,23 @@ describe('Centralized Release Governance, Updater, UAN, Pricing & 5-Stage Univer
 
     const integrationHosts = matrix.stages.integrationTested
       .filter((r) => r.category === 'host_provider')
-      .map((r) => r.id);
-    expect(integrationHosts).toEqual(
-      expect.arrayContaining([
-        'windows', 'linux', 'macos', 'gcp', 'azure',
-        'kubernetes', 'docker', 'cpanel', 'directadmin',
-        'ssh-vps', 'control-panels', 'on-prem',
-      ])
-    );
+      .map((r) => r.id)
+      .sort();
+    expect(integrationHosts).toEqual(['directadmin', 'docker', 'linux', 'ssh-vps', 'windows']);
+
+    const adapterImplementedHosts = matrix.stages.adapterImplemented
+      .filter((r) => r.category === 'host_provider')
+      .map((r) => r.id)
+      .sort();
+    expect(adapterImplementedHosts).toEqual([
+      'azure',
+      'control-panels',
+      'cpanel',
+      'gcp',
+      'kubernetes',
+      'macos',
+      'on-prem',
+    ]);
 
     const controlPanels = allHostRecords.find((r) => r.id === 'control-panels');
     expect(controlPanels?.subProviders).toEqual(

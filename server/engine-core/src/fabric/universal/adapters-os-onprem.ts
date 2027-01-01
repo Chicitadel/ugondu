@@ -2,7 +2,7 @@
  * Project        : Ugondu — Universal Deployment Intelligence Platform
  * Module         : Provider Fabric — Native OS, Bare-Metal VPS & On-Prem Adapters
  * File           : adapters-os-onprem.ts
- * Version        : 1.0.0
+ * Version        : 2.0.0
  * Author         : Ignatus Chika Ujomor & Ujomor Systems Engineering Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2027-01-01
@@ -31,75 +31,112 @@ import {
   UniversalOperationRequest,
 } from './universal-execution-contract';
 
-function buildHostSteps(
+function buildPosixHostSteps(
   family: string,
   operation: UniversalLifecycleOperation,
   req: UniversalOperationRequest,
   negotiated: NegotiatedOperationCapability,
-  subProvider: string,
-  actionPrefix: string
+  subProvider: string
 ): ReadonlyArray<TransportStepCommand> {
   const transport = negotiated.selectedTransport as TransportProtocol;
-  const params = {
+  return [
+    {
+      stepId: `${family}-${operation}`,
+      transport,
+      commandOrEndpoint: `POSIX_SSH:${operation}`,
+      parameters: {
+        targetId: req.connection.targetId,
+        host: req.connection.host,
+        subProvider,
+        releaseVersion: req.releaseVersion,
+        artifactDigestSha256: req.artifactDigestSha256,
+      },
+      executableSpec: {
+        kind: 'posix-release-lifecycle',
+        lifecycleAction: operation,
+        releaseVersion: req.releaseVersion,
+        expectedDigestSha256:
+          operation === 'rollback'
+            ? req.existingBackup?.artifactDigestSha256 || req.artifactDigestSha256
+            : req.artifactDigestSha256,
+        backupId: req.existingBackup?.backupId,
+        backupLocation: req.existingBackup?.backupLocation,
+      },
+    },
+  ];
+}
+
+function buildWindowsHostSteps(
+  operation: UniversalLifecycleOperation,
+  req: UniversalOperationRequest,
+  negotiated: NegotiatedOperationCapability,
+  subProvider: string
+): ReadonlyArray<TransportStepCommand> {
+  const transport = negotiated.selectedTransport as TransportProtocol;
+  return [
+    {
+      stepId: `windows-${operation}`,
+      transport,
+      commandOrEndpoint: `WINDOWS_PS_NTFS:${operation}`,
+      parameters: {
+        targetId: req.connection.targetId,
+        host: req.connection.host,
+        subProvider,
+        releaseVersion: req.releaseVersion,
+        artifactDigestSha256: req.artifactDigestSha256,
+      },
+      executableSpec: {
+        kind: 'windows-release-lifecycle',
+        lifecycleAction: operation,
+        releaseVersion: req.releaseVersion,
+        expectedDigestSha256:
+          operation === 'rollback'
+            ? req.existingBackup?.artifactDigestSha256 || req.artifactDigestSha256
+            : req.artifactDigestSha256,
+        backupId: req.existingBackup?.backupId,
+        backupLocation: req.existingBackup?.backupLocation,
+      },
+    },
+  ];
+}
+
+function buildOnPremSteps(
+  operation: UniversalLifecycleOperation,
+  req: UniversalOperationRequest,
+  negotiated: NegotiatedOperationCapability,
+  subProvider: string
+): ReadonlyArray<TransportStepCommand> {
+  const transport = negotiated.selectedTransport as TransportProtocol;
+  if (transport === 'ssh' || transport === 'package-archive') {
+    return buildPosixHostSteps('on-prem', operation, req, negotiated, subProvider);
+  }
+  if (transport === 'winrm') {
+    return buildWindowsHostSteps(operation, req, negotiated, subProvider);
+  }
+  const method = operation === 'discover' || operation === 'verify' ? 'GET' : 'POST';
+  const path = `/v1/agent/lifecycle/${operation}`;
+  const params: Record<string, unknown> = {
     targetId: req.connection.targetId,
-    host: req.connection.host,
     subProvider,
-    workloadMode: req.connection.workloadMode ?? 'service-app',
     releaseVersion: req.releaseVersion,
     artifactDigestSha256: req.artifactDigestSha256,
+    ...(operation === 'rollback' ? { backupId: req.existingBackup?.backupId } : {}),
   };
-
-  switch (operation) {
-    case 'discover':
-      return [{ stepId: `${family}-discover-os`, transport, commandOrEndpoint: `${actionPrefix}:PROBE_OS_SERVICES_AND_ACL`, parameters: params }];
-    case 'preflight':
-      return [
-        { stepId: `${family}-preflight-disk-perms`, transport, commandOrEndpoint: `${actionPrefix}:CHECK_DISK_PORTS_AND_PRIVILEGES`, parameters: params },
-        { stepId: `${family}-preflight-config`, transport, commandOrEndpoint: `${actionPrefix}:VALIDATE_SERVICE_AND_WEB_CONFIG`, parameters: params },
-      ];
-    case 'provision':
-      return [
-        {
-          stepId: `${family}-provision-dirs-units`,
-          transport,
-          commandOrEndpoint: `${actionPrefix}:PREPARE_RELEASE_ROOT_AND_SERVICE_UNIT`,
-          parameters: params,
-          compensatingStep: `${actionPrefix}:REMOVE_STAGED_RELEASE_ROOT`,
-        },
-      ];
-    case 'deploy':
-      return [
-        { stepId: `${family}-backup-active`, transport, commandOrEndpoint: `${actionPrefix}:SNAPSHOT_CURRENT_ACTIVE_RELEASE`, parameters: params },
-        {
-          stepId: `${family}-atomic-switch`,
-          transport,
-          commandOrEndpoint: `${actionPrefix}:STAGE_ARTIFACT_AND_ATOMIC_POINTER_SWAP`,
-          parameters: params,
-          compensatingStep: `${actionPrefix}:REVERT_ATOMIC_POINTER_AND_RELOAD`,
-        },
-      ];
-    case 'verify':
-      return [
-        { stepId: `${family}-verify-service`, transport, commandOrEndpoint: `${actionPrefix}:VERIFY_SERVICE_ACTIVE_AND_HTTP_HEALTH`, parameters: params },
-      ];
-    case 'repair':
-      return [
-        { stepId: `${family}-repair-service`, transport, commandOrEndpoint: `${actionPrefix}:REPAIR_PERMISSIONS_AND_RESTART_DAEMON`, parameters: params },
-      ];
-    case 'rollback':
-      return [
-        {
-          stepId: `${family}-rollback-pointer`,
-          transport,
-          commandOrEndpoint: `${actionPrefix}:RESTORE_PREVIOUS_RELEASE_POINTER`,
-          parameters: { ...params, backupId: req.existingBackup?.backupId ?? 'required' },
-        },
-      ];
-    case 'cleanup':
-      return [
-        { stepId: `${family}-prune-releases`, transport, commandOrEndpoint: `${actionPrefix}:PRUNE_EXPIRED_RELEASES_AND_TEMP`, parameters: params },
-      ];
-  }
+  return [
+    {
+      stepId: `on-prem-${operation}`,
+      transport,
+      commandOrEndpoint: `${method} ${path}`,
+      parameters: params,
+      executableSpec: {
+        kind: 'http-api',
+        method,
+        path,
+        ...(method === 'GET' ? {} : { body: params }),
+        expectedStatuses: [200, 201, 202, 204],
+      },
+    },
+  ];
 }
 
 export function createWindowsUniversalAdapter(): BaseUniversalProviderAdapter {
@@ -111,7 +148,7 @@ export function createWindowsUniversalAdapter(): BaseUniversalProviderAdapter {
     fallbackTransports: ['secure-agent', 'ssh', 'package-archive'],
     supportedSubProviders: ['windows', 'iis', 'windows-service', 'powershell-dsc', 'winrm'],
     supportedWorkloads: ['iis-site', 'windows-service', 'powershell-app', 'dotnet-worker', 'native-binary'],
-    transactionalRestoreStrategy: 'ntfs-junction-atomic-swap-and-iis-apppool-snapshot-restore',
+    transactionalRestoreStrategy: 'windows-tar-gz-snapshot-and-ntfs-junction-restore',
     fallbackWorkflowId: 'windows-signed-msix-zip-agent-swap',
     fallbackPermission: 'windows:agent:deployPackage',
     permissionMap: {
@@ -124,7 +161,7 @@ export function createWindowsUniversalAdapter(): BaseUniversalProviderAdapter {
       rollback: ['windows:fs:restorePreviousJunction', 'windows:scm:restartService'],
       cleanup: ['windows:fs:pruneOldReleases'],
     },
-    stepBuilder: (op, req, neg, sub) => buildHostSteps('windows', op, req, neg, sub, 'WIN_POWERSHELL_SCM_IIS'),
+    stepBuilder: (op, req, neg, sub) => buildWindowsHostSteps(op, req, neg, sub),
   });
 }
 
@@ -137,7 +174,7 @@ export function createLinuxUniversalAdapter(): BaseUniversalProviderAdapter {
     fallbackTransports: ['secure-agent', 'package-archive'],
     supportedSubProviders: ['linux', 'systemd', 'nginx', 'apache', 'php-fpm', 'ubuntu', 'debian', 'rhel'],
     supportedWorkloads: ['systemd-daemon', 'nginx-php-fpm', 'apache-vhost', 'node-service', 'static-web'],
-    transactionalRestoreStrategy: 'posix-atomic-symlink-rename-and-systemd-reload-rollback',
+    transactionalRestoreStrategy: 'posix-tar-gz-archive-and-atomic-symlink-swap',
     fallbackWorkflowId: 'linux-agent-signed-tarball-swap',
     fallbackPermission: 'linux:agent:applyArchive',
     permissionMap: {
@@ -150,7 +187,7 @@ export function createLinuxUniversalAdapter(): BaseUniversalProviderAdapter {
       rollback: ['linux:fs:revertCurrentSymlink', 'linux:systemd:reloadOrRestart'],
       cleanup: ['linux:fs:pruneRetainedReleases'],
     },
-    stepBuilder: (op, req, neg, sub) => buildHostSteps('linux', op, req, neg, sub, 'LINUX_SSH_SYSTEMD_WEB'),
+    stepBuilder: (op, req, neg, sub) => buildPosixHostSteps('linux', op, req, neg, sub),
   });
 }
 
@@ -163,7 +200,7 @@ export function createMacosUniversalAdapter(): BaseUniversalProviderAdapter {
     fallbackTransports: ['secure-agent', 'package-archive'],
     supportedSubProviders: ['macos', 'launchd', 'darwin-arm64', 'darwin-amd64'],
     supportedWorkloads: ['launchd-daemon', 'launchd-agent', 'macos-app-bundle', 'posix-service'],
-    transactionalRestoreStrategy: 'darwin-atomic-symlink-and-launchctl-kickstart-rollback',
+    transactionalRestoreStrategy: 'posix-tar-gz-archive-and-atomic-symlink-swap',
     fallbackWorkflowId: 'macos-signed-pkg-archive-workflow',
     fallbackPermission: 'macos:pkg:installSignedArchive',
     permissionMap: {
@@ -176,7 +213,7 @@ export function createMacosUniversalAdapter(): BaseUniversalProviderAdapter {
       rollback: ['macos:fs:restorePreviousBundleSymlink', 'macos:launchd:kickstartService'],
       cleanup: ['macos:fs:pruneArchivedBundles'],
     },
-    stepBuilder: (op, req, neg, sub) => buildHostSteps('macos', op, req, neg, sub, 'DARWIN_SSH_LAUNCHD'),
+    stepBuilder: (op, req, neg, sub) => buildPosixHostSteps('macos', op, req, neg, sub),
   });
 }
 
@@ -189,7 +226,7 @@ export function createSshVpsUniversalAdapter(): BaseUniversalProviderAdapter {
     fallbackTransports: ['secure-agent', 'package-archive'],
     supportedSubProviders: ['ssh-vps', 'ovhcloud', 'hetzner', 'digitalocean-droplet', 'linode', 'vultr', 'scaleway', 'bare-metal'],
     supportedWorkloads: ['fullstack-web', 'reverse-proxy-tls', 'systemd-app', 'container-host', 'database-replica'],
-    transactionalRestoreStrategy: 'vps-lvm-or-archive-snapshot-with-atomic-symlink-rollback',
+    transactionalRestoreStrategy: 'posix-tar-gz-archive-and-atomic-symlink-swap',
     fallbackWorkflowId: 'vps-sftp-signed-release-bundle',
     fallbackPermission: 'vps:sftp:uploadBundle',
     permissionMap: {
@@ -202,7 +239,7 @@ export function createSshVpsUniversalAdapter(): BaseUniversalProviderAdapter {
       rollback: ['vps:rollback:restoreVerifiedReleaseArchive'],
       cleanup: ['vps:cleanup:removeOldArchivesAndTemp'],
     },
-    stepBuilder: (op, req, neg, sub) => buildHostSteps('ssh-vps', op, req, neg, sub, 'VPS_BAREMETAL_SSH'),
+    stepBuilder: (op, req, neg, sub) => buildPosixHostSteps('ssh-vps', op, req, neg, sub),
   });
 }
 
@@ -228,6 +265,6 @@ export function createOnPremUniversalAdapter(): BaseUniversalProviderAdapter {
       rollback: ['onprem:rollback:restoreVerifiedSnapshotAndState'],
       cleanup: ['onprem:cleanup:releaseStateLockAndPruneStaging'],
     },
-    stepBuilder: (op, req, neg, sub) => buildHostSteps('on-prem', op, req, neg, sub, 'ONPREM_AGENT_IAC'),
+    stepBuilder: (op, req, neg, sub) => buildOnPremSteps(op, req, neg, sub),
   });
 }

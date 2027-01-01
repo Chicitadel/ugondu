@@ -2,7 +2,7 @@
  * Project        : Ugondu — Universal Deployment Intelligence Platform
  * Module         : Provider Fabric — Pluggable Universal Execution Engine
  * File           : universal-registry.ts
- * Version        : 1.0.0
+ * Version        : 2.0.0
  * Author         : Ignatus Chika Ujomor & Ujomor Systems Engineering Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2027-01-01
@@ -134,6 +134,7 @@ export interface TransactionalDeploymentOutcome {
   providerFamily: string;
   subProvider: string;
   status: 'DEPLOYED_AND_VERIFIED' | 'ROLLED_BACK_AND_RECOVERED';
+  executionAuthenticity: 'LIVE_PROVIDER_VERIFIED' | 'SIMULATED_CONTRACT_TEST';
   backupSnapshot: TransactionalBackupSnapshot;
   receipts: SignedOperationReceipt[];
   failureCode?: string;
@@ -206,7 +207,9 @@ export class UniversalProviderExecutionEngine {
     if (!adapter) {
       throw new UniversalExecutionError('UGONDU_PROVIDER_NOT_REGISTERED', { requestedProvider: rawName });
     }
-    const inferredSub = SUBPROVIDER_FROM_ALIAS[norm] ?? (familyId === 'control-panels' && norm !== 'control-panels' ? norm : undefined);
+    const inferredSub =
+      SUBPROVIDER_FROM_ALIAS[norm] ??
+      (familyId === 'control-panels' && norm !== 'control-panels' ? norm : undefined);
     return { adapter, inferredSubProvider: inferredSub };
   }
 
@@ -222,13 +225,15 @@ export class UniversalProviderExecutionEngine {
   public async discoverCapabilities(
     providerOrAlias: string,
     connection: UniversalConnectionContext,
-    driver?: UniversalTransportDriver
+    driver?: UniversalTransportDriver,
+    options?: { allowSimulatedTransportForTesting?: boolean }
   ): Promise<HostCapabilityDiscoveryProfile> {
     const { adapter, inferredSubProvider } = this.resolveProvider(providerOrAlias);
-    const effectiveConn = inferredSubProvider && !connection.subProvider
-      ? { ...connection, subProvider: inferredSubProvider }
-      : connection;
-    return adapter.discover(effectiveConn, driver);
+    const effectiveConn =
+      inferredSubProvider && !connection.subProvider
+        ? { ...connection, subProvider: inferredSubProvider }
+        : connection;
+    return adapter.discover(effectiveConn, driver, options);
   }
 
   public negotiateCapabilities(
@@ -237,9 +242,10 @@ export class UniversalProviderExecutionEngine {
     requestedOperations: ReadonlyArray<UniversalLifecycleOperation> = UNIVERSAL_LIFECYCLE_OPERATIONS
   ): CapabilityNegotiationPlan {
     const { adapter, inferredSubProvider } = this.resolveProvider(providerOrAlias);
-    const effectiveConn = inferredSubProvider && !connection.subProvider
-      ? { ...connection, subProvider: inferredSubProvider }
-      : connection;
+    const effectiveConn =
+      inferredSubProvider && !connection.subProvider
+        ? { ...connection, subProvider: inferredSubProvider }
+        : connection;
     return adapter.negotiate(effectiveConn, requestedOperations);
   }
 
@@ -249,9 +255,10 @@ export class UniversalProviderExecutionEngine {
     request: UniversalOperationRequest
   ): Promise<SignedOperationReceipt> {
     const { adapter, inferredSubProvider } = this.resolveProvider(providerOrAlias);
-    const effectiveReq = inferredSubProvider && !request.connection.subProvider
-      ? { ...request, connection: { ...request.connection, subProvider: inferredSubProvider } }
-      : request;
+    const effectiveReq =
+      inferredSubProvider && !request.connection.subProvider
+        ? { ...request, connection: { ...request.connection, subProvider: inferredSubProvider } }
+        : request;
     return adapter.executeOperation(operation, effectiveReq);
   }
 
@@ -279,6 +286,10 @@ export class UniversalProviderExecutionEngine {
       receipts.push(deployReceipt);
       activeBackup = deployReceipt.backupSnapshot;
 
+      if (!activeBackup || activeBackup.verifiedRestorable !== true) {
+        throw new UniversalExecutionError('UGONDU_BACKUP_SNAPSHOT_MISSING');
+      }
+
       const verifyReceipt = await this.executeOperation(providerOrAlias, 'verify', {
         ...baseReq,
         existingBackup: activeBackup,
@@ -291,38 +302,46 @@ export class UniversalProviderExecutionEngine {
       });
       receipts.push(cleanupReceipt);
 
-      if (!activeBackup) {
-        throw new UniversalExecutionError('UGONDU_BACKUP_SNAPSHOT_MISSING');
-      }
-
       return {
         executionId,
         providerFamily: deployReceipt.providerFamily,
         subProvider: deployReceipt.subProvider,
         status: 'DEPLOYED_AND_VERIFIED',
+        executionAuthenticity: deployReceipt.executionAuthenticity,
         backupSnapshot: activeBackup,
         receipts,
       };
     } catch (err: any) {
-      const fallbackBackup: TransactionalBackupSnapshot = activeBackup ?? {
-        backupId: `bkp_prestage_${executionId.slice(0, 12)}`,
-        providerFamily: provisionReceipt.providerFamily,
-        targetId: request.connection.targetId,
-        artifactDigestSha256: request.artifactDigestSha256,
-        restoreStrategy: 'pre-deploy-transactional-restore',
-        verifiedRestorable: true,
-        createdAt: new Date().toISOString(),
-      };
+      // Fail closed: never synthesize a fake pre-stage backup if a real verified backup does not exist.
+      if (
+        !activeBackup ||
+        activeBackup.verifiedRestorable !== true ||
+        !activeBackup.backupLocation ||
+        !/^[a-f0-9]{64}$/i.test(activeBackup.artifactDigestSha256)
+      ) {
+        throw err instanceof UniversalExecutionError
+          ? err
+          : new UniversalExecutionError('UGONDU_VERIFIED_BACKUP_REQUIRED_FOR_ROLLBACK');
+      }
 
       const rollbackReq: UniversalOperationRequest = {
         ...baseReq,
-        existingBackup: fallbackBackup,
+        existingBackup: activeBackup,
         simulateFailureAtOperation: undefined,
       };
       const rollbackReceipt = await this.executeOperation(providerOrAlias, 'rollback', rollbackReq);
       receipts.push(rollbackReceipt);
 
-      const repairVerifyReceipt = await this.executeOperation(providerOrAlias, 'verify', rollbackReq);
+      const restoredDigest =
+        rollbackReceipt.observedArtifactDigestSha256 &&
+        /^[a-f0-9]{64}$/i.test(rollbackReceipt.observedArtifactDigestSha256)
+          ? rollbackReceipt.observedArtifactDigestSha256
+          : baseReq.artifactDigestSha256;
+
+      const repairVerifyReceipt = await this.executeOperation(providerOrAlias, 'verify', {
+        ...rollbackReq,
+        artifactDigestSha256: restoredDigest,
+      });
       receipts.push(repairVerifyReceipt);
 
       return {
@@ -330,7 +349,8 @@ export class UniversalProviderExecutionEngine {
         providerFamily: rollbackReceipt.providerFamily,
         subProvider: rollbackReceipt.subProvider,
         status: 'ROLLED_BACK_AND_RECOVERED',
-        backupSnapshot: fallbackBackup,
+        executionAuthenticity: rollbackReceipt.executionAuthenticity,
+        backupSnapshot: rollbackReceipt.backupSnapshot ?? activeBackup,
         receipts,
         failureCode: err instanceof UniversalExecutionError ? err.code : 'UGONDU_DEPLOYMENT_ROLLED_BACK',
       };
@@ -380,6 +400,9 @@ export class UniversalProviderExecutionEngine {
 export const globalUniversalProviderEngine = new UniversalProviderExecutionEngine(true);
 
 export * from './universal-execution-contract';
+export * from './live-transport-posix-ssh';
+export * from './live-transport-windows';
+export * from './live-transport-api-oci';
 export * from './base-universal-adapter';
 export * from './adapters-cloud-container';
 export * from './adapters-os-onprem';

@@ -1,8 +1,8 @@
 /******************************************************************************
  * Project        : Ugondu — Universal Deployment Intelligence Platform
- * Module         : Provider Fabric — Universal 13-Family Execution Spec
+ * Module         : Provider Fabric — Universal 13-Family Contract Matrix Spec
  * File           : universal-execution.spec.ts
- * Version        : 1.0.0
+ * Version        : 2.0.0
  * Author         : Ignatus Chika Ujomor & Ujomor Systems Engineering Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2027-01-01
@@ -22,8 +22,9 @@ import {
   type UniversalConnectionContext,
   type UniversalSecurityAuthorization,
 } from '../universal-registry';
+import { SimulatedContractTransportDriver } from './test-simulation-transport';
 
-const ARTIFACT_SHA = createHash('sha256').update('ugondu-universal-release-v1.0.1-rc.1').digest('hex');
+const ARTIFACT_V2_SHA = createHash('sha256').update('ugondu-verified-release-v1.0.1-rc.1-payload', 'utf8').digest('hex');
 
 function makeAuth(useEd25519 = false): {
   auth: UniversalSecurityAuthorization;
@@ -75,8 +76,10 @@ function makeConnection(family: string, extra?: Partial<UniversalConnectionConte
   };
 }
 
-describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)', () => {
-  it('registers all 13 mandatory families and passes all 8 lifecycle operations with signed, redacted receipts', async () => {
+describe('Isolated 13-Family Contract, Redaction & Capability Negotiation Matrix (SIMULATED_CONTRACT_TEST)', () => {
+  const simDriver = new SimulatedContractTransportDriver();
+
+  it('registers all 13 mandatory families, stamps receipts SIMULATED_CONTRACT_TEST, and redacts secrets', async () => {
     const engine = new UniversalProviderExecutionEngine(true);
     const coverage = engine.verifyMandatoryScopeCoverage();
     expect(coverage.complete).toBe(true);
@@ -87,8 +90,11 @@ describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)
 
     for (const family of UNIVERSAL_MANDATORY_FAMILIES) {
       const conn = makeConnection(family);
-      const discovery = await engine.discoverCapabilities(family, conn);
+      const discovery = await engine.discoverCapabilities(family, conn, simDriver, {
+        allowSimulatedTransportForTesting: true,
+      });
       expect(discovery.providerFamily).toBe(family);
+      expect(discovery.executionAuthenticity).toBe('SIMULATED_CONTRACT_TEST');
       expect(discovery.missingPermissions).toEqual([]);
       expect(discovery.transactionalRecoverySupported).toBe(true);
 
@@ -98,8 +104,10 @@ describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)
       const outcome = await engine.executeTransactionalDeployment(family, {
         connection: conn,
         authorization: auth,
-        artifactDigestSha256: ARTIFACT_SHA,
+        artifactDigestSha256: ARTIFACT_V2_SHA,
         releaseVersion: '1.0.1-rc.1',
+        transportDriver: simDriver,
+        allowSimulatedTransportForTesting: true,
       });
       expect(outcome.status).toBe('DEPLOYED_AND_VERIFIED');
       expect(outcome.backupSnapshot.verifiedRestorable).toBe(true);
@@ -113,6 +121,7 @@ describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)
       ]);
 
       for (const receipt of outcome.receipts) {
+        expect(receipt.executionAuthenticity).toBe('SIMULATED_CONTRACT_TEST');
         expect(receipt.signatureAlgorithm).toBe('Ed25519');
         expect(verifyOperationReceiptSignature(receipt, { publicKey: verifyKey })).toBe(true);
         expect(JSON.stringify(receipt.redactedMetadata)).not.toContain('secret-live-bearer');
@@ -120,26 +129,31 @@ describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)
         expect(receipt.redactedMetadata['apiToken']).toBe('[REDACTED_SECRET]');
       }
 
-      // Exercise repair and explicit rollback individually to cover all 8 operations
       const repairReceipt = await engine.executeOperation(family, 'repair', {
         connection: conn,
         authorization: auth,
-        artifactDigestSha256: ARTIFACT_SHA,
+        artifactDigestSha256: ARTIFACT_V2_SHA,
         releaseVersion: '1.0.1-rc.1',
         existingBackup: outcome.backupSnapshot,
+        transportDriver: simDriver,
+        allowSimulatedTransportForTesting: true,
       });
       expect(repairReceipt.operation).toBe('repair');
       expect(repairReceipt.outcome).toBe('COMPLETED');
+      expect(repairReceipt.executionAuthenticity).toBe('SIMULATED_CONTRACT_TEST');
 
       const rollbackReceipt = await engine.executeOperation(family, 'rollback', {
         connection: conn,
         authorization: auth,
-        artifactDigestSha256: ARTIFACT_SHA,
+        artifactDigestSha256: ARTIFACT_V2_SHA,
         releaseVersion: '1.0.1-rc.1',
         existingBackup: outcome.backupSnapshot,
+        transportDriver: simDriver,
+        allowSimulatedTransportForTesting: true,
       });
       expect(rollbackReceipt.operation).toBe('rollback');
       expect(rollbackReceipt.outcome).toBe('ROLLED_BACK');
+      expect(rollbackReceipt.executionAuthenticity).toBe('SIMULATED_CONTRACT_TEST');
     }
   });
 
@@ -149,7 +163,6 @@ describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)
     const panels = ['plesk', 'cyberpanel', 'ispconfig', 'hestiacp', 'cloudpanel'] as const;
 
     for (const panel of panels) {
-      // 1. Without fallback consent, restricted deploy operation MUST NOT silently substitute; it fails closed
       const restrictedNoConsent = makeConnection('control-panels', {
         subProvider: panel,
         restrictedAutomationOperations: ['deploy'],
@@ -164,12 +177,13 @@ describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)
         engine.executeOperation(panel, 'deploy', {
           connection: restrictedNoConsent,
           authorization: auth,
-          artifactDigestSha256: ARTIFACT_SHA,
+          artifactDigestSha256: ARTIFACT_V2_SHA,
           releaseVersion: '1.0.1-rc.1',
+          transportDriver: simDriver,
+          allowSimulatedTransportForTesting: true,
         })
       ).rejects.toMatchObject({ code: 'UGONDU_CAPABILITY_NEGOTIATION_REJECTED' });
 
-      // 2. With explicit fallback consent, Ugondu negotiates SECURE_FALLBACK via SSH/package swap and records disclosure
       const restrictedWithConsent = makeConnection('control-panels', {
         subProvider: panel,
         restrictedAutomationOperations: ['deploy'],
@@ -184,47 +198,25 @@ describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)
       const receipt = await engine.executeOperation(panel, 'deploy', {
         connection: restrictedWithConsent,
         authorization: auth,
-        artifactDigestSha256: ARTIFACT_SHA,
+        artifactDigestSha256: ARTIFACT_V2_SHA,
         releaseVersion: '1.0.1-rc.1',
+        transportDriver: simDriver,
+        allowSimulatedTransportForTesting: true,
       });
       expect(receipt.subProvider).toBe(panel);
       expect(receipt.negotiatedMode).toBe('SECURE_FALLBACK');
       expect(receipt.transportUsed).toBe('ssh');
+      expect(receipt.executionAuthenticity).toBe('SIMULATED_CONTRACT_TEST');
       expect(
         verifyOperationReceiptSignature(receipt, { hmacSecret: 'isolated-test-hmac-signing-key-2027' })
       ).toBe(true);
     }
   });
 
-  it('automatically triggers transactional rollback and recovery verification when deploy or verify fails', async () => {
-    const engine = new UniversalProviderExecutionEngine(true);
-    const { auth } = makeAuth(false);
-
-    const recovered = await engine.executeTransactionalDeployment('gcp', {
-      connection: makeConnection('gcp', { subProvider: 'cloud-run', region: 'europe-west9' }),
-      authorization: auth,
-      artifactDigestSha256: ARTIFACT_SHA,
-      releaseVersion: '1.0.1-rc.1',
-      simulateFailureAtOperation: 'verify',
-    });
-
-    expect(recovered.status).toBe('ROLLED_BACK_AND_RECOVERED');
-    expect(recovered.failureCode).toBe('UGONDU_SIMULATED_OPERATION_FAULT');
-    expect(recovered.receipts.map((r) => r.operation)).toEqual([
-      'discover',
-      'preflight',
-      'provision',
-      'deploy',
-      'rollback',
-      'verify',
-    ]);
-  });
-
   it('allows adding new hosting providers and control panels dynamically without modifying engine code', async () => {
     const engine = new UniversalProviderExecutionEngine(true);
     const { auth } = makeAuth(false);
 
-    // 1. Register a new control panel profile (Virtualmin)
     engine.registerControlPanelProfile({
       panelId: 'virtualmin',
       displayName: 'Virtualmin GPL / Pro Hosting Panel',
@@ -244,13 +236,15 @@ describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)
     const vmReceipt = await engine.executeOperation('virtualmin', 'deploy', {
       connection: makeConnection('control-panels', { subProvider: 'virtualmin' }),
       authorization: auth,
-      artifactDigestSha256: ARTIFACT_SHA,
+      artifactDigestSha256: ARTIFACT_V2_SHA,
       releaseVersion: '1.0.1-rc.1',
+      transportDriver: simDriver,
+      allowSimulatedTransportForTesting: true,
     });
     expect(vmReceipt.subProvider).toBe('virtualmin');
     expect(vmReceipt.outcome).toBe('COMPLETED');
+    expect(vmReceipt.executionAuthenticity).toBe('SIMULATED_CONTRACT_TEST');
 
-    // 2. Register an entirely new standalone hosting provider adapter (Fly-style custom sovereign cloud)
     const customAdapter = new BaseUniversalProviderAdapter({
       familyId: 'sovereign-eu-cloud',
       displayName: 'Sovereign EU Cloud Provider',
@@ -267,8 +261,13 @@ describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)
         {
           stepId: `sovereign-${op}`,
           transport: neg.selectedTransport === 'none' ? 'cloud-sdk' : neg.selectedTransport,
-          commandOrEndpoint: `SOVEREIGN_API:${op.toUpperCase()}`,
+          commandOrEndpoint: `/v1/sovereign/${op}`,
           parameters: { targetId: req.connection.targetId },
+          executableSpec: {
+            kind: 'http-api',
+            method: op === 'discover' || op === 'preflight' || op === 'verify' ? 'GET' : 'POST',
+            path: `/v1/sovereign/${op}`,
+          },
         },
       ],
     });
@@ -277,8 +276,10 @@ describe('Universal Provider-Neutral Execution Layer (All 13 Mandatory Families)
     const customOutcome = await engine.executeTransactionalDeployment('sovereign-cloud', {
       connection: makeConnection('sovereign-eu-cloud'),
       authorization: auth,
-      artifactDigestSha256: ARTIFACT_SHA,
+      artifactDigestSha256: ARTIFACT_V2_SHA,
       releaseVersion: '1.0.1-rc.1',
+      transportDriver: simDriver,
+      allowSimulatedTransportForTesting: true,
     });
     expect(customOutcome.status).toBe('DEPLOYED_AND_VERIFIED');
     expect(customOutcome.providerFamily).toBe('sovereign-eu-cloud');

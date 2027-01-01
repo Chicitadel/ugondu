@@ -2,7 +2,7 @@
  * Project        : Ugondu — Universal Deployment Intelligence Platform
  * Module         : Provider Fabric — Hosting Control Panels & Extensible Drivers
  * File           : adapters-control-panels.ts
- * Version        : 1.0.0
+ * Version        : 2.0.0
  * Author         : Ignatus Chika Ujomor & Ujomor Systems Engineering Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2027-01-01
@@ -41,21 +41,43 @@ export interface ControlPanelDriverProfile {
   endpoints: Record<UniversalLifecycleOperation, string>;
 }
 
+const CPANEL_UAPI_ENDPOINTS: Record<UniversalLifecycleOperation, string> = {
+  discover: '/execute/Variables/get_user_information',
+  preflight: '/execute/Quota/get_quota_info',
+  provision: '/execute/SubDomain/addsubdomain',
+  deploy: '/execute/Fileman/save_file_content',
+  verify: '/execute/DomainInfo/single_domain_data',
+  repair: '/execute/PassengerApps/restart_application',
+  rollback: '/execute/Backup/restore_files',
+  cleanup: '/execute/Fileman/empty_trash',
+};
+
+const DIRECTADMIN_CMD_ENDPOINTS: Record<UniversalLifecycleOperation, string> = {
+  discover: '/CMD_API_SHOW_USER_CONFIG?json=yes',
+  preflight: '/CMD_API_SHOW_USER_USAGE?json=yes',
+  provision: '/CMD_API_DOMAIN?json=yes',
+  deploy: '/CMD_API_FILE_MANAGER?json=yes',
+  verify: '/CMD_API_SHOW_DOMAINS?json=yes',
+  repair: '/CMD_API_FILE_MANAGER?json=yes',
+  rollback: '/CMD_API_SITE_BACKUP?json=yes',
+  cleanup: '/CMD_API_FILE_MANAGER?json=yes',
+};
+
 const BUILTIN_CONTROL_PANEL_PROFILES: Record<string, ControlPanelDriverProfile> = {
   plesk: {
     panelId: 'plesk',
     displayName: 'Plesk Obsidian / Web Host Edition',
-    apiProtocol: 'PLESK_REST_V2_AND_XMLRPC',
+    apiProtocol: 'PLESK_REST_V2',
     cliTool: 'plesk bin',
     endpoints: {
       discover: '/api/v2/server',
-      preflight: '/api/v2/domains/preflight',
-      provision: '/api/v2/domains_and_databases',
-      deploy: '/api/v2/cli/extension_git_or_filemanager',
-      verify: '/api/v2/domains/status_and_ssl',
-      repair: '/api/v2/cli/repair_web_and_permissions',
-      rollback: '/api/v2/backup/restore_domain_snapshot',
-      cleanup: '/api/v2/filemanager/prune_staging',
+      preflight: '/api/v2/domains',
+      provision: '/api/v2/domains',
+      deploy: '/api/v2/cli/extension/call',
+      verify: '/api/v2/domains',
+      repair: '/api/v2/cli/repair/call',
+      rollback: '/api/v2/cli/pleskrestore/call',
+      cleanup: '/api/v2/cli/extension/call',
     },
   },
   cyberpanel: {
@@ -66,12 +88,12 @@ const BUILTIN_CONTROL_PANEL_PROFILES: Record<string, ControlPanelDriverProfile> 
     endpoints: {
       discover: '/api/verifyConn',
       preflight: '/api/fetchWebsites',
-      provision: '/api/createWebsiteAndDatabase',
-      deploy: '/api/deployApplicationArchive',
-      verify: '/api/verifyWebsiteAndIssueSSL',
-      repair: '/api/fixPermissionsAndRewriteRules',
-      rollback: '/api/restoreWebsiteBackup',
-      cleanup: '/api/cleanupTempBackups',
+      provision: '/api/createWebsite',
+      deploy: '/api/submitWebsiteStatus',
+      verify: '/api/fetchWebsites',
+      repair: '/api/submitWebsiteStatus',
+      rollback: '/api/submitRestore',
+      cleanup: '/api/deleteBackup',
     },
   },
   ispconfig: {
@@ -81,12 +103,12 @@ const BUILTIN_CONTROL_PANEL_PROFILES: Record<string, ControlPanelDriverProfile> 
     endpoints: {
       discover: '/remote/json.php?server_get',
       preflight: '/remote/json.php?sites_web_domain_get',
-      provision: '/remote/json.php?sites_web_domain_and_database_add',
-      deploy: '/remote/json.php?sites_release_archive_swap',
-      verify: '/remote/json.php?sites_ssl_and_vhost_verify',
-      repair: '/remote/json.php?sites_resync_vhost',
+      provision: '/remote/json.php?sites_web_domain_add',
+      deploy: '/remote/json.php?sites_web_domain_update',
+      verify: '/remote/json.php?sites_web_domain_get',
+      repair: '/remote/json.php?sites_web_domain_update',
       rollback: '/remote/json.php?sites_web_domain_backup_restore',
-      cleanup: '/remote/json.php?sites_prune_staging',
+      cleanup: '/remote/json.php?sites_web_domain_backup_delete',
     },
   },
   hestiacp: {
@@ -96,74 +118,99 @@ const BUILTIN_CONTROL_PANEL_PROFILES: Record<string, ControlPanelDriverProfile> 
     cliTool: 'v-list-sys-info',
     endpoints: {
       discover: '/api/?cmd=v-list-sys-info',
-      preflight: '/api/?cmd=v-list-user-And-web-domains',
-      provision: '/api/?cmd=v-add-web-domain-and-database',
-      deploy: '/api/?cmd=v-extract-release-and-atomic-link',
-      verify: '/api/?cmd=v-list-web-domain-ssl-and-status',
+      preflight: '/api/?cmd=v-list-web-domains',
+      provision: '/api/?cmd=v-add-web-domain',
+      deploy: '/api/?cmd=v-rebuild-web-domain',
+      verify: '/api/?cmd=v-list-web-domain',
       repair: '/api/?cmd=v-rebuild-web-domains',
-      rollback: '/api/?cmd=v-restore-user-domain-backup',
-      cleanup: '/api/?cmd=v-delete-fs-staging-archive',
+      rollback: '/api/?cmd=v-restore-user',
+      cleanup: '/api/?cmd=v-delete-user-backup',
     },
   },
   cloudpanel: {
     panelId: 'cloudpanel',
     displayName: 'CloudPanel (Nginx / PHP-FPM / Node / Python / MySQL)',
-    apiProtocol: 'CLOUDPANEL_CLPCTL_AND_SSH_API',
+    apiProtocol: 'CLOUDPANEL_HTTPS_AND_CLPCTL',
     cliTool: 'clpctl',
     endpoints: {
-      discover: 'clpctl system:info',
-      preflight: 'clpctl site:info',
-      provision: 'clpctl site:add && clpctl db:add && clpctl lets-encrypt:install:certificate',
-      deploy: 'clpctl vhost-release:atomic-swap',
-      verify: 'clpctl site:health-and-tls-verify',
-      repair: 'clpctl system:permissions:reset',
-      rollback: 'clpctl backup:restore:site',
-      cleanup: 'clpctl release:prune-staging',
+      discover: '/api/v1/system/info',
+      preflight: '/api/v1/sites',
+      provision: '/api/v1/sites/create',
+      deploy: '/api/v1/sites/deploy',
+      verify: '/api/v1/sites/status',
+      repair: '/api/v1/system/permissions/reset',
+      rollback: '/api/v1/backups/restore',
+      cleanup: '/api/v1/sites/prune-staging',
     },
   },
 };
 
 function buildPanelSteps(
   panelName: string,
-  endpoint: string,
+  endpointPath: string,
   operation: UniversalLifecycleOperation,
   req: UniversalOperationRequest,
   negotiated: NegotiatedOperationCapability
 ): ReadonlyArray<TransportStepCommand> {
   const transport = negotiated.selectedTransport as TransportProtocol;
-  const isFallback = negotiated.mode === 'SECURE_FALLBACK';
-  const params = {
+  const isFallback = negotiated.mode === 'SECURE_FALLBACK' || transport === 'ssh' || transport === 'package-archive';
+  const params: Record<string, unknown> = {
     targetId: req.connection.targetId,
     host: req.connection.host,
     panel: panelName,
     releaseVersion: req.releaseVersion,
     artifactDigestSha256: req.artifactDigestSha256,
     fallbackActive: isFallback,
+    ...(operation === 'rollback'
+      ? {
+          backupId: req.existingBackup?.backupId,
+          backupLocation: req.existingBackup?.backupLocation,
+          backupDigestSha256: req.existingBackup?.artifactDigestSha256,
+        }
+      : {}),
   };
 
   if (isFallback) {
     return [
       {
-        stepId: `${panelName}-${operation}-secure-fallback`,
+        stepId: `${panelName}-${operation}-ssh-fallback`,
         transport,
-        commandOrEndpoint: `SECURE_SSH_PACKAGE_FALLBACK:${operation.toUpperCase()}`,
+        commandOrEndpoint: `POSIX_SSH_ARCHIVE:${operation}`,
         parameters: {
           ...params,
           workflow: negotiated.fallbackWorkflowId ?? 'ssh-signed-package-atomic-swap',
           disclosure: negotiated.disclosureCode,
         },
-        compensatingStep: 'SECURE_SSH_PACKAGE_FALLBACK:RESTORE_PREDEPLOY_ARCHIVE',
+        executableSpec: {
+          kind: 'posix-release-lifecycle',
+          lifecycleAction: operation,
+          releaseVersion: req.releaseVersion,
+          expectedDigestSha256:
+            operation === 'rollback'
+              ? req.existingBackup?.artifactDigestSha256 || req.artifactDigestSha256
+              : req.artifactDigestSha256,
+          backupId: req.existingBackup?.backupId,
+          backupLocation: req.existingBackup?.backupLocation,
+        },
       },
     ];
   }
 
+  const normalizedPath = endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`;
+  const method = operation === 'discover' || operation === 'verify' ? 'GET' : 'POST';
   return [
     {
-      stepId: `${panelName}-${operation}-native`,
+      stepId: `${panelName}-${operation}-api`,
       transport,
-      commandOrEndpoint: endpoint,
+      commandOrEndpoint: `${method} ${normalizedPath}`,
       parameters: params,
-      compensatingStep: operation === 'deploy' || operation === 'provision' ? `${panelName}:RESTORE_ACCOUNT_SNAPSHOT` : undefined,
+      executableSpec: {
+        kind: 'http-api',
+        method,
+        path: normalizedPath,
+        ...(method === 'GET' ? {} : { body: params }),
+        expectedStatuses: [200, 201, 202, 204],
+      },
     },
   ];
 }
@@ -190,7 +237,7 @@ export function createCpanelUniversalAdapter(): BaseUniversalProviderAdapter {
       rollback: ['cpanel:uapi:Backup:restore_files_and_mysql_snapshot'],
       cleanup: ['cpanel:uapi:Fileman:prune_staging_archives'],
     },
-    stepBuilder: (op, req, neg, sub) => buildPanelSteps(sub, `CPANEL_UAPI:${op.toUpperCase()}`, op, req, neg),
+    stepBuilder: (op, req, neg, sub) => buildPanelSteps(sub, CPANEL_UAPI_ENDPOINTS[op], op, req, neg),
   });
 }
 
@@ -216,7 +263,7 @@ export function createDirectAdminUniversalAdapter(): BaseUniversalProviderAdapte
       rollback: ['directadmin:CMD_API_SITE_BACKUP_RESTORE'],
       cleanup: ['directadmin:CMD_API_FILE_MANAGER_CLEAN_STAGING'],
     },
-    stepBuilder: (op, req, neg, sub) => buildPanelSteps(sub, `DIRECTADMIN_CMD_API:${op.toUpperCase()}`, op, req, neg),
+    stepBuilder: (op, req, neg, sub) => buildPanelSteps(sub, DIRECTADMIN_CMD_ENDPOINTS[op], op, req, neg),
   });
 }
 

@@ -2,7 +2,7 @@
  * Project        : Ugondu — Universal Deployment Intelligence Platform
  * Module         : Provider Fabric — Universal Execution Contract & Security
  * File           : universal-execution-contract.ts
- * Version        : 1.0.0
+ * Version        : 2.0.0
  * Author         : Ignatus Chika Ujomor & Ujomor Systems Engineering Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2027-01-01
@@ -109,10 +109,47 @@ export type TransportProtocol =
   | 'k8s-api'
   | 'package-archive';
 
+export type TransportDriverMode = 'LIVE_AUTHENTICATED' | 'SIMULATED_TEST';
+
 export interface CredentialVaultReference {
   vaultKeyId: string;
   scope: string;
   leastPrivilegeVerified: boolean;
+}
+
+export interface UniversalTransportAuthMaterial {
+  kind:
+    | 'ssh-key'
+    | 'local-host'
+    | 'bearer-token'
+    | 'basic-auth'
+    | 'cpanel-uapi-token'
+    | 'directadmin-login-key'
+    | 'api-key-header'
+    | 'aws-ambient-sdk'
+    | 'oci-daemon';
+  username?: string;
+  privateKeyPath?: string;
+  privateKeyPem?: string;
+  port?: number;
+  bearerToken?: string;
+  secretOrPassword?: string;
+  headerName?: string;
+  apiBaseUrl?: string;
+  tlsRejectUnauthorized?: boolean;
+  timeoutMs?: number;
+  expectedHostKeyFingerprint?: string;
+}
+
+export interface UniversalDeploymentTargetLayout {
+  baseRootPath?: string;
+  artifactContentUtf8?: string;
+  artifactLocalFilePath?: string;
+  containerImage?: string;
+  containerName?: string;
+  namespace?: string;
+  serviceName?: string;
+  healthProbeUrl?: string;
 }
 
 export interface UniversalConnectionContext {
@@ -127,6 +164,8 @@ export interface UniversalConnectionContext {
   restrictedAutomationOperations?: ReadonlyArray<UniversalLifecycleOperation>;
   allowNegotiatedSecureFallback?: boolean;
   credentialRef: CredentialVaultReference;
+  authMaterial?: UniversalTransportAuthMaterial;
+  targetLayout?: UniversalDeploymentTargetLayout;
   metadata?: Record<string, unknown>;
 }
 
@@ -155,6 +194,8 @@ export interface HostCapabilityDiscoveryProfile {
   missingPermissions: ReadonlyArray<string>;
   restrictedOperations: ReadonlyArray<UniversalLifecycleOperation>;
   transactionalRecoverySupported: boolean;
+  transportDriverId: string;
+  executionAuthenticity: 'LIVE_PROVIDER_VERIFIED' | 'SIMULATED_CONTRACT_TEST';
   discoveredAt: string;
 }
 
@@ -182,36 +223,93 @@ export interface TransactionalBackupSnapshot {
   backupId: string;
   providerFamily: string;
   targetId: string;
+  backupLocation: string;
   artifactDigestSha256: string;
+  byteSize: number;
   restoreStrategy: string;
   verifiedRestorable: boolean;
+  restoreDrillVerified?: boolean;
   createdAt: string;
 }
+
+export interface HttpStepSpec {
+  kind: 'http-api';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  path: string;
+  query?: Record<string, string>;
+  body?: Record<string, unknown>;
+  expectedStatuses?: ReadonlyArray<number>;
+  requestIdHeaders?: ReadonlyArray<string>;
+}
+
+export interface PosixReleaseStepSpec {
+  kind: 'posix-release-lifecycle';
+  lifecycleAction: UniversalLifecycleOperation;
+  releaseVersion: string;
+  expectedDigestSha256: string;
+  backupId?: string;
+  backupLocation?: string;
+}
+
+export interface WindowsReleaseStepSpec {
+  kind: 'windows-release-lifecycle';
+  lifecycleAction: UniversalLifecycleOperation;
+  releaseVersion: string;
+  expectedDigestSha256: string;
+  backupId?: string;
+  backupLocation?: string;
+}
+
+export interface OciCliStepSpec {
+  kind: 'oci-container-lifecycle';
+  lifecycleAction: UniversalLifecycleOperation;
+  releaseVersion: string;
+  expectedDigestSha256: string;
+  backupId?: string;
+  backupLocation?: string;
+}
+
+export type TypedExecutableStepSpec =
+  | HttpStepSpec
+  | PosixReleaseStepSpec
+  | WindowsReleaseStepSpec
+  | OciCliStepSpec;
 
 export interface TransportStepCommand {
   stepId: string;
   transport: TransportProtocol;
   commandOrEndpoint: string;
   parameters: Record<string, unknown>;
+  executableSpec: TypedExecutableStepSpec;
   compensatingStep?: string;
 }
 
+export interface TransportExecutionResult {
+  executedCount: number;
+  stepDigests: string[];
+  providerOperationIds: string[];
+  observedBeforeState?: string;
+  observedState: string;
+  observedArtifactDigestSha256?: string;
+  createdBackup?: TransactionalBackupSnapshot;
+  restoredBackupVerified?: boolean;
+}
+
 export interface UniversalTransportDriver {
+  readonly driverId: string;
+  readonly driverMode: TransportDriverMode;
   probeHost(conn: UniversalConnectionContext): Promise<{
     reachable: boolean;
     detectedOs?: string;
     detectedVersion?: string;
     controlPanel?: string;
+    providerOperationId?: string;
   }>;
   executeSteps(
     conn: UniversalConnectionContext,
     operation: UniversalLifecycleOperation,
     steps: ReadonlyArray<TransportStepCommand>
-  ): Promise<{
-    executedCount: number;
-    stepDigests: string[];
-    observedState: string;
-  }>;
+  ): Promise<TransportExecutionResult>;
 }
 
 export interface SignedOperationReceipt {
@@ -221,6 +319,12 @@ export interface SignedOperationReceipt {
   subProvider: string;
   operation: UniversalLifecycleOperation;
   outcome: 'COMPLETED' | 'ROLLED_BACK';
+  executionAuthenticity: 'LIVE_PROVIDER_VERIFIED' | 'SIMULATED_CONTRACT_TEST';
+  transportDriverId: string;
+  providerOperationIds: ReadonlyArray<string>;
+  observedBeforeState?: string;
+  observedAfterState: string;
+  observedArtifactDigestSha256?: string;
   negotiatedMode: CapabilityNegotiationMode;
   transportUsed: TransportProtocol;
   targetId: string;
@@ -247,6 +351,11 @@ export interface UniversalOperationRequest {
   existingBackup?: TransactionalBackupSnapshot;
   simulateFailureAtOperation?: UniversalLifecycleOperation;
   transportDriver?: UniversalTransportDriver;
+  /**
+   * Must remain false/omitted in production. Simulated drivers are rejected fail-closed
+   * unless explicitly enabled by an isolated contract test harness.
+   */
+  allowSimulatedTransportForTesting?: boolean;
 }
 
 export interface UniversalProviderAdapter {
@@ -259,7 +368,11 @@ export interface UniversalProviderAdapter {
   readonly transactionalRestoreStrategy: string;
   readonly fallbackWorkflowId?: string;
   requiredPermissionsFor(operation: UniversalLifecycleOperation, subProvider?: string): ReadonlyArray<string>;
-  discover(conn: UniversalConnectionContext, driver?: UniversalTransportDriver): Promise<HostCapabilityDiscoveryProfile>;
+  discover(
+    conn: UniversalConnectionContext,
+    driver?: UniversalTransportDriver,
+    options?: { allowSimulatedTransportForTesting?: boolean }
+  ): Promise<HostCapabilityDiscoveryProfile>;
   negotiate(
     conn: UniversalConnectionContext,
     operations?: ReadonlyArray<UniversalLifecycleOperation>
@@ -288,8 +401,10 @@ export class UniversalExecutionError extends Error {
   }
 }
 
-const SENSITIVE_KEY_RE = /(?:secret|password|passwd|token|api[_-]?key|private[_-]?key|authorization|cookie|connection[_-]?string|client[_-]?secret|sas[_-]?token|access[_-]?key)/i;
-const INLINE_SECRET_RE = /(?:Bearer\s+[A-Za-z0-9._~+/-]+=*|sk-[A-Za-z0-9_-]{12,}|-----BEGIN [A-Z ]+-----)/g;
+const SENSITIVE_KEY_RE =
+  /(?:secret|password|passwd|token|api[_-]?key|private[_-]?key|authorization|cookie|connection[_-]?string|client[_-]?secret|sas[_-]?token|access[_-]?key|bearer)/i;
+const INLINE_SECRET_RE =
+  /(?:Bearer\s+[A-Za-z0-9._~+/-]+=*|sk-[A-Za-z0-9_-]{12,}|-----BEGIN [A-Z ]+-----)/g;
 const URL_CREDENTIAL_RE = /([a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)([^@\s/]+)(@)/gi;
 
 export function redactSensitiveData(value: unknown): unknown {
@@ -309,52 +424,6 @@ export function redactSensitiveData(value: unknown): unknown {
     return out;
   }
   return value;
-}
-
-export class DeterministicProtocolTransportDriver implements UniversalTransportDriver {
-  public async probeHost(conn: UniversalConnectionContext): Promise<{
-    reachable: boolean;
-    detectedOs?: string;
-    detectedVersion?: string;
-    controlPanel?: string;
-  }> {
-    if (!conn.host || !conn.host.trim()) {
-      throw new UniversalExecutionError('UGONDU_HOST_ENDPOINT_REQUIRED');
-    }
-    return {
-      reachable: true,
-      detectedOs: conn.osHint ?? 'linux',
-      detectedVersion: 'verified-protocol-v1',
-      controlPanel: conn.subProvider,
-    };
-  }
-
-  public async executeSteps(
-    conn: UniversalConnectionContext,
-    operation: UniversalLifecycleOperation,
-    steps: ReadonlyArray<TransportStepCommand>
-  ): Promise<{ executedCount: number; stepDigests: string[]; observedState: string }> {
-    if (steps.length === 0) {
-      throw new UniversalExecutionError('UGONDU_EMPTY_TRANSPORT_PLAN');
-    }
-    const stepDigests = steps.map((step) => {
-      const serialized = canonicalize({
-        targetId: conn.targetId,
-        host: conn.host,
-        operation,
-        stepId: step.stepId,
-        transport: step.transport,
-        commandOrEndpoint: step.commandOrEndpoint,
-        parameters: redactSensitiveData(step.parameters),
-      }) ?? '{}';
-      return createHash('sha256').update(serialized, 'utf8').digest('hex');
-    });
-    return {
-      executedCount: steps.length,
-      stepDigests,
-      observedState: `${operation.toUpperCase()}_VERIFIED`,
-    };
-  }
 }
 
 export function signOperationReceipt(
@@ -391,13 +460,7 @@ export function verifyOperationReceiptSignature(
   receipt: SignedOperationReceipt,
   verificationMaterial: { publicKey?: KeyObject; hmacSecret?: string }
 ): boolean {
-  const {
-    payloadDigestSha256,
-    signatureAlgorithm,
-    signature,
-    keyId: _keyId,
-    ...unsigned
-  } = receipt;
+  const { payloadDigestSha256, signatureAlgorithm, signature, keyId: _keyId, ...unsigned } = receipt;
   const expectedDigest = createHash('sha256').update(canonicalize(unsigned) ?? '{}', 'utf8').digest('hex');
   if (expectedDigest !== payloadDigestSha256) {
     return false;
@@ -416,5 +479,4 @@ export function verifyOperationReceiptSignature(
   return expectedHmac === signature;
 }
 
-export const defaultTransportDriver = new DeterministicProtocolTransportDriver();
 export const createExecutionUuid = (): string => randomUUID();

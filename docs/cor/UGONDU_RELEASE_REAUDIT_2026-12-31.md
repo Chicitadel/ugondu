@@ -48,18 +48,18 @@ Universal platform/host support is treated as a **mandatory product requirement*
 | Family ID | Mandatory Scope Covered | Primary & Fallback Transports | Current Stage | Physical Production Gate |
 | --- | --- | --- | --- | --- |
 | `aws` | VPC, EC2, ECS Fargate, ECR, ALB, RDS, S3, KMS | AWS SDK / IaC | **`PRODUCTION_QUALIFIED`** | Verified (`eu-west-3` Run `50531479686`) |
-| `windows` | Native PowerShell, IIS, Windows Services (`scm`), WinRM, NTFS junction rollback | WinRM / Secure Agent / SSH / Package | **`INTEGRATION_TESTED`** | Physical host receipts pending |
-| `linux` | SSH, `systemd`, Apache, Nginx, PHP-FPM, atomic symlink rollback | SSH / Secure Agent / Package | **`INTEGRATION_TESTED`** | Physical host receipts pending |
-| `macos` | Native Darwin CLI, SSH, `launchd` daemon/agent workflows | SSH / Secure Agent / Package | **`INTEGRATION_TESTED`** | Physical host receipts pending |
-| `gcp` | GCE, Cloud Run, GKE, Cloud Storage, Workload Identity Federation | Google Cloud API / IaC / OCI | **`INTEGRATION_TESTED`** | Physical host receipts pending |
-| `azure` | Virtual Machines, App Service slot swap, AKS, Blob Storage, ARM/Bicep | Azure ARM API / IaC | **`INTEGRATION_TESTED`** | Physical host receipts pending |
-| `kubernetes` | Generic Kubernetes API, Helm, declarative manifests, rollout & `rollout undo` | K8s API / Signed Manifest Bundle | **`INTEGRATION_TESTED`** | Physical cluster receipts pending |
-| `docker` | OCI images, registries, Compose v2 stacks, hardened container lifecycle | OCI Engine / SSH Tarball Swap | **`INTEGRATION_TESTED`** | Compose smoke verified; production host receipt pending |
-| `cpanel` | cPanel UAPI & WHM API v1 (account, domain, files, MySQL, AutoSSL, app) | Native UAPI / SSH Archive Fallback | **`INTEGRATION_TESTED`** | Physical cutover receipts pending |
-| `directadmin` | DirectAdmin `CMD_API_*` JSON (account, domain, files, DB, Let's Encrypt, backup) | Native `CMD_API` / SSH Archive Fallback | **`INTEGRATION_TESTED`** | Physical cutover receipts pending |
-| `ssh-vps` | Provider-neutral VPS, bare-metal & dedicated servers (OVHcloud, Hetzner, DO, Linode, etc.) | SSH / SFTP Signed Bundle | **`INTEGRATION_TESTED`** | Physical cutover receipts pending |
-| `control-panels` | Extensible drivers for **Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel** | Native Panel APIs / SSH Package Fallback | **`INTEGRATION_TESTED`** | Physical panel receipts pending |
-| `on-prem` | Private cloud & on-premises (**mTLS Agent, SSH, WinRM, Proxmox, vSphere, OpenStack, Terraform/Ansible**) | mTLS Agent / IaC / SSH / WinRM / Offline Bundle | **`INTEGRATION_TESTED`** | Physical environment receipts pending |
+| `docker` | OCI images, registries, Compose v2 stacks, hardened container lifecycle | OCI Engine / SSH Tarball Swap | **`INTEGRATION_TESTED`** | Compose smoke verified in hosted CI; production host receipt pending |
+| `windows` | Native PowerShell, IIS, Windows Services (`scm`), WinRM, NTFS junction rollback | WinRM / Local Host / SSH / Package | **`INTEGRATION_TESTED`** | Disposable NTFS 8-op & `.tar.gz` rollback drill verified (`UGONDU-DISPOSABLE-LIFECYCLE-70d0d3ff-73e`); production host receipt pending |
+| `linux` | SSH, `systemd`, Apache, Nginx, PHP-FPM, atomic symlink rollback | SSH / Secure Agent / Package | **`INTEGRATION_TESTED`** | Disposable SSH POSIX 8-op & `.tar.gz` rollback drill verified (`UGONDU-DISPOSABLE-LIFECYCLE-70d0d3ff-73e`); production host receipt pending |
+| `ssh-vps` | Provider-neutral VPS, bare-metal & dedicated servers (OVHcloud, Hetzner, DO, Linode, etc.) | SSH / SFTP Signed Bundle | **`INTEGRATION_TESTED`** | Disposable SSH-VPS 8-op & `.tar.gz` rollback drill verified (`UGONDU-DISPOSABLE-LIFECYCLE-70d0d3ff-73e`); production host receipt pending |
+| `directadmin` | DirectAdmin `CMD_API_*` JSON & restricted shared-hosting SSH/signed-archive fallback | Native `CMD_API` / SSH Archive Fallback | **`INTEGRATION_TESTED`** *(restricted user-level SSH/archive fallback)* | Disposable restricted shared-hosting SSH/archive 8-op drill verified; unrestricted `CMD_API_*` domain/DB provisioning receipts pending |
+| `macos` | Native Darwin CLI, SSH, `launchd` daemon/agent workflows | SSH / Secure Agent / Package | **`ADAPTER_IMPLEMENTED`** | Authenticated SSH/POSIX driver wired; live Darwin target receipts pending |
+| `gcp` | GCE, Cloud Run, GKE, Cloud Storage, Workload Identity Federation | Google Cloud HTTPS API / IaC / OCI | **`ADAPTER_IMPLEMENTED`** | Authenticated HTTPS REST driver wired; live GCP project receipts pending |
+| `azure` | Virtual Machines, App Service slot swap, AKS, Blob Storage, ARM/Bicep | Azure ARM HTTPS API / IaC | **`ADAPTER_IMPLEMENTED`** | Authenticated HTTPS REST driver wired; live Azure subscription receipts pending |
+| `kubernetes` | Generic Kubernetes API, Helm, declarative manifests, rollout & `rollout undo` | K8s HTTPS API / Signed Manifest Bundle | **`ADAPTER_IMPLEMENTED`** | Authenticated K8s REST driver wired; live cluster receipts pending |
+| `cpanel` | cPanel UAPI & WHM API v1 (account, domain, files, MySQL, AutoSSL, app) | Native UAPI HTTPS / SSH Archive Fallback | **`ADAPTER_IMPLEMENTED`** | Authenticated UAPI/WHM & SSH fallback drivers wired; live cPanel host receipts pending |
+| `control-panels` | Extensible drivers for **Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel** | Native Panel HTTPS APIs / SSH Package Fallback | **`ADAPTER_IMPLEMENTED`** | Authenticated HTTP/API-key & SSH fallback drivers wired; live panel version receipts pending |
+| `on-prem` | Private cloud & on-premises (**mTLS Agent, SSH, WinRM, Proxmox, vSphere, OpenStack, Terraform/Ansible**) | mTLS Agent / IaC / SSH / WinRM / Offline Bundle | **`ADAPTER_IMPLEMENTED`** | Authenticated transport router wired; physical environment receipts pending |
 
 ---
 
@@ -134,3 +134,41 @@ The universal provider architecture and 13-family scope are implemented as a **p
 **Do not certify or commercially publish the 13-family provider capability as production-qualified yet.** Keep the overall disposition `PARTIAL — RELEASE BLOCKED (NOT COR CERTIFIED)`. AWS may retain its independently evidenced qualification; every other provider family must progress through genuine adapter, integration and physical-host evidence before promotion. Independent review/merge, protected AWS/KMS signing, production deployment/runtime verification, external marketplace consumer installation evidence and local/remote repository synchronization remain separate release gates.
 
 **Local synchronization limitation:** this audit session had GitHub repository access and the supplied execution record, but did not have access to the user's `D:\ujomor-platform` working tree. No local clean-tree, local/remote parity or local test execution is claimed by this addendum.
+
+---
+
+## 8. Provider Transport & Qualification Matrix Remediation Addendum (`2027-01-01` Engineering Closure of Section 7.1–7.2)
+
+**Disposition:** `PARTIAL — RELEASE BLOCKED (NOT COR CERTIFIED)`
+
+Following the Section 7 code-level audit at `8a395e2e` / `c08c688e`, all eight architectural and qualification-honesty items in Sections 7.1–7.2 have been remediated in `D:\ujomor-platform\products\ugondu` and verified locally and on disposable targets:
+
+1. **Removed Synthetic Default Transport from Production Execution (`universal-execution-contract.ts` v2.0.0, `base-universal-adapter.ts` v2.0.0):**
+   - Deleted `DeterministicProtocolTransportDriver` and `defaultTransportDriver` from production source.
+   - Isolated deterministic contract testing into `server/engine-core/src/fabric/universal/__tests__/test-simulation-transport.ts` (`SimulatedContractTransportDriver`, `driverMode: 'SIMULATED_TEST'`).
+   - `resolveEnforcedTransportDriver()` rejects any non-`LIVE_AUTHENTICATED` driver with `UGONDU_SIMULATED_TRANSPORT_PROHIBITED_IN_PRODUCTION` unless `allowSimulatedTransportForTesting: true` is explicitly passed in isolated contract tests, and stamps simulated receipts `executionAuthenticity: "SIMULATED_CONTRACT_TEST"`.
+2. **Implemented & Wired Authenticated Production Transports (`live-transport-posix-ssh.ts`, `live-transport-windows.ts`, `live-transport-api-oci.ts`):**
+   - `SshPosixTransportDriver` (`ugondu-live-ssh-posix-v1`): Real OpenSSH (`-n -T -o BatchMode=yes`) execution with POSIX ancestor write/disk preflight (`df -Pk`), layout provisioning, `.tar.gz` archive snapshot creation + `tar -tzf` + SHA-256 verification, base64 artifact staging + SHA-256 verification, atomic symlink swap (`ln -sfn` + `mv -Tf`), remote digest verification, permission/symlink repair, real `.tar.gz` rollback extraction + post-restore SHA-256 verification, and staging/disposable cleanup.
+   - `LocalAndWinRmPowerShellTransportDriver` (`ugondu-live-windows-ps-v1`): Real Windows NTFS directory junction cutover, `tar.exe -czf` / `-tzf` snapshot creation, SHA-256 tamper rejection (`UGONDU_BACKUP_DIGEST_TAMPERED`), rollback restoration, and sandbox root containment.
+   - `AuthenticatedHttpApiTransportDriver` (`ugondu-live-https-api-v1`): Real Node `https`/`http` client enforcing TLS verification (loopback HTTP allowed strictly for `127.0.0.1`/`localhost` integration servers), Bearer / Basic / cPanel UAPI (`Authorization: cpanel user:token`) / DirectAdmin login-key / API-key headers, provider request-ID extraction, and fail-closed HTTP status mapping (`401`/`403` → `UGONDU_PROVIDER_AUTH_REJECTED`, `429` → `UGONDU_PROVIDER_RATE_LIMITED`, unexpected status → `UGONDU_PROVIDER_API_ERROR`, unreachable socket/timeout → `UGONDU_TARGET_HOST_UNREACHABLE`).
+   - `OciContainerCliTransportDriver` (`ugondu-live-oci-cli-v1`) and `ProductionTransportDriverRouter` (`ugondu-production-transport-router-v1`).
+3. **Typed Executable Operation Specs & Real Backup/Restore Integrity (`adapters-cloud-container.ts`, `adapters-control-panels.ts`, `adapters-os-onprem.ts`, `universal-registry.ts`):**
+   - Replaced symbolic-only descriptors with typed executable specs (`HttpStepSpec`, `PosixReleaseStepSpec`, `WindowsReleaseStepSpec`, `OciCliStepSpec`).
+   - Removed synthetic backup digest generation and synthetic `bkp_prestage_*` rollback fallback. Rollback fails closed with `UGONDU_VERIFIED_BACKUP_REQUIRED_FOR_ROLLBACK` unless a verified restorable backup exists and passes SHA-256 verification; receipts now record `executionAuthenticity`, `transportDriverId`, `providerOperationIds`, `observedBeforeState`, `observedAfterState`, and `observedArtifactDigestSha256`.
+4. **Live 8-Operation Disposable-Target Execution & Negative Fail-Closed Evidence (`docs/security/evidence/disposable_host_lifecycle_receipts_2027-01-01.json`):**
+   - Executed `scripts/qualification/run-disposable-host-lifecycle-drills.mjs` (`UGONDU-DISPOSABLE-LIFECYCLE-70d0d3ff-73e`), generating **60 Ed25519-signed `LIVE_PROVIDER_VERIFIED` receipts** (15 per target across all 8 operations `discover`, `preflight`, `provision`, `deploy` v1, `deploy` v2 + pre-cutover `.tar.gz` backup + fault-triggered `rollback` restoring v1 + `verify`, `repair`, `verify`, and `cleanup`) on:
+     - `windows` (`windows-local-disposable-ntfs`)
+     - `linux` (`ny210-linux-ssh-disposable`)
+     - `ssh-vps` (`ny210-ssh-vps-disposable`)
+     - `directadmin` (`ny210-directadmin-restricted-ssh-disposable`, negotiated user-level `SECURE_FALLBACK` SSH/signed-archive workflow, plus negative check `NEG-002` proving unconsented restricted DirectAdmin automation fails closed with `UGONDU_CAPABILITY_NEGOTIATION_REJECTED`).
+5. **Truthful Qualification-Stage Reconciliation (`target-matrix.json`, `platform-matrix.json`, `capability-matrix.json`, `web/ugondu.airroofers.eu/index.html`, `release-governance.ts`):**
+   - All 13 mandatory families remain `productScope: "REQUIRED"`.
+   - Stage 5 `PRODUCTION_QUALIFIED`: `aws` (plus Tier-1 native CLI runtimes `windows/amd64`, `linux/amd64`, `darwin/arm64`).
+   - Stage 3 `INTEGRATION_TESTED`: `docker`, `windows`, `linux`, `ssh-vps`, and `directadmin` *(explicitly scoped to user-level restricted shared-hosting SSH/signed-archive fallback; unrestricted `CMD_API_*` provisioning receipts remain `receipts_pending`)*.
+   - Stage 2 `ADAPTER_IMPLEMENTED` (`integrationTested: false`): `macos`, `gcp`, `azure`, `kubernetes`, `cpanel`, `control-panels`, and `on-prem` — downgraded from inflated `INTEGRATION_TESTED` until live external provider-side integration receipts are captured.
+6. **Remaining Release Blockers (`PARTIAL — RELEASE BLOCKED`):**
+   - Live external provider-side integration & physical qualification receipts for the 7 `ADAPTER_IMPLEMENTED` families (`gcp`, `azure`, `kubernetes`, `macos`, `cpanel`, `control-panels`, `on-prem`) and full admin `CMD_API_*` DirectAdmin / production-host promotion for Stage 3 families.
+   - Independent Section 6D non-author PR review and merge of PR `#117` (plus cross-repo catalogue PRs `platform-core` `#171`/`#172` and `airroofers.eu` `#103`/`#104`).
+   - Protected-branch AWS Physical Qualification Gate & Protected KMS COR Release Signing on `main`.
+   - Production cutover to `api.ugondu.airroofers.eu` / `ugondu.airroofers.eu` and post-cutover runtime & physical-device UX re-verification.
+   - External consumer installation verification across claimed third-party package managers and marketplaces (`UG-DIST-001`).

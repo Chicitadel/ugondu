@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "sourceRegistry": "config/qualification/target-matrix.json",
-  "updatedAt": "2027-01-01T02:26:00Z",
+  "updatedAt": "2027-01-01T15:30:00Z",
   "qualificationStages": [
     "REQUIRED",
     "ADAPTER_IMPLEMENTED",
@@ -35,58 +35,58 @@
     {
       "tier": "CONDITIONALLY_SUPPORTED",
       "stage": "INTEGRATION_TESTED",
-      "badgeEn": "Stage 3 · Integration-Tested (Cloud, Container & Native OS Hosts)",
-      "badgeFr": "Étape 3 · Testé Intégration (Cloud, Conteneurs & Hôtes OS)",
+      "badgeEn": "Stage 3 · Integration-Tested (Disposable Host & Container Lifecycle Verified)",
+      "badgeFr": "Étape 3 · Testé Intégration (Cycle de Vie Hôte Jetable & Conteneurs Vérifié)",
       "targets": [
         {
           "id": "docker",
           "name": "Docker & OCI (Images, Registries, Compose & Container Swap)",
           "nameFr": "Docker & OCI (Images, Registres, Compose & Bascule Conteneurs)",
-          "evidence": "8-Operation Lifecycle & Compose Smoke Gate Tested",
-          "evidenceFr": "Cycle complet en 8 opérations et tests Compose vérifiés"
+          "evidence": "8-Operation Lifecycle & Compose Smoke Gate Tested in CI",
+          "evidenceFr": "Cycle complet en 8 opérations et tests Compose vérifiés en CI"
         },
         {
-          "id": "gcp-azure-k8s",
-          "name": "Google Cloud (GCE/Cloud Run/GKE), Microsoft Azure (VMs/App Service/AKS) & Kubernetes (K8s API/Helm)",
-          "nameFr": "Google Cloud (GCE/Cloud Run/GKE), Microsoft Azure (VMs/App Service/AKS) & Kubernetes (API K8s/Helm)",
-          "evidence": "Universal Adapter & 8-Operation Integration Suite Passed · Physical Host Receipts Pending",
-          "evidenceFr": "Adaptateur universel et suite d’intégration 8 opérations validés · Reçus physiques en attente"
+          "id": "os-ssh-hosts",
+          "name": "Windows Hosts (PowerShell / NTFS Junction Swap), Linux Hosts & SSH-VPS Servers",
+          "nameFr": "Hôtes Windows (PowerShell / Jonction NTFS), Hôtes Linux & Serveurs VPS SSH",
+          "evidence": "Real 8-Operation Disposable Target Drill, Tar/SHA-256 Backup & Rollback Verified · Full Production Gate Pending",
+          "evidenceFr": "Exercice réel en 8 opérations sur cible jetable, sauvegarde Tar/SHA-256 et restauration vérifiés · Portail production en attente"
         },
         {
-          "id": "os-hosts",
-          "name": "Windows (PowerShell/IIS/Services/WinRM), Linux (SSH/systemd/Apache/Nginx/PHP) & macOS (SSH/launchd)",
-          "nameFr": "Windows (PowerShell/IIS/Services/WinRM), Linux (SSH/systemd/Apache/Nginx/PHP) & macOS (SSH/launchd)",
-          "evidence": "Universal Adapter & Transactional Rollback Suite Passed · Physical Host Receipts Pending",
-          "evidenceFr": "Adaptateur universel et retour arrière transactionnel validés · Reçus physiques en attente"
+          "id": "directadmin-fallback",
+          "name": "DirectAdmin Shared Hosting (Restricted User-Level SSH / Signed-Archive Secure Fallback)",
+          "nameFr": "Hébergement Mutualisé DirectAdmin (Repli Sécurisé SSH / Archive Signée Niveau Utilisateur)",
+          "evidence": "Disposable Shared-Hosting SSH/Archive Lifecycle & Rollback Verified · Unrestricted CMD_API Provisioning Receipts Pending",
+          "evidenceFr": "Cycle de vie SSH/archive sur compte mutualisé jetable vérifié · Reçus CMD_API complets en attente"
         }
       ]
     },
     {
       "tier": "ADAPTER_AVAILABLE",
-      "stage": "INTEGRATION_TESTED",
-      "badgeEn": "Stage 3 · Integration-Tested (Control Panels, VPS & On-Premises)",
-      "badgeFr": "Étape 3 · Testé Intégration (Panneaux Web, VPS & Sur Site)",
+      "stage": "ADAPTER_IMPLEMENTED",
+      "badgeEn": "Stage 2 · Adapter-Implemented (Authenticated Transport Wired · Live Provider Receipts Pending)",
+      "badgeFr": "Étape 2 · Adaptateur Implémenté (Transport Authentifié Câblé · Reçus Fournisseur en Attente)",
       "targets": [
         {
-          "id": "cpanel-da",
-          "name": "cPanel / WHM & DirectAdmin Shared/Reseller Hosting",
-          "nameFr": "Hébergement Mutualisé / Revendeur cPanel / WHM & DirectAdmin",
-          "evidence": "Native UAPI / CMD_API + Negotiated SSH/Archive Secure Fallback Tested · Physical Cutover Receipts Pending",
-          "evidenceFr": "API natives UAPI / CMD_API + repli sécurisé SSH/archive testés · Reçus physiques en attente"
+          "id": "gcp-azure-k8s",
+          "name": "Google Cloud (GCE/Cloud Run/GKE), Microsoft Azure (ARM/App Service/AKS) & Kubernetes (K8s REST API)",
+          "nameFr": "Google Cloud (GCE/Cloud Run/GKE), Microsoft Azure (ARM/App Service/AKS) & Kubernetes (API REST K8s)",
+          "evidence": "Authenticated HTTPS REST Transport & Fail-Closed Guards Implemented · Live Cloud Target Receipts Pending",
+          "evidenceFr": "Transport HTTPS REST authentifié et gardes à fermeture sûre implémentés · Reçus cloud réels en attente"
         },
         {
-          "id": "control-panels",
-          "name": "Extensible Control Panels (Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel)",
-          "nameFr": "Panneaux d’Hébergement Extensibles (Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel)",
-          "evidence": "Pluggable Panel Drivers + Restricted-Panel Secure Fallback Tested · Physical Cutover Receipts Pending",
-          "evidenceFr": "Pilotes modulaires + repli sécurisé pour panneaux restreints testés · Reçus physiques en attente"
+          "id": "cpanel-extensible-panels",
+          "name": "cPanel / WHM & Extensible Control Panels (Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel)",
+          "nameFr": "cPanel / WHM & Panneaux Extensibles (Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel)",
+          "evidence": "Authenticated UAPI/Panel Drivers & Negotiated SSH Secure Fallback Implemented · Live Panel Receipts Pending",
+          "evidenceFr": "Pilotes UAPI/panneaux authentifiés et repli sécurisé SSH implémentés · Reçus panneaux réels en attente"
         },
         {
-          "id": "vps-onprem",
-          "name": "VPS / Bare-Metal / Dedicated Servers (SSH) & On-Premises / Private Cloud (mTLS Agent / WinRM / IaC)",
-          "nameFr": "Serveurs VPS / Dédiés (SSH) & Infrastructure Sur Site / Cloud Privé (Agent mTLS / WinRM / IaC)",
-          "evidence": "8-Operation Lifecycle & State-Snapshot Rollback Tested · Physical Host Receipts Pending",
-          "evidenceFr": "Cycle de vie 8 opérations et restauration d’instantanés testés · Reçus physiques en attente"
+          "id": "macos-onprem",
+          "name": "macOS Hosts (SSH / launchd) & On-Premises / Private Cloud (mTLS Agent / WinRM / IaC)",
+          "nameFr": "Hôtes macOS (SSH / launchd) & Infrastructure Sur Site / Cloud Privé (Agent mTLS / WinRM / IaC)",
+          "evidence": "Authenticated SSH/HTTPS Adapters & Signed Archive Fallback Implemented · Physical Host Receipts Pending",
+          "evidenceFr": "Adaptateurs SSH/HTTPS authentifiés et repli archive signée implémentés · Reçus hôtes physiques en attente"
         }
       ]
     }

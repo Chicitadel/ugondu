@@ -46,10 +46,7 @@ async function getPlatformEvidenceApi() {
   return platformEvidenceModule;
 }
 
-/**
- * Deterministic Fail-Closed Target Matrix Gate
- * Enforces canonical target matrix boundaries and cross-matrix consistency.
- */
+/** Deterministic Fail-Closed Target Matrix Gate */
 class TargetMatrixGate {
   constructor(matrixPath = TARGET_MATRIX_PATH) {
     this.matrixPath = matrixPath;
@@ -151,10 +148,7 @@ class TargetMatrixGate {
     return this.matrix.targets.hostProviders.find((p) => p.provider.toLowerCase() === norm);
   }
 
-  /**
-   * Evaluates an IDE request against the matrix.
-   * Throws fail-closed error with UNSUPPORTED_CAPABILITY on unsupported IDEs or capabilities.
-   */
+  /** Evaluates an IDE request against the matrix; fails closed with UNSUPPORTED_CAPABILITY. */
   evaluateIdeRequest(ideName, capability = 'execute') {
     const entry = this.getIdeIntegration(ideName);
     if (!entry) {
@@ -185,10 +179,7 @@ class TargetMatrixGate {
     return { allowed: true, status: 'tested', ide: ideName, capability };
   }
 
-  /**
-   * Evaluates a host/cloud provider operation against the matrix.
-   * Throws fail-closed error with UNSUPPORTED_CAPABILITY on unsupported providers or operations.
-   */
+  /** Evaluates a host/cloud provider operation against the matrix; fails closed with UNSUPPORTED_CAPABILITY. */
   evaluateProviderRequest(providerName, operation = 'provision', evidence = {}) {
     const entry = this.getHostProvider(providerName);
     if (!entry) {
@@ -229,10 +220,7 @@ class TargetMatrixGate {
     return { allowed: true, provider: providerName, operation, status: 'tested' };
   }
 
-  /**
-   * Asserts whether a target can claim Tier 1 native qualification.
-   * Cross-compiled targets without native runner evidence fail closed.
-   */
+  /** Asserts whether a target can claim Tier 1 native qualification. */
   evaluateNativeQualificationClaim(targetTriple, evidence = {}) {
     const entry = this.getOsArchitecture(targetTriple);
     if (!entry) {
@@ -357,17 +345,36 @@ test('QUAL-GATE-005: Experimental IDE (vscode) fails closed on unverified capabi
   });
 });
 
-test('QUAL-GATE-006: Mandatory cloud & host families carry 5-stage progression and block unverified production claims', () => {
+test('QUAL-GATE-006: Mandatory cloud & host families carry truthful 5-stage progression and block unverified production claims', () => {
   const gate = new TargetMatrixGate();
-  const integrationProviders = ['windows', 'linux', 'macos', 'gcp', 'azure', 'kubernetes', 'cpanel', 'directadmin', 'ssh-vps', 'control-panels', 'on-prem'];
+  const stage3Providers = ['windows', 'linux', 'directadmin', 'ssh-vps'];
+  const stage2Providers = ['macos', 'gcp', 'azure', 'kubernetes', 'cpanel', 'control-panels', 'on-prem'];
   const operations = ['discover', 'preflight', 'provision', 'deploy', 'verify', 'repair', 'rollback', 'cleanup'];
-  for (const provider of integrationProviders) {
+
+  for (const provider of stage3Providers) {
     const entry = gate.getHostProvider(provider);
-    assert.ok(entry, `Missing mandatory host provider: ${provider}`);
+    assert.ok(entry, `Missing Stage 3 host provider: ${provider}`);
     assert.strictEqual(entry.productScope, 'REQUIRED');
     assert.strictEqual(entry.qualificationStage, 'INTEGRATION_TESTED');
     assert.strictEqual(entry.adapterImplemented, true);
     assert.strictEqual(entry.integrationTested, true);
+    assert.strictEqual(entry.physicalGateVerified, false);
+    assert.ok(entry.disposableLifecycleEvidence, `${provider} must cite disposable lifecycle evidence`);
+    for (const op of operations) {
+      assert.strictEqual(entry.operations[op], 'receipts_pending');
+      assert.throws(() => gate.evaluateProviderRequest(provider, op), (err) => err.code === 'UNSUPPORTED_CAPABILITY' && err.provider === provider);
+      assert.strictEqual(gate.evaluateProviderRequest(provider, op, { disposableReceiptAttached: true }).status, 'receipts_verified');
+    }
+    assert.ok(globalTargetAdapterRegistry.normalizePlatform(provider));
+  }
+
+  for (const provider of stage2Providers) {
+    const entry = gate.getHostProvider(provider);
+    assert.ok(entry, `Missing Stage 2 host provider: ${provider}`);
+    assert.strictEqual(entry.productScope, 'REQUIRED');
+    assert.strictEqual(entry.qualificationStage, 'ADAPTER_IMPLEMENTED');
+    assert.strictEqual(entry.adapterImplemented, true);
+    assert.strictEqual(entry.integrationTested, false);
     assert.strictEqual(entry.physicalGateVerified, false);
     for (const op of operations) {
       assert.strictEqual(entry.operations[op], 'receipts_pending');
@@ -376,6 +383,7 @@ test('QUAL-GATE-006: Mandatory cloud & host families carry 5-stage progression a
     }
     assert.ok(globalTargetAdapterRegistry.normalizePlatform(provider));
   }
+
   for (const unlisted of ['heroku', 'netlify', 'vercel']) {
     assert.throws(() => globalTargetAdapterRegistry.normalizePlatform(unlisted), (err) => err instanceof UnsupportedPlatformError && err.code === 'UNSUPPORTED_CAPABILITY');
   }

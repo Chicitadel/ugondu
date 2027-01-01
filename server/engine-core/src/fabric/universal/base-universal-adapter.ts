@@ -2,7 +2,7 @@
  * Project        : Ugondu — Universal Deployment Intelligence Platform
  * Module         : Provider Fabric — Base Universal Adapter Implementation
  * File           : base-universal-adapter.ts
- * Version        : 1.0.0
+ * Version        : 2.0.0
  * Author         : Ignatus Chika Ujomor & Ujomor Systems Engineering Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2027-01-01
@@ -22,12 +22,11 @@
  * Copyright (c) 2027 Air Roofers SASU. All Rights Reserved.
  ******************************************************************************/
 
-import { createHash } from 'crypto';
+import { productionTransportDriverRouter } from './live-transport-api-oci';
 import {
   CapabilityNegotiationMode,
   CapabilityNegotiationPlan,
   createExecutionUuid,
-  defaultTransportDriver,
   HostCapabilityDiscoveryProfile,
   NegotiatedOperationCapability,
   redactSensitiveData,
@@ -63,6 +62,23 @@ export interface BaseAdapterProfileConfig {
     negotiated: NegotiatedOperationCapability,
     subProvider: string
   ) => ReadonlyArray<TransportStepCommand>;
+}
+
+function resolveEnforcedTransportDriver(
+  driver: UniversalTransportDriver | undefined,
+  allowSimulatedTransportForTesting?: boolean
+): UniversalTransportDriver {
+  const effective = driver ?? productionTransportDriverRouter;
+  if (!effective || typeof effective.probeHost !== 'function' || typeof effective.executeSteps !== 'function') {
+    throw new UniversalExecutionError('UGONDU_REAL_TRANSPORT_DRIVER_REQUIRED');
+  }
+  if (effective.driverMode !== 'LIVE_AUTHENTICATED' && allowSimulatedTransportForTesting !== true) {
+    throw new UniversalExecutionError('UGONDU_SIMULATED_TRANSPORT_PROHIBITED_IN_PRODUCTION', {
+      driverId: effective.driverId,
+      driverMode: effective.driverMode,
+    });
+  }
+  return effective;
 }
 
 export class BaseUniversalProviderAdapter implements UniversalProviderAdapter {
@@ -107,7 +123,8 @@ export class BaseUniversalProviderAdapter implements UniversalProviderAdapter {
 
   public async discover(
     conn: UniversalConnectionContext,
-    driver: UniversalTransportDriver = defaultTransportDriver
+    driver?: UniversalTransportDriver,
+    options?: { allowSimulatedTransportForTesting?: boolean }
   ): Promise<HostCapabilityDiscoveryProfile> {
     if (!conn.targetId || !conn.targetId.trim()) {
       throw new UniversalExecutionError('UGONDU_TARGET_ID_REQUIRED');
@@ -115,8 +132,9 @@ export class BaseUniversalProviderAdapter implements UniversalProviderAdapter {
     if (!conn.credentialRef?.vaultKeyId || conn.credentialRef.leastPrivilegeVerified !== true) {
       throw new UniversalExecutionError('UGONDU_LEAST_PRIVILEGE_CREDENTIAL_REQUIRED');
     }
-    const subProvider = this.resolveSubProvider(conn);
-    const probe = await driver.probeHost(conn);
+    const effectiveDriver = resolveEnforcedTransportDriver(driver, options?.allowSimulatedTransportForTesting);
+    const subProvider = this.resolveSubProvider({ ...conn, providerFamily: this.familyId });
+    const probe = await effectiveDriver.probeHost({ ...conn, providerFamily: this.familyId, subProvider });
     if (!probe.reachable) {
       throw new UniversalExecutionError('UGONDU_TARGET_HOST_UNREACHABLE', { targetId: conn.targetId });
     }
@@ -129,16 +147,14 @@ export class BaseUniversalProviderAdapter implements UniversalProviderAdapter {
     }
     const grantedSet = new Set(conn.grantedPermissions);
     const hasWildcard = grantedSet.has(`${this.familyId}:*`);
-    const missing = hasWildcard
-      ? []
-      : Array.from(allRequired).filter((perm) => !grantedSet.has(perm));
+    const missing = hasWildcard ? [] : Array.from(allRequired).filter((perm) => !grantedSet.has(perm));
 
     return {
       targetId: conn.targetId,
       providerFamily: this.familyId,
       subProvider,
       detectedOs: probe.detectedOs || conn.osHint || this.cfg.defaultOs,
-      detectedVersion: probe.detectedVersion || 'verified-v1',
+      detectedVersion: probe.detectedVersion || 'unknown',
       controlPanel: probe.controlPanel,
       primaryTransport: this.primaryTransport,
       fallbackTransports: this.fallbackTransports,
@@ -147,6 +163,9 @@ export class BaseUniversalProviderAdapter implements UniversalProviderAdapter {
       missingPermissions: missing,
       restrictedOperations: [...(conn.restrictedAutomationOperations ?? [])],
       transactionalRecoverySupported: true,
+      transportDriverId: effectiveDriver.driverId,
+      executionAuthenticity:
+        effectiveDriver.driverMode === 'LIVE_AUTHENTICATED' ? 'LIVE_PROVIDER_VERIFIED' : 'SIMULATED_CONTRACT_TEST',
       discoveredAt: new Date().toISOString(),
     };
   }
@@ -177,8 +196,7 @@ export class BaseUniversalProviderAdapter implements UniversalProviderAdapter {
       if (isRestrictedOnPrimary) {
         const fallbackTransport = this.fallbackTransports[0];
         const fallbackPerm = this.cfg.fallbackPermission;
-        const hasFallbackPerm =
-          hasFamilyWildcard || !fallbackPerm || granted.has(fallbackPerm);
+        const hasFallbackPerm = hasFamilyWildcard || !fallbackPerm || granted.has(fallbackPerm);
 
         if (fallbackTransport && conn.allowNegotiatedSecureFallback === true && hasFallbackPerm) {
           mode = 'SECURE_FALLBACK';
@@ -256,6 +274,20 @@ export class BaseUniversalProviderAdapter implements UniversalProviderAdapter {
       throw new UniversalExecutionError('UGONDU_ARTIFACT_DIGEST_INVALID');
     }
 
+    const driver = resolveEnforcedTransportDriver(req.transportDriver, req.allowSimulatedTransportForTesting);
+
+    if (operation === 'rollback') {
+      const existing = req.existingBackup;
+      if (
+        !existing ||
+        existing.verifiedRestorable !== true ||
+        !existing.backupLocation ||
+        !/^[a-f0-9]{64}$/i.test(existing.artifactDigestSha256)
+      ) {
+        throw new UniversalExecutionError('UGONDU_VERIFIED_BACKUP_REQUIRED_FOR_ROLLBACK');
+      }
+    }
+
     const plan = this.negotiate(req.connection, [operation]);
     const negotiated = plan.operations[operation];
     if (negotiated.mode === 'UNSUPPORTED' || negotiated.selectedTransport === 'none') {
@@ -274,29 +306,38 @@ export class BaseUniversalProviderAdapter implements UniversalProviderAdapter {
       });
     }
 
-    const driver = req.transportDriver ?? defaultTransportDriver;
-    const steps = this.buildOperationSteps(operation, req, negotiated);
-    const execution = await driver.executeSteps(req.connection, operation, steps);
+    const effectiveConn: UniversalConnectionContext = {
+      ...req.connection,
+      providerFamily: this.familyId,
+      subProvider: plan.subProvider,
+    };
+    const steps = this.buildOperationSteps(operation, { ...req, connection: effectiveConn }, negotiated);
+    const execution = await driver.executeSteps(effectiveConn, operation, steps);
 
-    let backupSnapshot = req.existingBackup;
-    if (operation === 'deploy' && !backupSnapshot) {
-      const snapHash = createHash('sha256')
-        .update(`${this.familyId}:${req.connection.targetId}:${req.releaseVersion}:pre-deploy`, 'utf8')
-        .digest('hex');
-      backupSnapshot = {
-        backupId: `bkp_${snapHash.slice(0, 16)}`,
-        providerFamily: this.familyId,
-        targetId: req.connection.targetId,
-        artifactDigestSha256: snapHash,
-        restoreStrategy: this.transactionalRestoreStrategy,
-        verifiedRestorable: true,
-        createdAt: new Date().toISOString(),
-      };
+    let backupSnapshot: TransactionalBackupSnapshot | undefined = req.existingBackup;
+    if (operation === 'deploy') {
+      if (execution.createdBackup) {
+        if (
+          execution.createdBackup.verifiedRestorable !== true ||
+          !execution.createdBackup.backupLocation ||
+          !/^[a-f0-9]{64}$/i.test(execution.createdBackup.artifactDigestSha256)
+        ) {
+          throw new UniversalExecutionError('UGONDU_BACKUP_VERIFICATION_FAILED');
+        }
+        backupSnapshot = {
+          ...execution.createdBackup,
+          providerFamily: this.familyId,
+          restoreStrategy: execution.createdBackup.restoreStrategy || this.transactionalRestoreStrategy,
+        };
+      }
     }
 
     if (operation === 'rollback') {
-      if (!backupSnapshot || backupSnapshot.verifiedRestorable !== true) {
-        throw new UniversalExecutionError('UGONDU_VERIFIED_BACKUP_REQUIRED_FOR_ROLLBACK');
+      if (execution.restoredBackupVerified !== true) {
+        throw new UniversalExecutionError('UGONDU_ROLLBACK_RESTORE_UNVERIFIED');
+      }
+      if (backupSnapshot) {
+        backupSnapshot = { ...backupSnapshot, restoreDrillVerified: true };
       }
     }
 
@@ -311,6 +352,13 @@ export class BaseUniversalProviderAdapter implements UniversalProviderAdapter {
         subProvider: plan.subProvider,
         operation,
         outcome: operation === 'rollback' ? 'ROLLED_BACK' : 'COMPLETED',
+        executionAuthenticity:
+          driver.driverMode === 'LIVE_AUTHENTICATED' ? 'LIVE_PROVIDER_VERIFIED' : 'SIMULATED_CONTRACT_TEST',
+        transportDriverId: driver.driverId,
+        providerOperationIds: execution.providerOperationIds,
+        observedBeforeState: execution.observedBeforeState,
+        observedAfterState: execution.observedState,
+        observedArtifactDigestSha256: execution.observedArtifactDigestSha256,
         negotiatedMode: negotiated.mode,
         transportUsed: negotiated.selectedTransport,
         targetId: req.connection.targetId,
