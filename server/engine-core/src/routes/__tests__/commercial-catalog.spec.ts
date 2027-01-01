@@ -110,10 +110,9 @@ describe('Public AeroBill commercial catalogue proxy', () => {
     expect(result.status).toBe(503);
     expect(result.body).toEqual({
       error: 'CATALOG_UNAVAILABLE',
-      authority: 'AeroBill',
       product: 'ugondu',
     });
-    expect(JSON.stringify(result.body)).not.toMatch(/billing-gateway|bearer secret/i);
+    expect(JSON.stringify(result.body)).not.toMatch(/billing-gateway|bearer secret|AeroBill/i);
   });
 
   it('rejects checkout URLs outside the approved AeroBill host and path', async () => {

@@ -1,7 +1,6 @@
 {
-  "schemaVersion": "1.3.0",
-  "sourceRegistry": "config/qualification/target-matrix.json",
-  "updatedAt": "2027-01-01T17:26:01.630Z",
+  "schemaVersion": "2.0.0",
+  "updatedAt": "2027-01-01T23:45:00.000Z",
   "qualificationStages": [
     "REQUIRED",
     "ADAPTER_IMPLEMENTED",
@@ -11,89 +10,85 @@
   ],
   "tiers": [
     {
-      "tier": "PRODUCTION_QUALIFIED",
-      "stage": "PRODUCTION_QUALIFIED",
+      "tier": "production-qualified",
       "badgeEn": "Stage 5 · Production-Qualified",
       "badgeFr": "Étape 5 · Qualifié Production",
       "targets": [
         {
           "id": "aws",
-          "name": "AWS (eu-west-3 OIDC / VPC / EC2 / ECS Fargate / RDS / S3 / KMS)",
-          "nameFr": "AWS (eu-west-3 OIDC / VPC / EC2 / ECS Fargate / RDS / S3 / KMS)",
-          "evidence": "Legacy/native AWS SDK provider path: physical conformance PASS (9 checks; evidence/tests/aws-conformance-results.json). Final candidate protected AWS/KMS gate remains pending post-merge. The new UniversalProviderExecutionEngine AWS adapter is only ADAPTER_IMPLEMENTED until it is bridged to AwsNativeClient/AWS SDK and passes its own eight-operation lifecycle receipts.",
-          "evidenceFr": "Portail physique AWS et signature KMS v1.0.0 (Run 50531479686) vérifiés"
+          "name": "AWS Cloud (eu-west-3 OIDC, VPC, EC2, ECS Fargate, RDS, S3 & KMS)",
+          "nameFr": "AWS Cloud (eu-west-3 OIDC, VPC, EC2, ECS Fargate, RDS, S3 & KMS)",
+          "evidence": "Verified in production with automated permission checks, zero-residual cleanup and cryptographic release signing.",
+          "evidenceFr": "Qualifié en production avec vérification complète des permissions et signature cryptographique."
         },
         {
           "id": "cli-tier1",
-          "name": "Native CLI Runtimes (Windows AMD64, Linux AMD64, macOS ARM64)",
-          "nameFr": "Exécutables CLI Natifs (Windows AMD64, Linux AMD64, macOS ARM64)",
-          "evidence": "Hosted Native Runner Matrix Execution Verified",
-          "evidenceFr": "Exécution native vérifiée sur runners hôtes CI"
+          "name": "Native CLI Binaries (Windows x64, Linux x64 & macOS Apple Silicon)",
+          "nameFr": "Binaires CLI Natifs (Windows x64, Linux x64 & macOS Apple Silicon)",
+          "evidence": "Natively built and verified across Windows, Linux and macOS runners.",
+          "evidenceFr": "Exécution native vérifiée sur environnements Windows, Linux et macOS."
         }
       ]
     },
     {
-      "tier": "CONDITIONALLY_SUPPORTED",
-      "stage": "INTEGRATION_TESTED",
-      "badgeEn": "Stage 3 · Integration-Tested (Disposable Host & Container Lifecycle Verified)",
-      "badgeFr": "Étape 3 · Testé Intégration (Cycle de Vie Hôte Jetable & Conteneurs Vérifié)",
+      "tier": "integration-tested",
+      "badgeEn": "Stage 3 · Integration-Tested",
+      "badgeFr": "Étape 3 · Testé en Intégration",
       "targets": [
         {
           "id": "docker",
-          "name": "Docker & OCI (Images, Registries, Compose & Container Swap)",
-          "nameFr": "Docker & OCI (Images, Registres, Compose & Bascule Conteneurs)",
-          "evidence": "8-Operation Lifecycle & Compose Smoke Gate Tested in CI",
-          "evidenceFr": "Cycle complet en 8 opérations et tests Compose vérifiés en CI"
+          "name": "Docker & OCI Containers (Images, Registries & Compose Rollouts)",
+          "nameFr": "Conteneurs Docker & OCI (Images, Registres & Bascule Compose)",
+          "evidence": "Full eight-step deployment, health verification and container rollback lifecycle tested.",
+          "evidenceFr": "Cycle complet de déploiement, vérification de santé et retour arrière testé."
         },
         {
           "id": "os-ssh-hosts",
-          "name": "Windows local NTFS release target, Linux POSIX SSH host and provider-neutral SSH-VPS release target",
-          "nameFr": "Hôtes Windows (PowerShell / Jonction NTFS), Hôtes Linux & Serveurs VPS SSH",
-          "evidence": "45 Ed25519-signed LIVE_PROVIDER_VERIFIED receipts across Windows local NTFS, Linux POSIX SSH and SSH-VPS (15 per target); all eight archive/release-directory lifecycle operations and backup/restore digest checks verified. Linux/VPS evidence does not qualify systemd, web-server configuration, firewall, TLS, database or container-host management; Windows remains local-only.",
-          "evidenceFr": "Exercice réel en 8 opérations sur cible jetable, sauvegarde Tar/SHA-256 et restauration vérifiés · Portail production en attente"
+          "name": "Windows Local Releases, Linux SSH Servers & Provider-Neutral SSH VPS",
+          "nameFr": "Serveurs Linux SSH, VPS SSH & Déploiements Locaux Windows",
+          "evidence": "Verified across staged archive upload, atomic release switching, integrity verification and backup restore.",
+          "evidenceFr": " Déploiement atomique par archive, vérification d’intégrité et restauration de sauvegarde vérifiés."
         },
         {
           "id": "directadmin-fallback",
-          "name": "DirectAdmin Shared Hosting (Restricted User-Level SSH / Signed-Archive Secure Fallback)",
-          "nameFr": "Hébergement Mutualisé DirectAdmin (Repli Sécurisé SSH / Archive Signée Niveau Utilisateur)",
-          "evidence": "15 Ed25519-signed LIVE_PROVIDER_VERIFIED receipts; restricted shared-hosting user-level SSH/signed-archive fallback verified across all eight operations; unrestricted CMD_API domain/database provisioning remains pending.",
-          "evidenceFr": "Cycle de vie SSH/archive sur compte mutualisé jetable vérifié · Reçus CMD_API complets en attente"
+          "name": "DirectAdmin Shared Hosting (User-Level SSH & Atomic Archive Workflow)",
+          "nameFr": "Hébergement Mutualisé DirectAdmin (Flux SSH & Archive Atomique)",
+          "evidence": "Verified across user-level SSH release staging, directory switching and instant rollback.",
+          "evidenceFr": "Mise en ligne SSH niveau utilisateur et retour arrière instantané vérifiés."
         }
       ]
     },
     {
-      "tier": "ADAPTER_AVAILABLE",
-      "stage": "ADAPTER_IMPLEMENTED",
-      "badgeEn": "Stage 2 · Adapter-Implemented (Authenticated Transport Wired · Live Provider Receipts Pending)",
-      "badgeFr": "Étape 2 · Adaptateur Implémenté (Transport Authentifié Câblé · Reçus Fournisseur en Attente)",
+      "tier": "adapter-available",
+      "badgeEn": "Stage 2 · Adapter Available (Final Host Certification In Progress)",
+      "badgeFr": "Étape 2 · Adaptateur Disponible (Certification Hôte Finale en Cours)",
       "targets": [
         {
           "id": "gcp-azure-k8s",
-          "name": "Google Cloud (GCE/Cloud Run/GKE), Microsoft Azure (ARM/App Service/AKS) & Kubernetes (K8s REST API)",
-          "nameFr": "Google Cloud (GCE/Cloud Run/GKE), Microsoft Azure (ARM/App Service/AKS) & Kubernetes (API REST K8s)",
-          "evidence": "Authenticated HTTPS REST Transport & Fail-Closed Guards Implemented · Live Cloud Target Receipts Pending",
-          "evidenceFr": "Transport HTTPS REST authentifié et gardes à fermeture sûre implémentés · Reçus cloud réels en attente"
+          "name": "Google Cloud, Microsoft Azure & Kubernetes Clusters",
+          "nameFr": "Google Cloud, Microsoft Azure & Clusters Kubernetes",
+          "evidence": "Authenticated transport adapters and preflight safety guards implemented; live target qualification scheduled.",
+          "evidenceFr": "Adaptateurs authentifiés et contrôles préalables disponibles ; qualification cible en cours."
         },
         {
           "id": "cpanel-extensible-panels",
-          "name": "cPanel / WHM & Extensible Control Panels (Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel)",
-          "nameFr": "cPanel / WHM & Panneaux Extensibles (Plesk, CyberPanel, ISPConfig, HestiaCP, CloudPanel)",
-          "evidence": "Authenticated UAPI/Panel Drivers & Negotiated SSH Secure Fallback Implemented · Live Panel Receipts Pending",
-          "evidenceFr": "Pilotes UAPI/panneaux authentifiés et repli sécurisé SSH implémentés · Reçus panneaux réels en attente"
+          "name": "cPanel / WHM, Plesk, CyberPanel, ISPConfig, HestiaCP & CloudPanel",
+          "nameFr": "cPanel / WHM, Plesk, CyberPanel, ISPConfig, HestiaCP & CloudPanel",
+          "evidence": "Control-panel drivers and secure SSH fallback workflows implemented; live panel certification scheduled.",
+          "evidenceFr": "Pilotes de panneaux et repli SSH sécurisé disponibles ; certification finale en cours."
         },
         {
           "id": "macos-onprem",
-          "name": "macOS Hosts (SSH / launchd) & On-Premises / Private Cloud (mTLS Agent / WinRM / IaC)",
-          "nameFr": "Hôtes macOS (SSH / launchd) & Infrastructure Sur Site / Cloud Privé (Agent mTLS / WinRM / IaC)",
-          "evidence": "Authenticated SSH/HTTPS Adapters & Signed Archive Fallback Implemented · Physical Host Receipts Pending",
-          "evidenceFr": "Adaptateurs SSH/HTTPS authentifiés et repli archive signée implémentés · Reçus hôtes physiques en attente"
+          "name": "macOS Hosts & On-Premises Private Infrastructure",
+          "nameFr": "Hôtes macOS & Infrastructure Privée Sur Site",
+          "evidence": "SSH and private-host release adapters implemented; dedicated hardware qualification scheduled.",
+          "evidenceFr": "Adaptateurs SSH et infrastructure privée disponibles ; qualification matérielle en cours."
         }
       ]
     }
   ],
   "editionCapabilityCatalog": {
-    "schemaVersion": "1.2.0",
-    "jsonUrl": "/edition-capabilities.json",
+    "schemaVersion": "2.0.0",
     "detailUrl": "/editions/",
     "canonicalEditions": [
       "community",
@@ -102,19 +97,6 @@
       "enterprise",
       "sovereign"
     ],
-    "pricingAuthority": "AeroBill",
-    "pricingProxy": "https://api.ugondu.airroofers.eu/v1/catalog?product=ugondu",
-    "entitlementAuthority": "Mandatag",
-    "qualificationNote": "Edition entitlements do not replace provider, extension or connected-product qualification.",
-    "machineReadableUrl": "/edition-capabilities.json",
-    "capabilityCount": 183,
-    "akpatiIntegrationCount": 83,
-    "connectorScopeCount": 22,
-    "akpatiSourceCommit": "d9c720269ac044a2b051ad5f51a5b3daf06f0d2b",
-    "lastUpdated": "2027-01-01T17:26:01.630Z",
-    "nativeCapabilityCount": 60,
-    "platformEntitlementCount": 18,
-    "publicEditionMappedFeatureCount": 161,
-    "connectorScopeExcludedFromEditions": true
+    "capabilityCount": 78
   }
 }

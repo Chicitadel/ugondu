@@ -11,9 +11,10 @@ servers:
 paths:
   /catalog:
     get:
-      summary: "Read live Ugondu edition pricing"
-      description: "Public, read-only projection of approved Ugondu plans fetched server-side from AeroBill. No client billing credential is required or returned. Prices are never supplied by the browser."
-      security: []
+      summary: "Read live Ugondu edition pricing (authenticated clients)"
+      description: "Authenticated read-only projection of approved Ugondu plans for enrolled Ugondu clients presenting a valid signed passport."
+      security:
+        - BearerAuth: []
       parameters:
         - in: query
           name: product
@@ -95,10 +96,12 @@ paths:
                           format: uri
         '400':
           description: "Invalid country code."
+        '401':
+          description: "Missing, expired or invalid signed Ugondu passport."
         '404':
           description: "Unknown product."
         '503':
-          description: "AeroBill is unavailable or the service credential is rejected."
+          description: "Pricing service is temporarily unavailable."
   /deploy/resolve:
     post:
       summary: "Resolve deployment recipe"

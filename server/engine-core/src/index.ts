@@ -415,7 +415,12 @@ app.get('/', (req: express.Request, res: express.Response) => {
   res.status(200).json({ status: 'ok', gateway: 'ugondu-control-plane' });
 });
 
-app.use('/v1', createCommercialCatalogProxyRouter({ billingGatewayBaseUrl: BILLING_GATEWAY_URL, get: hardenedGet }));
+app.use(
+  '/v1',
+  (req: express.Request, res: express.Response, next: express.NextFunction) =>
+    req.path === '/catalog' ? passportGuardMiddleware(req, res, next) : next(),
+  createCommercialCatalogProxyRouter({ billingGatewayBaseUrl: BILLING_GATEWAY_URL, get: hardenedGet })
+);
 app.use('/v1/keys',       keysRouter);
 app.use('/v1/governance', releaseGovernanceRouter);
 app.use('/v1/telemetry',  telemetryRouter);

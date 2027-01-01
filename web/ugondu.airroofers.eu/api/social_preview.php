@@ -184,7 +184,7 @@ if (!empty($_GET['not_found'])) {
     header('X-Robots-Tag: noindex, nofollow');
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<meta name="robots" content="noindex, nofollow"><title>404 Not Found — Ugondu | Air Roofers</title>'
-        . '<link rel="icon" type="image/png" href="https://airroofers.eu/static/brands/mandatag/logo.png">'
+        . '<link rel="icon" type="image/png" href="https://ugondu.airroofers.eu/assets/brand/airroofers-logo.png">'
         . '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#060b16;color:#f8fafc;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px}'
         . 'main{max-width:520px;background:#0c1527;border:1px solid #1e3152;border-radius:16px;padding:32px;text-align:center}'
         . 'a{display:inline-block;margin-top:16px;padding:10px 18px;border-radius:10px;background:#f5ae04;color:#06101f;font-weight:700;text-decoration:none}</style></head>'
@@ -254,7 +254,7 @@ $schemaGraph = [
             'url' => 'https://airroofers.eu/',
             'logo' => [
                 '@type' => 'ImageObject',
-                'url' => 'https://airroofers.eu/static/brands/mandatag/logo.png',
+                'url' => 'https://ugondu.airroofers.eu/assets/brand/airroofers-logo.png',
             ],
             'sameAs' => [
                 'https://www.linkedin.com/company/air-roofers',
@@ -280,20 +280,12 @@ $schemaGraph = [
             'image' => [
                 $ogImg,
                 'https://ugondu.airroofers.eu/assets/brand/ugondu-logo.png',
-                'https://airroofers.eu/static/brands/mandatag/logo.png',
+                'https://ugondu.airroofers.eu/assets/brand/airroofers-logo.png',
             ],
             'description' => $desc,
             'keywords' => $copy['keywords'],
             'publisher' => ['@id' => 'https://airroofers.eu/#organization'],
-            'offers' => [
-                '@type' => 'AggregateOffer',
-                'priceCurrency' => 'EUR',
-                'lowPrice' => '0.00',
-                'highPrice' => '499.00',
-                'offerCount' => 5,
-                'availability' => 'https://schema.org/InStock',
-            ],
-        ],
+],
         [
             '@type' => 'FAQPage',
             '@id' => 'https://ugondu.airroofers.eu/#faq',
@@ -353,7 +345,7 @@ $metaLines = array_merge(
         '<meta property="og:image:width" content="1200">',
         '<meta property="og:image:height" content="630">',
         '<meta property="og:image:alt" content="' . $e($title) . '">',
-        '<meta property="og:logo" content="https://airroofers.eu/static/brands/mandatag/logo.png">',
+        '<meta property="og:logo" content="https://ugondu.airroofers.eu/assets/brand/airroofers-logo.png">',
         '<meta property="snapchat:sticker" content="https://ugondu.airroofers.eu/assets/brand/ugondu-logo.png">',
         '<meta name="twitter:card" content="summary_large_image">',
         '<meta name="twitter:site" content="@airroofers">',
