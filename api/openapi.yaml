@@ -9,6 +9,283 @@ servers:
   - url: https://api.ugondu.airroofers.eu/v1
     description: "[en] Production Governance Gateway"
 paths:
+  /catalog:
+    get:
+      summary: "Read live Ugondu edition pricing"
+      description: "Public, read-only projection of approved Ugondu plans fetched server-side from AeroBill. No client billing credential is required or returned."
+      security: []
+      parameters:
+        - in: query
+          name: product
+          required: false
+          schema:
+            type: string
+            enum: [ugondu]
+            default: ugondu
+        - in: query
+          name: country
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Z]{2}
+    post:
+      summary: "[en] Resolve Deployment Recipe"
+      description: "[en] Submits repository context and returns a cryptographic execution recipe."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeploymentContext'
+      responses:
+        '200':
+          description: "[en] Recipe Resolved Successfully"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionRecipe'
+        '402':
+          description: "[en] Payment Required or License Exhausted"
+  /telemetry/report:
+    post:
+      summary: "[en] Submit Execution Telemetry"
+      description: "[en] Clients post step-by-step execution results back to the audit ledger."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecutionTelemetry'
+      responses:
+        '201':
+          description: "[en] Telemetry recorded."
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    DeploymentContext:
+      type: object
+      required:
+        - repositoryUrl
+        - branch
+        - fileMap
+        - targetEnvironment
+      properties:
+        repositoryUrl:
+          type: string
+        branch:
+          type: string
+        fileMap:
+          type: object
+          additionalProperties:
+            type: string
+            description: "File path to SHA-256 hash map."
+        targetEnvironment:
+          type: string
+          enum: [cpanel, directadmin, cloud, kubernetes, baremetal]
+    ExecutionRecipe:
+      type: object
+      required:
+        - transactionId
+        - edition
+        - strategy
+        - steps
+        - signature
+      properties:
+        transactionId:
+          type: string
+        edition:
+          type: string
+          enum: [community, professional, enterprise]
+        strategy:
+          type: string
+          enum: [quota-sync, atomic, direct]
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              action:
+                type: string
+              payload:
+                type: object
+        signature:
+          type: string
+          description: "Cryptographic signature verifying the recipe authenticity."
+    ExecutionTelemetry:
+      type: object
+      required:
+        - transactionId
+        - status
+      properties:
+        transactionId:
+          type: string
+        status:
+          type: string
+          enum: [SUCCESS, FAILED, ROLLBACK]
+        logs:
+          type: array
+          items:
+            type: string
+
+      responses:
+        '200':
+          description: "Approved canonical Ugondu plans and current server prices."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authority, product, catalogStatus, editions, fetchedAt]
+                properties:
+                  authority:
+                    type: string
+                    const: AeroBill
+                  product:
+                    type: string
+                    const: ugondu
+                  catalogStatus:
+                    type: string
+                    enum: [ACTIVE, NO_ACTIVE_CANONICAL_PLANS]
+                  fetchedAt:
+                    type: string
+                    format: date-time
+                  editions:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, canonicalEdition, currency, billingIntervals, checkoutUrl]
+                      properties:
+                        id: { type: string }
+                        canonicalEdition: { type: string, enum: [community, professional, business, enterprise, sovereign] }
+                        name: { type: string }
+                        currency: { type: [string, 'null'], pattern: '^[A-Z]{3}
+    post:
+      summary: "[en] Resolve Deployment Recipe"
+      description: "[en] Submits repository context and returns a cryptographic execution recipe."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeploymentContext'
+      responses:
+        '200':
+          description: "[en] Recipe Resolved Successfully"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecutionRecipe'
+        '402':
+          description: "[en] Payment Required or License Exhausted"
+  /telemetry/report:
+    post:
+      summary: "[en] Submit Execution Telemetry"
+      description: "[en] Clients post step-by-step execution results back to the audit ledger."
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecutionTelemetry'
+      responses:
+        '201':
+          description: "[en] Telemetry recorded."
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    DeploymentContext:
+      type: object
+      required:
+        - repositoryUrl
+        - branch
+        - fileMap
+        - targetEnvironment
+      properties:
+        repositoryUrl:
+          type: string
+        branch:
+          type: string
+        fileMap:
+          type: object
+          additionalProperties:
+            type: string
+            description: "File path to SHA-256 hash map."
+        targetEnvironment:
+          type: string
+          enum: [cpanel, directadmin, cloud, kubernetes, baremetal]
+    ExecutionRecipe:
+      type: object
+      required:
+        - transactionId
+        - edition
+        - strategy
+        - steps
+        - signature
+      properties:
+        transactionId:
+          type: string
+        edition:
+          type: string
+          enum: [community, professional, enterprise]
+        strategy:
+          type: string
+          enum: [quota-sync, atomic, direct]
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              action:
+                type: string
+              payload:
+                type: object
+        signature:
+          type: string
+          description: "Cryptographic signature verifying the recipe authenticity."
+    ExecutionTelemetry:
+      type: object
+      required:
+        - transactionId
+        - status
+      properties:
+        transactionId:
+          type: string
+        status:
+          type: string
+          enum: [SUCCESS, FAILED, ROLLBACK]
+        logs:
+          type: array
+          items:
+            type: string
+ }
+                        monthlyCents: { type: [integer, 'null'], minimum: 0 }
+                        annualCents: { type: [integer, 'null'], minimum: 0 }
+                        billingIntervals:
+                          type: array
+                          items: { type: string, enum: [monthly, annual] }
+                        validityDays: { type: [integer, 'null'], minimum: 1 }
+                        checkoutUrl: { type: [string, 'null'], format: uri }
+        '400':
+          description: "Invalid country code."
+        '404':
+          description: "Unknown product."
+        '503':
+          description: "AeroBill is unavailable or the service credential is rejected."
   /deploy/resolve:
     post:
       summary: "[en] Resolve Deployment Recipe"

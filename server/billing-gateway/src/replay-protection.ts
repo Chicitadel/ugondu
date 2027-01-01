@@ -56,13 +56,12 @@ export function pruneReplayCaches(now: number): void {
 }
 
 export function resolveAllowedOrigins(): string[] {
-    if (process.env.ALLOWED_ORIGINS && process.env.ALLOWED_ORIGINS.trim().length > 0) {
-        return process.env.ALLOWED_ORIGINS.split(',')
-            .map((o) => o.trim())
-            .filter(Boolean);
-    }
-    return [
-        process.env.ENGINE_CORE_ORIGIN || ProductRegistry.getServiceUrl('engine_core'),
-        process.env.ADMIN_ORIGIN || 'https://admin.airroofers.eu',
-    ];
+    const configured = process.env.ALLOWED_ORIGINS && process.env.ALLOWED_ORIGINS.trim().length > 0
+        ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+        : [
+            process.env.ENGINE_CORE_ORIGIN || ProductRegistry.getServiceUrl('engine_core'),
+            process.env.ADMIN_ORIGIN || 'https://admin.airroofers.eu',
+        ];
+    const ugonduPublicOrigin = (process.env.UGONDU_PUBLIC_ORIGIN || 'https://ugondu.airroofers.eu').trim().replace(/\\/$/, '');
+    return Array.from(new Set([...configured, ugonduPublicOrigin]));
 }

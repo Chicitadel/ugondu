@@ -229,6 +229,9 @@ jobs:
       - name: Validate capability & product registries
         run: node scripts/governance/validate-capability-registry.mjs
 
+      - name: Validate Ugondu edition capability catalogue and pricing guardrails
+        run: node --test tests/qualification/edition-capability-catalog.test.js
+
       - name: Validate workspace gate & test coverage
         run: node scripts/governance/validate-test-coverage.mjs
 

@@ -40,6 +40,7 @@ import {
     resolveEditionEntitlements,
     CENTRAL_EDITION_TABLE,
     BillingErrorCode,
+    defaultAeroBillClient,
 } from '../index';
 
 const testKeys = generateKeyPairSync('ed25519');
@@ -207,6 +208,47 @@ describe('Commercial Edition Entitlements and Organization Identity Binding', ()
         }, makeServiceAuthHeader());
         expect(workerRes.status).toBe(403);
         expect(workerRes.body.code).toBe(BillingErrorCode.INSUFFICIENT_ENTITLEMENT);
+    });
+
+    it('serves a public, sanitized Ugondu pricing catalogue through the server-side AeroBill proxy', async () => {
+        const catalogSpy = jest.spyOn(defaultAeroBillClient, 'getCatalog').mockResolvedValue({
+            catalog: [{
+                code: 'ugondu',
+                plans: [
+                    { planId: 'PLN_UGONDU_FREE', edition: 'COMMUNITY', label: 'Ugondu Community', currency: 'EUR', monthlyCents: 0, annualCents: 0, billingIntervals: ['monthly', 'annual'], validityDays: 30, sku: 'PRIVATE-SKU', capabilities: ['private_capability'] },
+                    { planId: 'PLN_UGONDU_STARTER', edition: 'PROFESSIONAL', label: 'Ugondu Professional', currency: 'EUR', monthlyCents: 1900, annualCents: 19000, billingIntervals: ['monthly', 'annual'], validityDays: 30 },
+                    { planId: 'PLN_UGONDU_LEGACY', edition: 'STARTER', label: 'Legacy unmapped plan', currency: 'EUR', monthlyCents: 1, annualCents: 10, billingIntervals: ['monthly', 'annual'], validityDays: 30 },
+                ],
+            }],
+        });
+        try {
+            const response = await requestJson(server, 'GET', '/v1/catalog?product=ugondu', undefined, {
+                Origin: 'https://ugondu.airroofers.eu',
+            });
+            expect(response.status).toBe(200);
+            expect(response.headers['access-control-allow-origin']).toBe('https://ugondu.airroofers.eu');
+            expect(response.body.authority).toBe('AeroBill');
+            expect(response.body.catalogStatus).toBe('ACTIVE');
+            expect(response.body.editions).toHaveLength(2);
+            expect(response.body.editions[0].canonicalEdition).toBe('community');
+            expect(response.body.editions[1].canonicalEdition).toBe('professional');
+            expect(response.body.editions[1].monthlyCents).toBe(1900);
+            expect(response.body.editions[1].checkoutUrl).toContain('https://billing.airroofers.eu/products/ugondu/checkout');
+            expect(JSON.stringify(response.body)).not.toContain('PRIVATE-SKU');
+            expect(JSON.stringify(response.body)).not.toContain('private_capability');
+            expect(catalogSpy.mock.calls[0][0]).toBe('ugondu');
+        } finally {
+            catalogSpy.mockRestore();
+        }
+    });
+
+    it('rejects other products from the public Ugondu pricing proxy without querying AeroBill', async () => {
+        const catalogSpy = jest.spyOn(defaultAeroBillClient, 'getCatalog');
+        const response = await requestJson(server, 'GET', '/v1/catalog?product=akpati');
+        expect(response.status).toBe(404);
+        expect(response.body.code).toBe('PUBLIC_CATALOG_PRODUCT_NOT_FOUND');
+        expect(catalogSpy).not.toHaveBeenCalled();
+        catalogSpy.mockRestore();
     });
 
     it('delegates commercial checkout and upgrade flows to AeroBill APR', async () => {
