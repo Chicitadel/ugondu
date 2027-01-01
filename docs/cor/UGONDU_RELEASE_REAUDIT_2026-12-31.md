@@ -198,3 +198,55 @@ The supplied execution record reports exact-head PR and full CI/CD workflow succ
 - The central AeroBill catalogue still uses legacy plan identifiers; their edition mapping must be synchronized in the central platform product registry and Admin pricing configuration while preserving plan IDs and existing amounts. That cross-repository change is a dependency for live pricing cards and must be independently reviewed and deployed before the pricing UI can be marked verified.
 
 **Release status remains blocked** until the new edition/catalogue regression tests pass, central plan mapping is merged and deployed, live public pricing proxy returns the five canonical editions, production HTML/JSON/sitemap are verified, and the full COR gates are closed.
+
+## 10. Exact-Head Re-audit — Edition Catalogue, CEG Parity and Pricing Proxy (2027-01-01)
+
+**Candidate implementation:** PR #117 branch `cor/ugondu-final-release-qualification-2026-12-31`  
+**Follow-up integration branch:** `cor/ugondu-final-release-proxy-integration-2027-01-01`  
+**Disposition:** `IMPLEMENTED IN SOURCE — EXACT-HEAD CI / LIVE PRICING VERIFICATION PENDING`
+
+### 10.1 Edition catalogue and crawlability
+
+The public edition catalogue contains 183 unique entries:
+- 60 native Ugondu capabilities;
+- 18 central-platform entitlement entries;
+- 83 Akpati Media Manager integration capabilities;
+- 22 Akpati connector-scope entries, explicitly not treated as Ugondu edition entitlements.
+
+The public `/editions/` page renders all 183 capability entries as crawlable HTML, includes a structured feature list, and is referenced by the sitemap and the deployment capability matrix. The machine-readable `edition-capabilities.json` carries the same source scope and the qualification disclaimer. Edition eligibility is not implementation or production qualification.
+
+The five canonical editions remain Community, Professional, Business, Enterprise and Sovereign. The provider/host qualification matrix remains a separate five-stage matrix; it is not reused as a commercial edition matrix.
+
+### 10.2 CEG parity and guardrail remediation
+
+- Restored the normative Section 19 `CEG_CAPABILITY_MATRIX` to 57 unique entries. Three additional native/operational capabilities are maintained in the extension matrix rather than silently expanding the normative Section 19 count.
+- The extension matrix now contains 86 unique entries (83 Akpati Media Manager capabilities plus three additional Ugondu native/operational capabilities).
+- Added `LOCAL_ENVIRONMENT_DIAGNOSTICS` to the unpaywalled core capability registry and added a parity test requiring every extended `CORE` capability to remain entitled in Community.
+- Split the 522-line target-matrix qualification test into a 235-line reusable fixture and a 315-line test suite, both within the repository's 500-line source-file guard. Corrected the stale AWS host-provider test reference.
+- Corrected the edition-catalogue qualification-policy wording and added regression assertions for the public API catalogue contract.
+
+### 10.3 Pricing authority and request path
+
+- The marketing renderer contains no local edition price, currency, billing interval or checkout fallback. It renders only AeroBill-returned minor-unit amounts and server-provided currency/interval metadata; missing prices display `Price not published` or the explicit unavailable state.
+- The billing-gateway `GET /v1/catalog` route uses the product-scoped AeroBill subscription-read credential server-side and returns a sanitized public Ugondu plan projection.
+- A production API-path gap was found: the public website calls `https://api.ugondu.airroofers.eu/v1/catalog`, while billing-gateway is an internal service on port 4002 and engine-core is the public API service on port 4001. Added an engine-core `GET /v1/catalog` fixed-destination proxy using the trusted `BILLING_GATEWAY_URL` and `hardenedGet`. It validates the upstream schema, canonical edition identifiers, minor-unit amounts, ISO currency, duplicate editions and the AeroBill checkout host/path; it does not forward browser headers or expose internal error details.
+- Added engine-core proxy tests for successful forwarding, fixed upstream path, no credential forwarding, invalid product/country, malformed/duplicate upstream editions, untrusted checkout URLs and upstream failure.
+- The Ugondu website origin was already present in the product registry CORS allow-list. The Docker Compose engine-core default previously overrode that registry with the console origin only; the default now includes `https://ugondu.airroofers.eu`, with a deployment contract test.
+- Rebuilt `api/openapi.yaml` as one valid, non-duplicated OpenAPI document and documented the public catalogue projection and five canonical edition identifiers.
+
+### 10.4 Remaining commercial authority blocker
+
+The source-controlled AeroBill pricing seed still contains legacy plan identifiers/edition labels (`FREE`, `STARTER`, `PRO`, `TEAM`, `ENTERPRISE`). The central platform registry's compatibility aliases currently document Community → Free, Professional → Pro, Standard → Starter and Sovereign → Government; there is no authoritative Business → Team mapping in the current helper. The Ugondu billing-gateway projection intentionally accepts only canonical editions and does not invent a mapping or price.
+
+Therefore, the live AeroBill Admin pricing records must be reconciled to the canonical edition model while preserving the existing plan IDs and amounts. Until the authorized mapping is confirmed and the production AeroBill response is observed, the public API may truthfully return `NO_ACTIVE_CANONICAL_PLANS` or only the subset with canonical mappings. Sovereign pricing must not be fabricated.
+
+### 10.5 Verification and release disposition
+
+- Static source checks performed: 183 unique catalogue entries; 183 matching HTML capability rows; 60/18/83/22 catalogue partition; no local price fallback; canonical pricing endpoint reference; single OpenAPI `/catalog` path and single `components` section; 57 unique normative CEG IDs; 86 unique extension IDs; target-matrix helper/test files below 500 lines.
+- The first post-remediation pipeline run exposed two catalogue test wording mismatches; both source strings were corrected. The earlier exact-head CI failure is not considered resolved until a new full PR run on the final follow-up head reports success.
+- Engine-core proxy and tests, CORS default, OpenAPI contract and final catalogue wording were added after that first run. They require fresh TypeScript build, engine-core tests, deployment/governance checks and full exact-head CI.
+- The live `https://api.ugondu.airroofers.eu/v1/catalog?product=ugondu` response, AeroBill Admin canonical plan mapping, checkout completion, deployed CORS behaviour and production HTML/JSON/sitemap crawl have not been verified.
+- No production deployment, publication, protected AWS physical gate, KMS COR signature, or COR certification is claimed.
+- The local workstation repository and working tree were not available to this session; local changes, uncommitted files and local/GitHub synchronization remain unverified.
+
+**Final disposition:** `NOT COR CERTIFIED — PUBLIC EDITION CATALOGUE AND SOURCE PRICING REMEDIATION IMPLEMENTED; EXACT-HEAD CI, CENTRAL AEROBILL PLAN MAPPING, LIVE END-TO-END PRICING, PRODUCTION CUTOVER AND REMAINING PROVIDER/SECURITY GATES OPEN.`
