@@ -1,15 +1,16 @@
 # Ugondu Editions and Capability Governance
 
-**Catalogue version:** 1.1.0  
-**Catalogue timestamp:** 2027-01-01T16:58:35.311Z  
+**Catalogue version:** 1.2.0  
+**Catalogue timestamp:** 2027-01-01T17:26:01.630Z  
 **Canonical editions:** Community, Professional, Business, Enterprise, Sovereign (Government-only)
 
-The public, crawlable matrix is published at [ugondu.airroofers.eu/editions/](https://ugondu.airroofers.eu/editions/) and the machine-readable source is [edition-capabilities.json](https://ugondu.airroofers.eu/edition-capabilities.json).
+The public, crawlable 183-row matrix is published at [ugondu.airroofers.eu/editions/](https://ugondu.airroofers.eu/editions/) and the machine-readable source is [edition-capabilities.json](https://ugondu.airroofers.eu/edition-capabilities.json).
 
 ## Capability inventory
 
-- Total catalogue rows: **165**
-- Ugondu native capabilities: **60**
+- Total catalogue rows: **183**
+- Ugondu native runtime capabilities: **60**
+- Central AeroBill/Mandatag edition entitlements: **18**
 - Akpati Media Manager integration capabilities: **83**
 - Akpati Extension / WordPress connector scope items: **22** (not currently included in any Ugondu edition)
 - Akpati assurance controls: **3**
@@ -23,7 +24,11 @@ The public, crawlable matrix is published at [ugondu.airroofers.eu/editions/](ht
 4. **Enterprise** — advanced governance, trust, enterprise and forensic capabilities.
 5. **Sovereign** — Government-only sovereign and air-gapped capability profile.
 
-The Sovereign edition is restricted to the Government legal class. Edition checkmarks mean entitlement eligibility, not provider production qualification or third-party runtime certification.
+The Sovereign edition is restricted to the Government legal class. Edition checkmarks mean entitlement eligibility, not provider production qualification or third-party runtime certification. The 18 central entitlement rows are distinct from the 60 native runtime capabilities and 83 Akpati Media Manager capability rows.
+
+## Central platform edition entitlements
+
+The matrix separately lists 18 commercial entitlement controls sourced from the canonical platform-core/AeroBill product catalogue: advanced reports, API access, audit export, audit logs, basic reports, community support, cross-agency governance, custom retention, integrations, policy controls, priority support, sovereign data residency, sovereign key control, SSO federation, standard support, team management, workflow automation and workspace access. These rows document edition eligibility and Mandatag entitlement mapping only; they do not prove that a provider adapter or connected service is production-qualified.
 
 ## Akpati Media Manager
 
