@@ -110,9 +110,11 @@ test('EDITION-CAT-005: pricing has no local amount, interval, currency or checko
   assert.doesNotMatch(HOME, /priceEur|FALLBACK_EDITIONS|livePricesByEdition/);
   assert.doesNotMatch(HOME, /€\s*\d|EUR\s*[0-9]|priceMonthly\s*:\s*\d/);
   assert.match(HOME, /api\.ugondu\.airroofers\.eu\/v1\/catalog\?product=ugondu/);
-  assert.match(API_SPEC, /\\/catalog:/);
-  assert.match(API_SPEC, /canonicalEdition:[\\s\\S]*sovereign/);
-  assert.match(API_SPEC, /monthlyCents:[\\s\\S]*annualCents/);
+  assert.ok(API_SPEC.includes('  /catalog:'));
+  assert.ok(API_SPEC.includes('canonicalEdition:'));
+  assert.ok(API_SPEC.includes('sovereign'));
+  assert.ok(API_SPEC.includes('monthlyCents:'));
+  assert.ok(API_SPEC.includes('annualCents:'));
   assert.match(HOME, /pricingLoadState = 'unavailable'/);
   assert.match(HOME, /No estimated or locally stored price is displayed/);
   assert.doesNotMatch(PAGE, /AggregateOffer|lowPrice|highPrice/);
