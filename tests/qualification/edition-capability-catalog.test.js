@@ -9,6 +9,7 @@ const CATALOG = JSON.parse(fs.readFileSync(path.join(WEB, 'edition-capabilities.
 const PAGE = fs.readFileSync(path.join(WEB, 'editions/index.html'), 'utf8');
 const HOME = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
 const SITEMAP = fs.readFileSync(path.join(WEB, 'sitemap.xml'), 'utf8');
+const API_SPEC = fs.readFileSync(path.join(ROOT, 'api/openapi.yaml'), 'utf8');
 const MATRIX = JSON.parse(fs.readFileSync(path.join(WEB, 'capability-matrix.json'), 'utf8'));
 const CEG = fs.readFileSync(path.join(ROOT, 'server/capabilities/src/edition-registry/CegCapabilityMatrix.ts'), 'utf8');
 
@@ -109,6 +110,9 @@ test('EDITION-CAT-005: pricing has no local amount, interval, currency or checko
   assert.doesNotMatch(HOME, /priceEur|FALLBACK_EDITIONS|livePricesByEdition/);
   assert.doesNotMatch(HOME, /€\s*\d|EUR\s*[0-9]|priceMonthly\s*:\s*\d/);
   assert.match(HOME, /api\.ugondu\.airroofers\.eu\/v1\/catalog\?product=ugondu/);
+  assert.match(API_SPEC, /\\/catalog:/);
+  assert.match(API_SPEC, /canonicalEdition:[\\s\\S]*sovereign/);
+  assert.match(API_SPEC, /monthlyCents:[\\s\\S]*annualCents/);
   assert.match(HOME, /pricingLoadState = 'unavailable'/);
   assert.match(HOME, /No estimated or locally stored price is displayed/);
   assert.doesNotMatch(PAGE, /AggregateOffer|lowPrice|highPrice/);
