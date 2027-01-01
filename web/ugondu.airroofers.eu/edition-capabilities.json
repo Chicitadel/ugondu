@@ -177,13 +177,6 @@
       "deliveryMode": "NATIVE"
     },
     {
-      "id": "platform-entitlements",
-      "name": "Ugondu Platform Edition Entitlements",
-      "owner": "Ugondu Platform / AeroBill",
-      "deliveryMode": "PLATFORM_ENTITLEMENT",
-      "note": "Commercial entitlement declarations sourced from the canonical platform-core product catalogue; runtime/provider qualification is independent."
-    },
-    {
       "id": "akpati-connector-scope",
       "name": "Akpati Extension Domain & WordPress Connector — Not Yet Included",
       "owner": "Akpati Extension / WordPress Connector",
@@ -299,6 +292,12 @@
       "owner": "Akpati Media Manager",
       "deliveryMode": "AKPATI_INTEGRATION",
       "note": "Source modules expose quarantine, file intelligence, malware scanning, YARA threat analysis and security-policy surfaces; independent runtime qualification remains required."
+    },
+    {
+      "id": "platform-entitlements",
+      "name": "Ugondu Platform Edition Entitlements",
+      "owner": "Ugondu Platform / AeroBill",
+      "deliveryMode": "PLATFORM_ENTITLEMENT"
     }
   ],
   "capabilities": [
@@ -1324,7 +1323,7 @@
     },
     {
       "id": "advanced_reports",
-      "group": "reporting",
+      "group": "platform-entitlements",
       "name": "Advanced reports",
       "description": "Provides advanced reports as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "PROFESSIONAL",
@@ -1342,11 +1341,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Reporting and analytics"
     },
     {
       "id": "api_access",
-      "group": "integration",
+      "group": "platform-entitlements",
       "name": "API access",
       "description": "Provides api access as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "PROFESSIONAL",
@@ -1364,11 +1364,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "API and integrations"
     },
     {
       "id": "audit_export",
-      "group": "audit",
+      "group": "platform-entitlements",
       "name": "Audit export",
       "description": "Provides audit export as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "ENTERPRISE",
@@ -1386,11 +1387,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Audit and evidence"
     },
     {
       "id": "audit_logs",
-      "group": "audit",
+      "group": "platform-entitlements",
       "name": "Audit logs",
       "description": "Provides audit logs as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "BUSINESS",
@@ -1408,11 +1410,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Audit and evidence"
     },
     {
       "id": "basic_reports",
-      "group": "reporting",
+      "group": "platform-entitlements",
       "name": "Basic reports",
       "description": "Provides basic reports as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "COMMUNITY",
@@ -1430,11 +1433,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Reporting and analytics"
     },
     {
       "id": "community_support",
-      "group": "support",
+      "group": "platform-entitlements",
       "name": "Community support",
       "description": "Provides community support as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "COMMUNITY",
@@ -1452,11 +1456,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Support services"
     },
     {
       "id": "cross_agency_governance",
-      "group": "governance",
+      "group": "platform-entitlements",
       "name": "Cross-agency governance",
       "description": "Provides cross-agency governance as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "SOVEREIGN",
@@ -1474,11 +1479,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Governance and policy"
     },
     {
       "id": "custom_retention",
-      "group": "data-governance",
+      "group": "platform-entitlements",
       "name": "Custom retention",
       "description": "Provides custom retention as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "ENTERPRISE",
@@ -1496,11 +1502,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Data governance"
     },
     {
       "id": "integrations",
-      "group": "integration",
+      "group": "platform-entitlements",
       "name": "Integrations",
       "description": "Provides integrations as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "BUSINESS",
@@ -1518,11 +1525,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "API and integrations"
     },
     {
       "id": "policy_controls",
-      "group": "governance",
+      "group": "platform-entitlements",
       "name": "Policy controls",
       "description": "Provides policy controls as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "BUSINESS",
@@ -1540,11 +1548,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Governance and policy"
     },
     {
       "id": "priority_support",
-      "group": "support",
+      "group": "platform-entitlements",
       "name": "Priority support",
       "description": "Provides priority support as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "ENTERPRISE",
@@ -1562,11 +1571,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Support services"
     },
     {
       "id": "sovereign_data_residency",
-      "group": "sovereign",
+      "group": "platform-entitlements",
       "name": "Sovereign data residency",
       "description": "Provides sovereign data residency as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "SOVEREIGN",
@@ -1584,11 +1594,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Sovereign controls"
     },
     {
       "id": "sovereign_key_control",
-      "group": "sovereign",
+      "group": "platform-entitlements",
       "name": "Sovereign key control",
       "description": "Provides sovereign key control as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "SOVEREIGN",
@@ -1606,11 +1617,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Sovereign controls"
     },
     {
       "id": "sso_federation",
-      "group": "identity-workspace",
+      "group": "platform-entitlements",
       "name": "SSO federation",
       "description": "Provides sso federation as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "ENTERPRISE",
@@ -1628,11 +1640,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Identity and workspace"
     },
     {
       "id": "standard_support",
-      "group": "support",
+      "group": "platform-entitlements",
       "name": "Standard support",
       "description": "Provides standard support as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "PROFESSIONAL",
@@ -1650,11 +1663,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Support services"
     },
     {
       "id": "team_management",
-      "group": "identity-workspace",
+      "group": "platform-entitlements",
       "name": "Team management",
       "description": "Provides team management as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "BUSINESS",
@@ -1672,11 +1686,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Identity and workspace"
     },
     {
       "id": "workflow_automation",
-      "group": "automation",
+      "group": "platform-entitlements",
       "name": "Workflow automation",
       "description": "Provides workflow automation as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "PROFESSIONAL",
@@ -1694,11 +1709,12 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Automation"
     },
     {
       "id": "workspace_access",
-      "group": "identity-workspace",
+      "group": "platform-entitlements",
       "name": "Workspace access",
       "description": "Provides workspace access as a centrally governed Ugondu edition entitlement. Access is issued and enforced through Mandatag; provider and connected-service qualification remains independent.",
       "minimumEdition": "COMMUNITY",
@@ -1716,7 +1732,8 @@
       "sourceRefs": [
         "https://github.com/Chicitadel/platform-core/blob/f894d2d5ddc8c1c78ca6ed6429de2748e21cc7a7/config/product_catalog.json"
       ],
-      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification."
+      "qualificationNote": "Commercial edition entitlement only. This row does not certify implementation, provider integration, connected services or production qualification.",
+      "category": "Identity and workspace"
     },
     {
       "id": "AKPATI_EXTENSION_MANIFEST_SCHEMA",
