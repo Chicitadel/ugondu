@@ -1,0 +1,902 @@
+{
+  "schemaVersion": "1.0.0",
+  "specificationId": "UG-CEG-001",
+  "source": "docs/CEG-CAPABILITY-ENTITLEMENT-GRAPH.md",
+  "sourceVersion": "1.0.0",
+  "authorityNote": "Entitlement eligibility only; not proof of implementation, provider support, physical qualification, or production readiness. Prices and commercial terms are exclusively sourced from AeroBill; entitlements are issued by Mandatag.",
+  "editions": [
+    {
+      "id": "COMMUNITY",
+      "rank": 1,
+      "label": "Community",
+      "summary": "Core safe deployment, simulation, verification and recovery foundations."
+    },
+    {
+      "id": "PROFESSIONAL",
+      "rank": 2,
+      "label": "Professional",
+      "summary": "Advanced delivery, deployment history, expanded targets and metered AI assistance."
+    },
+    {
+      "id": "BUSINESS",
+      "rank": 3,
+      "label": "Business",
+      "summary": "Migration, fleet delivery, collaboration controls and advanced policy intelligence."
+    },
+    {
+      "id": "ENTERPRISE",
+      "rank": 4,
+      "label": "Enterprise",
+      "summary": "Private-cloud delivery, governed automation, enterprise governance and compliance."
+    },
+    {
+      "id": "SOVEREIGN",
+      "rank": 5,
+      "label": "Sovereign",
+      "summary": "Air-gapped operation, offline licensing and AI, HSM integration and sovereign evidence."
+    }
+  ],
+  "overlays": [
+    {
+      "id": "OEM",
+      "description": "Commercial distribution overlay; not a ranked edition."
+    },
+    {
+      "id": "MSP",
+      "description": "Managed-service-provider commercial overlay; not a ranked edition."
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "AUTHENTICATION_IDENTITY_VERIFICATION",
+      "name": "Authentication and identity verification",
+      "description": "Verify user identity and authentication context.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "BASIC_TARGET_DISCOVERY",
+      "name": "Basic target discovery",
+      "description": "Discover deployment targets and their baseline characteristics.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "BASIC_DEPLOYMENT_EXECUTION",
+      "name": "Basic deployment execution",
+      "description": "Execute supported baseline deployment operations.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "BASIC_SIMULATION",
+      "name": "Basic simulation",
+      "description": "Preview execution behaviour through safe simulation.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "BASIC_VERIFICATION",
+      "name": "Basic verification",
+      "description": "Verify baseline deployment outcomes.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "SECURITY_KERNEL",
+      "name": "Security kernel",
+      "description": "Core security controls required for safe platform operation.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "CORE_RECOVERY_SAFETY",
+      "name": "Core recovery safety",
+      "description": "Preserve recovery safeguards during deployment operations.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "EMERGENCY_ROLLBACK_EXISTING_DEPLOYMENTS",
+      "name": "Emergency rollback for existing deployments",
+      "description": "Restore an existing deployment through the emergency rollback path.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "COR_EXECUTION_INTEGRITY",
+      "name": "COR execution integrity",
+      "description": "Preserve execution integrity and evidence requirements.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "BASIC_POLICY_INSPECTION",
+      "name": "Basic policy inspection",
+      "description": "Inspect baseline policy and permission conditions.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "SAFETY_KERNEL",
+      "name": "Safe execution (SAFETY_KERNEL)",
+      "description": "Enforce the platform safety kernel during execution.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "BASIC_AUDIT_TRAIL",
+      "name": "Basic audit trail",
+      "description": "Record baseline actions and execution events.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "CPANEL_TARGET_SUPPORT",
+      "name": "cPanel target support",
+      "description": "Support baseline deployment targeting for cPanel.",
+      "group": "FOUNDATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "ADVANCED_PREVIEW",
+      "name": "Advanced preview",
+      "description": "Preview advanced deployment plans and their expected effects.",
+      "group": "DELIVERY",
+      "minimumEdition": "PROFESSIONAL",
+      "includedIn": [
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "EDITION_ROLLBACK",
+      "name": "Edition-level rollback",
+      "description": "Use the edition rollback workflow for deployments.",
+      "group": "DELIVERY",
+      "minimumEdition": "PROFESSIONAL",
+      "includedIn": [
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "DEPLOYMENT_HISTORY",
+      "name": "Deployment history",
+      "description": "Review historical deployment activity.",
+      "group": "DELIVERY",
+      "minimumEdition": "PROFESSIONAL",
+      "includedIn": [
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "EXPANDED_TARGET_TYPES",
+      "name": "Expanded target types",
+      "description": "Use additional supported deployment target types.",
+      "group": "DELIVERY",
+      "minimumEdition": "PROFESSIONAL",
+      "includedIn": [
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "ATOMIC_DEPLOYMENT",
+      "name": "Atomic deployment",
+      "description": "Apply deployments using atomic cutover semantics.",
+      "group": "DELIVERY",
+      "minimumEdition": "PROFESSIONAL",
+      "includedIn": [
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "ADVANCED_RECOVERY_ORCHESTRATION",
+      "name": "Advanced recovery orchestration",
+      "description": "Coordinate advanced recovery workflows.",
+      "group": "DELIVERY",
+      "minimumEdition": "PROFESSIONAL",
+      "includedIn": [
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "MIGRATION_PLANNING",
+      "name": "Migration planning",
+      "description": "Plan migrations between supported environments and targets.",
+      "group": "DELIVERY",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "FLEET_DEPLOYMENT",
+      "name": "Fleet deployment",
+      "description": "Coordinate deployment across target fleets.",
+      "group": "DELIVERY",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "PRIVATE_CLOUD_DEPLOYMENT",
+      "name": "Private cloud deployment",
+      "description": "Deploy into approved private-cloud environments.",
+      "group": "DELIVERY",
+      "minimumEdition": "ENTERPRISE",
+      "includedIn": [
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "AIR_GAPPED_DEPLOYMENT",
+      "name": "Air-gapped deployment",
+      "description": "Deploy in isolated environments without general network connectivity.",
+      "group": "DELIVERY",
+      "minimumEdition": "SOVEREIGN",
+      "includedIn": [
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "AI_EXPLAIN",
+      "name": "AI Explain",
+      "description": "Generate explanations for deployment and operational information.",
+      "group": "INTELLIGENCE",
+      "minimumEdition": "PROFESSIONAL",
+      "includedIn": [
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": [
+        "PROFESSIONAL",
+        "BUSINESS"
+      ]
+    },
+    {
+      "id": "AI_RECOMMENDATIONS",
+      "name": "AI recommendations",
+      "description": "Provide recommendations for deployment and operational decisions.",
+      "group": "INTELLIGENCE",
+      "minimumEdition": "PROFESSIONAL",
+      "includedIn": [
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": [
+        "PROFESSIONAL",
+        "BUSINESS"
+      ]
+    },
+    {
+      "id": "AI_PLANNING",
+      "name": "AI planning",
+      "description": "Assist with planning deployment and operational workflows.",
+      "group": "INTELLIGENCE",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": [
+        "BUSINESS"
+      ]
+    },
+    {
+      "id": "AI_POLICY_OPTIMIZATION",
+      "name": "AI policy optimization",
+      "description": "Recommend policy optimizations within governed controls.",
+      "group": "INTELLIGENCE",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": [
+        "BUSINESS"
+      ]
+    },
+    {
+      "id": "GOVERNED_AUTOPILOT",
+      "name": "Governed Autopilot",
+      "description": "Execute eligible automation under enterprise governance and approval controls.",
+      "group": "INTELLIGENCE",
+      "minimumEdition": "ENTERPRISE",
+      "includedIn": [
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "OFFLINE_AI_INFERENCE",
+      "name": "Offline AI inference",
+      "description": "Run supported AI inference in offline sovereign environments.",
+      "group": "INTELLIGENCE",
+      "minimumEdition": "SOVEREIGN",
+      "includedIn": [
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "AUTONOMOUS_OPERATIONS",
+      "name": "Autonomous operations",
+      "description": "Edition-scaled autonomy: Limited, Assisted, Advanced, Governed, or Sovereign.",
+      "group": "INTELLIGENCE",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "levels": {
+        "COMMUNITY": "LIMITED",
+        "PROFESSIONAL": "ASSISTED",
+        "BUSINESS": "ADVANCED",
+        "ENTERPRISE": "GOVERNED",
+        "SOVEREIGN": "SOVEREIGN"
+      }
+    },
+    {
+      "id": "SINGLE_WORKSPACE",
+      "name": "Single workspace",
+      "description": "Operate within one workspace.",
+      "group": "COLLABORATION",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "MULTI_WORKSPACE",
+      "name": "Multi-workspace",
+      "description": "Organize work across multiple workspaces.",
+      "group": "COLLABORATION",
+      "minimumEdition": "PROFESSIONAL",
+      "includedIn": [
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "RBAC",
+      "name": "Role-based access control (RBAC)",
+      "description": "Assign access through role-based permissions.",
+      "group": "COLLABORATION",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "ABAC",
+      "name": "Attribute-based access control (ABAC)",
+      "description": "Apply access decisions using identity and resource attributes.",
+      "group": "COLLABORATION",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "SSO_SAML_OIDC",
+      "name": "Single sign-on (SAML/OIDC)",
+      "description": "Integrate enterprise single sign-on using SAML or OIDC.",
+      "group": "COLLABORATION",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "FLEET_MANAGEMENT",
+      "name": "Fleet management",
+      "description": "Manage deployment targets as a fleet.",
+      "group": "COLLABORATION",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "ADVANCED_POLICY_TEMPLATES",
+      "name": "Advanced policy templates",
+      "description": "Apply reusable advanced policy templates.",
+      "group": "COLLABORATION",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "SCIM_PROVISIONING",
+      "name": "SCIM provisioning",
+      "description": "Provision identities through SCIM.",
+      "group": "COLLABORATION",
+      "minimumEdition": "ENTERPRISE",
+      "includedIn": [
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "SCIM_DIRECTORY_SYNC",
+      "name": "SCIM directory synchronization",
+      "description": "Synchronize directory identities and groups.",
+      "group": "GOVERNANCE",
+      "minimumEdition": "ENTERPRISE",
+      "includedIn": [
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "COMPLIANCE_FRAMEWORK_MAPPING",
+      "name": "Compliance framework mapping",
+      "description": "Map governance controls to compliance frameworks.",
+      "group": "GOVERNANCE",
+      "minimumEdition": "ENTERPRISE",
+      "includedIn": [
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "ADVANCED_AUDIT_FORENSIC_LOGS",
+      "name": "Advanced audit and forensic logs",
+      "description": "Retain and inspect advanced audit and forensic records.",
+      "group": "GOVERNANCE",
+      "minimumEdition": "ENTERPRISE",
+      "includedIn": [
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "PRIVATE_CLOUD_CONNECTOR",
+      "name": "Private cloud connector",
+      "description": "Connect approved private-cloud environments.",
+      "group": "GOVERNANCE",
+      "minimumEdition": "ENTERPRISE",
+      "includedIn": [
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "ENTERPRISE_SLA",
+      "name": "Enterprise service-level agreement",
+      "description": "Access the enterprise SLA offering.",
+      "group": "GOVERNANCE",
+      "minimumEdition": "ENTERPRISE",
+      "includedIn": [
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "UPPIE_BASIC_AUTH_READINESS_CHECK",
+      "name": "UPPIE basic authorization readiness check",
+      "description": "Check basic authorization readiness.",
+      "group": "UPPIE",
+      "minimumEdition": "COMMUNITY",
+      "includedIn": [
+        "COMMUNITY",
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "UPPIE_AUTHORITY_GRAPH_READ",
+      "name": "UPPIE authority graph (read)",
+      "description": "Inspect the authority graph in read-only mode.",
+      "group": "UPPIE",
+      "minimumEdition": "PROFESSIONAL",
+      "includedIn": [
+        "PROFESSIONAL",
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "UPPIE_EFFECTIVE_AUTHORITY_CALCULATION",
+      "name": "UPPIE effective authority calculation",
+      "description": "Calculate effective authority across applicable policy layers.",
+      "group": "UPPIE",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "UPPIE_LEAST_PRIVILEGE_COMPILER",
+      "name": "UPPIE least-privilege compiler",
+      "description": "Compile least-privilege policy recommendations.",
+      "group": "UPPIE",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "UPPIE_POLICY_SIMULATION",
+      "name": "UPPIE policy simulation",
+      "description": "Simulate policy outcomes before application.",
+      "group": "UPPIE",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "UPPIE_POLICY_OPTIMIZATION_RECOMMENDATIONS",
+      "name": "UPPIE policy optimization recommendations",
+      "description": "Recommend policy improvements based on the authority model.",
+      "group": "UPPIE",
+      "minimumEdition": "BUSINESS",
+      "includedIn": [
+        "BUSINESS",
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "UPPIE_FULL_ENGINE",
+      "name": "UPPIE full engine",
+      "description": "Access the full Unified Policy & Permission Intelligence Engine.",
+      "group": "UPPIE",
+      "minimumEdition": "ENTERPRISE",
+      "includedIn": [
+        "ENTERPRISE",
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "UPPIE_SOVEREIGN_EXPERT_MODE",
+      "name": "UPPIE sovereign expert mode",
+      "description": "Access sovereign governance expert capabilities.",
+      "group": "UPPIE",
+      "minimumEdition": "SOVEREIGN",
+      "includedIn": [
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "AIR_GAPPED_OPERATION",
+      "name": "Air-gapped operation",
+      "description": "Operate Ugondu in an air-gapped environment.",
+      "group": "SOVEREIGN",
+      "minimumEdition": "SOVEREIGN",
+      "includedIn": [
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "OFFLINE_LICENSING",
+      "name": "Offline licensing",
+      "description": "Use the approved offline licensing model.",
+      "group": "SOVEREIGN",
+      "minimumEdition": "SOVEREIGN",
+      "includedIn": [
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "HSM_INTEGRATION",
+      "name": "Hardware Security Module (HSM) integration",
+      "description": "Integrate hardware-backed key protection.",
+      "group": "SOVEREIGN",
+      "minimumEdition": "SOVEREIGN",
+      "includedIn": [
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "PRIVATE_MARKETPLACE",
+      "name": "Private marketplace",
+      "description": "Use a private marketplace for approved extensions and integrations.",
+      "group": "SOVEREIGN",
+      "minimumEdition": "SOVEREIGN",
+      "includedIn": [
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "SOVEREIGN_EVIDENCE_CHAIN",
+      "name": "Sovereign evidence chain",
+      "description": "Maintain the sovereign evidence chain.",
+      "group": "SOVEREIGN",
+      "minimumEdition": "SOVEREIGN",
+      "includedIn": [
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    },
+    {
+      "id": "FIPS_140_3_VALIDATED_OPERATIONS",
+      "name": "FIPS 140-3 validated operations",
+      "description": "Use operations validated against the FIPS 140-3 requirement.",
+      "group": "SOVEREIGN",
+      "minimumEdition": "SOVEREIGN",
+      "includedIn": [
+        "SOVEREIGN"
+      ],
+      "meteredIn": []
+    }
+  ],
+  "autonomyLevels": {
+    "COMMUNITY": "LIMITED",
+    "PROFESSIONAL": "ASSISTED",
+    "BUSINESS": "ADVANCED",
+    "ENTERPRISE": "GOVERNED",
+    "SOVEREIGN": "SOVEREIGN"
+  },
+  "limits": {
+    "workspaces": {
+      "COMMUNITY": 1,
+      "PROFESSIONAL": 5,
+      "BUSINESS": 50,
+      "ENTERPRISE": "NEGOTIATED",
+      "SOVEREIGN": "POLICY_DEFINED"
+    },
+    "environments": {
+      "COMMUNITY": 1,
+      "PROFESSIONAL": 10,
+      "BUSINESS": 500,
+      "ENTERPRISE": "NEGOTIATED",
+      "SOVEREIGN": "POLICY_DEFINED"
+    },
+    "targets": {
+      "COMMUNITY": 3,
+      "PROFESSIONAL": 25,
+      "BUSINESS": "UNLIMITED",
+      "ENTERPRISE": "UNLIMITED",
+      "SOVEREIGN": "POLICY_DEFINED"
+    },
+    "deploymentsPerMonth": {
+      "COMMUNITY": 10,
+      "PROFESSIONAL": 100,
+      "BUSINESS": "UNLIMITED",
+      "ENTERPRISE": "UNLIMITED",
+      "SOVEREIGN": "POLICY_DEFINED"
+    },
+    "fleetNodes": {
+      "COMMUNITY": "NOT_INCLUDED",
+      "PROFESSIONAL": "NOT_INCLUDED",
+      "BUSINESS": 50,
+      "ENTERPRISE": "UNLIMITED",
+      "SOVEREIGN": "POLICY_DEFINED"
+    },
+    "aiRequestsPerMonth": {
+      "COMMUNITY": "NOT_INCLUDED",
+      "PROFESSIONAL": 100,
+      "BUSINESS": 1000,
+      "ENTERPRISE": "UNLIMITED",
+      "SOVEREIGN": "POLICY_DEFINED"
+    },
+    "auditLogRetention": {
+      "COMMUNITY": "P30D",
+      "PROFESSIONAL": "P90D",
+      "BUSINESS": "P1Y",
+      "ENTERPRISE": "P7Y",
+      "SOVEREIGN": "POLICY_DEFINED"
+    },
+    "pluginSlots": {
+      "COMMUNITY": 1,
+      "PROFESSIONAL": 10,
+      "BUSINESS": 50,
+      "ENTERPRISE": "UNLIMITED",
+      "SOVEREIGN": "POLICY_DEFINED"
+    },
+    "ssoIntegrations": {
+      "COMMUNITY": "NOT_INCLUDED",
+      "PROFESSIONAL": "NOT_INCLUDED",
+      "BUSINESS": 3,
+      "ENTERPRISE": "UNLIMITED",
+      "SOVEREIGN": "POLICY_DEFINED"
+    },
+    "scimDirectories": {
+      "COMMUNITY": "NOT_INCLUDED",
+      "PROFESSIONAL": "NOT_INCLUDED",
+      "BUSINESS": "NOT_INCLUDED",
+      "ENTERPRISE": "UNLIMITED",
+      "SOVEREIGN": "POLICY_DEFINED"
+    }
+  }
+}
