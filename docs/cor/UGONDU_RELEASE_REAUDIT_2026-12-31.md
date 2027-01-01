@@ -234,11 +234,23 @@ The five canonical editions remain Community, Professional, Business, Enterprise
 - The Ugondu website origin was already present in the product registry CORS allow-list. The Docker Compose engine-core default previously overrode that registry with the console origin only; the default now includes `https://ugondu.airroofers.eu`, with a deployment contract test.
 - Rebuilt `api/openapi.yaml` as one valid, non-duplicated OpenAPI document and documented the public catalogue projection and five canonical edition identifiers.
 
-### 10.4 Remaining commercial authority blocker
+### 10.4 Central AeroBill mapping — implemented in platform-core candidate, deployment pending
 
-The source-controlled AeroBill pricing seed still contains legacy plan identifiers/edition labels (`FREE`, `STARTER`, `PRO`, `TEAM`, `ENTERPRISE`). The central platform registry's compatibility aliases currently document Community → Free, Professional → Pro, Standard → Starter and Sovereign → Government; there is no authoritative Business → Team mapping in the current helper. The Ugondu billing-gateway projection intentionally accepts only canonical editions and does not invent a mapping or price.
+The canonical mapping is now implemented in `Chicitadel/platform-core` PR #171, head `74a6166f5450ab699d28d9fc18c83ade2d93d12c`:
 
-Therefore, the live AeroBill Admin pricing records must be reconciled to the canonical edition model while preserving the existing plan IDs and amounts. Until the authorized mapping is confirmed and the production AeroBill response is observed, the public API may truthfully return `NO_ACTIVE_CANONICAL_PLANS` or only the subset with canonical mappings. Sovereign pricing must not be fabricated.
+| Existing AeroBill plan ID | Existing legacy label | Canonical edition |
+|---|---|---|
+| `PLN_UGONDU_FREE` | FREE | COMMUNITY |
+| `PLN_UGONDU_STARTER` | STARTER | PROFESSIONAL |
+| `PLN_UGONDU_PRO` | PRO | BUSINESS |
+| `PLN_UGONDU_TEAM` | TEAM | ENTERPRISE |
+| `PLN_UGONDU_ENTERPRISE` | ENTERPRISE | SOVEREIGN |
+
+The PR updates the central product registry, legacy alias map and Admin pricing seed. A direct comparison against the base-branch pricing seed confirms all five plan IDs are preserved and every monthly/annual amount is unchanged. The `AdminPricingAuthorityTest` verifies all five canonical bindings, full cumulative capability manifests and the absence of hard-coded prices in the canonical product registry.
+
+**Exact-head evidence:** PR #171's six required workflows passed. Its FINTM acceptance/security/federation job reported 120 passed, zero failed; `AdminPricingAuthorityTest` reported all assertions passed.
+
+**Remaining dependency:** PR #171 is still open, draft and unmerged. Its source-controlled mapping is not proof that the production Admin pricing database or live AeroBill catalogue has been updated. Merge/deploy PR #171, then verify the live AeroBill catalogue returns the five canonical editions with the preserved plan IDs and amounts. Until that is done, the Ugondu public proxy and production pricing cards remain unverified; they must continue to fail closed rather than substitute local values.
 
 ### 10.5 Verification and release disposition
 
