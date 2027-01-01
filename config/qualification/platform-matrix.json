@@ -152,7 +152,12 @@
       ],
       "supportOwner": "Ujomor Cloud Infrastructure Authority",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2027-01-01"
+      "reviewDate": "2027-01-01",
+      "evidenceRef": "evidence/tests/aws-conformance-results.json",
+      "finalCandidateGateStatus": "PROTECTED_POST_MERGE_PENDING",
+      "universalFabricQualificationStage": "ADAPTER_IMPLEMENTED",
+      "universalFabricEvidenceStatus": "receipts_pending",
+      "universalFabricExecutionNote": "The separately qualified legacy AWS provider path uses AwsNativeClient and AWS SDK v3 and has a verified physical conformance report. The new UniversalProviderExecutionEngine AWS adapter is not yet wired to AwsNativeClient: it emits generic HttpStepSpec routes under /v1/aws/*, the ProductionTransportDriverRouter sends cloud-sdk steps through the generic HTTP driver, and no matching /v1/aws provider route was found in the server routes. Do not treat the universal-fabric AWS path as production-qualified until a native AWS SDK bridge and exact-target lifecycle receipts are implemented."
     },
     {
       "id": "delivery-gcp-europe-west9",

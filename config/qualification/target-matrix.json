@@ -120,7 +120,7 @@
         "productScope": "REQUIRED",
         "qualificationStage": "PRODUCTION_QUALIFIED",
         "qualificationStatus": "tested",
-        "supportClaim": "experimental",
+        "supportClaim": "supported",
         "adapterImplemented": true,
         "integrationTested": true,
         "physicalGateVerified": true,
@@ -133,7 +133,22 @@
           "repair": "tested",
           "rollback": "tested",
           "cleanup": "tested"
-        }
+        },
+        "physicalGateEvidenceRef": "evidence/tests/aws-conformance-results.json",
+        "finalCandidateGateStatus": "PROTECTED_POST_MERGE_PENDING",
+        "universalFabricQualificationStage": "ADAPTER_IMPLEMENTED",
+        "universalFabricEvidenceStatus": "receipts_pending",
+        "universalFabricOperations": {
+          "discover": "receipts_pending",
+          "preflight": "receipts_pending",
+          "provision": "receipts_pending",
+          "deploy": "receipts_pending",
+          "verify": "receipts_pending",
+          "repair": "receipts_pending",
+          "rollback": "receipts_pending",
+          "cleanup": "receipts_pending"
+        },
+        "universalFabricExecutionNote": "The separately qualified legacy AWS provider path uses AwsNativeClient and AWS SDK v3 and has a verified physical conformance report. The new UniversalProviderExecutionEngine AWS adapter is not yet wired to AwsNativeClient: it emits generic HttpStepSpec routes under /v1/aws/*, the ProductionTransportDriverRouter sends cloud-sdk steps through the generic HTTP driver, and no matching /v1/aws provider route was found in the server routes. Do not treat the universal-fabric AWS path as production-qualified until a native AWS SDK bridge and exact-target lifecycle receipts are implemented."
       },
       {
         "provider": "windows",

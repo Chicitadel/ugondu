@@ -501,3 +501,19 @@ test('QUAL-GATE-010: Matrix mutation guard ensures tier invariants cannot be tam
     if (fs.existsSync(tmpTamperedPath)) fs.unlinkSync(tmpTamperedPath);
   }
 });
+test('QUAL-GATE-011: legacy AWS physical qualification does not silently qualify the new universal-fabric AWS adapter', () => {
+  const aws = hostProviders.find((p) => p.provider === 'aws');
+  assert.ok(aws);
+  assert.strictEqual(aws.qualificationStage, 'PRODUCTION_QUALIFIED');
+  assert.strictEqual(aws.physicalGateVerified, true);
+  assert.strictEqual(aws.physicalGateEvidenceRef, 'evidence/tests/aws-conformance-results.json');
+  assert.strictEqual(aws.finalCandidateGateStatus, 'PROTECTED_POST_MERGE_PENDING');
+  assert.strictEqual(aws.universalFabricQualificationStage, 'ADAPTER_IMPLEMENTED');
+  assert.strictEqual(aws.universalFabricEvidenceStatus, 'receipts_pending');
+  assert.ok(Object.values(aws.universalFabricOperations).every((status) => status === 'receipts_pending'));
+  assert.match(aws.universalFabricExecutionNote, /not yet wired to AwsNativeClient/i);
+  const report = JSON.parse(fs.readFileSync(path.join(ROOT, aws.physicalGateEvidenceRef), 'utf8'));
+  assert.strictEqual(report.passed, true);
+  assert.strictEqual(report.physicalGateVerified, true);
+  assert.strictEqual(report.tests.length, 9);
+});

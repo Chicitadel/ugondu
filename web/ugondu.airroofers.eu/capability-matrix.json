@@ -20,7 +20,7 @@
           "id": "aws",
           "name": "AWS (eu-west-3 OIDC / VPC / EC2 / ECS Fargate / RDS / S3 / KMS)",
           "nameFr": "AWS (eu-west-3 OIDC / VPC / EC2 / ECS Fargate / RDS / S3 / KMS)",
-          "evidence": "AWS Physical Gate and v1.0.0 baseline KMS signature verified; final candidate COR KMS signing remains protected post-merge.",
+          "evidence": "Legacy/native AWS SDK provider path: physical conformance PASS (9 checks; evidence/tests/aws-conformance-results.json). Final candidate protected AWS/KMS gate remains pending post-merge. The new UniversalProviderExecutionEngine AWS adapter is only ADAPTER_IMPLEMENTED until it is bridged to AwsNativeClient/AWS SDK and passes its own eight-operation lifecycle receipts.",
           "evidenceFr": "Portail physique AWS et signature KMS v1.0.0 (Run 50531479686) vérifiés"
         },
         {
