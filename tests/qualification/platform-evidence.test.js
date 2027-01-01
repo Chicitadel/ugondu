@@ -268,7 +268,12 @@ test('governed matrix: audits all required runtimes, providers, and operation mo
     assert.ok(t.supportOwner && typeof t.supportOwner === 'string', `${id} must have supportOwner`);
     assert.ok(t.reviewDate && /^\d{4}-\d{2}-\d{2}$/.test(t.reviewDate), `${id} must have reviewDate`);
     if (t.supportClaim === 'supported') {
-      assert.strictEqual(`${t.os}/${t.architecture}`, 'windows/amd64', 'only native host may claim supported');
+      if (t.targetType === 'os-runtime') {
+        assert.strictEqual(t.nativeExecutionVerified, true, `${id} must have nativeExecutionVerified`);
+        assert.ok(['windows/amd64', 'linux/amd64', 'darwin/arm64'].includes(`${t.os}/${t.architecture}`), 'only Tier-1 native hosts may claim supported');
+      } else {
+        assert.strictEqual(id, 'delivery-aws-eu-west-3', 'only physically qualified AWS eu-west-3 delivery target may claim supported');
+      }
     } else {
       assert.ok(['experimental', 'unsupported'].includes(t.supportClaim));
     }
