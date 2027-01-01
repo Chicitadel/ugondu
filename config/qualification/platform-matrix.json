@@ -4,7 +4,7 @@
   "organization": "Air Roofers SASU",
   "authority": "Ujomor Systems Engineering & Governance Authority",
   "reviewCycle": "quarterly-governance-audit",
-  "reviewDate": "2026-10-24",
+  "reviewDate": "2027-01-01",
   "canonicalRegistry": "config/qualification/target-matrix.json",
   "targetDefinitions": [
     {
@@ -19,12 +19,18 @@
       "nativeExecutionVerified": true,
       "qualificationStatus": "tested",
       "minimumRequiredTier": "tested",
-      "supportClaim": "experimental",
-      "command": ["node", "tests/cor-remediation.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml", "runtime/health-readiness.json"],
+      "supportClaim": "supported",
+      "command": [
+        "node",
+        "tests/cor-remediation.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml",
+        "runtime/health-readiness.json"
+      ],
       "supportOwner": "Ujomor Platform Runtime Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "runtime-linux-arm64",
@@ -39,11 +45,17 @@
       "qualificationStatus": "cross-compiled-only",
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
-      "command": ["node", "tests/cor-remediation.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml", "runtime/health-readiness.json"],
+      "command": [
+        "node",
+        "tests/cor-remediation.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml",
+        "runtime/health-readiness.json"
+      ],
       "supportOwner": "Ujomor Platform Runtime Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "runtime-windows-amd64",
@@ -58,11 +70,17 @@
       "qualificationStatus": "tested",
       "minimumRequiredTier": "tested",
       "supportClaim": "supported",
-      "command": ["node", "tests/cor-remediation.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml", "runtime/health-readiness.json"],
+      "command": [
+        "node",
+        "tests/cor-remediation.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml",
+        "runtime/health-readiness.json"
+      ],
       "supportOwner": "Ujomor Platform Runtime Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "runtime-darwin-amd64",
@@ -77,11 +95,17 @@
       "qualificationStatus": "cross-compiled-only",
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
-      "command": ["node", "tests/cor-remediation.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml", "runtime/health-readiness.json"],
+      "command": [
+        "node",
+        "tests/cor-remediation.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml",
+        "runtime/health-readiness.json"
+      ],
       "supportOwner": "Ujomor Platform Runtime Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "runtime-darwin-arm64",
@@ -95,12 +119,18 @@
       "nativeExecutionVerified": true,
       "qualificationStatus": "tested",
       "minimumRequiredTier": "tested",
-      "supportClaim": "experimental",
-      "command": ["node", "tests/cor-remediation.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml", "runtime/health-readiness.json"],
+      "supportClaim": "supported",
+      "command": [
+        "node",
+        "tests/cor-remediation.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml",
+        "runtime/health-readiness.json"
+      ],
       "supportOwner": "Ujomor Platform Runtime Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "delivery-aws-eu-west-3",
@@ -111,13 +141,18 @@
       "provider": "aws",
       "mode": "headless-ci",
       "minimumRequiredTier": "tested",
-      "supportClaim": "experimental",
+      "supportClaim": "supported",
       "qualificationStatus": "tested",
-      "command": ["node", "scripts/aws-conformance/run-aws-conformance.mjs"],
-      "expectedArtifacts": ["tests/aws-conformance-results.json"],
+      "command": [
+        "node",
+        "scripts/aws-conformance/run-aws-conformance.mjs"
+      ],
+      "expectedArtifacts": [
+        "tests/aws-conformance-results.json"
+      ],
       "supportOwner": "Ujomor Cloud Infrastructure Authority",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "delivery-gcp-europe-west9",
@@ -132,11 +167,16 @@
       "qualificationStatus": "partial",
       "productScope": "REQUIRED",
       "qualificationStage": "ADAPTER_IMPLEMENTED",
-      "command": ["node", "tests/qualification/universal-provider-execution-fabric.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/universal-provider-execution-fabric.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Cloud Infrastructure Authority",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "delivery-azure-francecentral",
@@ -151,11 +191,16 @@
       "qualificationStatus": "partial",
       "productScope": "REQUIRED",
       "qualificationStage": "ADAPTER_IMPLEMENTED",
-      "command": ["node", "tests/qualification/universal-provider-execution-fabric.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/universal-provider-execution-fabric.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Cloud Infrastructure Authority",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "delivery-windows-host",
@@ -171,11 +216,20 @@
       "qualificationStatus": "partial",
       "productScope": "REQUIRED",
       "qualificationStage": "INTEGRATION_TESTED",
-      "command": ["node", "tests/qualification/universal-provider-execution-fabric.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/universal-provider-execution-fabric.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Platform Runtime Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01",
+      "evidenceRef": "docs/security/evidence/disposable_host_lifecycle_receipts_2027-01-01.json",
+      "verifiedScope": "local-ntfs-junction",
+      "unqualifiedScope": "remote-winrm-physical-host",
+      "qualificationScopeNote": "Local Windows NTFS lifecycle receipts verified; remote WinRM physical host remains pending."
     },
     {
       "id": "delivery-linux-host",
@@ -188,14 +242,21 @@
       "mode": "automation",
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
-      "qualificationStatus": "partial",
+      "qualificationStatus": "tested",
       "productScope": "REQUIRED",
       "qualificationStage": "INTEGRATION_TESTED",
-      "command": ["node", "tests/qualification/universal-provider-execution-fabric.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/universal-provider-execution-fabric.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Platform Runtime Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01",
+      "evidenceRef": "docs/security/evidence/disposable_host_lifecycle_receipts_2027-01-01.json",
+      "verifiedScope": "live-linux-posix-ssh"
     },
     {
       "id": "delivery-macos-host",
@@ -211,11 +272,16 @@
       "qualificationStatus": "partial",
       "productScope": "REQUIRED",
       "qualificationStage": "ADAPTER_IMPLEMENTED",
-      "command": ["node", "tests/qualification/universal-provider-execution-fabric.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/universal-provider-execution-fabric.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Platform Runtime Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "delivery-control-panels",
@@ -231,11 +297,16 @@
       "qualificationStatus": "partial",
       "productScope": "REQUIRED",
       "qualificationStage": "ADAPTER_IMPLEMENTED",
-      "command": ["node", "tests/qualification/universal-provider-execution-fabric.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/universal-provider-execution-fabric.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Edge & Shared Hosting Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "delivery-on-prem",
@@ -251,11 +322,16 @@
       "qualificationStatus": "partial",
       "productScope": "REQUIRED",
       "qualificationStage": "ADAPTER_IMPLEMENTED",
-      "command": ["node", "tests/qualification/universal-provider-execution-fabric.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/universal-provider-execution-fabric.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Enterprise On-Premises Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "delivery-docker-compose",
@@ -269,11 +345,17 @@
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
       "qualificationStatus": "tested",
-      "command": ["docker", "compose", "config"],
-      "expectedArtifacts": ["runtime/health-readiness.json"],
+      "command": [
+        "docker",
+        "compose",
+        "config"
+      ],
+      "expectedArtifacts": [
+        "runtime/health-readiness.json"
+      ],
       "supportOwner": "Ujomor Container Delivery Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "delivery-directadmin-shared-hosting",
@@ -288,11 +370,20 @@
       "qualificationStatus": "partial",
       "productScope": "REQUIRED",
       "qualificationStage": "INTEGRATION_TESTED",
-      "command": ["node", "tests/deployment-lifecycle.test.js"],
-      "expectedArtifacts": ["tests/e2e-results.xml"],
+      "command": [
+        "node",
+        "tests/deployment-lifecycle.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/e2e-results.xml"
+      ],
       "supportOwner": "Ujomor Edge & Shared Hosting Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01",
+      "evidenceRef": "docs/security/evidence/disposable_host_lifecycle_receipts_2027-01-01.json",
+      "verifiedScope": "restricted-user-level-ssh-signed-archive-fallback",
+      "unqualifiedScope": "unrestricted-cmd-api-domain-database-provisioning",
+      "qualificationScopeNote": "Fallback lifecycle verified; native DirectAdmin API provisioning remains pending."
     },
     {
       "id": "delivery-cpanel-hosting",
@@ -307,11 +398,16 @@
       "qualificationStatus": "partial",
       "productScope": "REQUIRED",
       "qualificationStage": "ADAPTER_IMPLEMENTED",
-      "command": ["node", "tests/deployment-lifecycle.test.js"],
-      "expectedArtifacts": ["tests/e2e-results.xml"],
+      "command": [
+        "node",
+        "tests/deployment-lifecycle.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/e2e-results.xml"
+      ],
       "supportOwner": "Ujomor Edge & Shared Hosting Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "delivery-vps-private-host",
@@ -324,14 +420,21 @@
       "mode": "automation",
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
-      "qualificationStatus": "partial",
+      "qualificationStatus": "tested",
       "productScope": "REQUIRED",
       "qualificationStage": "INTEGRATION_TESTED",
-      "command": ["node", "tests/deployment-lifecycle.test.js"],
-      "expectedArtifacts": ["tests/e2e-results.xml"],
+      "command": [
+        "node",
+        "tests/deployment-lifecycle.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/e2e-results.xml"
+      ],
       "supportOwner": "Ujomor Edge & Shared Hosting Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01",
+      "evidenceRef": "docs/security/evidence/disposable_host_lifecycle_receipts_2027-01-01.json",
+      "verifiedScope": "live-ssh-vps"
     },
     {
       "id": "delivery-kubernetes",
@@ -347,11 +450,17 @@
       "qualificationStatus": "partial",
       "productScope": "REQUIRED",
       "qualificationStage": "ADAPTER_IMPLEMENTED",
-      "command": ["kubectl", "version", "--client"],
-      "expectedArtifacts": ["runtime/health-readiness.json"],
+      "command": [
+        "kubectl",
+        "version",
+        "--client"
+      ],
+      "expectedArtifacts": [
+        "runtime/health-readiness.json"
+      ],
       "supportOwner": "Ujomor Container Delivery Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "repo-github",
@@ -363,11 +472,16 @@
       "mode": "headless-ci",
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
-      "command": ["node", "tests/repository-adapter.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/repository-adapter.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Repository Integration Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "repo-gitlab",
@@ -379,11 +493,16 @@
       "mode": "headless-ci",
       "minimumRequiredTier": "implemented",
       "supportClaim": "experimental",
-      "command": ["node", "tests/repository-adapter.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/repository-adapter.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Repository Integration Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "repo-bitbucket",
@@ -395,11 +514,16 @@
       "mode": "headless-ci",
       "minimumRequiredTier": "implemented",
       "supportClaim": "experimental",
-      "command": ["node", "tests/repository-adapter.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/repository-adapter.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Repository Integration Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "repo-aws-codecommit",
@@ -411,11 +535,16 @@
       "mode": "headless-ci",
       "minimumRequiredTier": "implemented",
       "supportClaim": "experimental",
-      "command": ["node", "tests/repository-adapter.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/repository-adapter.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Repository Integration Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "mode-cli",
@@ -427,11 +556,16 @@
       "mode": "cli",
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
-      "command": ["node", "tests/qualification/entrypoint-process-parity.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/entrypoint-process-parity.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Mode Parity & UX Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "mode-gui-electron",
@@ -443,11 +577,16 @@
       "mode": "gui-electron",
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
-      "command": ["node", "tests/qualification/entrypoint-process-parity.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/entrypoint-process-parity.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Mode Parity & UX Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "mode-ide-vscode",
@@ -462,11 +601,16 @@
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
       "unsupportedBehavior": "FAIL_CLOSED_UNSUPPORTED_CAPABILITY",
-      "command": ["node", "tests/qualification/entrypoint-process-parity.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/entrypoint-process-parity.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Mode Parity & UX Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "mode-ide-jetbrains",
@@ -481,11 +625,16 @@
       "minimumRequiredTier": "tested",
       "supportClaim": "unsupported",
       "unsupportedBehavior": "FAIL_CLOSED_UNSUPPORTED_CAPABILITY",
-      "command": ["node", "tests/qualification/entrypoint-process-parity.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/entrypoint-process-parity.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Mode Parity & UX Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "mode-ide-cursor",
@@ -500,11 +649,16 @@
       "minimumRequiredTier": "tested",
       "supportClaim": "unsupported",
       "unsupportedBehavior": "FAIL_CLOSED_UNSUPPORTED_CAPABILITY",
-      "command": ["node", "tests/qualification/entrypoint-process-parity.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/entrypoint-process-parity.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Mode Parity & UX Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "mode-ide-windsurf",
@@ -519,11 +673,16 @@
       "minimumRequiredTier": "tested",
       "supportClaim": "unsupported",
       "unsupportedBehavior": "FAIL_CLOSED_UNSUPPORTED_CAPABILITY",
-      "command": ["node", "tests/qualification/entrypoint-process-parity.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/entrypoint-process-parity.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Mode Parity & UX Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "mode-ide-neovim",
@@ -538,11 +697,16 @@
       "minimumRequiredTier": "tested",
       "supportClaim": "unsupported",
       "unsupportedBehavior": "FAIL_CLOSED_UNSUPPORTED_CAPABILITY",
-      "command": ["node", "tests/qualification/entrypoint-process-parity.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/entrypoint-process-parity.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Mode Parity & UX Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "mode-headless-ci",
@@ -554,11 +718,16 @@
       "mode": "headless-ci",
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
-      "command": ["node", "tests/qualification/entrypoint-process-parity.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/entrypoint-process-parity.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Mode Parity & UX Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "mode-model-assisted",
@@ -570,11 +739,16 @@
       "mode": "model-assisted",
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
-      "command": ["node", "tests/qualification/shared-execution-and-mode-parity.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/shared-execution-and-mode-parity.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Mode Parity & UX Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     },
     {
       "id": "mode-non-model-assisted",
@@ -586,11 +760,16 @@
       "mode": "non-model-assisted",
       "minimumRequiredTier": "tested",
       "supportClaim": "experimental",
-      "command": ["node", "tests/qualification/shared-execution-and-mode-parity.test.js"],
-      "expectedArtifacts": ["tests/integration-results.xml"],
+      "command": [
+        "node",
+        "tests/qualification/shared-execution-and-mode-parity.test.js"
+      ],
+      "expectedArtifacts": [
+        "tests/integration-results.xml"
+      ],
       "supportOwner": "Ujomor Mode Parity & UX Team",
       "reviewCycle": "quarterly-governance-audit",
-      "reviewDate": "2026-10-24"
+      "reviewDate": "2027-01-01"
     }
   ]
 }

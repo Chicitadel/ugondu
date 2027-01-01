@@ -6,7 +6,7 @@
  * Author         : Ujomor Systems Engineering & Governance Authority
  * Organization   : Air Roofers SASU
  * Created Date   : 2026-10-23
- * Last Modified  : 2026-10-24
+ * Last Modified  : 2027-01-01
  * Classification : ENTERPRISE | INTERNAL
  *
  * Governance:
@@ -61,7 +61,7 @@ class TargetMatrixGate {
     assert.strictEqual(m.organization, 'Air Roofers SASU');
     assert.strictEqual(m.defaultFailureCode, 'UNSUPPORTED_CAPABILITY');
     assert.strictEqual(m.reviewCycle, 'quarterly-governance-audit');
-    assert.ok(m.reviewDate <= '2026-10-24', 'target matrix review date must not be future-dated');
+    assert.ok(m.reviewDate <= '2027-01-01', 'target matrix review date must not be future-dated');
     assert.ok(m.targets && typeof m.targets === 'object', 'targets object required');
     assert.ok(Array.isArray(m.targets.osArchitectures), 'osArchitectures must be array');
     assert.ok(Array.isArray(m.targets.ideIntegrations), 'ideIntegrations must be array');
@@ -79,7 +79,7 @@ class TargetMatrixGate {
     assert.strictEqual(pm.canonicalRegistry, 'config/qualification/target-matrix.json');
     assert.strictEqual(pm.reviewCycle, 'quarterly-governance-audit');
     assert.match(pm.reviewDate, /^\d{4}-\d{2}-\d{2}$/);
-    assert.ok(pm.reviewDate <= '2026-10-24', 'Review dates must not be future-dated relative to audit checkpoint');
+    assert.ok(pm.reviewDate <= '2027-01-01', 'Review dates must not be future-dated relative to audit checkpoint');
 
     const defs = pm.targetDefinitions;
     assert.ok(Array.isArray(defs) && defs.length > 0, 'Platform matrix must contain target definitions');
@@ -89,7 +89,7 @@ class TargetMatrixGate {
       const match = defs.find((d) => d.targetType === 'os-runtime' && d.os === osArch.os && d.architecture === osArch.arch);
       assert.ok(match, `Missing platform matrix os-runtime definition for ${osArch.target}`);
       assert.strictEqual(match.reviewCycle, 'quarterly-governance-audit');
-      assert.ok(match.reviewDate <= '2026-10-24', `Review date for ${match.id} must not be future-dated`);
+      assert.ok(match.reviewDate <= '2027-01-01', `Review date for ${match.id} must not be future-dated`);
 
       if (osArch.qualificationStatus === 'tested') {
         assert.ok(['supported', 'experimental'].includes(match.supportClaim), `${osArch.target} Tier 1 must declare valid claim`);
@@ -360,11 +360,25 @@ test('QUAL-GATE-006: Mandatory cloud & host families carry truthful 5-stage prog
     assert.strictEqual(entry.integrationTested, true);
     assert.strictEqual(entry.physicalGateVerified, false);
     assert.ok(entry.disposableLifecycleEvidence, `${provider} must cite disposable lifecycle evidence`);
+    const evidence = JSON.parse(fs.readFileSync(path.join(ROOT, entry.disposableLifecycleEvidence), 'utf8'));
+    const verifiedTarget = evidence.verifiedTargets.find((t) => t.providerFamily === provider);
+    assert.ok(verifiedTarget, 'Missing signed disposable-host evidence for ' + provider);
+    assert.strictEqual(verifiedTarget.receiptCount, 15);
+    assert.deepStrictEqual([...verifiedTarget.operationsVerified].sort(), [...operations].sort());
+    assert.strictEqual(verifiedTarget.receipts.length, 15);
+    assert.ok(verifiedTarget.receipts.every((r) => r.executionAuthenticity === 'LIVE_PROVIDER_VERIFIED' && r.signatureAlgorithm === 'Ed25519' && r.signatureVerified === true));
+    assert.strictEqual(entry.receiptStatus, 'verified');
     for (const op of operations) {
-      assert.strictEqual(entry.operations[op], 'receipts_pending');
-      assert.throws(() => gate.evaluateProviderRequest(provider, op), (err) => err.code === 'UNSUPPORTED_CAPABILITY' && err.provider === provider);
-      assert.strictEqual(gate.evaluateProviderRequest(provider, op, { disposableReceiptAttached: true }).status, 'receipts_verified');
+      assert.strictEqual(entry.operations[op], 'tested');
+      if (entry.qualificationStatus === 'partial') {
+        assert.throws(() => gate.evaluateProviderRequest(provider, op), (err) => err.code === 'UNSUPPORTED_CAPABILITY' && err.provider === provider);
+        assert.strictEqual(gate.evaluateProviderRequest(provider, op, { disposableReceiptAttached: true }).status, 'receipts_verified');
+      } else {
+        assert.strictEqual(gate.evaluateProviderRequest(provider, op).status, 'tested');
+      }
     }
+    if (provider === 'windows') assert.match(entry.qualificationScopeNote, /remote Windows Server WinRM.*pending/i);
+    if (provider === 'directadmin') assert.match(entry.qualificationScopeNote, /unrestricted DirectAdmin CMD_API.*pending/i);
     assert.ok(globalTargetAdapterRegistry.normalizePlatform(provider));
   }
 
@@ -391,8 +405,8 @@ test('QUAL-GATE-006: Mandatory cloud & host families carry truthful 5-stage prog
 
 test('QUAL-GATE-007: Tested host providers pass across all mandatory lifecycle operations', () => {
   const gate = new TargetMatrixGate();
-  const testedProviders = ['aws', 'docker'];
-  const partialProviders = ['directadmin', 'cpanel', 'ssh-vps', 'kubernetes', 'gcp', 'azure'];
+  const testedProviders = ['aws', 'docker', 'linux', 'ssh-vps'];
+  const partialProviders = ['macos', 'cpanel', 'control-panels', 'on-prem', 'kubernetes', 'gcp', 'azure'];
   const operations = ['discover', 'preflight', 'provision', 'deploy', 'verify', 'repair', 'rollback', 'cleanup'];
 
   for (const provider of testedProviders) {
