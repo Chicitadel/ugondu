@@ -62,6 +62,6 @@ export function resolveAllowedOrigins(): string[] {
             process.env.ENGINE_CORE_ORIGIN || ProductRegistry.getServiceUrl('engine_core'),
             process.env.ADMIN_ORIGIN || 'https://admin.airroofers.eu',
         ];
-    const ugonduPublicOrigin = (process.env.UGONDU_PUBLIC_ORIGIN || 'https://ugondu.airroofers.eu').trim().replace(/\\/$/, '');
+    const ugonduPublicOrigin = (process.env.UGONDU_PUBLIC_ORIGIN || 'https://ugondu.airroofers.eu').trim().replace(/\/$/, '');
     return Array.from(new Set([...configured, ugonduPublicOrigin]));
 }

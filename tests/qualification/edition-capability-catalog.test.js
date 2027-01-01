@@ -14,6 +14,7 @@ const CEG = fs.readFileSync(path.join(ROOT, 'server/capabilities/src/edition-reg
 
 test('EDITION-CAT-001: five canonical editions and explicit access on every capability', () => {
   assert.deepEqual(CATALOG.canonicalEditions.map((e) => e.id), ['community', 'professional', 'business', 'enterprise', 'sovereign']);
+  assert.deepEqual(CATALOG.canonicalEditions.find((e) => e.id === 'sovereign').eligibleLegalClasses, ['GOVERNMENT']);
   assert.equal(new Set(CATALOG.capabilities.map((c) => c.id)).size, CATALOG.capabilities.length);
   for (const capability of CATALOG.capabilities) {
     assert.ok(capability.id && capability.name && capability.description && capability.minimumEdition);

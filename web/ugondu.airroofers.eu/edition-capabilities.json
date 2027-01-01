@@ -7,31 +7,60 @@
       "id": "community",
       "name": "Community",
       "rank": 1,
-      "summary": "Core discovery, safe execution, verification and recovery for individual operators."
+      "summary": "Core discovery, safe execution, verification and recovery for individual operators.",
+      "eligibleLegalClasses": [
+        "GOVERNMENT",
+        "EDUCATION",
+        "ENTERPRISE",
+        "COMMERCIAL",
+        "INDIVIDUAL"
+      ]
     },
     {
       "id": "professional",
       "name": "Professional",
       "rank": 2,
-      "summary": "Advanced delivery, atomic releases, multi-environment workflows and richer media operations."
+      "summary": "Advanced delivery, atomic releases, multi-environment workflows and richer media operations.",
+      "eligibleLegalClasses": [
+        "GOVERNMENT",
+        "EDUCATION",
+        "ENTERPRISE",
+        "COMMERCIAL",
+        "INDIVIDUAL"
+      ]
     },
     {
       "id": "business",
       "name": "Business",
       "rank": 3,
-      "summary": "Fleet-scale deployment, AI-assisted planning and coordinated operational workflows."
+      "summary": "Fleet-scale deployment, AI-assisted planning and coordinated operational workflows.",
+      "eligibleLegalClasses": [
+        "GOVERNMENT",
+        "EDUCATION",
+        "ENTERPRISE",
+        "COMMERCIAL"
+      ]
     },
     {
       "id": "enterprise",
       "name": "Enterprise",
       "rank": 4,
-      "summary": "Advanced governance, compliance, multi-tenant controls and enterprise integrations."
+      "summary": "Advanced governance, compliance, multi-tenant controls and enterprise integrations.",
+      "eligibleLegalClasses": [
+        "GOVERNMENT",
+        "EDUCATION",
+        "ENTERPRISE",
+        "COMMERCIAL"
+      ]
     },
     {
       "id": "sovereign",
       "name": "Sovereign",
       "rank": 5,
-      "summary": "Air-gapped, offline and sovereign evidence workflows under explicit policy."
+      "summary": "Government-only. Air-gapped, offline and sovereign evidence workflows under explicit policy.",
+      "eligibleLegalClasses": [
+        "GOVERNMENT"
+      ]
     }
   ],
   "compatibilityAliases": [
