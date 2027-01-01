@@ -279,6 +279,13 @@
       "name": "Akpati Media Manager — Sovereign Operations",
       "owner": "Akpati Media Manager",
       "deliveryMode": "AKPATI_INTEGRATION"
+    },
+    {
+      "id": "media-security",
+      "name": "Akpati Media Manager — Security and Threat Controls",
+      "owner": "Akpati Media Manager",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "note": "Source modules expose quarantine, file intelligence, malware scanning, YARA threat analysis and security-policy surfaces; independent runtime qualification remains required."
     }
   ],
   "capabilities": [
