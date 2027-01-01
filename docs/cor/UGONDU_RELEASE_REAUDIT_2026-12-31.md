@@ -87,3 +87,50 @@ Universal platform/host support is treated as a **mandatory product requirement*
   - `01_honor90_ugondu_5stage_13family_en.png` — `5-Stage Matrix · 13 Families`, `Stage 5 · Production-Qualified` (`AWS` & `Native CLI Runtimes`), high-contrast dark-navy header logo chip.
   - `02_honor90_ugondu_5stage_13family_fr.png` — `Matrice 5 Étapes · 13 Familles`, `Étape 5 · Qualifié Production`, 100% localized French target titles and evidence lines with zero English string leakage.
 - **Candidate UX Scorecard:** **98 / 100** *(2 points reserved for post-cutover live `https://ugondu.airroofers.eu/` & social card verification)*.
+
+---
+
+## 7. Independent Code-Level Provider Fabric Re-Audit (2027-01-01)
+
+**Audited code revision:** `8a395e2ee5686e446dff860e18230fb7787180e8`  
+**Audit result:** `BLOCKED — PROVIDER EXECUTION IS NOT YET REAL-WORLD QUALIFIED`
+
+The 13-family source structure, provider profiles, lifecycle contracts, permission maps, capability negotiation and signed receipt model are present. However, source inspection found a material gap between adapter/profile implementation and actual provider execution. The successful universal-provider tests do not establish live integration with the named providers.
+
+### 7.1 Confirmed implementation defects / evidence gaps
+
+1. **Default transport is deterministic simulation, not a network transport.** In `server/engine-core/src/fabric/universal/universal-execution-contract.ts`, `DeterministicProtocolTransportDriver.probeHost()` returns `reachable: true` for any non-empty host and supplies a synthetic version string. Its `executeSteps()` hashes the requested step descriptors and returns `<OPERATION>_VERIFIED`; it does not open SSH/WinRM/API/Kubernetes/OCI connections or execute the described step.
+2. **The simulation is the default execution path.** In `base-universal-adapter.ts`, `discover()` defaults to `defaultTransportDriver`, and `executeOperation()` uses `req.transportDriver ?? defaultTransportDriver`. A caller that does not inject a real transport driver therefore receives synthetic success receipts.
+3. **Backup evidence is synthetic.** The deploy path derives a backup identifier and digest from a deterministic string and sets `verifiedRestorable: true`; it does not create a provider-side snapshot/archive, verify its contents, or perform a restore drill. Rollback currently validates this flag rather than proving that a real backup can be restored.
+4. **Provider step builders describe actions but do not execute them.** Cloud, OS and control-panel adapters return symbolic command/endpoint identifiers (for example `AWS_SDK:...`, `GCP_API:...`, `WIN_POWERSHELL_SCM_IIS:...`, and `CPANEL_UAPI:...`). No production transport implementation was found in the universal fabric files inspected to translate these descriptors into authenticated provider requests and observed state changes.
+5. **The control-panel profile is not proof of API compatibility.** Plesk, CyberPanel, ISPConfig, HestiaCP and CloudPanel profiles are registered, but their endpoint/command strings and lifecycle behaviours require validation against the actual supported panel versions and their documented APIs/CLI. Dynamic registration of a profile does not by itself qualify that provider.
+6. **Current universal tests are contract/simulation tests.** `universal-execution.spec.ts` uses synthetic internal hostnames and generated test credentials; `tests/qualification/universal-provider-execution-fabric.test.js` invokes the global engine without injecting a real transport. The tests verify registry coverage, negotiation, redaction, receipt signatures and simulated lifecycle outcomes—not live host discovery, provisioning, deployment, verification, repair or restore.
+7. **Qualification-stage evidence must be corrected.** The matrix currently labels the 12 non-AWS provider families `INTEGRATION_TESTED`, while their per-operation entries are largely `receipts_pending`. Until real provider-side integration tests are attached, these families must not be represented as integration-tested solely because deterministic contract tests pass. Keep them `REQUIRED`; retain `ADAPTER_IMPLEMENTED` only where the adapter and its actual transport wiring are implemented; promote to `INTEGRATION_TESTED` only on authenticated provider integration evidence. AWS's existing `PRODUCTION_QUALIFIED` status must remain separately tied to its already verified physical gate evidence.
+8. **Signed receipts do not prove execution.** A cryptographically valid receipt generated from a simulated driver proves integrity of the simulated record, not that a remote operation happened. Receipt payloads must include provider request/operation identifiers, independently observed before/after state, artifact digest, backup evidence, and transport-level result references.
+
+### 7.2 Mandatory remediation before provider production qualification
+
+- Separate simulation from production: move the deterministic driver behind an explicitly test-only interface/profile. Production execution must fail closed if a real transport driver is unavailable; no default synthetic success path.
+- Implement and wire authenticated transport drivers for the supported protocol families: provider SDK/API (AWS, GCP, Azure), SSH/SFTP, WinRM/PowerShell remoting, cPanel UAPI/WHM API, DirectAdmin API, validated control-panel APIs/CLIs, Kubernetes API/Helm, OCI/container runtimes, and mTLS agent/IaC workflows for private/on-prem environments.
+- Replace symbolic steps with typed executable operations and provider-specific request builders. Validate API versions, endpoint paths, request schemas, idempotency, rate limits, permission errors, asynchronous job completion, pagination and provider error mapping.
+- Implement real backup/snapshot creation and restore verification. A backup cannot be marked restorable until the provider confirms the artifact exists, its digest and metadata match, and a disposable-target restore drill succeeds.
+- Capture authenticated, exact-target evidence for each provider/sub-provider and each lifecycle operation: discover, preflight, provision, deploy, verify, repair, rollback and cleanup. Include negative permission tests, partial-failure recovery, timeout/network-loss recovery, concurrency/locking, tenant isolation, credential revocation/rotation and audit receipt verification.
+- Maintain separate evidence for restricted shared-hosting environments. Where root/admin API access is unavailable, qualify only the least-privilege user-level operations actually possible and provide a signed, user-authorized archive/SSH workflow. Do not claim server-wide provisioning or repair where the hosting plan forbids it.
+- Reconcile `target-matrix.json`, `platform-matrix.json`, the public capability matrix, release-governance API and all discovery catalogues to the real qualification evidence. Keep all 13 families in mandatory product scope; do not remove GCP, Azure or other host families to hide missing integration.
+- Add a production-mode negative test proving that a missing real driver, unreachable host, rejected credential, unsupported operation or unverified backup cannot produce a `COMPLETED`, `DEPLOYED_AND_VERIFIED` or `ROLLED_BACK_AND_RECOVERED` receipt.
+
+### 7.3 Current GitHub evidence and release state
+
+- PR #117 remains open and draft at audited code head `8a395e2ee5686e446dff860e18230fb7787180e8`; no submitted reviews or review requests were present at audit time. Base `main` remains `627fa49804d0b999791d57ba56fef8484c8fef09`.
+- Five exact-head PR workflows passed: `53069380108`, `53069380078`, `53069380129`, `53069380110`, `53069380161`. Full 17-job workflow dispatch `53069377481` passed, including Docker validation and the reported 11/11 live AeroBill/Mandatag federation gate.
+- Exact-head AI live canary `53142106280` was subsequently observed as `success` on the same commit.
+- Cross-repository catalogue PRs remain open draft: `platform-core` PR #171 at `1fb614f13e4e3c786d43aaf337c66a5fa987cd5b`; `airroofers.eu` PR #103 at `9dfec1bd754f358f742f93261b5d5b6574393b96`. Their reported CI success does not replace independent review/merge or production cutover.
+- The latest published Ugondu release visible during this audit remains `v1.0.0`; `v1.0.1-rc.1` is not a published release.
+
+### 7.4 Release disposition
+
+The universal provider architecture and 13-family scope are implemented as a **provider execution framework**, but the present default execution path is deterministic simulation. Therefore, the successful hosted workflows and universal contract tests cannot be used as evidence that all 13 provider families perform real deployments.
+
+**Do not certify or commercially publish the 13-family provider capability as production-qualified yet.** Keep the overall disposition `PARTIAL — RELEASE BLOCKED (NOT COR CERTIFIED)`. AWS may retain its independently evidenced qualification; every other provider family must progress through genuine adapter, integration and physical-host evidence before promotion. Independent review/merge, protected AWS/KMS signing, production deployment/runtime verification, external marketplace consumer installation evidence and local/remote repository synchronization remain separate release gates.
+
+**Local synchronization limitation:** this audit session had GitHub repository access and the supplied execution record, but did not have access to the user's `D:\ujomor-platform` working tree. No local clean-tree, local/remote parity or local test execution is claimed by this addendum.
