@@ -51,7 +51,6 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
     'SAFETY_KERNEL',
     'BASIC_AUDIT_TRAIL',
     'CPANEL_TARGET_SUPPORT',
-    'LOCAL_ENVIRONMENT_DIAGNOSTICS',
   ].map((capabilityId) => ({
     capabilityId,
     group: 'FOUNDATION' as const,
@@ -74,8 +73,6 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
   ...[
     'MIGRATION_PLANNING',
     'FLEET_DEPLOYMENT',
-    'MULTI_OPERATOR_LEASE_FENCING',
-    'DELEGATED_APPROVAL_WORKFLOWS',
   ].map((capabilityId) => ({
     capabilityId,
     group: 'DELIVERY' as const,
@@ -227,6 +224,9 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
 ] as const;
 
 export const CEG_CAPABILITY_EXTENSION_MATRIX = [
+  { capabilityId: 'LOCAL_ENVIRONMENT_DIAGNOSTICS', group: 'FOUNDATION', minimumEdition: 'COMMUNITY', capabilityClass: 'CORE', description: 'Inspect local CLI, runtime, configuration and prerequisite readiness.' },
+  { capabilityId: 'MULTI_OPERATOR_LEASE_FENCING', group: 'DELIVERY', minimumEdition: 'BUSINESS', capabilityClass: 'EDITION', description: 'Coordinate concurrent operators with lease fencing and shared environment locks.' },
+  { capabilityId: 'DELEGATED_APPROVAL_WORKFLOWS', group: 'DELIVERY', minimumEdition: 'BUSINESS', capabilityClass: 'EDITION', description: 'Route deployment and change approvals to authorized delegated reviewers.' },
   { capabilityId: 'MEDIA_BINARY_ASSET_INGESTION', group: 'MEDIA_CORE', minimumEdition: 'COMMUNITY', capabilityClass: 'EDITION', description: 'Ingest binary media assets into the canonical asset lifecycle.' },
   { capabilityId: 'MEDIA_METADATA_EXTRACTION', group: 'MEDIA_CORE', minimumEdition: 'COMMUNITY', capabilityClass: 'EDITION', description: 'Extract and normalize supported media metadata during ingestion.' },
   { capabilityId: 'MEDIA_VARIANT_TRANSFORMATION', group: 'MEDIA_CORE', minimumEdition: 'COMMUNITY', capabilityClass: 'EDITION', description: 'Generate supported image and media variants through transformation providers.' },
