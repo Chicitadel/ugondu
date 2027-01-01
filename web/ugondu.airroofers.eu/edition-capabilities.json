@@ -1,0 +1,1903 @@
+{
+  "schemaVersion": "1.0.0",
+  "product": "Ugondu",
+  "catalogueUpdatedAt": "2027-01-01",
+  "canonicalEditions": [
+    {
+      "id": "community",
+      "name": "Community",
+      "rank": 1,
+      "summary": "Core discovery, safe execution, verification and recovery for individual operators."
+    },
+    {
+      "id": "professional",
+      "name": "Professional",
+      "rank": 2,
+      "summary": "Advanced delivery, atomic releases, multi-environment workflows and richer media operations."
+    },
+    {
+      "id": "business",
+      "name": "Business",
+      "rank": 3,
+      "summary": "Fleet-scale deployment, AI-assisted planning and coordinated operational workflows."
+    },
+    {
+      "id": "enterprise",
+      "name": "Enterprise",
+      "rank": 4,
+      "summary": "Advanced governance, compliance, multi-tenant controls and enterprise integrations."
+    },
+    {
+      "id": "sovereign",
+      "name": "Sovereign",
+      "rank": 5,
+      "summary": "Air-gapped, offline and sovereign evidence workflows under explicit policy."
+    }
+  ],
+  "compatibilityAliases": [
+    {
+      "id": "free",
+      "canonicalEdition": "community",
+      "status": "DEPRECATED_COMPATIBILITY_ALIAS"
+    }
+  ],
+  "commercialOverlays": [
+    {
+      "id": "OEM",
+      "description": "OEM distribution overlay; not a ranked edition."
+    },
+    {
+      "id": "MSP",
+      "description": "Managed service provider overlay; not a ranked edition."
+    }
+  ],
+  "commercialAuthority": {
+    "billing": "AeroBill",
+    "billingUrl": "https://billing.airroofers.eu",
+    "pricingEndpoint": "https://api.ugondu.airroofers.eu/v1/catalog?product=ugondu",
+    "upstreamAuthority": "AeroBill Admin Product Pricing",
+    "pricingPolicy": "Prices, currency, billing intervals, discounts and checkout URLs are returned by the live AeroBill catalogue through the Ugondu server proxy. No local price fallback is permitted."
+  },
+  "entitlementAuthority": {
+    "licensing": "Mandatag",
+    "licensingUrl": "https://license.airroofers.eu",
+    "policy": "Mandatag is the sole authority for signed edition entitlements. Client-side presentation never grants access."
+  },
+  "qualificationPolicy": "Edition access describes entitlement eligibility, not implementation or production qualification. Host/provider support stages and connected-product qualification remain independent fail-closed gates.",
+  "sourceReferences": [
+    {
+      "product": "Ugondu",
+      "path": "server/capabilities/src/edition-registry/CegCapabilityMatrix.ts"
+    },
+    {
+      "product": "Akpati",
+      "path": "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/media/src"
+    },
+    {
+      "product": "Akpati",
+      "path": "https://github.com/Chicitadel/akpati/tree/d9c720269ac044a2b051ad5f51a5b3daf06f0d2b/domains/extension/src"
+    }
+  ],
+  "groups": [
+    {
+      "id": "foundation",
+      "name": "Foundation and Safe Execution",
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE"
+    },
+    {
+      "id": "delivery",
+      "name": "Deployment, Migration and Recovery",
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE"
+    },
+    {
+      "id": "intelligence",
+      "name": "AI and Operational Intelligence",
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE"
+    },
+    {
+      "id": "collaboration",
+      "name": "Workspace and Collaboration",
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE"
+    },
+    {
+      "id": "governance",
+      "name": "Enterprise Governance",
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE"
+    },
+    {
+      "id": "sovereign",
+      "name": "Sovereign Operations and Evidence",
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE"
+    },
+    {
+      "id": "uppie",
+      "name": "UPPIE Authority and Policy Intelligence",
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE"
+    },
+    {
+      "id": "akpati-extension",
+      "name": "Akpati Web Extension",
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION"
+    },
+    {
+      "id": "media-manager",
+      "name": "Akpati Media Manager — Asset Library and Lifecycle",
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION"
+    },
+    {
+      "id": "media-intelligence",
+      "name": "Akpati Media Manager — AI and Discovery",
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION"
+    },
+    {
+      "id": "media-storage",
+      "name": "Akpati Media Manager — Storage Mobility",
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION"
+    },
+    {
+      "id": "media-integration",
+      "name": "Akpati Media Manager — APIs and Integration",
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION"
+    },
+    {
+      "id": "media-governance",
+      "name": "Akpati Media Manager — Rights, Security and Governance",
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION"
+    },
+    {
+      "id": "media-sovereign",
+      "name": "Akpati Media Manager — Sovereign Custody",
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "AUTHENTICATION_IDENTITY_VERIFICATION",
+      "group": "foundation",
+      "name": "Identity and entitlement verification",
+      "description": "Verify signed identity and centrally issued entitlement context before protected operations.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "BASIC_TARGET_DISCOVERY",
+      "group": "foundation",
+      "name": "Target discovery and inventory",
+      "description": "Discover supported hosts, runtimes, services and deployment targets.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "LOCAL_ENVIRONMENT_DIAGNOSTICS",
+      "group": "foundation",
+      "name": "Local environment diagnostics",
+      "description": "Inspect local CLI, runtime, configuration and prerequisite readiness.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "BASIC_SIMULATION",
+      "group": "foundation",
+      "name": "Deployment plan simulation",
+      "description": "Preview intended operations and safety checks without mutating the target.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "BASIC_DEPLOYMENT_EXECUTION",
+      "group": "foundation",
+      "name": "Basic deployment execution",
+      "description": "Execute an explicitly authorized deployment through an available qualified transport.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "BASIC_VERIFICATION",
+      "group": "foundation",
+      "name": "Post-deployment verification",
+      "description": "Check service readiness, application health and expected release state.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "SECURITY_KERNEL",
+      "group": "foundation",
+      "name": "Security kernel",
+      "description": "Enforce the baseline execution security boundary and fail-closed controls.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "CORE_RECOVERY_SAFETY",
+      "group": "foundation",
+      "name": "Core recovery safety",
+      "description": "Preserve safe recovery preconditions and reject destructive operations without required evidence.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "EMERGENCY_ROLLBACK_EXISTING_DEPLOYMENTS",
+      "group": "foundation",
+      "name": "Emergency rollback of existing deployments",
+      "description": "Restore a previously verified deployment state where a valid recovery point exists.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "COR_EXECUTION_INTEGRITY",
+      "group": "foundation",
+      "name": "Signed execution receipts and integrity",
+      "description": "Produce integrity-protected records of authorized execution and observed outcomes.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "BASIC_POLICY_INSPECTION",
+      "group": "foundation",
+      "name": "Basic policy inspection",
+      "description": "Evaluate policy boundaries and required permissions before execution.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "SAFETY_KERNEL",
+      "group": "foundation",
+      "name": "Safety kernel",
+      "description": "Apply deterministic safety checks and explicit authorization gates to protected operations.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "BASIC_AUDIT_TRAIL",
+      "group": "foundation",
+      "name": "Basic audit trail",
+      "description": "Record operator actions and execution outcomes for traceability.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "CPANEL_TARGET_SUPPORT",
+      "group": "foundation",
+      "name": "cPanel target support profile",
+      "description": "Expose cPanel target discovery and supported user-level deployment workflows subject to host qualification.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "ADVANCED_PREVIEW",
+      "group": "delivery",
+      "name": "Advanced deployment preview",
+      "description": "Inspect detailed execution plans, dependency ordering and proposed changes.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "EDITION_ROLLBACK",
+      "group": "delivery",
+      "name": "Managed release rollback",
+      "description": "Use edition-level rollback workflows with verified recovery evidence.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "DEPLOYMENT_HISTORY",
+      "group": "delivery",
+      "name": "Deployment history and release comparison",
+      "description": "Review prior deployments, release metadata and outcome history.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "EXPANDED_TARGET_TYPES",
+      "group": "delivery",
+      "name": "Expanded target and runtime types",
+      "description": "Work across additional host, runtime and deployment target types as their adapters qualify.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "ATOMIC_DEPLOYMENT",
+      "group": "delivery",
+      "name": "Atomic deployment and release switching",
+      "description": "Stage a release and switch the active version using a supported atomic strategy.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "ADVANCED_RECOVERY_ORCHESTRATION",
+      "group": "delivery",
+      "name": "Advanced recovery orchestration",
+      "description": "Coordinate verified backup, rollback and post-recovery checks.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "MIGRATION_PLANNING",
+      "group": "delivery",
+      "name": "Host and application migration planning",
+      "description": "Plan migration sequencing, dependencies, validation and rollback checkpoints.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "FLEET_DEPLOYMENT",
+      "group": "delivery",
+      "name": "Fleet deployment orchestration",
+      "description": "Coordinate deployment workflows across multiple targets and environments.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "MULTI_OPERATOR_LEASE_FENCING",
+      "group": "delivery",
+      "name": "Multi-operator lease fencing and shared locks",
+      "description": "Prevent conflicting concurrent operations through scoped leases and environment locks.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "DELEGATED_APPROVAL_WORKFLOWS",
+      "group": "delivery",
+      "name": "Delegated approvals and change controls",
+      "description": "Route high-impact operations through explicit role-based approval steps.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "PRIVATE_CLOUD_DEPLOYMENT",
+      "group": "delivery",
+      "name": "Private cloud deployment",
+      "description": "Deploy to qualified private-cloud targets through approved connectors and policies.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "AIR_GAPPED_DEPLOYMENT",
+      "group": "delivery",
+      "name": "Air-gapped deployment bundles",
+      "description": "Prepare signed offline deployment bundles for approved disconnected environments.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "AI_EXPLAIN",
+      "group": "intelligence",
+      "name": "AI explanations",
+      "description": "Explain deployment plans, risks and observed outcomes using governed model access.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "AI_RECOMMENDATIONS",
+      "group": "intelligence",
+      "name": "AI recommendations",
+      "description": "Suggest remediation and deployment improvements while preserving deterministic execution controls.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "AI_PLANNING",
+      "group": "intelligence",
+      "name": "AI-assisted deployment planning",
+      "description": "Generate governed multi-step plans for operator review and approval.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "AI_POLICY_OPTIMIZATION",
+      "group": "intelligence",
+      "name": "AI policy optimization recommendations",
+      "description": "Identify policy improvements without bypassing the policy compiler or authorization gates.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "GOVERNED_AUTOPILOT",
+      "group": "intelligence",
+      "name": "Governed autopilot workflows",
+      "description": "Run approved bounded workflows with explicit authorization, audit and deterministic safeguards.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "OFFLINE_AI_INFERENCE",
+      "group": "intelligence",
+      "name": "Offline AI inference",
+      "description": "Use approved local inference in sovereign environments where model and policy prerequisites are met.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "AUTONOMOUS_OPERATIONS",
+      "group": "intelligence",
+      "name": "Autonomous operations level",
+      "description": "Expose edition-bounded autonomy levels while preserving deterministic approval and execution controls.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "SINGLE_WORKSPACE",
+      "group": "collaboration",
+      "name": "Single workspace",
+      "description": "Organize a personal project and its deployment configuration in one workspace.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "MULTI_WORKSPACE",
+      "group": "collaboration",
+      "name": "Multiple workspaces",
+      "description": "Separate projects and environments across multiple workspaces.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "RBAC",
+      "group": "collaboration",
+      "name": "Role-based access control",
+      "description": "Assign scoped roles and permissions to operators and teams.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "ABAC",
+      "group": "collaboration",
+      "name": "Attribute-based access control",
+      "description": "Apply contextual authorization using approved attributes and policy rules.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "SSO_SAML_OIDC",
+      "group": "collaboration",
+      "name": "Enterprise single sign-on",
+      "description": "Federate identity through supported SAML and OIDC identity providers.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "FLEET_MANAGEMENT",
+      "group": "collaboration",
+      "name": "Fleet management",
+      "description": "Organize and govern deployment targets across managed fleets.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "ADVANCED_POLICY_TEMPLATES",
+      "group": "collaboration",
+      "name": "Advanced policy templates",
+      "description": "Apply reusable policy templates for teams, environments and deployment targets.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "SCIM_PROVISIONING",
+      "group": "collaboration",
+      "name": "SCIM user provisioning",
+      "description": "Automate identity lifecycle provisioning through supported SCIM integrations.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "SCIM_DIRECTORY_SYNC",
+      "group": "governance",
+      "name": "SCIM directory synchronization",
+      "description": "Synchronize governed directory identities and group assignments.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "COMPLIANCE_FRAMEWORK_MAPPING",
+      "group": "governance",
+      "name": "Compliance framework mapping",
+      "description": "Map controls and evidence to configured compliance frameworks.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "ADVANCED_AUDIT_FORENSIC_LOGS",
+      "group": "governance",
+      "name": "Advanced audit and forensic logs",
+      "description": "Retain and inspect detailed security and execution evidence under policy.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "PRIVATE_CLOUD_CONNECTOR",
+      "group": "governance",
+      "name": "Private cloud connector governance",
+      "description": "Manage approved private-cloud connectors and their scoped authority.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "ENTERPRISE_SLA",
+      "group": "governance",
+      "name": "Enterprise service-level governance",
+      "description": "Apply contract-bound service and support commitments.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "AIR_GAPPED_OPERATION",
+      "group": "sovereign",
+      "name": "Air-gapped operations",
+      "description": "Operate approved deployment workflows in disconnected environments.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "OFFLINE_LICENSING",
+      "group": "sovereign",
+      "name": "Offline licensing verification",
+      "description": "Verify signed offline entitlement artifacts under an approved trust and revocation policy.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "HSM_INTEGRATION",
+      "group": "sovereign",
+      "name": "Hardware security module integration",
+      "description": "Integrate approved HSM-backed signing and key custody workflows.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "PRIVATE_MARKETPLACE",
+      "group": "sovereign",
+      "name": "Private extension and artifact marketplace",
+      "description": "Distribute approved plugins and artifacts through a private enterprise registry.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "SOVEREIGN_EVIDENCE_CHAIN",
+      "group": "sovereign",
+      "name": "Sovereign evidence chain",
+      "description": "Maintain policy-governed evidence provenance for disconnected or sovereign operations.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "FIPS_140_3_VALIDATED_OPERATIONS",
+      "group": "sovereign",
+      "name": "FIPS 140-3 validated operations profile",
+      "description": "Use only cryptographic modules and operational configurations independently validated for the required FIPS profile.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "UPPIE_BASIC_AUTH_READINESS_CHECK",
+      "group": "uppie",
+      "name": "Basic authorization readiness checks",
+      "description": "Inspect whether an operation has the required authority and permission context.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "UPPIE_AUTHORITY_GRAPH_READ",
+      "group": "uppie",
+      "name": "Authority graph inspection",
+      "description": "Inspect effective authority relationships and inherited policy context.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "UPPIE_EFFECTIVE_AUTHORITY_CALCULATION",
+      "group": "uppie",
+      "name": "Effective authority calculation",
+      "description": "Calculate effective permissions across principals, roles and scoped resources.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "UPPIE_LEAST_PRIVILEGE_COMPILER",
+      "group": "uppie",
+      "name": "Least-privilege policy compiler",
+      "description": "Compile and validate least-privilege policy proposals for operator review.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "UPPIE_POLICY_SIMULATION",
+      "group": "uppie",
+      "name": "Policy simulation",
+      "description": "Simulate policy outcomes before applying authorization changes.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "UPPIE_POLICY_OPTIMIZATION_RECOMMENDATIONS",
+      "group": "uppie",
+      "name": "Policy optimization recommendations",
+      "description": "Recommend policy refinements without autonomously granting new privileges.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "UPPIE_FULL_ENGINE",
+      "group": "uppie",
+      "name": "Full authority and policy engine",
+      "description": "Enable the complete governed authority analysis and policy compilation workflow.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "UPPIE_SOVEREIGN_EXPERT_MODE",
+      "group": "uppie",
+      "name": "Sovereign expert mode",
+      "description": "Enable advanced authority and policy analysis for approved sovereign environments.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Ugondu Core",
+      "deliveryMode": "NATIVE",
+      "qualificationNote": "Edition eligibility is separate from implementation, release and host/provider qualification; consult the live qualification matrix."
+    },
+    {
+      "id": "AKPATI_EXTENSION_ACTIVATION",
+      "group": "akpati-extension",
+      "name": "Akpati extension activation",
+      "description": "Branded extension activation with centrally verified product identity and entitlement handshake.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "AKPATI_EXTENSION_COMPATIBILITY_PREFLIGHT",
+      "group": "akpati-extension",
+      "name": "Extension compatibility preflight",
+      "description": "Check host, CMS, extension version, dependencies and permissions before activation.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "AKPATI_DISCOVERY_PANEL",
+      "group": "akpati-extension",
+      "name": "Air Roofers discovery panel",
+      "description": "Expose the approved Air Roofers product discovery and navigation panel in the supported host interface.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "AKPATI_MEDIA_GALLERY_CARDS",
+      "group": "akpati-extension",
+      "name": "Media gallery cards",
+      "description": "Embed governed Akpati media gallery cards and asset previews in supported publishing surfaces.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "AKPATI_PUBLICATION_CONTROLS",
+      "group": "akpati-extension",
+      "name": "Publication controls",
+      "description": "Expose approved publish, unpublish and publication-state controls through the extension.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "AKPATI_EXTENSION_HEALTH",
+      "group": "akpati-extension",
+      "name": "Extension health and version status",
+      "description": "Report extension health, compatibility and update status to authorized administrators.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "AKPATI_EXTENSION_SIGNED_UPDATES",
+      "group": "akpati-extension",
+      "name": "Signed extension updates and rollback",
+      "description": "Verify signed extension packages and support controlled update/rollback workflows.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "AKPATI_MULTI_SITE_EXTENSION_POLICY",
+      "group": "akpati-extension",
+      "name": "Multi-site extension policy management",
+      "description": "Apply consistent extension settings and policy across managed sites.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "AKPATI_PRIVATE_EXTENSION_REGISTRY",
+      "group": "akpati-extension",
+      "name": "Private extension registry",
+      "description": "Distribute approved extension packages through an enterprise-controlled registry.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "AKPATI_OFFLINE_EXTENSION_DISTRIBUTION",
+      "group": "akpati-extension",
+      "name": "Offline signed extension distribution",
+      "description": "Transfer signed extension packages into approved disconnected environments.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Akpati Extension",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_ASSET_LIBRARY",
+      "group": "media-manager",
+      "name": "Unified media asset library",
+      "description": "Manage image, video, audio, document, 3D and geospatial assets in a governed asset library.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_TWO_PHASE_UPLOAD",
+      "group": "media-manager",
+      "name": "Two-phase signed upload",
+      "description": "Issue scoped upload grants, transfer media directly to approved storage and confirm asset integrity.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_FOLDER_COLLECTIONS_TAGS",
+      "group": "media-manager",
+      "name": "Folders, collections and tags",
+      "description": "Organize assets using hierarchical folders, curated collections and reusable tags.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_BASIC_SEARCH",
+      "group": "media-manager",
+      "name": "Basic media search",
+      "description": "Find assets by filename, title and core metadata within the authorized tenant.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_METADATA_VIEW",
+      "group": "media-manager",
+      "name": "Media metadata inspection",
+      "description": "Inspect supported media metadata and technical properties for stored assets.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_EDITORIAL_LIFECYCLE",
+      "group": "media-manager",
+      "name": "Editorial media lifecycle",
+      "description": "Manage draft, processing, approval, publication, archive and deletion lifecycle states.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_THUMBNAIL_PREVIEWS",
+      "group": "media-manager",
+      "name": "Thumbnail and preview generation",
+      "description": "Generate and serve approved previews for supported media formats.",
+      "minimumEdition": "COMMUNITY",
+      "editionAccess": {
+        "community": true,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_CHUNKED_RESUMABLE_UPLOAD",
+      "group": "media-manager",
+      "name": "Chunked and resumable uploads",
+      "description": "Upload large media assets in chunks and resume eligible interrupted transfers.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_SHA256_DEDUPLICATION",
+      "group": "media-manager",
+      "name": "SHA-256 duplicate detection",
+      "description": "Detect duplicate media content using cryptographic content digests at ingest.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_METADATA_EDITOR",
+      "group": "media-manager",
+      "name": "Advanced metadata editing",
+      "description": "Edit supported EXIF, IPTC, XMP and application metadata under permission controls.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_ADVANCED_SEARCH_FACETS",
+      "group": "media-manager",
+      "name": "Advanced search and metadata facets",
+      "description": "Filter and sort assets by type, tags, camera metadata, capture dates and other supported facets.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_SAVED_SEARCHES",
+      "group": "media-manager",
+      "name": "Saved search filters",
+      "description": "Save tenant-scoped search criteria for repeatable asset discovery.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_BULK_OPERATIONS",
+      "group": "media-manager",
+      "name": "Bulk media operations",
+      "description": "Perform authorized batch publish, archive, move, tag and delete operations with job outcomes.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_NON_DESTRUCTIVE_TRANSFORMS",
+      "group": "media-manager",
+      "name": "Non-destructive media transformations",
+      "description": "Generate derived variants and transformations while preserving the original source asset.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_STORAGE_CONNECTORS",
+      "group": "media-storage",
+      "name": "Multi-provider storage connectors",
+      "description": "Connect approved storage backends such as S3-compatible, Azure Blob and Google Cloud Storage providers.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_REST_GRAPHQL_WEBHOOKS",
+      "group": "media-integration",
+      "name": "Media REST, GraphQL and event integrations",
+      "description": "Integrate through documented APIs, GraphQL extensions and governed event/webhook contracts.",
+      "minimumEdition": "PROFESSIONAL",
+      "editionAccess": {
+        "community": false,
+        "professional": true,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_AI_CAPTIONING",
+      "group": "media-intelligence",
+      "name": "AI captions and metadata enrichment",
+      "description": "Generate assisted captions, tags and enriched metadata through the separately governed AI service.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_SCENE_OBJECT_RECOGNITION",
+      "group": "media-intelligence",
+      "name": "Scene and object recognition",
+      "description": "Identify supported scenes and objects to enrich media discovery and classification.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_OCR_SPEECH_INTELLIGENCE",
+      "group": "media-intelligence",
+      "name": "OCR and speech intelligence",
+      "description": "Extract supported text and speech metadata from eligible image, video and audio assets.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_MULTIMODAL_SIMILARITY",
+      "group": "media-intelligence",
+      "name": "Semantic and multimodal similarity search",
+      "description": "Find related image, video and audio assets using supported semantic and multimodal representations.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_HEALTH_ANALYTICS",
+      "group": "media-intelligence",
+      "name": "Media health and quality analytics",
+      "description": "Assess supported asset quality signals and summarize gallery-level health indicators.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_WORKFLOW_AUTOMATION",
+      "group": "media-manager",
+      "name": "Automated media processing workflows",
+      "description": "Coordinate eligible processing, review and publication jobs through governed workflows.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_STORAGE_MIGRATION_FAILOVER",
+      "group": "media-storage",
+      "name": "Storage migration and failover",
+      "description": "Move eligible media between supported storage providers and apply configured failover strategies.",
+      "minimumEdition": "BUSINESS",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": true,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_MULTITENANT_RBAC",
+      "group": "media-governance",
+      "name": "Multi-tenant isolation and media RBAC",
+      "description": "Enforce tenant boundaries and scoped media permissions for organizations and delegated administrators.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_MALWARE_QUARANTINE",
+      "group": "media-governance",
+      "name": "Malware scanning and quarantine",
+      "description": "Scan eligible ingested files and isolate content that triggers configured security policies.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_WATERMARKING",
+      "group": "media-governance",
+      "name": "Watermarking and authenticity marks",
+      "description": "Apply configured visual or cryptographic watermark workflows to supported assets.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_RIGHTS_OWNERSHIP",
+      "group": "media-governance",
+      "name": "Rights, licensing and ownership chains",
+      "description": "Record and evaluate rights, permissions, licensing and ownership relationships for media assets.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_LEGAL_HOLD_RETENTION",
+      "group": "media-governance",
+      "name": "Legal hold, embargo and retention governance",
+      "description": "Protect scoped assets from routine deletion and enforce configured retention and embargo policies.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_PROVENANCE_C2PA",
+      "group": "media-governance",
+      "name": "Media provenance and C2PA interoperability",
+      "description": "Preserve supported provenance metadata and export evidence through approved interoperability adapters.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_AUDIT_EXPORT",
+      "group": "media-governance",
+      "name": "Media audit and evidence export",
+      "description": "Export authorized media lifecycle and custody records for review and compliance workflows.",
+      "minimumEdition": "ENTERPRISE",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": true,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_OFFLINE_SOVEREIGN_ARCHIVE",
+      "group": "media-sovereign",
+      "name": "Offline sovereign media archive",
+      "description": "Preserve approved media packages and custody records in disconnected sovereign environments.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    },
+    {
+      "id": "MEDIA_HSM_CUSTODY",
+      "group": "media-sovereign",
+      "name": "HSM-backed media custody evidence",
+      "description": "Use approved hardware-backed key custody for sovereign media evidence and signing workflows.",
+      "minimumEdition": "SOVEREIGN",
+      "editionAccess": {
+        "community": false,
+        "professional": false,
+        "business": false,
+        "enterprise": false,
+        "sovereign": true
+      },
+      "owner": "Akpati Media Domain",
+      "deliveryMode": "AKPATI_INTEGRATION",
+      "qualificationNote": "Akpati-owned capability exposed through a compatible Akpati integration; the Akpati service and extension must pass their own independent release qualification."
+    }
+  ]
+}

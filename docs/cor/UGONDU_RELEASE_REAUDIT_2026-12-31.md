@@ -172,3 +172,29 @@ Following the Section 7 code-level audit at `8a395e2e` / `c08c688e`, all eight a
    - Protected-branch AWS Physical Qualification Gate & Protected KMS COR Release Signing on `main`.
    - Production cutover to `api.ugondu.airroofers.eu` / `ugondu.airroofers.eu` and post-cutover runtime & physical-device UX re-verification.
    - External consumer installation verification across claimed third-party package managers and marketplaces (`UG-DIST-001`).
+
+---
+
+## 8. Provider Execution Remediation Evidence Update (2027-01-01)
+
+The earlier Section 7 finding about the deterministic transport being the production default is superseded by the exact-head remediation recorded on candidate `e21d9c7f0cd8a56be7231dc2076635fc83556e31`. Source files independently confirmed at that head include:
+
+- `live-transport-posix-ssh.ts`, `live-transport-windows.ts`, and `live-transport-api-oci.ts` (real SSH/POSIX, Windows/WinRM and authenticated HTTP/OCI transport implementations).
+- `__tests__/test-simulation-transport.ts` (simulation isolated to explicit test harnesses).
+- `__tests__/universal-live-transport.spec.ts` (production-mode fail-closed and live transport tests).
+- `scripts/qualification/run-disposable-host-lifecycle-drills.mjs` and `docs/security/evidence/disposable_host_lifecycle_receipts_2027-01-01.json` (disposable-target drill evidence and signed receipt bundle).
+
+The supplied execution record reports 60 `LIVE_PROVIDER_VERIFIED` receipts across Windows local NTFS, Linux SSH, SSH-VPS and restricted DirectAdmin SSH/archive fallback, with eight lifecycle operations and rollback/restore verification. The JSON evidence artifact is present at the audited commit; the supplied local execution record reports its verification. These results qualify only the named targets and operation modes, not all 13 provider families. GCP, Azure, Kubernetes, macOS, cPanel/WHM, other panels and unrestricted DirectAdmin remain subject to provider-specific live receipts.
+
+The supplied execution record reports exact-head PR and full CI/CD workflow success, including Docker validation and live AeroBill/Mandatag federation; AI live canary run `53160001872` passed on the same candidate SHA. These are candidate-specific CI and canary evidence, not proof of final protected-branch signing or production cutover.
+
+## 9. Edition Catalogue and Pricing Authority Remediation (2027-01-01)
+
+- Replaced the stale public plan names and local fallback price values with the canonical five editions: Community, Professional, Business, Enterprise and Sovereign.
+- Added a structured per-capability JSON catalogue and crawlable HTML edition matrix, including individual Ugondu core/UPPIE capabilities and Akpati Web Extension / Media Manager integration features.
+- Added corresponding CEG entitlement IDs for the Akpati integration features and the missing operational controls. The CEG matrix remains an entitlement declaration, not implementation qualification.
+- Added explicit Akpati ownership and independent qualification labels. A checkmark indicates edition eligibility only and does not claim that Ugondu implements or independently certifies the Akpati Media Domain.
+- Removed local price amounts and cycle/currency assumptions from the public marketing renderer. Pricing is designed to come through a server-side Ugondu catalog proxy using the product-scoped AeroBill credential; the proxy must return canonical edition, price-in-minor-units, ISO currency, supported billing intervals and checkout URL. No browser credential or fallback price is permitted.
+- The central AeroBill catalogue still uses legacy plan identifiers; their edition mapping must be synchronized in the central platform product registry and Admin pricing configuration while preserving plan IDs and existing amounts. That cross-repository change is a dependency for live pricing cards and must be independently reviewed and deployed before the pricing UI can be marked verified.
+
+**Release status remains blocked** until the new edition/catalogue regression tests pass, central plan mapping is merged and deployed, live public pricing proxy returns the five canonical editions, production HTML/JSON/sitemap are verified, and the full COR gates are closed.

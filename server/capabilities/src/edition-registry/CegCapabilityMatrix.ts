@@ -7,7 +7,13 @@ export type CegCapabilityGroup =
   | 'COLLABORATION'
   | 'GOVERNANCE'
   | 'UPPIE'
-  | 'SOVEREIGN';
+  | 'SOVEREIGN'
+  | 'EXTENSIONS'
+  | 'MEDIA'
+  | 'STORAGE'
+  | 'TRUST'
+  | 'INTEGRATION'
+  | 'AUTOMATION';
 
 export interface CegCapabilityDefinition {
   readonly capabilityId: string;
@@ -204,6 +210,170 @@ export const CEG_CAPABILITY_MATRIX: readonly CegCapabilityDefinition[] = [
   ].map((capabilityId) => ({
     capabilityId,
     group: 'SOVEREIGN' as const,
+    minimumEdition: 'SOVEREIGN' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'LOCAL_ENVIRONMENT_DIAGNOSTICS'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'FOUNDATION' as const,
+    minimumEdition: 'COMMUNITY' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MULTI_OPERATOR_LEASE_FENCING',
+    'DELEGATED_APPROVAL_WORKFLOWS'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'DELIVERY' as const,
+    minimumEdition: 'BUSINESS' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'AKPATI_EXTENSION_ACTIVATION',
+    'AKPATI_EXTENSION_COMPATIBILITY_PREFLIGHT',
+    'AKPATI_DISCOVERY_PANEL',
+    'AKPATI_MEDIA_GALLERY_CARDS'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'EXTENSIONS' as const,
+    minimumEdition: 'COMMUNITY' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'AKPATI_PUBLICATION_CONTROLS',
+    'AKPATI_EXTENSION_HEALTH'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'EXTENSIONS' as const,
+    minimumEdition: 'PROFESSIONAL' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'AKPATI_EXTENSION_SIGNED_UPDATES',
+    'AKPATI_MULTI_SITE_EXTENSION_POLICY'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'EXTENSIONS' as const,
+    minimumEdition: 'BUSINESS' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'AKPATI_PRIVATE_EXTENSION_REGISTRY'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'EXTENSIONS' as const,
+    minimumEdition: 'ENTERPRISE' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'AKPATI_OFFLINE_EXTENSION_DISTRIBUTION'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'EXTENSIONS' as const,
+    minimumEdition: 'SOVEREIGN' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MEDIA_ASSET_LIBRARY',
+    'MEDIA_TWO_PHASE_UPLOAD',
+    'MEDIA_FOLDER_COLLECTIONS_TAGS',
+    'MEDIA_BASIC_SEARCH',
+    'MEDIA_METADATA_VIEW',
+    'MEDIA_EDITORIAL_LIFECYCLE',
+    'MEDIA_THUMBNAIL_PREVIEWS'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'MEDIA' as const,
+    minimumEdition: 'COMMUNITY' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MEDIA_CHUNKED_RESUMABLE_UPLOAD',
+    'MEDIA_SHA256_DEDUPLICATION',
+    'MEDIA_METADATA_EDITOR',
+    'MEDIA_ADVANCED_SEARCH_FACETS',
+    'MEDIA_SAVED_SEARCHES',
+    'MEDIA_BULK_OPERATIONS',
+    'MEDIA_NON_DESTRUCTIVE_TRANSFORMS'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'MEDIA' as const,
+    minimumEdition: 'PROFESSIONAL' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MEDIA_AI_CAPTIONING',
+    'MEDIA_SCENE_OBJECT_RECOGNITION',
+    'MEDIA_OCR_SPEECH_INTELLIGENCE',
+    'MEDIA_MULTIMODAL_SIMILARITY',
+    'MEDIA_HEALTH_ANALYTICS'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'MEDIA' as const,
+    minimumEdition: 'BUSINESS' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MEDIA_STORAGE_CONNECTORS'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'STORAGE' as const,
+    minimumEdition: 'PROFESSIONAL' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MEDIA_STORAGE_MIGRATION_FAILOVER'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'STORAGE' as const,
+    minimumEdition: 'BUSINESS' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MEDIA_OFFLINE_SOVEREIGN_ARCHIVE'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'STORAGE' as const,
+    minimumEdition: 'SOVEREIGN' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MEDIA_REST_GRAPHQL_WEBHOOKS'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'INTEGRATION' as const,
+    minimumEdition: 'PROFESSIONAL' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MEDIA_WORKFLOW_AUTOMATION'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'AUTOMATION' as const,
+    minimumEdition: 'BUSINESS' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MEDIA_MULTITENANT_RBAC',
+    'MEDIA_MALWARE_QUARANTINE',
+    'MEDIA_WATERMARKING',
+    'MEDIA_RIGHTS_OWNERSHIP',
+    'MEDIA_LEGAL_HOLD_RETENTION',
+    'MEDIA_PROVENANCE_C2PA',
+    'MEDIA_AUDIT_EXPORT'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'TRUST' as const,
+    minimumEdition: 'ENTERPRISE' as const,
+    capabilityClass: 'EDITION' as const,
+  })),
+  ...[
+    'MEDIA_HSM_CUSTODY'
+  ].map((capabilityId) => ({
+    capabilityId,
+    group: 'TRUST' as const,
     minimumEdition: 'SOVEREIGN' as const,
     capabilityClass: 'EDITION' as const,
   })),

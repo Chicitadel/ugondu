@@ -17,8 +17,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ugondu (v1.0.0) — Governed Deployment, Host Migration &amp; Server Recovery | Air Roofers</title>
-  <meta name="description" content="Deploy calmly and recover safely with Ugondu by Air Roofers: production-qualified on AWS and native CLI, conditionally supported on Docker/OCI, with DirectAdmin, cPanel, VPS, and Kubernetes adapters and planned GCP/Azure targets.">
-  <meta name="keywords" content="Ugondu, Air Roofers, governed deployment, DevOps automation, server recovery, host migration, AWS deployment, Docker OCI, DirectAdmin adapter, cPanel adapter, VPS adapter, Kubernetes adapter, atomic rollback">
+  <meta name="description" content="Governed deployment, host migration and server recovery across a provider-neutral execution fabric. Compare five centrally entitled editions, explore the full capability matrix, and inspect independently qualified provider support.">
+  <meta name="keywords" content="Ugondu, Air Roofers, deployment automation, server recovery, host migration, edition capabilities, Akpati web extension, Media Manager integration, provider-neutral deployment, atomic rollback">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="author" content="Ignatus Chika Ujomor (Air Roofers SASU)">
   <meta name="theme-color" content="#060b16">
@@ -335,6 +335,7 @@
       <nav class="top-nav" aria-label="Primary Ugondu navigation">
         <a class="nav-link" href="#host-qualification" data-i18n="nav_hosts">Host Tiers</a>
         <a class="nav-link" href="#editions" data-i18n="nav_editions">Pricing</a>
+        <a class="nav-link" href="/editions/" data-i18n="nav_capabilities">Edition capabilities</a>
         <a class="nav-link" href="#changelog" data-i18n="nav_changelog">What's New</a>
         <a class="nav-link" href="#related-products" data-i18n="nav_ecosystem">Ecosystem</a>
         <a class="nav-link" href="https://policies.airroofers.eu/?product=ugondu" data-i18n="nav_policies">Policies</a>
@@ -395,7 +396,7 @@
       <!-- 2. Commercial Editions & Server-Verified Pricing -->
       <details class="psaf-panel panel-editions" id="editions">
         <summary class="psaf-summary">
-          <span data-i18n="editions_title">2. Commercial Editions &amp; Live Server Pricing (EUR &middot; 30-Day Cycle)</span>
+          <span data-i18n="editions_title">2. Commercial Editions &amp; Live Server Pricing</span>
           <span class="psaf-chip" id="pricing-sync-badge">AeroBill Authority</span>
         </summary>
         <div class="psaf-body">
@@ -406,7 +407,8 @@
           <div class="explainer-box" id="exp-pricing" role="region" data-i18n="exp_pricing_text" style="margin-bottom:1rem;">
             Prices are governed centrally by AeroBill (admin.airroofers.eu) and enforced via Mandatag Ed25519 capability tokens. Selecting an edition opens the checkout/extension flow where existing active subscribers are protected against accidental double subscriptions.
           </div>
-          <div class="pricing-grid" id="editions-pricing-grid"></div>
+          <div class="pricing-grid" id="editions-pricing-grid" aria-live="polite"><p role="status">Loading current prices from AeroBill…</p></div>
+          <p class="pricing-note"><a href="/editions/">Explore the complete edition-by-edition capability matrix, including Akpati Web Extension and Media Manager integration details.</a></p>
         </div>
       </details>
 
@@ -501,6 +503,7 @@
           badge: 'v1.0.0 Production Gateway',
           nav_hosts: 'Host Tiers',
           nav_editions: 'Pricing',
+          nav_capabilities: 'Edition capabilities',
           nav_changelog: 'What\u2019s New',
           nav_ecosystem: 'Ecosystem',
           nav_share: 'Share',
@@ -515,7 +518,7 @@
           sec_matrix_chip: '5-Stage Matrix \u00b7 13 Families',
           sec_matrix_lead: 'Derived directly from config/qualification/target-matrix.json so support claims always match verified engineering evidence.',
           exp_matrix_text: 'Stage 5 Production-Qualified targets have completed hosted physical qualification and cryptographic signing. Stage 3 Integration-Tested targets have verified real 8-operation disposable-target lifecycle and archive rollback evidence. Stage 2 Adapter-Implemented targets wire authenticated fail-closed transports and negotiated secure fallbacks while awaiting live provider receipts.',
-          editions_title: '2. Commercial Editions & Live Server Pricing (EUR \u00b7 30-Day Cycle)',
+          editions_title: '2. Commercial Editions & Live Server Pricing',
           pricing_note: 'Synchronized with billing.airroofers.eu \u00b7 Active subscribers extend or upgrade without duplicate billing.',
           exp_pricing_text: 'Prices are governed centrally by AeroBill (admin.airroofers.eu) and enforced via Mandatag Ed25519 capability tokens. Selecting an edition opens the checkout/extension flow where existing active subscribers are protected against accidental double subscriptions.',
           sec_changelog_title: '3. What\u2019s New \u2014 Plain-Language Changelog & Update Policy',
@@ -549,6 +552,7 @@
           badge: 'Passerelle Production v1.0.0',
           nav_hosts: 'H\u00e9bergeurs',
           nav_editions: 'Tarifs',
+          nav_capabilities: 'Capacités des éditions',
           nav_changelog: 'Nouveaut\u00e9s',
           nav_ecosystem: '\u00c9cosyst\u00e8me',
           nav_share: 'Partager',
@@ -563,7 +567,7 @@
           sec_matrix_chip: 'Matrice 5 \u00c9tapes \u00b7 13 Familles',
           sec_matrix_lead: 'D\u00e9riv\u00e9e directement de config/qualification/target-matrix.json afin que chaque affirmation corresponde aux preuves techniques.',
           exp_matrix_text: 'Les cibles \u00c9tape 5 Qualifi\u00e9es Production ont valid\u00e9 les tests physiques et la signature KMS. Les cibles \u00c9tape 3 Test\u00e9es Int\u00e9gration disposent de preuves r\u00e9elles sur h\u00f4te jetable. Les cibles \u00c9tape 2 Adaptateur Impl\u00e9ment\u00e9 c\u00e2blent des transports authentifi\u00e9s \u00e0 fermeture s\u00fbre en attente des re\u00e7us fournisseurs.',
-          editions_title: '2. \u00c9ditions Commerciales & Tarifs Serveur en Direct (EUR \u00b7 30 Jours)',
+          editions_title: '2. Éditions Commerciales & Tarifs Serveur en Direct',
           pricing_note: 'Synchronis\u00e9 avec billing.airroofers.eu \u00b7 Protection active contre les doubles abonnements.',
           exp_pricing_text: 'Les tarifs proviennent du serveur AeroBill (admin.airroofers.eu) et sont contr\u00f4l\u00e9s par Mandatag. Les abonn\u00e9s actifs peuvent prolonger ou changer d\u2019offre sans double facturation.',
           sec_changelog_title: '3. Nouveaut\u00e9s en Langage Clair & Politique de Mise \u00e0 Jour',
@@ -592,13 +596,13 @@
         }
       };
 
-      var FALLBACK_EDITIONS = [
-        { id: 'free', name: 'Free', priceEur: 0, featured: false, descEn: 'Local CLI diagnostics (doctor), offline plan preview, single-project permission check & 12 CLI locales.', descFr: 'Diagnostic CLI local (doctor), aper\u00e7u hors ligne, v\u00e9rification des permissions et 12 langues CLI.' },
-        { id: 'starter', name: 'Starter', priceEur: 19, featured: false, descEn: 'Single-operator AWS qualified delivery plus adapter-supported VPS/container workflows & atomic rollback.', descFr: 'D\u00e9ploiement AWS qualifi\u00e9 mono-op\u00e9rateur, flux adaptateurs VPS/conteneurs et retour arri\u00e8re atomique.' },
-        { id: 'pro', name: 'Pro', priceEur: 49, featured: true, descEn: 'Multi-environment pipelines, drift detection (DEISE), durable restoration (URRE), V9 policy-pack & signed receipts.', descFr: 'Pipelines multi-environnements, d\u00e9tection de d\u00e9rive (DEISE), restauration (URRE), compilation V9 et re\u00e7us sign\u00e9s.' },
-        { id: 'team', name: 'Team', priceEur: 149, featured: false, descEn: 'Concurrent multi-operator lease fencing, shared environment locks, delegated approvals & CI automation.', descFr: 'Verrous multi-op\u00e9rateurs, environnements partag\u00e9s, approbations d\u00e9l\u00e9gu\u00e9es et automatisation CI.' },
-        { id: 'enterprise', name: 'Enterprise', priceEur: 499, featured: false, descEn: 'Dedicated customer KMS trust roots, IAM Access Analyzer gates, private plugin registries & compliance SLA.', descFr: 'Racines KMS d\u00e9di\u00e9es, contr\u00f4les IAM Access Analyzer, registres priv\u00e9s et SLA de conformit\u00e9.' }
-      ];
+      var EDITION_PRESENTATION = {
+        community: { name: 'Community', descEn: 'Core target discovery, safe deployment, verification and recovery for individual operators.', descFr: 'Découverte des cibles, déploiement sûr, vérification et restauration pour les opérateurs individuels.' },
+        professional: { name: 'Professional', descEn: 'Advanced previews, atomic deployment, deployment history and multi-environment workflows.', descFr: 'Aperçus avancés, déploiement atomique, historique et flux multi-environnements.' },
+        business: { name: 'Business', descEn: 'Fleet deployment, migration planning, governed AI assistance and coordinated operations.', descFr: 'Déploiement de flotte, planification de migration, assistance IA gouvernée et opérations coordonnées.' },
+        enterprise: { name: 'Enterprise', descEn: 'Advanced governance, compliance, multi-tenant controls and enterprise integrations.', descFr: 'Gouvernance avancée, conformité, contrôles multi-tenant et intégrations entreprise.' },
+        sovereign: { name: 'Sovereign', descEn: 'Air-gapped, offline and sovereign evidence workflows under explicit policy.', descFr: 'Flux isolés, hors ligne et preuves souveraines selon une politique explicite.' }
+      };
 
       var FALLBACK_RELATED_PRODUCTS = [
         { slug: 'akpati', name: 'Akpati: Pro Camera & Studio', category: 'Computational Imaging & Evidence', summary: 'Computational magnification camera, Live Event Director, and SHA-256 field media custody.', url: 'https://akpati.io/' },
@@ -635,7 +639,8 @@
       var root = document.documentElement;
       var loadedMatrix = FALLBACK_MATRIX;
       var loadedChangelog = FALLBACK_CHANGELOG;
-      var livePricesByEdition = {};
+      var livePricingCatalog = null;
+      var pricingLoadState = 'loading';
 
       function detectLang() {
         var params = new URLSearchParams(window.location.search);
@@ -677,23 +682,90 @@
         var grid = document.getElementById('editions-pricing-grid');
         if (!grid) return;
         var dict = I18N[currentLang] || I18N.en;
-        grid.innerHTML = '';
-        FALLBACK_EDITIONS.forEach(function (ed) {
-          var liveVal = livePricesByEdition[ed.id];
-          var price = typeof liveVal === 'number' ? liveVal : ed.priceEur;
+        grid.textContent = '';
+        var editions = livePricingCatalog && Array.isArray(livePricingCatalog.editions) ? livePricingCatalog.editions : [];
+        if (pricingLoadState !== 'ready' || editions.length === 0) {
+          var unavailable = document.createElement('p');
+          unavailable.setAttribute('role', 'status');
+          unavailable.className = 'plan-desc';
+          unavailable.textContent = currentLang === 'fr'
+            ? 'Les tarifs en direct sont temporairement indisponibles auprès d’AeroBill. Aucun prix estimé ou local n’est affiché.'
+            : 'Live pricing is temporarily unavailable from AeroBill. No estimated or locally stored price is displayed.';
+          grid.appendChild(unavailable);
+          return;
+        }
+        var rendered = 0;
+        editions.forEach(function (item) {
+          var editionId = String(item.canonicalEdition || item.edition || '').trim().toLowerCase();
+          var ed = EDITION_PRESENTATION[editionId];
+          if (!ed) return;
+          var currency = String(item.currency || '').toUpperCase();
+          var validCurrency = /^[A-Z]{3}$/.test(currency);
+          var intervals = Array.isArray(item.billingIntervals) ? item.billingIntervals : [];
           var card = document.createElement('article');
-          card.className = 'plan-card' + (ed.featured ? ' featured' : '');
-          var mode = ed.id === 'free' ? 'activate' : 'subscribe_or_extend';
-          var cartUrl = 'https://billing.airroofers.eu/checkout?product=ugondu&edition=' + encodeURIComponent(ed.id) + '&mode=' + mode + '&prevent_duplicate=1';
-          var ctaText = ed.id === 'free' ? dict.cta_free : dict.cta_subscribe;
-          var desc = currentLang === 'fr' ? ed.descFr : ed.descEn;
-          card.innerHTML =
-            '<span class="plan-name">' + ed.name + '</span>' +
-            '<div class="plan-price">\u20ac' + price + ' <small>/ 30d</small></div>' +
-            '<p class="plan-desc">' + desc + '</p>' +
-            '<a class="btn ' + (ed.featured ? 'btn-primary' : 'btn-secondary') + '" href="' + cartUrl + '">' + ctaText + '</a>';
+          card.className = 'plan-card' + (item.featured === true ? ' featured' : '');
+          var name = document.createElement('span');
+          name.className = 'plan-name';
+          name.textContent = String(item.name || ed.name);
+          card.appendChild(name);
+          var priceAdded = false;
+          function appendServerPrice(label, cents) {
+            if (!validCurrency || typeof cents !== 'number' || !Number.isSafeInteger(cents) || cents < 0) return;
+            var price = document.createElement('div');
+            price.className = 'plan-price';
+            price.textContent = label + ': ' + new Intl.NumberFormat(currentLang === 'fr' ? 'fr-FR' : 'en-GB', { style: 'currency', currency: currency }).format(cents / 100);
+            card.appendChild(price);
+            priceAdded = true;
+          }
+          if (intervals.indexOf('monthly') !== -1) appendServerPrice(currentLang === 'fr' ? 'Mensuel' : 'Monthly', item.monthlyCents);
+          if (intervals.indexOf('annual') !== -1) appendServerPrice(currentLang === 'fr' ? 'Annuel' : 'Annual', item.annualCents);
+          if (String(item.pricingModel || '').toUpperCase() === 'PAYG' && typeof item.paygUnitCents === 'number') appendServerPrice(String(item.paygUnitLabel || (currentLang === 'fr' ? 'À l’usage' : 'Usage')), item.paygUnitCents);
+          if (!priceAdded) {
+            var unavailablePrice = document.createElement('div');
+            unavailablePrice.className = 'plan-price';
+            unavailablePrice.textContent = currentLang === 'fr' ? 'Tarif non publié' : 'Price not published';
+            card.appendChild(unavailablePrice);
+          }
+          if (Number.isInteger(item.validityDays) && item.validityDays > 0) {
+            var validity = document.createElement('p');
+            validity.className = 'plan-desc';
+            validity.textContent = (currentLang === 'fr' ? 'Validité : ' : 'Validity: ') + String(item.validityDays) + (currentLang === 'fr' ? ' jours' : ' days');
+            card.appendChild(validity);
+          }
+          var desc = document.createElement('p');
+          desc.className = 'plan-desc';
+          desc.textContent = String(item.description || (currentLang === 'fr' ? ed.descFr : ed.descEn));
+          card.appendChild(desc);
+          var checkoutUrl = null;
+          try {
+            var candidateUrl = new URL(String(item.checkoutUrl || ''));
+            if (candidateUrl.protocol === 'https:' && candidateUrl.hostname === 'billing.airroofers.eu') checkoutUrl = candidateUrl.href;
+          } catch (_) {}
+          if (checkoutUrl && priceAdded) {
+            var cta = document.createElement('a');
+            cta.className = 'btn ' + (item.featured === true ? 'btn-primary' : 'btn-secondary');
+            cta.href = checkoutUrl;
+            cta.rel = 'nofollow';
+            cta.textContent = String(item.checkoutLabel || (editionId === 'community' ? dict.cta_free : dict.cta_subscribe));
+            card.appendChild(cta);
+          } else {
+            var disabled = document.createElement('span');
+            disabled.className = 'plan-desc';
+            disabled.textContent = currentLang === 'fr' ? 'Lien de souscription indisponible' : 'Checkout link unavailable';
+            card.appendChild(disabled);
+          }
           grid.appendChild(card);
+          rendered += 1;
         });
+        if (rendered === 0) {
+          var mismatch = document.createElement('p');
+          mismatch.setAttribute('role', 'status');
+          mismatch.className = 'plan-desc';
+          mismatch.textContent = currentLang === 'fr'
+            ? 'Le catalogue AeroBill ne fournit aucune correspondance avec les cinq éditions canoniques Ugondu. Aucun prix ni plan de remplacement n’est inventé.'
+            : 'The AeroBill catalogue returned no mapping to the five canonical Ugondu editions. No price or replacement plan is invented.';
+          grid.appendChild(mismatch);
+        }
       }
 
       function renderChangelog() {
@@ -894,21 +966,25 @@
         if (c && c.highlights) { loadedChangelog = c.highlights; renderChangelog(); }
       }).catch(function () {});
 
-      // Live AeroBill server pricing sync (zero hardcoded-only pricing)
-      fetch('https://billing.airroofers.eu/api/v1/catalog?product=ugondu', { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
+      // Live server-authoritative pricing proxy. No browser-side AeroBill credential and no local price fallback.
+      fetch('https://api.ugondu.airroofers.eu/v1/catalog?product=ugondu', { cache: 'no-store', headers: { Accept: 'application/json' } })
+        .then(function (r) {
+          if (!r.ok) throw new Error('UGONDU_CATALOG_HTTP_' + r.status);
+          return r.json();
+        })
         .then(function (cat) {
-          if (!cat || !Array.isArray(cat.editions)) return;
-          cat.editions.forEach(function (item) {
-            var key = String(item.id || item.edition || '').toLowerCase();
-            if (key && typeof item.priceMonthly === 'number') {
-              livePricesByEdition[key] = item.priceMonthly;
-            }
-          });
+          if (!cat || !Array.isArray(cat.editions)) throw new Error('UGONDU_CATALOG_SCHEMA_INVALID');
+          livePricingCatalog = cat;
+          pricingLoadState = 'ready';
           var badge = document.getElementById('pricing-sync-badge');
-          if (badge) badge.textContent = 'AeroBill Live Verified';
+          if (badge) badge.textContent = 'AeroBill Live';
           renderPricing();
-        }).catch(function () {});
+        }).catch(function () {
+          pricingLoadState = 'unavailable';
+          var badge = document.getElementById('pricing-sync-badge');
+          if (badge) badge.textContent = 'AeroBill unavailable';
+          renderPricing();
+        });
 
       // Live Air Roofers Global Product Registry related-products discovery sync
       fetch('https://products.airroofers.eu/products.json', { cache: 'no-store' })

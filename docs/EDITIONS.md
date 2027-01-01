@@ -1,71 +1,27 @@
-<!--
-/******************************************************************************
- * Project        : Ugondu — Universal Delivery Operating System
- * Module         : Commercial Edition Reference (Superseded)
- * File           : EDITIONS.md
- * Version        : 2.0.0
- * Author         : Ujomor Systems Engineering & Governance Authority
- * Organization   : Air Roofers (Société par actions simplifiée, RCS Paris 943 432 534)
- * Last Modified  : 2026-10-02
- * Classification : PUBLIC
- *
- * Governance:
- * - Architecture Controlled
- *
- * Copyright (c) 2026 Air Roofers Ltd. All Rights Reserved.
- ******************************************************************************/
--->
-
 # Ugondu Edition Reference
 
-> **Air Roofers Ltd | Ujomor Systems Engineering Authority | Classification: PUBLIC**
+**Status:** Canonical public summary  
+**Canonical hierarchy:** `COMMUNITY → PROFESSIONAL → BUSINESS → ENTERPRISE → SOVEREIGN`
 
-> [!IMPORTANT]
-> **Canonical reference:** The complete version-controlled authoritative CEG blueprint (1,670 lines) is [`architecture/ugondu_capability_entitlement_blueprint_v1_2026-10-02.md`](architecture/ugondu_capability_entitlement_blueprint_v1_2026-10-02.md), with a concise extract in [`CEG-CAPABILITY-ENTITLEMENT-GRAPH.md`](CEG-CAPABILITY-ENTITLEMENT-GRAPH.md).
+- `FREE` is a deprecated compatibility alias for `COMMUNITY`.
+- `OEM` and `MSP` are commercial distribution overlays, not ranked editions.
+- Mandatag exclusively owns license validity, signed entitlement issuance and feature authorization.
+- AeroBill exclusively owns pricing, billing, invoicing, currency, discounts and checkout.
+- Ugondu's CEG registry defines edition capability eligibility; runtime/provider/product qualification remains an independent release gate.
 
----
+## Complete capability matrix
 
-## Edition Hierarchy (Summary)
+The complete, individually enumerated five-edition capability matrix is maintained in:
+- [Public crawlable edition comparison](../web/ugondu.airroofers.eu/editions/index.html)
+- [Machine-readable edition capability catalogue](../web/ugondu.airroofers.eu/edition-capabilities.json)
+- [CEG capability entitlement graph](CEG-CAPABILITY-ENTITLEMENT-GRAPH.md)
 
-Ugondu uses the Air Roofers platform-wide canonical edition hierarchy (AR-STD-PKG-005):
+The public matrix includes Ugondu foundation, delivery, intelligence, collaboration, governance, UPPIE and sovereign capabilities, plus the Akpati Web Extension and Akpati Media Manager integration profile. Akpati-owned features remain subject to compatible Akpati service availability and independent Akpati qualification.
 
-```
-COMMUNITY (1) → PROFESSIONAL (2) → BUSINESS (3) → ENTERPRISE (4) → SOVEREIGN (5)
-```
+## Pricing
 
-- **OEM** and **MSP** are commercial distribution overlays on ENTERPRISE or SOVEREIGN, not ranked editions.
-- Licensing and entitlement is owned exclusively by **Mandatag** (`license.airroofers.eu`).
-- Billing and payment is owned exclusively by **AeroBill** (`billing.airroofers.eu`).
-- Ugondu itself does not implement billing, payment, or entitlement authority.
+No prices are stored in Ugondu source, edition documentation or fallback configuration. The public website reads current edition prices, currency, billing intervals and checkout links from the live AeroBill catalogue through the Ugondu server proxy. If the authority or canonical edition mapping is unavailable, the page displays no estimated or cached price.
 
-## Commercial Authority
+## Enforcement
 
-| Authority | Service | Owns |
-| :--- | :--- | :--- |
-| **Mandatag** | `license.airroofers.eu` | Entitlement issuance, token signing, feature gating |
-| **AeroBill** | `billing.airroofers.eu` | Billing, invoicing, payment, taxation |
-| **Ugondu Control Plane** | `ugondu.airroofers.eu` | Capability resolution, manifest delivery, execution authorization |
-
-## Feature Enforcement
-
-Feature enforcement is **server-side and cryptographically signed**. The thin client presents capabilities based on the server-issued `CapabilityManifest` — it does not decide what it is entitled to.
-
-```
-Mandatag → CapabilityManifest (signed) → Event Bus → Client
-                                              │
-                                      Capability refresh
-                                              │
-                                      Feature enabled/disabled
-```
-
-Upgrading does **not** require reinstalling Ugondu or downloading proprietary code.
-
----
-
-*For the complete version-controlled CEG blueprint, capability matrix, and metered limits:*
-*→ [Ugondu CEG Blueprint v1.0](architecture/ugondu_capability_entitlement_blueprint_v1_2026-10-02.md)*
-*→ [CEG Capability Entitlement Graph (Summary Extract)](CEG-CAPABILITY-ENTITLEMENT-GRAPH.md)*
-
----
-
-*Copyright © 2026 Air Roofers Ltd. All Rights Reserved.*
+The client only presents the capability manifest. Mandatag is the authority for signed entitlement; the CEG registry is the capability eligibility model; actual feature execution must also pass implementation, security and qualification gates. An edition entitlement never upgrades provider qualification or bypasses least-privilege restrictions.

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "sourceRegistry": "config/qualification/target-matrix.json",
   "updatedAt": "2027-01-01T15:30:00Z",
   "qualificationStages": [
@@ -90,5 +90,21 @@
         }
       ]
     }
-  ]
+  ],
+  "editionCapabilityCatalog": {
+    "schemaVersion": "1.0.0",
+    "jsonUrl": "/edition-capabilities.json",
+    "detailUrl": "/editions/",
+    "canonicalEditions": [
+      "community",
+      "professional",
+      "business",
+      "enterprise",
+      "sovereign"
+    ],
+    "pricingAuthority": "AeroBill",
+    "pricingProxy": "https://api.ugondu.airroofers.eu/v1/catalog?product=ugondu",
+    "entitlementAuthority": "Mandatag",
+    "qualificationNote": "Edition entitlements do not replace provider, extension or connected-product qualification."
+  }
 }
