@@ -16,11 +16,14 @@
 import express from 'express';
 import http from 'http';
 import {
+  PUBLIC_ERROR_REFERENCE_RE,
   classifyPublicHttpError,
   containsForbiddenDiagnosticDisclosure,
   createPublicExpressErrorHandler,
   createPublicNotFoundHandler,
+  generatePublicErrorReference,
   sanitizePublicErrorMessage,
+  telemetryContextMiddleware,
 } from '@ugondu/shared';
 import { createAiRouter } from '../../routes/ai';
 import { AiGatewayError } from '../../ai';
@@ -96,8 +99,9 @@ describe('UG-SEC-NEW-001: AR-STD-EXC-001 Global Exception & Disclosure Boundary'
     );
   });
 
-  it('never serializes raw err.message on 500, 403 CORS, 400 malformed JSON, 413 payload size, or 404 routes', async () => {
+  it('never serializes raw err.message or reflects client-supplied correlation headers on 500, 403 CORS, 400 malformed JSON, 413 payload size, or 404 routes', async () => {
     const testApp = express();
+    testApp.use(telemetryContextMiddleware);
     testApp.use(express.json({ limit: '256b' }));
 
     testApp.get('/boom', (_req, _res, next) => {
@@ -121,19 +125,30 @@ describe('UG-SEC-NEW-001: AR-STD-EXC-001 Global Exception & Disclosure Boundary'
       const s = testApp.listen(0, '127.0.0.1', () => resolve(s));
     });
     try {
-      // 1. Unhandled 500 with secrets, SQL, internal hostnames, paths, and stack trace
+      // 1. Unhandled 500 with secrets, SQL, internal hostnames, paths, stack trace, and client-supplied correlation headers
       const r500 = await httpJsonRequest(server, 'GET', '/boom', undefined, {
         'X-Correlation-ID': 'corr-exc-500',
+        'X-Request-ID': 'req-client-injected-500',
+      });
+      const r500Repeat = await httpJsonRequest(server, 'GET', '/boom', undefined, {
+        'X-Correlation-ID': 'corr-exc-500',
+        'X-Request-ID': 'req-client-injected-500',
       });
       expect(r500.status).toBe(500);
-      expect(r500.json).toEqual({
-        error: 'INTERNAL_ERROR',
-        message: 'An unexpected internal error occurred.',
-        correlationId: 'corr-exc-500',
-      });
+      expect(r500.json.error).toBe('INTERNAL_ERROR');
+      expect(r500.json.message).toBe('An unexpected internal error occurred.');
+      expect(r500.json.correlationId).toBeUndefined();
+      expect(r500.json.reference).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+      expect(r500Repeat.json.reference).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+      expect(r500.json.reference).not.toBe(r500Repeat.json.reference);
+      expect(r500.headers['x-error-reference']).toBe(r500.json.reference);
+      expect(r500.headers['x-correlation-id']).toBeUndefined();
+      expect(r500.headers['x-request-id']).toBeUndefined();
       expect(r500.headers['cache-control']).toBe('no-store');
       expect(r500.headers['x-content-type-options']).toBe('nosniff');
       for (const forbidden of [
+        'corr-exc-500',
+        'req-client-injected-500',
         '10.0.14.22',
         '/usr/src/app',
         'SELECT',
@@ -146,44 +161,64 @@ describe('UG-SEC-NEW-001: AR-STD-EXC-001 Global Exception & Disclosure Boundary'
         'pcred_ugondu',
       ]) {
         expect(r500.raw).not.toContain(forbidden);
+        expect(JSON.stringify(r500.headers)).not.toContain(forbidden);
       }
 
-      // 2. CORS 403 error containing internal URL and secret must never echo err.message
-      const r403 = await httpJsonRequest(server, 'GET', '/cors-boom');
+      // 2. CORS 403 error containing internal URL and secret must never echo err.message or client correlation header
+      const r403 = await httpJsonRequest(server, 'GET', '/cors-boom', undefined, {
+        'X-Correlation-ID': 'corr-client-403',
+      });
       expect(r403.status).toBe(403);
       expect(r403.json.error).toBe('CORS_POLICY_VIOLATION');
       expect(r403.json.message).toBe('Cross-origin request rejected by policy.');
+      expect(r403.json.reference).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+      expect(r403.json.correlationId).toBeUndefined();
+      expect(r403.headers['x-correlation-id']).toBeUndefined();
+      expect(r403.raw).not.toContain('corr-client-403');
       expect(r403.raw).not.toContain('localhost:4002');
       expect(r403.raw).not.toContain('pcred_ugondu');
 
-      // 3. Malformed JSON body must return 400 INVALID_REQUEST_BODY without V8 parser details
-      const r400 = await httpJsonRequest(server, 'POST', '/echo-json', '{"broken": /usr/src/app}');
+      // 3. Malformed JSON body must return 400 INVALID_REQUEST_BODY without V8 parser details or client correlation header
+      const r400 = await httpJsonRequest(server, 'POST', '/echo-json', '{"broken": /usr/src/app}', {
+        'X-Correlation-ID': 'corr-client-400',
+      });
       expect(r400.status).toBe(400);
       expect(r400.json.error).toBe('INVALID_REQUEST_BODY');
       expect(r400.json.message).toBe('Malformed request payload.');
+      expect(r400.json.reference).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+      expect(r400.headers['x-correlation-id']).toBeUndefined();
+      expect(r400.raw).not.toContain('corr-client-400');
       expect(r400.raw).not.toContain('/usr/src/app');
       expect(r400.raw).not.toContain('Unexpected token');
 
-      // 4. Oversized body must return 413 PAYLOAD_TOO_LARGE
+      // 4. Oversized body must return 413 PAYLOAD_TOO_LARGE with server-generated reference
       const r413 = await httpJsonRequest(
         server,
         'POST',
         '/echo-json',
-        JSON.stringify({ pad: 'x'.repeat(600) })
+        JSON.stringify({ pad: 'x'.repeat(600) }),
+        { 'X-Correlation-ID': 'corr-client-413' }
       );
       expect(r413.status).toBe(413);
       expect(r413.json.error).toBe('PAYLOAD_TOO_LARGE');
+      expect(r413.json.reference).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+      expect(r413.raw).not.toContain('corr-client-413');
 
-      // 5. Unknown route must return JSON 404 without reflecting path or Express HTML
+      // 5. Unknown route must return JSON 404 with server-generated reference without reflecting path, HTML, or client headers
       const r404 = await httpJsonRequest(
         server,
         'GET',
         '/unknown/usr/src/app/secret.env',
         undefined,
-        { Accept: 'text/html' }
+        { Accept: 'text/html', 'X-Correlation-ID': 'corr-client-404' }
       );
       expect(r404.status).toBe(404);
       expect(r404.json.error).toBe('NOT_FOUND');
+      expect(r404.json.reference).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+      expect(r404.json.correlationId).toBeUndefined();
+      expect(r404.headers['x-correlation-id']).toBeUndefined();
+      expect(r404.headers['x-error-reference']).toBe(r404.json.reference);
+      expect(r404.raw).not.toContain('corr-client-404');
       expect(r404.raw).not.toContain('secret.env');
       expect(r404.raw).not.toContain('Cannot GET');
     } finally {
@@ -219,10 +254,16 @@ describe('UG-SEC-NEW-001: AR-STD-EXC-001 Global Exception & Disclosure Boundary'
         server,
         'POST',
         '/v1/ai/invoke',
-        JSON.stringify({ requestId: 'req-1', correlationId: 'corr-1' })
+        JSON.stringify({ requestId: 'req-client-1', correlationId: 'corr-client-1' }),
+        { 'X-Correlation-ID': 'corr-header-1' }
       );
       expect(r1.status).toBe(500);
       expect(r1.json.message).toBe('Inference service temporarily unavailable.');
+      expect(r1.json.reference).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+      expect(r1.json.correlationId).toBeUndefined();
+      expect(r1.json.requestId).toBeUndefined();
+      expect(r1.raw).not.toContain('corr-client-1');
+      expect(r1.raw).not.toContain('req-client-1');
       expect(r1.raw).not.toContain('10.0.8.12');
       expect(r1.raw).not.toContain('inference-gateway.ts');
 
@@ -230,10 +271,14 @@ describe('UG-SEC-NEW-001: AR-STD-EXC-001 Global Exception & Disclosure Boundary'
         server,
         'POST',
         '/v1/ai/invoke',
-        JSON.stringify({ requestId: 'req-2', correlationId: 'corr-2' })
+        JSON.stringify({ requestId: 'req-client-2', correlationId: 'corr-client-2' }),
+        { 'X-Correlation-ID': 'corr-header-2' }
       );
       expect(r2.status).toBe(502);
       expect(r2.json.message).toBe('Inference service temporarily unavailable.');
+      expect(r2.json.reference).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+      expect(r2.raw).not.toContain('corr-client-2');
+      expect(r2.raw).not.toContain('req-client-2');
       expect(r2.raw).not.toContain('10.0.0.5');
       expect(r2.raw).not.toContain('SELECT');
       expect(r2.raw).not.toContain('provider.ts');
@@ -242,9 +287,17 @@ describe('UG-SEC-NEW-001: AR-STD-EXC-001 Global Exception & Disclosure Boundary'
     }
   });
 
-  it('sanitizes arbitrary correlation ID headers that fail character/length validation', () => {
-    const classified = classifyPublicHttpError(new Error('secret db fault'), 'corr_ok_01');
-    expect(classified.status).toBe(500);
-    expect(classified.body.message).toBe('An unexpected internal error occurred.');
+  it('rejects non-ERR references in classifyPublicHttpError and generates high-entropy server references', () => {
+    const refA = generatePublicErrorReference();
+    const refB = generatePublicErrorReference();
+    expect(refA).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+    expect(refB).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+    expect(refA).not.toBe(refB);
+
+    const rejected = classifyPublicHttpError(new Error('secret db fault'), 'corr-client-supplied');
+    expect(rejected.status).toBe(500);
+    expect(rejected.body.message).toBe('An unexpected internal error occurred.');
+    expect(rejected.body.reference).toMatch(PUBLIC_ERROR_REFERENCE_RE);
+    expect(rejected.body.reference).not.toBe('corr-client-supplied');
   });
 });

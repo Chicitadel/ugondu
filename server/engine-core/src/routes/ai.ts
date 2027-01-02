@@ -63,15 +63,34 @@ function sendGatewayError(
     gateway: InferenceGateway,
     reqBody?: Partial<InferenceRequest>
 ): void {
-    const { Logger, __t, sanitizePublicErrorMessage } = require('@ugondu/shared');
+    const {
+        Logger,
+        __t,
+        generatePublicErrorReference,
+        resolveSafeCorrelationId,
+        sanitizePublicErrorMessage,
+    } = require('@ugondu/shared');
+    const reference = generatePublicErrorReference();
+    const internalCorrelationId = resolveSafeCorrelationId(reqBody?.correlationId);
+    const internalRequestId = resolveSafeCorrelationId(reqBody?.requestId);
+    if (typeof res?.removeHeader === 'function') {
+        res.removeHeader('x-correlation-id');
+        res.removeHeader('X-Correlation-ID');
+    }
+    if (typeof res?.setHeader === 'function') {
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Error-Reference', reference);
+    }
     if (err instanceof AiGatewayError) {
         if (err.statusCode >= 500) {
             Logger.error(__t('ui.responses.unknown_error'), {
                 route: 'ai-gateway',
+                reference,
                 errorCode: err.errorCode,
                 statusCode: err.statusCode,
-                requestId: reqBody?.requestId || 'unknown',
-                correlationId: reqBody?.correlationId || 'unknown',
+                requestId: internalRequestId,
+                correlationId: internalCorrelationId,
                 diagnostic: gateway.credentialBroker.redactObject({
                     message: err.message,
                     details: err.details,
@@ -80,8 +99,7 @@ function sendGatewayError(
             res.status(err.statusCode).json({
                 error: err.errorCode,
                 message: 'Inference service temporarily unavailable.',
-                requestId: reqBody?.requestId || 'unknown',
-                correlationId: reqBody?.correlationId || 'unknown',
+                reference,
             });
             return;
         }
@@ -92,15 +110,15 @@ function sendGatewayError(
         res.status(err.statusCode).json({
             error: err.errorCode,
             message: safeMessage,
-            requestId: reqBody?.requestId || 'unknown',
-            correlationId: reqBody?.correlationId || 'unknown',
+            reference,
         });
         return;
     }
     Logger.error(__t('ui.responses.unknown_error'), {
         route: 'ai-gateway',
-        requestId: reqBody?.requestId || 'unknown',
-        correlationId: reqBody?.correlationId || 'unknown',
+        reference,
+        requestId: internalRequestId,
+        correlationId: internalCorrelationId,
         diagnostic: gateway.credentialBroker.redactObject({
             message: err instanceof Error ? err.message : String(err),
         }),
@@ -108,8 +126,7 @@ function sendGatewayError(
     res.status(500).json({
         error: 'UPSTREAM_UNAVAILABLE',
         message: 'Inference service temporarily unavailable.',
-        requestId: reqBody?.requestId || 'unknown',
-        correlationId: reqBody?.correlationId || 'unknown',
+        reference,
     });
 }
 

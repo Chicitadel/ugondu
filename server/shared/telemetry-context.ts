@@ -30,6 +30,7 @@ export const W3C_TRACEPARENT_VERSION = '00';
 export const DEFAULT_TRACE_FLAGS = '01';
 
 const TRACEPARENT_REGEX = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/i;
+const VALID_CORRELATION_ID_RE = /^[A-Za-z0-9._:-]{1,64}$/;
 const ZERO_TRACE_ID = '00000000000000000000000000000000';
 const ZERO_SPAN_ID = '0000000000000000';
 
@@ -144,7 +145,10 @@ export function extractOrCreateTelemetryContext(
     const incomingCorrelation =
         readHeader(headers, 'x-correlation-id') ||
         readHeader(headers, 'x-request-id');
-    const correlationId = incomingCorrelation || randomUUID();
+    const correlationId =
+        incomingCorrelation && VALID_CORRELATION_ID_RE.test(incomingCorrelation)
+            ? incomingCorrelation
+            : randomUUID();
 
     return {
         traceId,

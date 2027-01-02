@@ -534,7 +534,8 @@ export function createRepositoryAdapterApp(
         }
     });
 
-    const { createPublicExpressErrorHandler } = require('@ugondu/shared');
+    const { createPublicExpressErrorHandler, createPublicNotFoundHandler } = require('@ugondu/shared');
+    app.use(createPublicNotFoundHandler());
     app.use(createPublicExpressErrorHandler('repository-adapter'));
 
     return app;

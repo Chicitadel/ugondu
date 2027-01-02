@@ -22,6 +22,7 @@ import {
     ErrorCode,
     Logger,
     createPublicExpressErrorHandler,
+    createPublicNotFoundHandler,
     telemetryContextMiddleware,
     createOutboundPropagationHeaders,
     ProductRegistry,
@@ -428,6 +429,7 @@ app.post('/v1/events/publish', async (req: Request, res: Response): Promise<any>
     }
 });
 
+app.use(createPublicNotFoundHandler());
 app.use(createPublicExpressErrorHandler('event-bus'));
 
 const PORT = process.env.PORT || ProductRegistry.getServiceConfig('event_bus').port;

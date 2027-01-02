@@ -21,11 +21,12 @@
  * Copyright (c) 2027 Air Roofers SASU. All Rights Reserved.
  ******************************************************************************/
 
-import { randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import { Logger } from './logger';
 import { __t } from './i18n';
 
 const CORRELATION_ID_RE = /^[A-Za-z0-9._:-]{1,64}$/;
+export const PUBLIC_ERROR_REFERENCE_RE = /^ERR-[0-9a-f]{32}$/;
 
 const FORBIDDEN_DISCLOSURE_PATTERNS: ReadonlyArray<RegExp> = [
   /\bat\s+[^\n]+\([^)]+:\d+:\d+\)/,
@@ -42,6 +43,20 @@ const FORBIDDEN_DISCLOSURE_PATTERNS: ReadonlyArray<RegExp> = [
   /\b(?:sk-[A-Za-z0-9_-]{10,}|ab_(?:prod|live|test)_[A-Za-z0-9_-]{6,}|pcred_[A-Za-z0-9_-]{6,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,})\b/,
 ];
 
+/**
+ * Generates a server-controlled, opaque 128-bit CSPRNG public error reference
+ * independent of inbound headers or client-supplied correlation identifiers
+ * (AR-STD-EXC-001 v1.0.0 Section 4 Requirement 2 & UG-SEC-NEW-002).
+ */
+export function generatePublicErrorReference(): string {
+  return `ERR-${randomBytes(16).toString('hex')}`;
+}
+
+/**
+ * Validates an internal trace/correlation identifier strictly for restricted
+ * server-side diagnostic logging and inter-service telemetry — never for
+ * public error response reflection.
+ */
 export function resolveSafeCorrelationId(rawHeader: unknown): string {
   if (typeof rawHeader === 'string') {
     const trimmed = rawHeader.trim();
@@ -81,11 +96,35 @@ export interface SafePublicErrorResponse {
   body: {
     error: string;
     message: string;
-    correlationId: string;
+    reference: string;
   };
 }
 
-export function classifyPublicHttpError(err: unknown, correlationId: string): SafePublicErrorResponse {
+function ensureServerErrorReference(candidate?: string): string {
+  return typeof candidate === 'string' && PUBLIC_ERROR_REFERENCE_RE.test(candidate)
+    ? candidate
+    : generatePublicErrorReference();
+}
+
+function applyPublicErrorHeaders(res: any, reference: string): void {
+  if (typeof res?.removeHeader === 'function') {
+    res.removeHeader('x-correlation-id');
+    res.removeHeader('X-Correlation-ID');
+    res.removeHeader('x-request-id');
+    res.removeHeader('X-Request-ID');
+  }
+  if (typeof res?.setHeader === 'function') {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Error-Reference', reference);
+  }
+}
+
+export function classifyPublicHttpError(
+  err: unknown,
+  serverReference?: string
+): SafePublicErrorResponse {
+  const reference = ensureServerErrorReference(serverReference);
   const rawMsg = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
   const anyErr = (err && typeof err === 'object' ? err : {}) as Record<string, unknown>;
   const statusHint =
@@ -102,7 +141,7 @@ export function classifyPublicHttpError(err: unknown, correlationId: string): Sa
       body: {
         error: 'CORS_POLICY_VIOLATION',
         message: 'Cross-origin request rejected by policy.',
-        correlationId,
+        reference,
       },
     };
   }
@@ -113,7 +152,7 @@ export function classifyPublicHttpError(err: unknown, correlationId: string): Sa
       body: {
         error: 'PAYLOAD_TOO_LARGE',
         message: 'Request payload exceeds maximum permitted size.',
-        correlationId,
+        reference,
       },
     };
   }
@@ -127,7 +166,7 @@ export function classifyPublicHttpError(err: unknown, correlationId: string): Sa
       body: {
         error: 'INVALID_REQUEST_BODY',
         message: 'Malformed request payload.',
-        correlationId,
+        reference,
       },
     };
   }
@@ -137,44 +176,40 @@ export function classifyPublicHttpError(err: unknown, correlationId: string): Sa
     body: {
       error: 'INTERNAL_ERROR',
       message: 'An unexpected internal error occurred.',
-      correlationId,
+      reference,
     },
   };
 }
 
 export function createPublicNotFoundHandler() {
-  return (req: any, res: any): void => {
-    const correlationId = resolveSafeCorrelationId(
-      req?.correlationId ?? req?.headers?.['x-correlation-id']
-    );
-    if (typeof res?.setHeader === 'function') {
-      res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('X-Correlation-ID', correlationId);
-    }
+  return (_req: any, res: any): void => {
+    const reference = generatePublicErrorReference();
+    applyPublicErrorHeaders(res, reference);
     res.status(404).json({
       error: 'NOT_FOUND',
       message: 'Requested endpoint does not exist.',
-      correlationId,
+      reference,
     });
   };
 }
 
 /**
  * Express 4-argument error middleware compliant with AR-STD-EXC-001 v1.0.0.
- * Logs diagnostics solely to restricted server logs and emits a minimal, static
- * client-safe JSON payload with zero raw exception serialization.
+ * Logs diagnostics and validated internal correlation context solely to restricted
+ * server logs, while returning a strictly server-generated opaque ERR-<hex> reference.
  */
 export function createPublicExpressErrorHandler(serviceName: string) {
   return (err: any, req: any, res: any, _next: any): void => {
-    const correlationId = resolveSafeCorrelationId(
+    const reference = generatePublicErrorReference();
+    const internalCorrelationId = resolveSafeCorrelationId(
       req?.correlationId ?? req?.headers?.['x-correlation-id']
     );
-    const classified = classifyPublicHttpError(err, correlationId);
+    const classified = classifyPublicHttpError(err, reference);
 
     Logger.error(__t('ui.responses.unknown_error'), {
       service: serviceName,
-      correlationId,
+      reference,
+      correlationId: internalCorrelationId,
       statusCode: classified.status,
       errorCode: classified.body.error,
       method: typeof req?.method === 'string' ? req.method : undefined,
@@ -189,11 +224,7 @@ export function createPublicExpressErrorHandler(serviceName: string) {
       return;
     }
 
-    if (typeof res?.setHeader === 'function') {
-      res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('X-Correlation-ID', correlationId);
-    }
+    applyPublicErrorHeaders(res, reference);
     res.status(classified.status).json(classified.body);
   };
 }

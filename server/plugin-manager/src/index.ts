@@ -546,7 +546,8 @@ app.post('/v1/plugins/:pluginName/execute', requireServiceIdentity(SERVICE_NAME)
     }
 });
 
-const { createPublicExpressErrorHandler } = require('@ugondu/shared');
+const { createPublicExpressErrorHandler, createPublicNotFoundHandler } = require('@ugondu/shared');
+app.use(createPublicNotFoundHandler());
 app.use(createPublicExpressErrorHandler('plugin-manager'));
 
 if (require.main === module) {
