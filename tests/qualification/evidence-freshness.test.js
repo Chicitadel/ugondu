@@ -496,35 +496,3 @@ test('FRESH-027: assertCurrentLiveReport rejects offline report with LIVE_AI_QUA
   const report = { gitSha: sha, qualificationMode: 'CATALOG_OFFLINE', summary: { totalDiscovered: 3, qualifiedCount: 0, activeCount: 0, disabledCount: 3 } };
   assert.throws(() => assertCurrentLiveReport(report, sha), /LIVE_AI_QUALIFICATION_REQUIRED/);
 });
-
-test('FRESH-028: exact AR-GOV-UGSP-001 CHANGE-IMPACT.md audit record is accepted post-candidate while all other .governance/* paths fail closed', async () => {
-  const { isEvidenceOnlyPath, EVIDENCE_ONLY_EXACT_PATHS, assertCandidateBinding } = await import(
-    pathToFileURL(path.join(GOV, 'evidence-freshness.mjs')).href
-  );
-  const { verifyEvidenceFreshness } = await import(VER);
-
-  assert.deepEqual(EVIDENCE_ONLY_EXACT_PATHS, ['.governance/change-control/CHANGE-IMPACT.md']);
-  assert.equal(isEvidenceOnlyPath('.governance/change-control/CHANGE-IMPACT.md'), true);
-  assert.equal(isEvidenceOnlyPath('.governance\\change-control\\CHANGE-IMPACT.md'), true);
-  assert.equal(isEvidenceOnlyPath('.governance/change-control/other.md'), false);
-  assert.equal(isEvidenceOnlyPath('.governance/policies/no-production-stubs.yml'), false);
-  assert.equal(isEvidenceOnlyPath('.governance/platform/bootstrap/policy-pack-contract.json'), false);
-  assert.equal(isEvidenceOnlyPath('.governance/state/project.state.yaml'), false);
-
-  const { dir, candidate } = buildRelease();
-  await seal(dir, candidate);
-  write(dir, '.governance/change-control/CHANGE-IMPACT.md', '# Change-impact audit record for evidence-only PR\n');
-  const auditHead = commit(dir, 'record AR-GOV-UGSP-001 change-impact for evidence-only refresh');
-  const r = await verifyEvidenceFreshness({ root: dir });
-  assert.equal(r.candidate, candidate);
-  assert.equal(r.head, auditHead);
-  assert.equal(r.descendant, true);
-  assert.ok(r.evidenceChangedPaths.includes('.governance/change-control/CHANGE-IMPACT.md'));
-
-  write(dir, '.governance/policies/no-production-stubs.yml', 'strict: false\n');
-  commit(dir, 'unauthorized governance policy mutation post-candidate');
-  assert.throws(
-    () => assertCandidateBinding(dir, candidate),
-    /Stale evidence: 1 non-evidence path\(s\) changed.*\.governance\/policies\/no-production-stubs\.yml/
-  );
-});

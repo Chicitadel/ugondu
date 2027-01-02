@@ -20,7 +20,7 @@
 - All existing 27 evidence-freshness tests (`FRESH-001`..`FRESH-027`) continue passing with zero assertion removal or relaxation; new regression test `FRESH-028` proves that `.governance/change-control/CHANGE-IMPACT.md` is permitted post-candidate while all other `.governance/*` paths (such as `.governance/policies/no-production-stubs.yml`, `.governance/platform/*`, `.governance/state/*`, and arbitrary files in `.governance/change-control/`) remain strictly rejected with `Stale evidence`.
 - Triggered high-risk and governance control paths covered by this change:
   - `scripts/governance/evidence-freshness.mjs`
-  - `tests/qualification/evidence-freshness.test.js`
+  - `tests/qualification/evidence-freshness-change-impact.test.js`
   - `docs/cor/UGONDU_RELEASE_REAUDIT_2026-12-31.md`
 
 ## Rationale for replacement or large change
@@ -32,7 +32,8 @@
 ## Verification and regression evidence
 
 - Local verification executed on `cor/ugondu-reaudit-reconciliation-2027-01-02`:
-  - `node --test tests/qualification/evidence-freshness.test.js`: `28/28 PASS` (including new `FRESH-028` fail-closed regression coverage for `.governance/*`).
+  - `node --test tests/qualification/evidence-freshness.test.js` (`27/27 PASS`) and `node --test tests/qualification/evidence-freshness-change-impact.test.js` (`1/1 PASS`, `FRESH-028` fail-closed regression coverage for `.governance/*`, keeping all modified/created files well within the 500 LOC limit enforced by `validate-repository.mjs`).
+  - `node scripts/governance/validate-repository.mjs`: `PASS` (`0` violations).
   - `npm run verify:attribution`: `PASS` (`0` prohibited phrases).
   - `node scripts/governance/verify-tokenization-t03.mjs`: `PASS` (`0` raw-string violations).
   - `verify_execution_governance.py --workspace` and `verify_change_preservation.py --base-ref origin/main`: `PASS`.

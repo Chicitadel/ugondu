@@ -24,7 +24,7 @@
   - `AR-DOC-COR-001` v1.0.0 (`5c6b26811754c4e4`) & `AR-DOC-COVERAGE-001` v1.0.0 (`d7538798fe07b19a`)
 - **Two-Stage Evidence Freshness & `AR-GOV-UGSP-001` Compatibility:**
   - Merged PR `#122` activated `verify_change_preservation.py` (`governance-preflight`) on `main`, which mandates updating `.governance/change-control/CHANGE-IMPACT.md` whenever a PR updates `docs/security/evidence/*` receipts.
-  - Updated `scripts/governance/evidence-freshness.mjs` with `EVIDENCE_ONLY_EXACT_PATHS = ['.governance/change-control/CHANGE-IMPACT.md']` so candidate-bound Stage 2 evidence-only PRs can satisfy both `AR-GOV-UGSP-001` and `verify-evidence-freshness.mjs` without weakening either control. All other `.governance/*` paths remain strictly prohibited post-candidate (`FRESH-028` regression test added in `tests/qualification/evidence-freshness.test.js`).
+  - Updated `scripts/governance/evidence-freshness.mjs` with `EVIDENCE_ONLY_EXACT_PATHS = ['.governance/change-control/CHANGE-IMPACT.md']` so candidate-bound Stage 2 evidence-only PRs can satisfy both `AR-GOV-UGSP-001` and `verify-evidence-freshness.mjs` without weakening either control. All other `.governance/*` paths remain strictly prohibited post-candidate (`FRESH-028` regression test added in `tests/qualification/evidence-freshness-change-impact.test.js`).
 - **Corporate Attribution, Repository & Brand Verification:**
   - `npm run verify:attribution`: `PASS` (`0` prohibited phrases)
   - `node scripts/governance/verify-tokenization-t03.mjs`: `PASS` (`0` violations)
