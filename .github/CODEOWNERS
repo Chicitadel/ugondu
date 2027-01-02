@@ -37,3 +37,10 @@
 /server/capabilities/src/continuity/    @Chicitadel
 /.github/workflows/                     @Chicitadel
 /docs/audits/                           @Chicitadel
+
+# Independent governance review ownership (AR-GOV-UGSP-001)
+/.agent/ @OlimpusCoder
+/.github/workflows/ @OlimpusCoder
+/.governance/change-control/ @OlimpusCoder
+/AGENTS.md @OlimpusCoder
+/CLAUDE.md @OlimpusCoder
