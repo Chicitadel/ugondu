@@ -1,12 +1,12 @@
 {
   "schema": "ugondu.evidence-manifest/1",
-  "gitHeadSha": "7547700eb774cba071d37731326d3851a60e55d3",
-  "candidateSha": "7547700eb774cba071d37731326d3851a60e55d3",
+  "gitHeadSha": "248beb4f2d2e22291744d2790380082578e75755",
+  "candidateSha": "248beb4f2d2e22291744d2790380082578e75755",
   "bindingProtocol": "CANDIDATE_PLUS_EVIDENCE_ONLY_DESCENDANT",
   "evidenceFiles": [
     {
       "path": "config/qualification/target-matrix.json",
-      "sha256": "871318a028429784438a0e2ebab758d8530a2257493c6a757905188ff38c24ca"
+      "sha256": "7054cc2574e008f1c8c0e2214799a872876256a606ffe9a3549acd93116387c8"
     },
     {
       "path": "docs/governance/evidence/UGONDU_UI_UX_PHYSICAL_DEVICE_SCORECARD_2026-12-19.md",
@@ -18,7 +18,7 @@
     },
     {
       "path": "docs/governance/evidence/native-runner-evidence.json",
-      "sha256": "23d712bd4a7df237ae05046f9118897df69442f380374e09503ea0256cdd6274"
+      "sha256": "5e15ae1248b00f5ca7607d69aee5f6d4d1c960579e2106e722c05b1091cb3da1"
     },
     {
       "path": "docs/security/evidence/admin_portal_provisioning_receipt.json",
@@ -26,20 +26,16 @@
     },
     {
       "path": "docs/security/evidence/ai_model_qualification_report.json",
-      "sha256": "364a810650f0f1df9eefdfaf4c42db3542b5d8fa7bcc3c0c87bc2377fe607ff5"
+      "sha256": "baaf39f99888b37af10d584a5b1fcaf344930d014c94588909c03a12a6f6d222"
     },
     {
       "path": "docs/security/evidence/live_ai_canary_receipt.json",
-      "sha256": "0e358802be2d3efe6e674aac02ffe36c76b7ba2d0ffeeb9d96b884899f2795bb"
+      "sha256": "0ae8a2bfa7c1958480321d4bb42141a4c097c70c91fd7ed3355047f147f8b1a3"
     }
   ],
   "testCommands": [
     {
       "command": "npm run build",
-      "exitCode": 0
-    },
-    {
-      "command": "npx tsc -p server/engine-core/tsconfig.json --declaration",
       "exitCode": 0
     },
     {

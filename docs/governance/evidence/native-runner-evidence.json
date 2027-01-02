@@ -4,8 +4,8 @@
   "evidenceType": "UGONDU_NATIVE_RUNNER_QUALIFICATION_EVIDENCE",
   "authority": "Ujomor Systems Engineering & Governance Authority",
   "organization": "Air Roofers SASU",
-  "generatedAt": "2026-12-19T19:37:06.379Z",
-  "gitHeadSha": "7547700eb774cba071d37731326d3851a60e55d3",
+  "generatedAt": "2027-01-02T08:26:09.918Z",
+  "gitHeadSha": "248beb4f2d2e22291744d2790380082578e75755",
   "verdict": "NATIVE_EXECUTION_VERIFIED_FOR_RECORDED_TARGETS_ONLY",
   "universalClaim": false,
   "tier1NativeRunners": [
@@ -15,9 +15,9 @@
       "classification": "NATIVE_EXECUTION_VERIFIED",
       "record": {
         "recordType": "UGONDU_NATIVE_EXECUTION_RECORD",
-        "gitSha": "7547700eb774cba071d37731326d3851a60e55d3",
-        "startedAt": "2026-12-19T19:30:29.338Z",
-        "finishedAt": "2026-12-19T19:31:46.439Z",
+        "gitSha": "248beb4f2d2e22291744d2790380082578e75755",
+        "startedAt": "2027-01-02T08:21:05.029Z",
+        "finishedAt": "2027-01-02T08:22:31.798Z",
         "host": {
           "platform": "win32",
           "arch": "x64",
@@ -30,32 +30,32 @@
         },
         "ci": null,
         "suite": {
-          "fileCount": 22,
-          "totalTests": 245,
-          "passingTests": 245,
+          "fileCount": 25,
+          "totalTests": 261,
+          "passingTests": 261,
           "failingTests": 0,
           "exitCode": 0,
           "status": "PASSED"
         }
       },
-      "verificationDigestSha256": "248dc27388733ed815ab2cc7fe1a068d3fb995fc7b9ed928d766174d2027b711"
+      "verificationDigestSha256": "46d72c623861e6f3618f24e2772cb3ce5ac633576a852279608af74e6ec68621"
     },
     {
       "target": "linux/amd64",
       "scope": "go-thin-client & governance gates (ubuntu-latest — linux/amd64)",
       "classification": "NATIVE_EXECUTION_VERIFIED",
-      "ciRunId": "50530077332",
+      "ciRunId": "53271354904",
       "ciJob": "Build Go Thin-Client (ubuntu-latest — linux/amd64)",
-      "verificationDigestSha256": "40fd0fca0bdf1b8fc8f83fc67816c9ccaf7342c324318449253c3c4d2c8c492d"
+      "verificationDigestSha256": "3992d5f4b27510af90434ae82871583263d234b79d08339e5c402fdf91010a8e"
     },
     {
       "target": "darwin/arm64",
       "scope": "go-thin-client (go vet, go test, binary --help/version on macOS arm64 runner)",
       "classification": "NATIVE_EXECUTION_VERIFIED_THIN_CLIENT_ONLY",
-      "ciRunId": "50530077332",
+      "ciRunId": "53271354904",
       "ciJob": "Build Go Thin-Client (macos-latest — darwin/arm64)",
       "limitation": "The Node qualification suite was not executed on darwin/arm64; only the Go thin-client was.",
-      "verificationDigestSha256": "003c0d828099f3e7fa3fbb4d7712f01cf11ca43d297f7df5d3365324598b1602"
+      "verificationDigestSha256": "79bfd9697c0e56dcd975112769f3306c7c677d0ee590df5a4e59db5fd57b6e24"
     }
   ],
   "tier2CrossCompiledTargets": [
@@ -114,58 +114,121 @@
   "hostProviders": [
     {
       "provider": "aws",
+      "productScope": "REQUIRED",
+      "qualificationStage": "PRODUCTION_QUALIFIED",
       "matrixStatus": "tested",
       "classification": "PHYSICAL_GATE_VERIFIED",
       "limitation": "Verified via live AWS physical gate execution (eu-west-3); cost and guardrail parameters enforced.",
-      "verificationDigestSha256": "9011496d2c60bcf0a8121e82de0d3a063f1dc246cb6c7aae17ec608a59182229"
+      "verificationDigestSha256": "41d531ffaf338033f943e7a2b63a60f525f544088da24ffae9700902996c649b"
     },
     {
-      "provider": "directadmin",
+      "provider": "windows",
+      "productScope": "REQUIRED",
+      "qualificationStage": "INTEGRATION_TESTED",
       "matrixStatus": "partial",
       "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
       "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
-      "verificationDigestSha256": "bc214a0a8a0bd65be425faa5e4e3380ce2de96d99fda2aa7f4e58a722716c154"
+      "verificationDigestSha256": "526ed06dcf7b2fb72a4fed09cba1545c8ba7160c00121d7f2214ba4111b0c487"
     },
     {
-      "provider": "cpanel",
-      "matrixStatus": "partial",
-      "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
-      "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
-      "verificationDigestSha256": "1353e53e82341f2466ecad87eead19b36556dcf323eefe6f8caf70de89d22db1"
-    },
-    {
-      "provider": "ssh-vps",
-      "matrixStatus": "partial",
-      "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
-      "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
-      "verificationDigestSha256": "b309ef14e6d5aa3286fdf109e1496a9e724b824938d2cfc2ae4a5c0c7279622b"
-    },
-    {
-      "provider": "docker",
+      "provider": "linux",
+      "productScope": "REQUIRED",
+      "qualificationStage": "INTEGRATION_TESTED",
       "matrixStatus": "tested",
       "classification": "CONTAINER_COMPOSE_SPEC_VERIFIED",
       "limitation": "Local container configuration validated via compose spec verification.",
-      "verificationDigestSha256": "024f5f9683f0a108b335734a710e2d2175dc6a683c32a3124422415e53521d94"
+      "verificationDigestSha256": "bb83bd13ac34a34f87d3823dbb587c0edfedef38a78998019048b92a77557e16"
     },
     {
-      "provider": "kubernetes",
+      "provider": "macos",
+      "productScope": "REQUIRED",
+      "qualificationStage": "ADAPTER_IMPLEMENTED",
       "matrixStatus": "partial",
       "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
       "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
-      "verificationDigestSha256": "72ffde9afb15502fcb8b02f3e873783b134243637df48cd6e8b05afb56656c08"
+      "verificationDigestSha256": "efe760c996802c116329737d119a3497d07df7370772b9b4adb3f1c7e9afe588"
     },
     {
       "provider": "gcp",
-      "matrixStatus": "unsupported",
-      "classification": "UNSUPPORTED_FAIL_CLOSED_BY_MATRIX",
-      "verificationDigestSha256": "82f483722a356c7bc84cd0699ee6c1903b69ec55713affa5513655ca26e043b1"
+      "productScope": "REQUIRED",
+      "qualificationStage": "ADAPTER_IMPLEMENTED",
+      "matrixStatus": "partial",
+      "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
+      "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
+      "verificationDigestSha256": "c449763b73f9d4d3d409be738331bbcc74767250a5be33212c925dc8aa78fdd2"
     },
     {
       "provider": "azure",
-      "matrixStatus": "unsupported",
-      "classification": "UNSUPPORTED_FAIL_CLOSED_BY_MATRIX",
-      "verificationDigestSha256": "df517f114a67f9b3f8fe47afb187c8f37993e77db78e844e71ea690ea59b8dff"
+      "productScope": "REQUIRED",
+      "qualificationStage": "ADAPTER_IMPLEMENTED",
+      "matrixStatus": "partial",
+      "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
+      "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
+      "verificationDigestSha256": "bdb77becff78d7e33cdf18e755202c5de60c8c13e805b2235d34e07cc9a0a777"
+    },
+    {
+      "provider": "kubernetes",
+      "productScope": "REQUIRED",
+      "qualificationStage": "ADAPTER_IMPLEMENTED",
+      "matrixStatus": "partial",
+      "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
+      "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
+      "verificationDigestSha256": "11e4dcbf671366924dfc89dda772877a231f32aaebbce8a50aa8a477dde5b372"
+    },
+    {
+      "provider": "docker",
+      "productScope": "REQUIRED",
+      "qualificationStage": "INTEGRATION_TESTED",
+      "matrixStatus": "tested",
+      "classification": "CONTAINER_COMPOSE_SPEC_VERIFIED",
+      "limitation": "Local container configuration validated via compose spec verification.",
+      "verificationDigestSha256": "dac49bb7a630bb36958fcc2fc0d813215866d883b4f4da5ee6fa4d27cf1cd031"
+    },
+    {
+      "provider": "cpanel",
+      "productScope": "REQUIRED",
+      "qualificationStage": "ADAPTER_IMPLEMENTED",
+      "matrixStatus": "partial",
+      "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
+      "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
+      "verificationDigestSha256": "8f16179adc6118b7595ab1a602c040daebb5d2bd4475cc63172916688ae8c02b"
+    },
+    {
+      "provider": "directadmin",
+      "productScope": "REQUIRED",
+      "qualificationStage": "INTEGRATION_TESTED",
+      "matrixStatus": "partial",
+      "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
+      "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
+      "verificationDigestSha256": "bcdd5b30bcb380f80a50cb04ee6c341c1ee6f23c7c29de4a6a465ccaa82bd40f"
+    },
+    {
+      "provider": "ssh-vps",
+      "productScope": "REQUIRED",
+      "qualificationStage": "INTEGRATION_TESTED",
+      "matrixStatus": "tested",
+      "classification": "CONTAINER_COMPOSE_SPEC_VERIFIED",
+      "limitation": "Local container configuration validated via compose spec verification.",
+      "verificationDigestSha256": "f6b2e938ffe52347829258c6cff45bf8ee71573297c3a6079d0f01500dfbf548"
+    },
+    {
+      "provider": "control-panels",
+      "productScope": "REQUIRED",
+      "qualificationStage": "ADAPTER_IMPLEMENTED",
+      "matrixStatus": "partial",
+      "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
+      "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
+      "verificationDigestSha256": "9d498c70e12a953a63c75ece5ea7d0493ea90d7621ae672fb5d64c4a4c183cf3"
+    },
+    {
+      "provider": "on-prem",
+      "productScope": "REQUIRED",
+      "qualificationStage": "ADAPTER_IMPLEMENTED",
+      "matrixStatus": "partial",
+      "classification": "PARTIAL_DISPOSABLE_RECEIPTS_PENDING",
+      "limitation": "Per-operation disposable-infrastructure receipts are pending and not attached.",
+      "verificationDigestSha256": "c78731ccbb9cd1790d637779ceb892a41ac566203767b5b049be83a734fae1f5"
     }
   ],
-  "evidenceDigestSha256": "4186d1d121114506a1184aa6c8c4698f583010dab69fd61257556bed1f5bdcd2"
+  "evidenceDigestSha256": "6f1d427d71556cfd32d899cefd737b0e491ad700fb4f9f7c9501a7e29926d724"
 }
