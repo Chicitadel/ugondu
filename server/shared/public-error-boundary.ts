@@ -23,6 +23,7 @@
 
 import { randomUUID } from 'crypto';
 import { Logger } from './logger';
+import { __t } from './i18n';
 
 const CORRELATION_ID_RE = /^[A-Za-z0-9._:-]{1,64}$/;
 
@@ -171,7 +172,7 @@ export function createPublicExpressErrorHandler(serviceName: string) {
     );
     const classified = classifyPublicHttpError(err, correlationId);
 
-    Logger.error(`[${serviceName}] Unhandled request exception`, {
+    Logger.error(__t('ui.responses.unknown_error'), {
       service: serviceName,
       correlationId,
       statusCode: classified.status,

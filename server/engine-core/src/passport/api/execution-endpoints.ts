@@ -51,7 +51,8 @@ export function setupExecutionEndpoints(router: Router): void {
         data: receipt
       });
     } catch (error) {
-      Logger.warn('[gatekeeper/execute] Execution denied', {
+      Logger.warn(__t('ui.responses.execution_denied_by_gatekeeper'), {
+        route: 'gatekeeper/execute',
         diagnostic: Logger.redact(error instanceof Error ? { message: error.message } : { value: String(error) }),
       });
       res.status(403).json({

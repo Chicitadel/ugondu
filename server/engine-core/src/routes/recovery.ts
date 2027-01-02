@@ -443,7 +443,8 @@ recoveryRouter.post(
                 'ATOMIC_EXECUTION_FAILED',
                 'INDEPENDENT_VERIFICATION_FAILED',
             ]);
-            Logger.error('[recovery/execute] Recovery execution error', {
+            Logger.error(__t('recovery_failed'), {
+                route: 'recovery/execute',
                 code: safeClientCodes.has(rawCode) ? rawCode : 'RECOVERY_INTERNAL_ERROR',
                 diagnostic: Logger.redact({ message: rawCode || String(error) }),
             });

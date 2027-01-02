@@ -63,10 +63,11 @@ function sendGatewayError(
     gateway: InferenceGateway,
     reqBody?: Partial<InferenceRequest>
 ): void {
-    const { Logger, sanitizePublicErrorMessage } = require('@ugondu/shared');
+    const { Logger, __t, sanitizePublicErrorMessage } = require('@ugondu/shared');
     if (err instanceof AiGatewayError) {
         if (err.statusCode >= 500) {
-            Logger.error('[ai-gateway] Upstream or internal inference failure', {
+            Logger.error(__t('ui.responses.unknown_error'), {
+                route: 'ai-gateway',
                 errorCode: err.errorCode,
                 statusCode: err.statusCode,
                 requestId: reqBody?.requestId || 'unknown',
@@ -96,7 +97,8 @@ function sendGatewayError(
         });
         return;
     }
-    Logger.error('[ai-gateway] Unhandled exception', {
+    Logger.error(__t('ui.responses.unknown_error'), {
+        route: 'ai-gateway',
         requestId: reqBody?.requestId || 'unknown',
         correlationId: reqBody?.correlationId || 'unknown',
         diagnostic: gateway.credentialBroker.redactObject({

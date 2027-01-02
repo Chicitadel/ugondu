@@ -534,7 +534,7 @@ app.post('/v1/plugins/:pluginName/execute', requireServiceIdentity(SERVICE_NAME)
             message: __t('plugin_success', pluginName)
         });
     } catch (err: any) {
-        Logger.error('[plugin-manager] Sandbox execution failure', {
+        Logger.error(__t('ui.responses.required_plugin_failed'), {
             plugin: pluginName,
             tenantId,
             diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),

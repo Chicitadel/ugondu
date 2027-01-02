@@ -52,7 +52,8 @@ export function setupPassportEndpoints(router: Router): void {
         data: passport
       });
     } catch (error) {
-      Logger.warn('[passport/compile] Invalid passport compile payload', {
+      Logger.warn(__t('ui.responses.unknown_error'), {
+        route: 'passport/compile',
         diagnostic: Logger.redact(error instanceof Error ? { message: error.message } : { value: String(error) }),
       });
       res.status(400).json({
@@ -79,7 +80,8 @@ export function setupPassportEndpoints(router: Router): void {
         data: passport
       });
     } catch (error) {
-      Logger.error('[passport/inspect] Passport inspection failed', {
+      Logger.error(__t('ui.responses.unknown_error'), {
+        route: 'passport/inspect',
         diagnostic: Logger.redact(error instanceof Error ? { message: error.message } : { value: String(error) }),
       });
       res.status(500).json({

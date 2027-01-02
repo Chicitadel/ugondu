@@ -475,7 +475,7 @@ export function createDeployRouter(
         leaseManager.releaseLease(executionId, 'engine-core', lease.leaseId);
       }
     } catch (err: unknown) {
-      Logger.error('[deploy/resolve] Unhandled exception', { diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }) });
+      Logger.error(__t('ui.responses.unknown_error'), { route: 'deploy/resolve', diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }) });
       res.status(500).json({ error: 'INTERNAL_ERROR', message: 'An unexpected internal error occurred.' });
     }
   });

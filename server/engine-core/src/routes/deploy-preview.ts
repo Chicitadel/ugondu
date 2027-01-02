@@ -271,7 +271,8 @@ export function createPreviewHandler(
 
       res.status(200).json(responsePayload);
     } catch (err: unknown) {
-      Logger.error('[deploy/preview] Unhandled exception', {
+      Logger.error(__t('ui.responses.unknown_error'), {
+        route: 'deploy/preview',
         diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
       });
       res.status(500).json({

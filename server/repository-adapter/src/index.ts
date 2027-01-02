@@ -191,7 +191,8 @@ export function createRepositoryAdapterApp(
                 correlationId: req.correlationId
             });
         } catch (err: unknown) {
-            Logger.error('[repository-adapter] Readiness check exception', {
+            Logger.error(__t('ui.responses.health_evidence_not_healthy'), {
+                route: 'health/ready',
                 correlationId: req.correlationId,
                 diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
             });
@@ -295,7 +296,8 @@ export function createRepositoryAdapterApp(
                 });
                 return;
             }
-            Logger.warn('[repository-adapter] Repository URL resolution failed', {
+            Logger.warn(__t('ui.responses.unknown_error'), {
+                route: 'repository/resolve',
                 correlationId: req.correlationId,
                 diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
             });
@@ -358,7 +360,8 @@ export function createRepositoryAdapterApp(
                 });
                 return;
             }
-            Logger.warn('[repository-adapter] Credential validation failed', {
+            Logger.warn(__t('ui.responses.unknown_error'), {
+                route: 'repository/validate-credentials',
                 correlationId: req.correlationId,
                 diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
             });
@@ -405,7 +408,8 @@ export function createRepositoryAdapterApp(
                 });
                 return;
             }
-            Logger.warn('[repository-adapter] Metadata resolution failed', {
+            Logger.warn(__t('ui.responses.unknown_error'), {
+                route: 'repository/metadata',
                 correlationId: req.correlationId,
                 diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
             });
@@ -453,7 +457,8 @@ export function createRepositoryAdapterApp(
                 });
                 return;
             }
-            Logger.warn('[repository-adapter] Refs listing failed', {
+            Logger.warn(__t('ui.responses.unknown_error'), {
+                route: 'repository/refs',
                 correlationId: req.correlationId,
                 diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
             });
@@ -516,7 +521,8 @@ export function createRepositoryAdapterApp(
                 });
                 return;
             }
-            Logger.warn('[repository-adapter] Source fetch failed', {
+            Logger.warn(__t('ui.responses.unknown_error'), {
+                route: 'repository/fetch',
                 correlationId: req.correlationId,
                 diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
             });
