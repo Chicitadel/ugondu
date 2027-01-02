@@ -1,50 +1,48 @@
-# Governance change-impact record — Chicitadel/ugondu Stage 1 Re-Audit Reconciliation & AR-GOV-UGSP-001 Evidence Freshness Alignment
+# Governance change-impact record — Chicitadel/ugondu Stage 2 Candidate-Bound Evidence Refresh (`7d86807e`)
 
 ## Change identity and objective
 
-- Change-ID: `AR-UGONDU-REAUDIT-RECON-2027-01-02`
-- Base-Commit: `cf536602aa971cb1c2c9b567dd12dfd0e71c73a1`
-- Candidate-Branch: `cor/ugondu-reaudit-reconciliation-2027-01-02`
-- Prior Merged Baseline Record: PR #122 (`f3a2ca3c`, canonical `v1.8.0` / `AR-GOV-REV-001` / `AR-GOV-UGSP-001` rollout) received substantive independent approval from `@OlimpusCoder` and merged to `main` at `cf536602aa971cb1c2c9b567dd12dfd0e71c73a1`.
+- Change-ID: `AR-UGONDU-STAGE2-EVIDENCE-7D86807E-2027-01-02`
+- Base-Commit: `7d86807eb0ca0de6fd29b6fc074818f06b93bcd6`
+- Candidate-Branch: `cor/wave-b-evidence-7d86807e`
+- Prior Merged Baseline Record: Stage 1 PR #123 (`fb8d283c`) passed 5/5 exact-head workflows, received substantive independent `AR-GOV-REV-001` approval from `@OlimpusCoder`, and merged to `main` at `7d86807eb0ca0de6fd29b6fc074818f06b93bcd6` (alongside companion `Chicitadel/airroofers.eu` PR #112 merged at `f1feb3ea`).
 - Repository: `Chicitadel/ugondu` (`main`)
-- Objective: Reconcile `docs/cor/UGONDU_RELEASE_REAUDIT_2026-12-31.md` with verified Waves A–C completion (`60eee24d`), PR #122 advancement (`cf536602`), live `support.airroofers.eu/docs/ugondu/changelog/` remediation (companion `Chicitadel/airroofers.eu` PR #112), and full disposition of all 53 closed legacy PRs (`#2`–`#116`); align `scripts/governance/evidence-freshness.mjs` with `AR-GOV-UGSP-001` so Stage 2 candidate-bound evidence PRs can update `.governance/change-control/CHANGE-IMPACT.md` without failing candidate-binding verification.
+- Objective: Refresh and cryptographically bind all four candidate-bound evidence artifacts (`live_ai_canary_receipt.json`, `ai_model_qualification_report.json`, `native-runner-evidence.json`, and `evidence-manifest.json`) to exact `main` candidate `7d86807eb0ca0de6fd29b6fc074818f06b93bcd6` with zero application source, config, script, or workflow changes.
 
 ## Baseline and reuse analysis
 
-- Reuses existing two-stage candidate-bound verification architecture in `scripts/governance/evidence-freshness.mjs` and `scripts/governance/verify-evidence-freshness.mjs` instead of rewriting or bypassing `verify_change_preservation.py`.
-- Preserves `EVIDENCE_ONLY_PREFIXES` intact (`docs/governance/evidence/`, `docs/security/evidence/`, `docs/audit/`, `docs/audits/`, `docs/qualification/`) and adds only a single exact audit-record allowlist entry `EVIDENCE_ONLY_EXACT_PATHS = ['.governance/change-control/CHANGE-IMPACT.md']`.
-- Preserves all application runtime code, server APIs, CLI binaries, policy packs, workflows, and existing qualification tests untouched.
+- Reuses Ugondu's established two-stage `CANDIDATE_PLUS_EVIDENCE_ONLY_DESCENDANT` sealing protocol (`generate-native-runner-evidence.mjs`, `generate-evidence-manifest.mjs`, `verify-evidence-freshness.mjs`) and the `EVIDENCE_ONLY_EXACT_PATHS` `AR-GOV-UGSP-001` alignment merged in PR #123 (`7d86807e`).
+- Preserves all 7 evidence-manifest entries (including `config/qualification/target-matrix.json`, `UGONDU_UI_UX_PHYSICAL_DEVICE_SCORECARD_2026-12-19.md`, `commercial-federation-paid-refund-receipt.json`, and `admin_portal_provisioning_receipt.json`) and zero unproven claims.
+- Zero runtime code, APIs, schemas, tests, or CI workflows are modified.
 
 ## Behaviour and interface preservation
 
-- All existing 27 evidence-freshness tests (`FRESH-001`..`FRESH-027`) continue passing with zero assertion removal or relaxation; new regression test `FRESH-028` proves that `.governance/change-control/CHANGE-IMPACT.md` is permitted post-candidate while all other `.governance/*` paths (such as `.governance/policies/no-production-stubs.yml`, `.governance/platform/*`, `.governance/state/*`, and arbitrary files in `.governance/change-control/`) remain strictly rejected with `Stale evidence`.
-- Triggered high-risk and governance control paths covered by this change:
-  - `scripts/governance/evidence-freshness.mjs`
-  - `tests/qualification/evidence-freshness-change-impact.test.js`
-  - `docs/cor/UGONDU_RELEASE_REAUDIT_2026-12-31.md`
+- Runtime behaviour, contracts, APIs, CLI binaries, and test suites remain 100% identical to candidate `7d86807eb0ca0de6fd29b6fc074818f06b93bcd6`.
+- Only the four candidate-bound evidence artifacts and this mandatory `AR-GOV-UGSP-001` change-impact record are modified between `7d86807eb0ca0de6fd29b6fc074818f06b93bcd6` and release HEAD.
+- Triggered high-risk and security-evidence paths covered by this change:
+  - `docs/security/evidence/live_ai_canary_receipt.json`
+  - `docs/security/evidence/ai_model_qualification_report.json`
+  - `docs/governance/evidence/native-runner-evidence.json`
+  - `docs/governance/evidence/evidence-manifest.json`
 
 ## Rationale for replacement or large change
 
-- After PR #122 merged `AR-GOV-UGSP-001` (`verify_change_preservation.py`) into `main`, any Stage 2 evidence-only PR updating `docs/security/evidence/live_ai_canary_receipt.json` or `docs/security/evidence/ai_model_qualification_report.json` matches the `/security/` control-path marker and must update `.governance/change-control/CHANGE-IMPACT.md` to pass the required `governance-preflight` check.
-- Without explicitly allowing the exact `.governance/change-control/CHANGE-IMPACT.md` audit record in `scripts/governance/evidence-freshness.mjs`, Stage 2 evidence-only PRs would deadlock between `governance-preflight` and `verify-evidence-freshness.mjs`.
-- Reconciling `docs/cor/UGONDU_RELEASE_REAUDIT_2026-12-31.md` in Stage 1 ensures the subsequent Stage 2 evidence-only PR seals the exact final `main` candidate without any post-evidence documentation drift.
+- Merging PR #122 (`cf536602`) and Stage 1 PR #123 (`7d86807e`) advanced `main` beyond the previously KMS-signed candidate `60eee24d`, invalidating the prior `evidence-manifest.json` bound to `248beb4f`.
+- Fresh candidate-bound evidence bound to `7d86807eb0ca0de6fd29b6fc074818f06b93bcd6` is strictly required before dispatching Stage 3 protected AWS physical qualification and AWS KMS COR signing (`cor.yml` with `run_aws_physical_qualification=true`) on the resulting `main` SHA.
 
 ## Verification and regression evidence
 
-- Local verification executed on `cor/ugondu-reaudit-reconciliation-2027-01-02`:
-  - `node --test tests/qualification/evidence-freshness.test.js` (`27/27 PASS`) and `node --test tests/qualification/evidence-freshness-change-impact.test.js` (`1/1 PASS`, `FRESH-028` fail-closed regression coverage for `.governance/*`, keeping all modified/created files well within the 500 LOC limit enforced by `validate-repository.mjs`).
-  - `node scripts/governance/validate-repository.mjs`: `PASS` (`0` violations).
-  - `npm run verify:attribution`: `PASS` (`0` prohibited phrases).
-  - `node scripts/governance/verify-tokenization-t03.mjs`: `PASS` (`0` raw-string violations).
-  - `verify_execution_governance.py --workspace` and `verify_change_preservation.py --base-ref origin/main`: `PASS`.
-- Full exact-head GitHub Actions PR workflows (`Ugondu CI`, `CI/CD Pipeline`, `Universal Governance Enforcement`, `COR Certification`, `Deployment Manifest Qualification`) must pass prior to merge.
+- Exact-candidate live AI canary run `53346069229` on `7d86807e`: `PASS` (`HTTP 200` discovery & execution, `LIVE_SOVEREIGN`, 30 discovered / 14 qualified & active / 16 disabled / 0 pending).
+- Exact-candidate `Ugondu CI/CD Pipeline` run `53346068936` on `7d86807e`: `PASS` (`linux/amd64` + `darwin/arm64` native thin-client runs verified).
+- Local `npm run build` + `capture-native-run.mjs` on `7d86807e` (`win32/x64`): `262/262 PASSED` (`0` failures).
+- Local `verify-evidence-freshness.mjs`, `validate-repository.mjs`, `verify:attribution`, and `verify_change_preservation.py --base-ref origin/main`: `PASS`.
 
 ## Rollback and residual risk
 
-- Rollback: revert this single Stage 1 pull request via standard Git revert; zero production services, credentials, database schemas, or deployed artifacts are modified.
-- Residual risk: current `main` remains `NOT YET COR CERTIFIED` until this PR merges and Stage 2 (fresh candidate-bound evidence PR) + Stage 3 (protected AWS physical qualification, AWS KMS COR signing, Docker, and live `FED-007` federation on the exact resulting `main` SHA) complete.
+- Rollback: revert this evidence-only PR via standard Git revert; no runtime services, deployments, or credentials are changed.
+- Residual risk: current `main` remains `NOT YET COR CERTIFIED` until this PR merges and Stage 3 (`cor.yml` AWS physical qualification + AWS KMS signing of `FINAL_COR_BUNDLE.json` + `ci.yml` Docker & live `FED-007`) completes on the resulting `main` SHA, and external Waves D–E gates remain explicitly tracked.
 
 ## Independent review
 
-- Prior PR #122 (`cf536602aa971cb1c2c9b567dd12dfd0e71c73a1`): `APPROVED` by `@OlimpusCoder` and merged on `2027-01-02`.
-- Current Stage 1 PR (`cor/ugondu-reaudit-reconciliation-2027-01-02`): `PENDING` — substantive independent review by `@OlimpusCoder` (`>= 40` char body + `AR-GOV-REV-001` exact-head verification) is required prior to merge.
+- Prior Stage 1 PR #123 (`7d86807eb0ca0de6fd29b6fc074818f06b93bcd6`): `APPROVED` by `@OlimpusCoder` and merged on `2027-01-02`.
+- Current Stage 2 PR (`cor/wave-b-evidence-7d86807e`): `PENDING` — substantive independent review by `@OlimpusCoder` (`>= 40` char body + `AR-GOV-REV-001` exact-head verification) is required prior to merge.
