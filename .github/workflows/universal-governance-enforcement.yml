@@ -18,9 +18,57 @@ concurrency:
 
 jobs:
   governance-preflight:
-    uses: Chicitadel/airroofers.eu/.github/workflows/reusable-governance-gate.yml@f321cd6e07b675e4bdc96e53aa3bbb964cefae53 # master
-    with:
-      base_ref: main
-      run_preservation_check: true
-    secrets:
+    name: governance-preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
       AIRROOFERS_GOVERNANCE_TOKEN: ${{ secrets.AIRROOFERS_GOVERNANCE_TOKEN }}
+    steps:
+      - name: Checkout ugondu with full history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Checkout central governance authority (read-only)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: Chicitadel/airroofers.eu
+          ref: f321cd6e07b675e4bdc96e53aa3bbb964cefae53
+          path: .airroofers-governance-authority
+          token: ${{ secrets.AIRROOFERS_GOVERNANCE_TOKEN }}
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Verify ugondu adapter against live canonical central governance
+        run: |
+          mkdir -p artifacts/governance
+          python3 .airroofers-governance-authority/scripts/ci/verify_execution_governance.py \
+            --root "${GITHUB_WORKSPACE}" --workspace --json > artifacts/governance/caller-preflight.json
+          cat artifacts/governance/caller-preflight.json
+      - name: Enforce source-preservation, anti-bypass, and weakened-test diff gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            git fetch origin main
+            python3 .airroofers-governance-authority/scripts/ci/verify_change_preservation.py \
+              --root "${GITHUB_WORKSPACE}" --base-ref origin/main --json > artifacts/governance/change-preservation.json
+          elif [ "${EVENT_NAME}" = "push" ] && [ -n "${PUSH_BEFORE}" ] && [ "${PUSH_BEFORE}" != "0000000000000000000000000000000000000000" ]; then
+            python3 .airroofers-governance-authority/scripts/ci/verify_change_preservation.py \
+              --root "${GITHUB_WORKSPACE}" --commit-range "${PUSH_BEFORE}..${PUSH_AFTER}" --json > artifacts/governance/change-preservation.json
+          else
+            git fetch origin main
+            python3 .airroofers-governance-authority/scripts/ci/verify_change_preservation.py \
+              --root "${GITHUB_WORKSPACE}" --base-ref origin/main --json > artifacts/governance/change-preservation.json
+          fi
+          cat artifacts/governance/change-preservation.json
+      - name: Upload governance verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: caller-governance-evidence-${{ github.sha }}
+          path: artifacts/governance/
+          if-no-files-found: warn
+          retention-days: 90
