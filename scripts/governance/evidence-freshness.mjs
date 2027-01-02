@@ -53,6 +53,13 @@ export const EVIDENCE_ONLY_PREFIXES = [
   'docs/qualification/',
 ];
 
+// Exact governance change-control audit record required by AR-GOV-UGSP-001
+// whenever an evidence-only PR updates docs/security/evidence/* receipts.
+// All other .governance/* paths remain strictly prohibited post-candidate.
+export const EVIDENCE_ONLY_EXACT_PATHS = [
+  '.governance/change-control/CHANGE-IMPACT.md',
+];
+
 const SHA_RE = /^[0-9a-f]{40}$/;
 
 function git(root, args) {
@@ -61,7 +68,10 @@ function git(root, args) {
 
 export function isEvidenceOnlyPath(rel) {
   const posix = rel.split('\\').join('/');
-  return EVIDENCE_ONLY_PREFIXES.some((p) => posix.startsWith(p));
+  return (
+    EVIDENCE_ONLY_PREFIXES.some((p) => posix.startsWith(p)) ||
+    EVIDENCE_ONLY_EXACT_PATHS.includes(posix)
+  );
 }
 
 /**
