@@ -125,20 +125,44 @@ describe('Centralized Release Governance, Updater, UAN, Pricing & 5-Stage Univer
     expect(controlPanels?.secureFallbackWorkflow).toBe('panel-restricted-ssh-signed-package-swap');
   });
 
-  it('provides centralized AeroBill edition pricing with duplicate-subscription guard and related Air Roofers discovery', () => {
+  it('adapts plain-language UAN notifications and changelog across all 12 supported locales', () => {
+    const locales = ['en', 'fr', 'de', 'es', 'it', 'ar', 'pt', 'nl', 'ja', 'ko', 'zh', 'hi'];
+    const enTitle = getPlainLanguageChangelogHighlights('en')[0].title;
+    for (const loc of locales) {
+      const bundle = buildUanNotificationBundle({
+        installedVersion: '1.0.0',
+        latestVersion: '1.0.1',
+        locale: loc,
+      });
+      expect(bundle.locale).toBe(loc);
+      expect(bundle.channels.email.highlights.length).toBeGreaterThanOrEqual(4);
+      if (loc !== 'en') {
+        expect(bundle.channels.email.highlights[0].title).not.toBe(enTitle);
+      }
+    }
+  });
+
+  it('provides zero-hardcoded-price canonical 5-edition metadata and public related Air Roofers discovery without internal billing/licensing leaks', () => {
     const editions = getCentralizedEditionPricingMatrix();
-    expect(editions.map((e) => e.editionId)).toEqual(['free', 'starter', 'pro', 'team', 'enterprise']);
+    expect(editions.map((e) => e.editionId)).toEqual(['community', 'professional', 'business', 'enterprise', 'sovereign']);
+    const editionsRaw = JSON.stringify(editions);
+    expect(editionsRaw).not.toMatch(/billing\.airroofers\.eu|license\.airroofers\.eu|admin\.airroofers\.eu|aerobill|mandatag|referencePriceEur/i);
     for (const ed of editions) {
-      expect(ed.serverAuthorityUrl).toBe('https://billing.airroofers.eu/api/v1/catalog?product=ugondu');
+      expect(ed.priceSource).toBe('server-authoritative');
+      expect(ed.pricingEndpoint).toBe('https://ugondu.airroofers.eu/api/pricing.php');
+      expect(ed.checkoutEndpoint).toContain('https://ugondu.airroofers.eu/api/checkout.php?edition=');
       expect(ed.preventDuplicateActiveSubscription).toBe(true);
       expect(ed.activeSubscriberPolicy).toBe('EXTEND_OR_UPGRADE_ONLY');
     }
 
     const related = getRelatedAirRoofersProducts();
-    expect(related.length).toBeGreaterThanOrEqual(8);
+    expect(related.length).toBeGreaterThanOrEqual(6);
     expect(related.map((p) => p.slug)).toEqual(
-      expect.arrayContaining(['akpati', 'nein', 'dumcholu', 'wazobiakey', 'azerty-plus', 'ukwuanikey', 'mandatag', 'aerobill'])
+      expect.arrayContaining(['akpati', 'nein', 'dumcholu', 'wazobiakey', 'azerty-plus', 'ukwuanikey'])
     );
     expect(related.map((p) => p.slug)).not.toContain('ugondu');
+    expect(related.map((p) => p.slug)).not.toContain('mandatag');
+    expect(related.map((p) => p.slug)).not.toContain('aerobill');
+    expect(JSON.stringify(related)).not.toMatch(/billing\.airroofers\.eu|license\.airroofers\.eu|aerobill|mandatag/i);
   });
 });

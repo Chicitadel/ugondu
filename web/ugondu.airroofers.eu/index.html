@@ -999,9 +999,10 @@
         .then(function (reg) {
           var arr = (reg && Array.isArray(reg.products)) ? reg.products : (Array.isArray(reg) ? reg : null);
           if (!arr) return;
+          var publicSlugs = { akpati: 1, nein: 1, dumcholu: 1, wazobiakey: 1, 'azerty-plus': 1, ukwuanikey: 1 };
           var mapped = arr.filter(function (p) {
             var slug = String(p.slug || p.code || '').toLowerCase();
-            return slug && slug !== 'ugondu' && p.public_release !== false;
+            return Boolean(publicSlugs[slug]) && p.public_release !== false;
           }).slice(0, 8).map(function (p) {
             return {
               slug: p.slug || p.code,

@@ -254,3 +254,21 @@ test('EXC-004: all five compiled Express microservices emit server-generated ERR
     else process.env.UGONDU_RECIPE_PRIVATE_KEY = prevRecipeKey;
   }
 });
+
+test('EXC-005: public governance pricing, related-products, and web behavior-config never expose hardcoded prices or internal billing/licensing authorities (UG-SEC-NEW-003)', () => {
+  const editions = SHARED.getCentralizedEditionPricingMatrix();
+  const related = SHARED.getRelatedAirRoofersProducts();
+  const behaviorConfig = fs.readFileSync(
+    path.join(ROOT, 'web/ugondu.airroofers.eu/behavior-config.json'),
+    'utf8'
+  );
+  const forbiddenRe = /billing\.airroofers\.eu|license\.airroofers\.eu|admin\.airroofers\.eu|aerobill|mandatag|referencePriceEur/i;
+
+  assert.deepEqual(
+    editions.map((e) => e.editionId),
+    ['community', 'professional', 'business', 'enterprise', 'sovereign']
+  );
+  assert.doesNotMatch(JSON.stringify(editions), forbiddenRe, 'editions-pricing must not leak internal billing authorities or hardcoded prices');
+  assert.doesNotMatch(JSON.stringify(related), forbiddenRe, 'related-products must not expose internal billing/licensing engines');
+  assert.doesNotMatch(behaviorConfig, forbiddenRe, 'behavior-config.json must not expose internal admin/billing endpoints');
+});

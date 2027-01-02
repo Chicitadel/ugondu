@@ -13,7 +13,8 @@
   "currentPublishedRelease": "1.0.0",
   "minimumSupportedVersion": "1.0.0",
   "showRelatedProductsDiscovery": true,
-  "remoteConfigAuthorityUrl": "https://admin.airroofers.eu/api/v1/remote-config?product=ugondu",
-  "pricingAuthorityUrl": "https://billing.airroofers.eu/api/v1/catalog?product=ugondu",
+  "pricingEndpoint": "/api/pricing.php",
+  "checkoutEndpoint": "/api/checkout.php",
+  "changelogEndpoint": "/changelog.json",
   "discoveryAuthorityUrl": "https://products.airroofers.eu/products.json"
 }

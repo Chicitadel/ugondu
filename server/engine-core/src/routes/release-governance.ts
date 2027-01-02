@@ -27,6 +27,7 @@ import {
   buildUanNotificationBundle,
   deriveAuthoritativeSupportMatrix,
   evaluateClientUpdatePolicy,
+  generatePublicErrorReference,
   getCentralizedEditionPricingMatrix,
   getPlainLanguageChangelogHighlights,
   getRelatedAirRoofersProducts,
@@ -39,6 +40,18 @@ import {
 
 export const releaseGovernanceRouter = Router();
 
+function sendGovernanceError(res: Response, status: number, error: string, message: string): void {
+  const reference = generatePublicErrorReference();
+  res.removeHeader('x-correlation-id');
+  res.removeHeader('X-Correlation-ID');
+  res.removeHeader('x-request-id');
+  res.removeHeader('X-Request-ID');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Error-Reference', reference);
+  res.status(status).json({ error, message, reference });
+}
+
 releaseGovernanceRouter.get('/update-manifest', (req: Request, res: Response) => {
   try {
     const installedVersion = String(req.query['clientVersion'] || '1.0.0');
@@ -49,7 +62,7 @@ releaseGovernanceRouter.get('/update-manifest', (req: Request, res: Response) =>
     });
     res.status(200).json(decision);
   } catch {
-    res.status(400).json({ error: 'INVALID_CLIENT_VERSION' });
+    sendGovernanceError(res, 400, 'INVALID_CLIENT_VERSION', 'Invalid client version format.');
   }
 });
 
@@ -60,7 +73,7 @@ releaseGovernanceRouter.get('/uan-notifications', (req: Request, res: Response) 
     const bundle = buildUanNotificationBundle({ installedVersion, locale });
     res.status(200).json(bundle);
   } catch {
-    res.status(400).json({ error: 'INVALID_NOTIFICATION_REQUEST' });
+    sendGovernanceError(res, 400, 'INVALID_NOTIFICATION_REQUEST', 'Invalid notification query parameters.');
   }
 });
 
@@ -70,9 +83,11 @@ releaseGovernanceRouter.get('/capability-matrix', (_req: Request, res: Response)
 });
 
 releaseGovernanceRouter.get('/editions-pricing', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({
     productId: 'prod_ugondu',
-    pricingAuthority: 'https://billing.airroofers.eu/api/v1/catalog?product=ugondu',
+    priceSource: 'server-authoritative',
+    pricingEndpoint: 'https://ugondu.airroofers.eu/api/pricing.php',
     editions: getCentralizedEditionPricingMatrix(),
   });
 });
@@ -129,6 +144,6 @@ releaseGovernanceRouter.post('/negotiate-capabilities', (req: Request, res: Resp
     res.status(200).json(plan);
   } catch (err: unknown) {
     const code = err instanceof UniversalExecutionError ? err.code : 'INVALID_CAPABILITY_NEGOTIATION_REQUEST';
-    res.status(400).json({ error: code });
+    sendGovernanceError(res, 400, code, 'Invalid capability negotiation request.');
   }
 });
