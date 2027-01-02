@@ -39,6 +39,7 @@ export * from './identity';
 export * from './actions';
 export * from './packs';
 export * from './errors';
+export * from './public-error-boundary';
 export * from './trust_registry';
 export * from './health-contract';
 export * from './telemetry-context';

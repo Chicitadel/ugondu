@@ -36,6 +36,8 @@ import {
   __t,
   globalTrustRegistry,
   createHealthAndMetadataRouter,
+  createPublicExpressErrorHandler,
+  createPublicNotFoundHandler,
   telemetryContextMiddleware,
   ProductRegistry,
 } from '@ugondu/shared';
@@ -428,15 +430,9 @@ app.use('/v1/deploy',    passportGuardMiddleware, createDeployRouter(keyState, B
 app.use('/v1/recovery',  recoveryRouter);
 app.use('/v1/ai',        aiRouter);
 
-// ─── Error Handler ───────────────────────────────────────────────────────────
-app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  const message = err instanceof Error ? err.message : String(err);
-  if (message.includes('cors_policy_violation') || message.includes('CORS')) {
-    res.status(403).json({ error: 'CORS_POLICY_VIOLATION', message });
-    return;
-  }
-  res.status(500).json({ error: 'INTERNAL_ERROR', message });
-});
+// ─── 404 & Error Boundary (AR-STD-EXC-001) ───────────────────────────────────
+app.use(createPublicNotFoundHandler());
+app.use(createPublicExpressErrorHandler('engine-core'));
 
 // ─── Server ──────────────────────────────────────────────────────────────────
 const PORT = process.env['PORT'] ?? ProductRegistry.getServiceConfig('engine_core').port;

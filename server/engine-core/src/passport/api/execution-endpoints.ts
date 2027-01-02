@@ -32,7 +32,7 @@
  ******************************************************************************/
 
 // @ts-ignore
-import { __t } from '@ugondu/shared';
+import { __t, Logger } from '@ugondu/shared';
 import { Router, Request, Response } from 'express';
 import { GatekeeperService } from '../gatekeeper/gatekeeper-service';
 
@@ -51,9 +51,12 @@ export function setupExecutionEndpoints(router: Router): void {
         data: receipt
       });
     } catch (error) {
+      Logger.warn('[gatekeeper/execute] Execution denied', {
+        diagnostic: Logger.redact(error instanceof Error ? { message: error.message } : { value: String(error) }),
+      });
       res.status(403).json({
         success: false,
-        error: error instanceof Error ? error.message: __t('ui.responses.execution_denied_by_gatekeeper')
+        error: __t('ui.responses.execution_denied_by_gatekeeper')
       });
     }
   });

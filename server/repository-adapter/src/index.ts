@@ -191,12 +191,13 @@ export function createRepositoryAdapterApp(
                 correlationId: req.correlationId
             });
         } catch (err: unknown) {
-            const msg = err instanceof Error ? err.message : String(err);
+            Logger.error('[repository-adapter] Readiness check exception', {
+                correlationId: req.correlationId,
+                diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
+            });
             res.status(503).json({
                 status: 'not_ready',
-                service: 'repository-adapter',
                 ready: false,
-                error: msg,
                 correlationId: req.correlationId
             });
         }
@@ -284,18 +285,22 @@ export function createRepositoryAdapterApp(
                 correlationId: req.correlationId
             });
         } catch (err: unknown) {
+            const { sanitizePublicErrorMessage } = require('@ugondu/shared');
             if (err instanceof RepositoryUrlValidationError) {
                 Logger.warn(err.message, { code: err.code, correlationId: req.correlationId });
                 res.status(err.statusCode).json({
-                    error: err.message,
+                    error: sanitizePublicErrorMessage(err.message, 'Invalid repository URL.'),
                     code: err.code,
                     correlationId: req.correlationId
                 });
                 return;
             }
-            const msg = err instanceof Error ? err.message : String(err);
+            Logger.warn('[repository-adapter] Repository URL resolution failed', {
+                correlationId: req.correlationId,
+                diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
+            });
             res.status(400).json({
-                error: msg,
+                error: 'Invalid repository URL.',
                 code: 'INVALID_REPOSITORY_URL',
                 correlationId: req.correlationId
             });
@@ -343,19 +348,23 @@ export function createRepositoryAdapterApp(
                 correlationId: req.correlationId
             });
         } catch (err: unknown) {
+            const { sanitizePublicErrorMessage } = require('@ugondu/shared');
             if (err instanceof RepositoryUrlValidationError) {
                 res.status(err.statusCode).json({
                     valid: false,
-                    error: err.message,
+                    error: sanitizePublicErrorMessage(err.message, 'Invalid repository URL.'),
                     code: err.code,
                     correlationId: req.correlationId
                 });
                 return;
             }
-            const msg = err instanceof Error ? err.message : String(err);
+            Logger.warn('[repository-adapter] Credential validation failed', {
+                correlationId: req.correlationId,
+                diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
+            });
             res.status(400).json({
                 valid: false,
-                error: msg,
+                error: 'Repository credential validation failed.',
                 code: 'CREDENTIAL_VALIDATION_FAILED',
                 correlationId: req.correlationId
             });
@@ -387,17 +396,21 @@ export function createRepositoryAdapterApp(
                 correlationId: req.correlationId
             });
         } catch (err: unknown) {
+            const { sanitizePublicErrorMessage } = require('@ugondu/shared');
             if (err instanceof RepositoryUrlValidationError) {
                 res.status(err.statusCode).json({
-                    error: err.message,
+                    error: sanitizePublicErrorMessage(err.message, 'Invalid repository URL.'),
                     code: err.code,
                     correlationId: req.correlationId
                 });
                 return;
             }
-            const msg = err instanceof Error ? err.message : String(err);
+            Logger.warn('[repository-adapter] Metadata resolution failed', {
+                correlationId: req.correlationId,
+                diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
+            });
             res.status(400).json({
-                error: msg,
+                error: 'Repository metadata resolution failed.',
                 code: 'METADATA_RESOLUTION_FAILED',
                 correlationId: req.correlationId
             });
@@ -431,17 +444,21 @@ export function createRepositoryAdapterApp(
                 correlationId: req.correlationId
             });
         } catch (err: unknown) {
+            const { sanitizePublicErrorMessage } = require('@ugondu/shared');
             if (err instanceof RepositoryUrlValidationError) {
                 res.status(err.statusCode).json({
-                    error: err.message,
+                    error: sanitizePublicErrorMessage(err.message, 'Invalid repository URL.'),
                     code: err.code,
                     correlationId: req.correlationId
                 });
                 return;
             }
-            const msg = err instanceof Error ? err.message : String(err);
+            Logger.warn('[repository-adapter] Refs listing failed', {
+                correlationId: req.correlationId,
+                diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
+            });
             res.status(400).json({
-                error: msg,
+                error: 'Repository reference listing failed.',
                 code: 'REFS_LISTING_FAILED',
                 correlationId: req.correlationId
             });
@@ -490,22 +507,29 @@ export function createRepositoryAdapterApp(
                 correlationId: req.correlationId
             });
         } catch (err: unknown) {
+            const { sanitizePublicErrorMessage } = require('@ugondu/shared');
             if (err instanceof RepositoryUrlValidationError) {
                 res.status(err.statusCode).json({
-                    error: err.message,
+                    error: sanitizePublicErrorMessage(err.message, 'Invalid repository URL.'),
                     code: err.code,
                     correlationId: req.correlationId
                 });
                 return;
             }
-            const msg = err instanceof Error ? err.message : String(err);
+            Logger.warn('[repository-adapter] Source fetch failed', {
+                correlationId: req.correlationId,
+                diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
+            });
             res.status(400).json({
-                error: msg,
+                error: 'Repository source fetch failed.',
                 code: 'SOURCE_FETCH_FAILED',
                 correlationId: req.correlationId
             });
         }
     });
+
+    const { createPublicExpressErrorHandler } = require('@ugondu/shared');
+    app.use(createPublicExpressErrorHandler('repository-adapter'));
 
     return app;
 }

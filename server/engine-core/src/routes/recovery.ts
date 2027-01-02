@@ -22,7 +22,7 @@
  * Copyright (c) 2026 Air Roofers. All Rights Reserved.
  ******************************************************************************/
 
-import { __t } from '@ugondu/shared';
+import { __t, Logger } from '@ugondu/shared';
 import { RepairPlan } from '../deise/engine/repair-engine';
 import express, { Router } from 'express';
 import canonicalize from 'canonicalize';
@@ -429,9 +429,29 @@ recoveryRouter.post(
 
             return res.json(result);
         } catch (error: any) {
-            return res.status(500).json({
+            const rawCode = typeof error?.message === 'string' ? error.message.trim() : '';
+            const safeClientCodes = new Set([
+                'INVALID_RECOVERY_INTENT',
+                'INVALID_AUTHORIZED_ACTIONS',
+                'EMPTY_EXECUTION_PLAN',
+                'EXPECTED_REVISION_REQUIRED_FOR_RESUME',
+                'INTENT_CRYPTOGRAPHIC_BINDING_MISMATCH',
+                'TRANSACTION_ALREADY_COMPLETE',
+                'RECOVERY_PLAN_MISSING',
+                'TRANSACTION_PLAN_BINDING_BROKEN',
+                'UNAUTHORIZED',
+                'ATOMIC_EXECUTION_FAILED',
+                'INDEPENDENT_VERIFICATION_FAILED',
+            ]);
+            Logger.error('[recovery/execute] Recovery execution error', {
+                code: safeClientCodes.has(rawCode) ? rawCode : 'RECOVERY_INTERNAL_ERROR',
+                diagnostic: Logger.redact({ message: rawCode || String(error) }),
+            });
+            const status = rawCode === 'UNAUTHORIZED' ? 403 : 500;
+            return res.status(status).json({
                 status: 'FAILED',
-                message: error?.message || __t('recovery_failed')
+                error: safeClientCodes.has(rawCode) ? rawCode : 'RECOVERY_FAILED',
+                message: __t('recovery_failed'),
             });
         }
     }

@@ -534,9 +534,20 @@ app.post('/v1/plugins/:pluginName/execute', requireServiceIdentity(SERVICE_NAME)
             message: __t('plugin_success', pluginName)
         });
     } catch (err: any) {
-        return res.status(500).json({ error: __t('plugin_sandbox_err', err.message) });
+        Logger.error('[plugin-manager] Sandbox execution failure', {
+            plugin: pluginName,
+            tenantId,
+            diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
+        });
+        return res.status(500).json({
+            error: 'PLUGIN_EXECUTION_FAILED',
+            message: 'Plugin sandbox execution failed.',
+        });
     }
 });
+
+const { createPublicExpressErrorHandler } = require('@ugondu/shared');
+app.use(createPublicExpressErrorHandler('plugin-manager'));
 
 if (require.main === module) {
     const PORT = process.env.PORT || ProductRegistry.getServiceConfig('plugin_manager').port;

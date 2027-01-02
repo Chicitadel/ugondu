@@ -271,8 +271,13 @@ export function createPreviewHandler(
 
       res.status(200).json(responsePayload);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      res.status(500).json({ error: __t('internal_err', msg) });
+      Logger.error('[deploy/preview] Unhandled exception', {
+        diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }),
+      });
+      res.status(500).json({
+        error: 'INTERNAL_ERROR',
+        message: 'An unexpected internal error occurred.',
+      });
     }
   };
 }

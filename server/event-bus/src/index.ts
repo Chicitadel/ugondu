@@ -21,6 +21,7 @@ import {
     NetworkDestinationPolicy,
     ErrorCode,
     Logger,
+    createPublicExpressErrorHandler,
     telemetryContextMiddleware,
     createOutboundPropagationHeaders,
     ProductRegistry,
@@ -427,9 +428,7 @@ app.post('/v1/events/publish', async (req: Request, res: Response): Promise<any>
     }
 });
 
-app.use((err: any, _req: Request, res: Response, _next: express.NextFunction) => {
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: Logger.redactString(String(err?.message || err)) });
-});
+app.use(createPublicExpressErrorHandler('event-bus'));
 
 const PORT = process.env.PORT || ProductRegistry.getServiceConfig('event_bus').port;
 export let serverInstance: any = null;

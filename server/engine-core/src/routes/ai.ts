@@ -63,22 +63,49 @@ function sendGatewayError(
     gateway: InferenceGateway,
     reqBody?: Partial<InferenceRequest>
 ): void {
+    const { Logger, sanitizePublicErrorMessage } = require('@ugondu/shared');
     if (err instanceof AiGatewayError) {
+        if (err.statusCode >= 500) {
+            Logger.error('[ai-gateway] Upstream or internal inference failure', {
+                errorCode: err.errorCode,
+                statusCode: err.statusCode,
+                requestId: reqBody?.requestId || 'unknown',
+                correlationId: reqBody?.correlationId || 'unknown',
+                diagnostic: gateway.credentialBroker.redactObject({
+                    message: err.message,
+                    details: err.details,
+                }),
+            });
+            res.status(err.statusCode).json({
+                error: err.errorCode,
+                message: 'Inference service temporarily unavailable.',
+                requestId: reqBody?.requestId || 'unknown',
+                correlationId: reqBody?.correlationId || 'unknown',
+            });
+            return;
+        }
+        const safeMessage = sanitizePublicErrorMessage(
+            gateway.credentialBroker.redactString(err.message),
+            'Inference request rejected.'
+        );
         res.status(err.statusCode).json({
             error: err.errorCode,
-            message: gateway.credentialBroker.redactString(err.message),
+            message: safeMessage,
             requestId: reqBody?.requestId || 'unknown',
             correlationId: reqBody?.correlationId || 'unknown',
-            details: gateway.credentialBroker.redactObject(err.details),
         });
         return;
     }
-    const fallbackMessage = gateway.credentialBroker.redactString(
-        (err as Error)?.message || __t('ai.error.internal_gateway_failure')
-    );
+    Logger.error('[ai-gateway] Unhandled exception', {
+        requestId: reqBody?.requestId || 'unknown',
+        correlationId: reqBody?.correlationId || 'unknown',
+        diagnostic: gateway.credentialBroker.redactObject({
+            message: err instanceof Error ? err.message : String(err),
+        }),
+    });
     res.status(500).json({
         error: 'UPSTREAM_UNAVAILABLE',
-        message: fallbackMessage,
+        message: 'Inference service temporarily unavailable.',
         requestId: reqBody?.requestId || 'unknown',
         correlationId: reqBody?.correlationId || 'unknown',
     });
