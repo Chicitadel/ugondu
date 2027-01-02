@@ -73,6 +73,9 @@ Options -Indexes -MultiViews
   # Root & index.html route through device-locale-deterministic social preview renderer
   RewriteRule ^(?:index\.html)?$ api/social_preview.php [QSA,L]
 
+  # Crawlable sub-directory index pages (e.g. /editions/)
+  RewriteRule ^editions/?$ editions/index.html [L]
+
   # Serve existing physical files (assets, health.json, robots.txt, sitemap.xml) directly
   RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]

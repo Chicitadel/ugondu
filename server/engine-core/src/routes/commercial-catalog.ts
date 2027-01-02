@@ -121,7 +121,6 @@ export function createCommercialCatalogProxyRouter(options: CommercialCatalogPro
     } catch {
       return res.status(503).json({
         error: 'CATALOG_UNAVAILABLE',
-        authority: 'AeroBill',
         product: 'ugondu',
       });
     }

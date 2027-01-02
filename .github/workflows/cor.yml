@@ -90,7 +90,7 @@ jobs:
         run: npm run test --workspaces
 
       - name: Edition capability catalogue and pricing guardrails
-        run: node --test tests/qualification/edition-capability-catalog.test.js
+        run: node --test tests/qualification/edition-capability-catalog.test.js tests/qualification/exception-disclosure-ar-std-exc-001.test.js
       
       - name: Run model lifecycle qualification suite
         run: node --test tests/qualification/model-lifecycle-qualification.test.js

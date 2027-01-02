@@ -15,7 +15,7 @@ describe('CEG Section 19 and Section 20 parity', () => {
   it('preserves the normative 57-capability Section 19 matrix and keeps extension capabilities separately governed', () => {
     expect(CEG_CAPABILITY_MATRIX).toHaveLength(57);
     expect(new Set(CEG_CAPABILITY_MATRIX.map((item) => item.capabilityId)).size).toBe(57);
-    expect(CEG_CAPABILITY_EXTENSION_MATRIX.length).toBeGreaterThanOrEqual(75);
+    expect(CEG_CAPABILITY_EXTENSION_MATRIX).toHaveLength(21);
     expect(new Set(CEG_CAPABILITY_EXTENSION_MATRIX.map((item) => item.capabilityId)).size).toBe(CEG_CAPABILITY_EXTENSION_MATRIX.length);
     expect(CEG_ALL_CAPABILITY_MATRIX).toHaveLength(CEG_CAPABILITY_MATRIX.length + CEG_CAPABILITY_EXTENSION_MATRIX.length);
     expect(new Set(CEG_ALL_CAPABILITY_MATRIX.map((item) => item.capabilityId)).size).toBe(CEG_ALL_CAPABILITY_MATRIX.length);
@@ -29,17 +29,17 @@ describe('CEG Section 19 and Section 20 parity', () => {
     }
   });
 
-  it('enforces edition gates for Akpati extension and Media Manager integration capabilities', () => {
-    expect(isCegCapabilityEntitled('COMMUNITY', 'MEDIA_BINARY_ASSET_INGESTION')).toBe(true);
-    expect(isCegCapabilityEntitled('COMMUNITY', 'MEDIA_AI_CAPTIONING_TAGGING')).toBe(false);
-    expect(isCegCapabilityEntitled('PROFESSIONAL', 'MEDIA_AI_CAPTIONING_TAGGING')).toBe(true);
-    expect(isCegCapabilityEntitled('PROFESSIONAL', 'MEDIA_ASSET_KNOWLEDGE_GRAPH')).toBe(false);
-    expect(isCegCapabilityEntitled('BUSINESS', 'MEDIA_ASSET_KNOWLEDGE_GRAPH')).toBe(true);
-    expect(isCegCapabilityEntitled('BUSINESS', 'MEDIA_VISUAL_MEMORY_GRAPH')).toBe(false);
-    expect(isCegCapabilityEntitled('ENTERPRISE', 'MEDIA_VISUAL_MEMORY_GRAPH')).toBe(true);
-    expect(isCegCapabilityEntitled('ENTERPRISE', 'MEDIA_SOVEREIGN_AIR_GAPPED_OPERATION')).toBe(false);
-    expect(isCegCapabilityEntitled('SOVEREIGN', 'MEDIA_SOVEREIGN_AIR_GAPPED_OPERATION')).toBe(true);
-    expect(isCegCapabilityEntitled('PROFESSIONAL', 'AKPATI_WORDPRESS_PLUGIN_BOOTSTRAP')).toBe(false);
+  it('enforces edition gates for Ugondu extension capabilities and rejects foreign product capabilities', () => {
+    expect(isCegCapabilityEntitled('COMMUNITY', 'UGONDU_WORKSPACE_ACCESS')).toBe(true);
+    expect(isCegCapabilityEntitled('COMMUNITY', 'UGONDU_API_AUTOMATION_ACCESS')).toBe(false);
+    expect(isCegCapabilityEntitled('PROFESSIONAL', 'UGONDU_API_AUTOMATION_ACCESS')).toBe(true);
+    expect(isCegCapabilityEntitled('PROFESSIONAL', 'UGONDU_TEAM_MANAGEMENT')).toBe(false);
+    expect(isCegCapabilityEntitled('BUSINESS', 'UGONDU_TEAM_MANAGEMENT')).toBe(true);
+    expect(isCegCapabilityEntitled('BUSINESS', 'UGONDU_AUDIT_EXPORT')).toBe(false);
+    expect(isCegCapabilityEntitled('ENTERPRISE', 'UGONDU_AUDIT_EXPORT')).toBe(true);
+    expect(isCegCapabilityEntitled('ENTERPRISE', 'UGONDU_SOVEREIGN_KEY_CONTROL')).toBe(false);
+    expect(isCegCapabilityEntitled('SOVEREIGN', 'UGONDU_SOVEREIGN_KEY_CONTROL')).toBe(true);
+    expect(isCegCapabilityEntitled('SOVEREIGN', 'MEDIA_BINARY_ASSET_INGESTION')).toBe(false);
   });
 
   it('keeps every Foundation CORE capability outside edition paywalls', () => {

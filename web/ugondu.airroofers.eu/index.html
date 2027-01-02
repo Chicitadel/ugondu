@@ -17,8 +17,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ugondu (v1.0.0) — Governed Deployment, Host Migration &amp; Server Recovery | Air Roofers</title>
-  <meta name="description" content="Compare five Ugondu editions across 183 catalogue entries: 60 native platform capabilities, 18 central edition entitlements, 83 Akpati Media Manager capabilities and 22 separately identified connector-scope items. Live prices come from AeroBill; Mandatag controls entitlements.">
-  <meta name="keywords" content="Ugondu, Air Roofers, deployment automation, server recovery, host migration, edition capabilities, Akpati web extension, Media Manager integration, provider-neutral deployment, atomic rollback">
+  <meta name="description" content="Compare five Ugondu editions across 78 website deployment, host migration, permission verification and server recovery capabilities across 13 cloud and hosting families.">
+  <meta name="keywords" content="Ugondu, Air Roofers, website deployment, server recovery, host migration, edition capabilities, DevOps automation, atomic rollback">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="author" content="Ignatus Chika Ujomor (Air Roofers SASU)">
   <meta name="theme-color" content="#060b16">
@@ -32,7 +32,7 @@
   <meta property="og:locale:alternate" content="it_IT">
   <meta property="og:locale:alternate" content="ar_AR">
   <meta property="og:title" content="Ugondu (v1.0.0) — Governed Deployment, Host Migration &amp; Server Recovery | Air Roofers">
-  <meta property="og:description" content="Five Ugondu editions across 183 catalogue entries: 60 native capabilities, 18 central edition entitlements, 83 Akpati Media Manager capabilities and 22 connector-scope items shown separately as not included. Live prices come from AeroBill; Mandatag governs entitlements.">
+  <meta property="og:description" content="Five Ugondu editions across 78 website deployment, host migration, permission verification and server recovery capabilities.">
   <meta property="og:url" content="https://ugondu.airroofers.eu/">
   <meta property="og:image" content="https://airroofers.eu/assets/blog/ugondu-og-card.png">
   <meta property="og:image:secure_url" content="https://airroofers.eu/assets/blog/ugondu-og-card.png">
@@ -40,11 +40,11 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Ugondu v1.0.0 by Air Roofers — Governed Deployment, Host Migration &amp; Server Recovery">
-  <meta property="og:logo" content="https://airroofers.eu/static/brands/mandatag/logo.png">
+  <meta property="og:logo" content="https://ugondu.airroofers.eu/assets/brand/airroofers-logo.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@airroofers">
   <meta name="twitter:title" content="Ugondu (v1.0.0) — Governed Deployment, Host Migration &amp; Server Recovery | Air Roofers">
-  <meta name="twitter:description" content="Five Ugondu editions across 165 documented capabilities, including 83 Akpati Media Manager integrations. The Akpati WordPress connector is separately marked scaffold. Live prices come from AeroBill; Mandatag governs entitlements.">
+  <meta name="twitter:description" content="Five Ugondu editions across 78 website deployment, host migration, permission verification and server recovery capabilities.">
   <meta name="twitter:image" content="https://airroofers.eu/assets/blog/ugondu-og-card.png">
   <link rel="icon" type="image/x-icon" href="/assets/brand/favicon.ico">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/ugondu-symbol.svg">
@@ -250,10 +250,10 @@
       display: inline-block; font-size: 0.74rem; font-weight: 800; padding: 0.2rem 0.55rem;
       border-radius: 999px; margin-bottom: 0.45rem;
     }
-    .tier-PRODUCTION_QUALIFIED { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
-    .tier-CONDITIONALLY_SUPPORTED { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
-    .tier-ADAPTER_AVAILABLE { background: rgba(245, 174, 4, 0.16); color: #fde68a; border: 1px solid rgba(245, 174, 4, 0.45); }
-    .tier-PLANNED_OR_UNQUALIFIED { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
+    .tier-production-qualified { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+    .tier-integration-tested { background: rgba(56, 189, 248, 0.18); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .tier-adapter-available { background: rgba(245, 174, 4, 0.16); color: #fde68a; border: 1px solid rgba(245, 174, 4, 0.45); }
+    .tier-planned { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
     .pricing-note {
       font-size: 0.85rem; color: var(--brand-gold-soft); margin-bottom: 0.95rem;
       display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;
@@ -308,8 +308,11 @@
       .hero h1 { font-size: 1.5rem; margin-bottom: 0.55rem; }
       .hero p { font-size: 0.9rem; line-height: 1.45; margin-bottom: 0.85rem; }
     }
+      .scroll-top-btn { position: fixed; right: 18px; bottom: 22px; z-index: 60; min-width: 48px; min-height: 48px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--brand-gold); background: var(--brand-blue); color: #fff; font: 700 0.86rem inherit; cursor: pointer; box-shadow: 0 10px 26px rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; gap: 6px; }
+    .scroll-top-btn.visible { display: inline-flex; }
+    .scroll-top-btn:hover { background: #0353ad; }
   </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Ugondu","softwareVersion":"1.0.0","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"Compare five Ugondu editions across 183 catalogue entries: 60 native platform capabilities, 18 central edition entitlements, 83 Akpati Media Manager capabilities and 22 separately identified connector-scope items. Live prices come from AeroBill; Mandatag controls entitlements.","url":"https://ugondu.airroofers.eu/","featureList":["Identity and entitlement verification","Target discovery and inventory","Local environment diagnostics","Deployment plan simulation","Basic deployment execution","Post-deployment verification","Security kernel","Core recovery safety","Emergency rollback of existing deployments","Signed execution receipts and integrity","Basic policy inspection","Safety kernel","Basic audit trail","cPanel target support profile","Advanced deployment preview","Managed release rollback","Deployment history and release comparison","Expanded target and runtime types","Atomic deployment and release switching","Advanced recovery orchestration","Host and application migration planning","Fleet deployment orchestration","Multi-operator lease fencing and shared locks","Delegated approvals and change controls","Private cloud deployment","Air-gapped deployment bundles","AI explanations","AI recommendations","AI-assisted deployment planning","AI policy optimization recommendations","Governed autopilot workflows","Offline AI inference","Autonomous operations level","Single workspace","Multiple workspaces","Role-based access control","Attribute-based access control","Enterprise single sign-on","Fleet management","Advanced policy templates","SCIM user provisioning","SCIM directory synchronization","Compliance framework mapping","Advanced audit and forensic logs","Private cloud connector governance","Enterprise service-level governance","Air-gapped operations","Offline licensing verification","Hardware security module integration","Private extension and artifact marketplace","Sovereign evidence chain","FIPS 140-3 validated operations profile","Basic authorization readiness checks","Authority graph inspection","Effective authority calculation","Least-privilege policy compiler","Policy simulation","Policy optimization recommendations","Full authority and policy engine","Sovereign expert mode","Advanced reports","API access","Audit export","Audit logs","Basic reports","Community support","Cross-agency governance","Custom retention","Integrations","Policy controls","Priority support","Sovereign data residency","Sovereign key control","SSO federation","Standard support","Team management","Workflow automation","Workspace access","Binary asset ingestion","Metadata extraction","Variant transformation","Asset lifecycle progression","Chunked and batch upload queue","Watermarking and AVIF conversion","OCR text extraction","Folder hierarchy traversal","Smart albums and collections","Version history and revisions","Recycle bin and restore workflow","Azure Blob and Google Cloud Storage adapters","Media preview and edge CDN","Metadata editor and batch tagging","Full-text and faceted search","Fine-grained role-based access control","Audit trail event logging","Bulk asset operations","REST and GraphQL gateway","Scene and object recognition","OCR layout and multilingual text intelligence","Speech-to-text audio intelligence","Video keyframe and shot-boundary analysis","Visual similarity and vector embeddings","AI captioning and metadata tagging","Accessibility alt-text engine","Asset knowledge graph","Media workflow automation pipeline","Collaborative review and annotation","Immutable provenance and custody records","Enterprise connector synchronization","Operational storage analytics","Multi-cloud storage failover","API contract and SDK gateway","Editorial workflow management","Time-coded media annotations","Media workspace lifecycle","Media governance policy compiler","Media governance risk assessment","Appeals and enforcement workflows","Governance evidence vault","Copyright and license-expiration management","Legal hold, embargo and retention governance","Media ownership-chain tracking","Rights registration and proof certificates","Ownership transfer and dispute resolution","Consent and permission workflows","Licensing and royalty engine","Rights wallet and exchange orchestration","Moderation and takedown governance","Regional activation and reputation incentives","Media provenance interoperability adapters","Storage mobility and live migration","Quarantine, file intelligence and YARA threat analysis","Organization tree, federation and delegated administration","Deepfake detection and authenticity analysis","Context fusion and living-gallery intelligence","Story reconstruction and timeline intelligence","Gallery intelligence and AI curator","Akpati media fingerprinting","Administrative media asset browser","Administrative folder and collection management","Storage quota and usage metering","Media API webhooks and event publishing","Cryptographic watermarking primitives","Merkle anchoring and court-admissibility evidence export","Natural-language media search","AI metadata enrichment","Multi-tenant isolation and media RBAC","Custom branding and white-label controls","Sovereign air-gapped operation profile","Visual memory graph","Knowledge graph engine","Enterprise trust and authenticity profile","Media operational readiness controls","Unified media asset library","Two-phase signed media upload","SHA-256 media deduplication","EXIF and IPTC metadata providers","Storage provider abstraction","Media domain events and outbox","Media RBAC permission matrix","Media transformation pipeline"],"subjectOf":{"@type":"WebPage","url":"https://ugondu.airroofers.eu/editions/","name":"Ugondu Editions & Complete Capability Matrix"},"publisher":{"@type":"Organization","name":"Air Roofers SASU","url":"https://airroofers.eu/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Ugondu","softwareVersion":"1.0.0","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"Compare five Ugondu editions across 78 deployment, host migration, permission verification, team governance and server recovery capabilities.","url":"https://ugondu.airroofers.eu/","featureList":["Identity and entitlement verification","Target discovery and inventory","Local environment diagnostics","Deployment plan simulation","Basic deployment execution","Post-deployment verification","Security kernel","Core recovery safety","Emergency rollback of existing deployments","Signed execution receipts and integrity","Basic policy inspection","Safety kernel","Basic audit trail","Control-panel target discovery profile","Advanced deployment preview","Managed release rollback","Deployment history and release comparison","Expanded target and runtime types","Atomic deployment and release switching","Advanced recovery orchestration","Host and application migration planning","Fleet deployment orchestration","Multi-operator lease fencing and shared locks","Delegated approvals and change controls","Private cloud deployment","Air-gapped deployment bundles","AI explanations","AI recommendations","AI-assisted deployment planning","AI policy optimization recommendations","Governed autopilot workflows","Offline AI inference","Autonomous operations level","Single workspace","Multiple workspaces","Role-based access control","Attribute-based access control","Enterprise single sign-on","Fleet management","Advanced policy templates","SCIM user provisioning","SCIM directory synchronization","Compliance framework mapping","Advanced audit and forensic logs","Private cloud connector governance","Enterprise service-level governance","Air-gapped operations","Offline licensing verification","Hardware security module integration","Private extension and artifact marketplace","Sovereign evidence chain","FIPS 140-3 validated operations profile","Basic authorization readiness checks","Authority graph inspection","Effective authority calculation","Least-privilege policy compiler","Policy simulation","Policy optimization recommendations","Full authority and policy engine","Sovereign expert mode","Advanced operational & reliability analytics","Programmatic API & CI/CD automation","Compliance audit trail export","Team deployment audit logs","Deployment summary reports","Community documentation & support","Multi-agency deployment governance","Custom release & log retention schedules","Source control & webhook integrations","Environment policy guardrails","Priority enterprise support","Jurisdictional data residency controls","Customer-controlled cryptographic keys","Organization identity federation","Standard technical support","Team member & operator management","Automated release workflows","Ugondu workspace access"],"subjectOf":{"@type":"WebPage","url":"https://ugondu.airroofers.eu/editions/","name":"Ugondu Editions & Capability Matrix"},"publisher":{"@type":"Organization","name":"Air Roofers SASU","url":"https://airroofers.eu/"}}</script>
 </head>
 <body>
   <div class="uan-banner" id="uan-update-banner" role="region" aria-label="Product update notification">
@@ -323,7 +326,7 @@
     <div class="header-content">
       <div class="brand-group">
         <a class="corp-chip" href="https://airroofers.eu/" aria-label="Air Roofers Official Website">
-          <img src="https://airroofers.eu/static/brands/mandatag/logo.png" width="24" height="24" alt="Air Roofers Official Logo">
+          <img src="/assets/brand/airroofers-logo.png" width="24" height="24" alt="Air Roofers Official Logo">
           <span>Air Roofers</span>
         </a>
         <a class="brand-link" href="https://ugondu.airroofers.eu/">
@@ -358,7 +361,7 @@
         <span class="hero-slogan" id="ugondu-live-slogan">Plan, deploy, verify and recover through a governed release workflow.</span>
       </div>
       <h1 id="hero-title" data-i18n-html="hero_h1">Governed Deployment, Host Migration &amp; <span>Server Recovery</span></h1>
-      <p data-i18n="hero_lead">All 13 provider families remain mandatory product scope. The complete matrix documents 183 catalogue entries: 60 native platform capabilities, 18 central edition entitlements, 83 Akpati Media Manager capabilities and 22 connector-scope items shown separately as not included. Provider qualification stages remain visible; adapter presence is not production qualification.</p>
+      <p data-i18n="hero_lead">Deploy websites, automate releases, migrate between hosts and recover live servers across 13 cloud and hosting families, backed by 78 Ugondu capabilities across five editions.</p>
       <div class="hero-primary-focus">
         <a class="btn btn-primary" href="https://support.airroofers.eu/docs/ugondu/" data-i18n="cta_manual">Start with Official v1.0.0 Manual &amp; Bootstrap Guide &rarr;</a>
         <button type="button" class="explainer-toggle" data-explainer-target="exp-hero" aria-expanded="false" aria-controls="exp-hero" data-i18n="btn_explain">? Explain</button>
@@ -378,7 +381,7 @@
         </summary>
         <div class="psaf-body">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.9rem;">
-            <p style="color:var(--muted);font-size:0.92rem;" data-i18n="sec_matrix_lead">Derived directly from config/qualification/target-matrix.json so support claims always match verified engineering evidence.</p>
+            <p style="color:var(--muted);font-size:0.92rem;" data-i18n="sec_matrix_lead">Transparently tracks production-qualified, integration-tested and adapter-supported cloud and hosting platforms.</p>
             <button type="button" class="explainer-toggle" data-explainer-target="exp-matrix" aria-expanded="false" aria-controls="exp-matrix" data-i18n="btn_explain">? Explain</button>
           </div>
           <div class="explainer-box" id="exp-matrix" role="region" data-i18n="exp_matrix_text" style="margin-bottom:1rem;">
@@ -398,18 +401,18 @@
       <details class="psaf-panel panel-editions" id="editions">
         <summary class="psaf-summary">
           <span data-i18n="editions_title">2. Commercial Editions &amp; Live Server Pricing</span>
-          <span class="psaf-chip" id="pricing-sync-badge">AeroBill Authority</span>
+          <span class="psaf-chip" id="pricing-sync-badge">Live Pricing</span>
         </summary>
         <div class="psaf-body">
           <div class="pricing-note">
-            <span id="pricing-authority-note" data-i18n="pricing_note">Synchronized with billing.airroofers.eu · Active subscribers extend or upgrade without duplicate billing.</span>
+            <span id="pricing-authority-note" data-i18n="pricing_note">Live subscription pricing · Active subscribers extend or upgrade without duplicate billing.</span>
             <button type="button" class="explainer-toggle" data-explainer-target="exp-pricing" aria-expanded="false" aria-controls="exp-pricing" data-i18n="btn_explain">? Explain</button>
           </div>
           <div class="explainer-box" id="exp-pricing" role="region" data-i18n="exp_pricing_text" style="margin-bottom:1rem;">
-            Prices are governed centrally by AeroBill (admin.airroofers.eu) and enforced via Mandatag Ed25519 capability tokens. Selecting an edition opens the checkout/extension flow where existing active subscribers are protected against accidental double subscriptions.
+            Current subscription prices are loaded live from the server with zero hardcoded fallback. Selecting an edition opens the secure subscription flow where existing active subscribers can extend or upgrade without duplicate billing.
           </div>
-          <div class="pricing-grid" id="editions-pricing-grid" aria-live="polite"><p role="status">Loading current prices from AeroBill…</p></div>
-          <p class="pricing-note"><a href="/editions/">Explore the complete edition-by-edition capability matrix, including Akpati Web Extension and Media Manager integration details.</a></p>
+          <div class="pricing-grid" id="editions-pricing-grid" aria-live="polite"><p role="status">Loading current prices…</p></div>
+          <p class="pricing-note"><a href="/editions/">Explore the complete 78-capability Ugondu edition comparison matrix &rarr;</a></p>
         </div>
       </details>
 
@@ -454,7 +457,7 @@
             <article class="card">
               <div>
                 <h3 data-i18n="faq2_q">Can intelligent guidance execute server changes without deterministic approval?</h3>
-                <p data-i18n="faq2_a">Never. Guidance workflows only generate structured proposals. Every deployment or restoration action must pass Mandatag entitlement checks, V9 permission closure, policy validation, and signed passport execution — and core deployment/recovery always works in a 100% model-free deterministic mode.</p>
+                <p data-i18n="faq2_a">Never. Guidance workflows only generate structured proposals. Every deployment or restoration action must pass license verification, V9 permission closure, policy validation, and signed passport execution — and core deployment/recovery always works in a 100% model-free deterministic mode.</p>
               </div>
             </article>
           </div>
@@ -494,6 +497,7 @@
       <a href="https://wa.me/33753585894" rel="me noopener noreferrer" target="_blank">WhatsApp</a>
     </div>
   </footer>
+  <button type="button" class="scroll-top-btn" id="scroll-top-btn" aria-label="Scroll back to top" title="Scroll back to top">&uarr; Top</button>
 
   <script>
     (function () {
@@ -511,17 +515,17 @@
           nav_policies: 'Policies',
           btn_explain: '? Explain',
           hero_h1: 'Governed Deployment, Host Migration &amp; <span>Server Recovery</span>',
-          hero_lead: 'All 13 provider families remain mandatory product scope. The complete matrix documents 183 catalogue entries: 60 native platform capabilities, 18 central edition entitlements, 83 Akpati Media Manager capabilities and 22 connector-scope items shown separately as not included. Provider qualification stages remain visible; adapter presence is not production qualification.',
+          hero_lead: 'Deploy websites, automate releases, migrate between hosts and recover live servers across 13 cloud and hosting families, backed by 78 Ugondu capabilities across five editions.',
           cta_manual: 'Start with Official v1.0.0 Manual & Bootstrap Guide \u2192',
           cta_install: 'Verified v1.0.0 Release Assets',
           exp_hero_text: 'Ugondu checks every required server and IAM permission before touching production, signs an atomic execution recipe, and keeps a deterministic model-free rollback path ready at all times. Tap any section below to inspect host qualification tiers, live edition pricing, plain-language updates, or related Air Roofers tools.',
           sec_matrix_title: '1. Capabilities & Verified Host Qualification Matrix',
           sec_matrix_chip: '5-Stage Matrix \u00b7 13 Families',
-          sec_matrix_lead: 'Derived directly from config/qualification/target-matrix.json so support claims always match verified engineering evidence.',
+          sec_matrix_lead: 'Transparently tracks production-qualified, integration-tested and adapter-supported cloud and hosting platforms.',
           exp_matrix_text: 'Stage 5 Production-Qualified targets have completed hosted physical qualification and cryptographic signing. Stage 3 Integration-Tested targets have verified real 8-operation disposable-target lifecycle and archive rollback evidence. Stage 2 Adapter-Implemented targets wire authenticated fail-closed transports and negotiated secure fallbacks while awaiting live provider receipts.',
           editions_title: '2. Commercial Editions & Live Server Pricing',
-          pricing_note: 'Synchronized with billing.airroofers.eu \u00b7 Active subscribers extend or upgrade without duplicate billing.',
-          exp_pricing_text: 'Prices are governed centrally by AeroBill (admin.airroofers.eu) and enforced via Mandatag Ed25519 capability tokens. Selecting an edition opens the checkout/extension flow where existing active subscribers are protected against accidental double subscriptions.',
+          pricing_note: 'Live subscription pricing \u00b7 Active subscribers extend or upgrade without duplicate billing.',
+          exp_pricing_text: 'Current subscription prices are loaded live from the server with zero hardcoded fallback. Selecting an edition opens the secure subscription flow where existing active subscribers can extend or upgrade without duplicate billing.',
           sec_changelog_title: '3. What\u2019s New \u2014 Plain-Language Changelog & Update Policy',
           sec_changelog_lead: 'Every update highlight is written in plain everyday language across Air Roofers locales and linked directly from in-app, device, and email update notifications.',
           sec_discovery_title: '4. Explore Related Air Roofers Products',
@@ -530,7 +534,7 @@
           faq1_q: 'Which hosting and cloud platforms are production-qualified vs adapter-supported today?',
           faq1_a: 'AWS (eu-west-3 OIDC/ECS/ECR/KMS) and native Windows/Linux/macOS CLI binaries are Stage 5 Production-Qualified. Docker/OCI, Windows, Linux, SSH-VPS, and DirectAdmin user-level SSH/archive fallback are Stage 3 Integration-Tested on disposable targets. Google Cloud, Microsoft Azure, Kubernetes, macOS, cPanel/WHM, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel, and On-Premises/Private Cloud are Stage 2 Adapter-Implemented with authenticated transports, awaiting live provider receipts.',
           faq2_q: 'Can intelligent guidance execute server changes without deterministic approval?',
-          faq2_a: 'Never. Guidance workflows only generate structured proposals. Every deployment or restoration action must pass Mandatag entitlement checks, V9 permission closure, policy validation, and signed passport execution \u2014 and core deployment/recovery always works in a 100% model-free deterministic mode.',
+          faq2_a: 'Never. Guidance workflows only generate structured proposals. Every deployment or restoration action must pass license verification, V9 permission closure, policy validation, and signed passport execution \u2014 and core deployment/recovery always works in a 100% model-free deterministic mode.',
           share_title: 'Share Ugondu with a Developer, Founder, or Hosting Team',
           share_desc: 'Shared links adapt to your recipient\u2019s device language with 1200\u00d7630 preview cards.',
           share_native: 'Share via Device',
@@ -560,17 +564,17 @@
           nav_policies: 'Politiques',
           btn_explain: '? Expliquer',
           hero_h1: 'D\u00e9ploiement Gouvern\u00e9, Migration d\u2019H\u00f4te &amp; <span>Restauration Serveur</span>',
-          hero_lead: 'Les 13 familles de fournisseurs restent dans le périmètre obligatoire. La matrice complète documente 183 éléments : 60 capacités natives, 18 droits d’édition centraux, 83 capacités Akpati Media Manager et 22 éléments de connecteur présentés séparément comme non inclus. Les niveaux de qualification des fournisseurs restent visibles ; la présence d’un adaptateur ne vaut pas qualification de production.',
+          hero_lead: 'Déployez vos sites web, automatisez vos mises en ligne, migrez entre hébergeurs et restaurez vos serveurs sur 13 familles cloud et hébergement, avec 78 capacités Ugondu réparties en cinq éditions.',
           cta_manual: 'D\u00e9marrer avec le Manuel Officiel v1.0.0 & Guide Bootstrap \u2192',
           cta_install: 'Binaires Sign\u00e9s v1.0.0',
           exp_hero_text: 'Ugondu v\u00e9rifie chaque permission serveur et IAM avant toute action en production, signe une recette atomique et maintient un chemin d\u00e9terministe sans mod\u00e8le pour la restauration. Touchez une section ci-dessous pour consulter les niveaux de qualification, les tarifs en direct ou les produits Air Roofers.',
           sec_matrix_title: '1. Capacit\u00e9s & Matrice V\u00e9rifi\u00e9e de Qualification des H\u00e9bergeurs',
           sec_matrix_chip: 'Matrice 5 \u00c9tapes \u00b7 13 Familles',
-          sec_matrix_lead: 'D\u00e9riv\u00e9e directement de config/qualification/target-matrix.json afin que chaque affirmation corresponde aux preuves techniques.',
+          sec_matrix_lead: 'Présente en toute transparence les plateformes qualifiées en production, testées en intégration et disponibles par adaptateur.',
           exp_matrix_text: 'Les cibles \u00c9tape 5 Qualifi\u00e9es Production ont valid\u00e9 les tests physiques et la signature KMS. Les cibles \u00c9tape 3 Test\u00e9es Int\u00e9gration disposent de preuves r\u00e9elles sur h\u00f4te jetable. Les cibles \u00c9tape 2 Adaptateur Impl\u00e9ment\u00e9 c\u00e2blent des transports authentifi\u00e9s \u00e0 fermeture s\u00fbre en attente des re\u00e7us fournisseurs.',
           editions_title: '2. Éditions Commerciales & Tarifs Serveur en Direct',
-          pricing_note: 'Synchronis\u00e9 avec billing.airroofers.eu \u00b7 Protection active contre les doubles abonnements.',
-          exp_pricing_text: 'Les tarifs proviennent du serveur AeroBill (admin.airroofers.eu) et sont contr\u00f4l\u00e9s par Mandatag. Les abonn\u00e9s actifs peuvent prolonger ou changer d\u2019offre sans double facturation.',
+          pricing_note: 'Tarifs d’abonnement en direct \u00b7 Protection active contre les doubles abonnements.',
+          exp_pricing_text: 'Les tarifs sont charg\u00e9s en direct depuis le serveur sans prix cod\u00e9 en dur. Les abonn\u00e9s actifs peuvent prolonger ou changer d\u2019offre sans double facturation.',
           sec_changelog_title: '3. Nouveaut\u00e9s en Langage Clair & Politique de Mise \u00e0 Jour',
           sec_changelog_lead: 'Chaque am\u00e9lioration est expliqu\u00e9e simplement sans jargon technique et reli\u00e9e aux notifications applicatives et e-mail.',
           sec_discovery_title: '4. D\u00e9couvrir les Produits Associ\u00e9s Air Roofers',
@@ -579,7 +583,7 @@
           faq1_q: 'Quels h\u00e9bergeurs sont qualifi\u00e9s en production ou disponibles par adaptateur aujourd\u2019hui ?',
           faq1_a: 'AWS (eu-west-3 OIDC/ECS/ECR/KMS) et les binaires CLI natifs Windows/Linux/macOS sont Qualifi\u00e9s Production (\u00c9tape 5). Docker/OCI, Windows, Linux, VPS SSH et DirectAdmin (repli SSH/archive) sont Test\u00e9s Int\u00e9gration (\u00c9tape 3). Google Cloud, Microsoft Azure, Kubernetes, macOS, cPanel/WHM, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel et Sur Site sont Adaptateurs Impl\u00e9ment\u00e9s (\u00c9tape 2) en attente de re\u00e7us fournisseurs.',
           faq2_q: 'Les flux de conseil intelligents peuvent-ils modifier un serveur sans validation d\u00e9terministe ?',
-          faq2_a: 'Jamais. Les flux proposent uniquement un plan. Toute ex\u00e9cution exige la v\u00e9rification Mandatag, la fermeture V9 des permissions et un passeport sign\u00e9 \u2014 avec un mode 100 % d\u00e9terministe autonome toujours disponible.',
+          faq2_a: 'Jamais. Les flux proposent uniquement un plan. Toute ex\u00e9cution exige la v\u00e9rification de licence, la fermeture V9 des permissions et un passeport sign\u00e9 \u2014 avec un mode 100 % d\u00e9terministe autonome toujours disponible.',
           share_title: 'Partager Ugondu avec un D\u00e9veloppeur, Fondateur ou \u00c9quipe Web',
           share_desc: 'Les liens partag\u00e9s s\u2019adaptent \u00e0 la langue du destinataire avec aper\u00e7u 1200\u00d7630.',
           share_native: 'Partager via l\u2019appareil',
@@ -612,14 +616,12 @@
         { slug: 'wazobiakey', name: 'WazobiaKey', category: 'Multilingual Input', summary: 'Precision Nigerian and international multilingual keyboard across Android and iOS.', url: 'https://airroofers.eu/?page=products#wazobiakey' },
         { slug: 'azerty-plus', name: 'AZERTY+', category: 'Multilingual Input', summary: 'Enhanced French and European typographic AZERTY keyboard for mobile and desktop.', url: 'https://airroofers.eu/?page=products#azerty-plus' },
         { slug: 'ukwuanikey', name: 'UkwuaniKey', category: 'Multilingual Input', summary: 'Dedicated tonal diacritic and orthographic keyboard for Ukwuani and regional languages.', url: 'https://airroofers.eu/?page=products#ukwuanikey' },
-        { slug: 'mandatag', name: 'Mandatag', category: 'Cryptographic Licensing', summary: 'Fail-closed Ed25519 capability verification across all Air Roofers products.', url: 'https://license.airroofers.eu/public/verify' },
-        { slug: 'aerobill', name: 'AeroBill', category: 'Federated Billing', summary: 'Multi-currency edition pricing, prepaid credit metering, and signed webhook reconciliation.', url: 'https://billing.airroofers.eu/' }
       ];
 
       var FALLBACK_MATRIX = [
-        { tier: 'PRODUCTION_QUALIFIED', badgeEn: 'Stage 5 \u00b7 Production-Qualified', badgeFr: '\u00c9tape 5 \u00b7 Qualifi\u00e9 Production', targets: [{ name: 'AWS (eu-west-3 OIDC / VPC / EC2 / ECS Fargate / RDS / S3 / KMS)', evidence: 'Physical Gate & v1.0.0 KMS Run 50531479686 Verified' }, { name: 'Native CLI (Windows AMD64, Linux AMD64, macOS ARM64)', evidence: 'Hosted Native Runner Matrix Execution Verified' }] },
-        { tier: 'CONDITIONALLY_SUPPORTED', badgeEn: 'Stage 3 \u00b7 Integration-Tested (Disposable Host & Container Verified)', badgeFr: '\u00c9tape 3 \u00b7 Test\u00e9 Int\u00e9gration (H\u00f4te Jetable & Conteneurs)', targets: [{ name: 'Docker & OCI (Images, Registries, Compose & Container Swap)', evidence: '8-Operation Lifecycle & Compose Smoke Gate Tested in CI' }, { name: 'Windows, Linux, SSH-VPS & DirectAdmin (Restricted SSH/Archive Fallback)', evidence: 'Real 8-Operation Disposable Target Drill, Tar/SHA-256 Backup & Rollback Verified' }] },
-        { tier: 'ADAPTER_AVAILABLE', badgeEn: 'Stage 2 \u00b7 Adapter-Implemented (Live Provider Receipts Pending)', badgeFr: '\u00c9tape 2 \u00b7 Adaptateur Impl\u00e9ment\u00e9 (Re\u00e7us Fournisseur en Attente)', targets: [{ name: 'Google Cloud, Microsoft Azure & Kubernetes REST API', evidence: 'Authenticated HTTPS Transport & Fail-Closed Guards Implemented \u00b7 Live Cloud Receipts Pending' }, { name: 'macOS, cPanel/WHM, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel & On-Premises', evidence: 'Authenticated Drivers & Negotiated Secure Fallback Implemented \u00b7 Live Host Receipts Pending' }] }
+        { tier: 'production-qualified', badgeEn: 'Stage 5 \u00b7 Production-Qualified', badgeFr: '\u00c9tape 5 \u00b7 Qualifi\u00e9 Production', targets: [{ name: 'AWS (eu-west-3 OIDC / VPC / EC2 / ECS Fargate / RDS / S3 / KMS)', evidence: 'Physical Gate & v1.0.0 KMS Run 50531479686 Verified' }, { name: 'Native CLI (Windows AMD64, Linux AMD64, macOS ARM64)', evidence: 'Hosted Native Runner Matrix Execution Verified' }] },
+        { tier: 'integration-tested', badgeEn: 'Stage 3 \u00b7 Integration-Tested (Disposable Host & Container Verified)', badgeFr: '\u00c9tape 3 \u00b7 Test\u00e9 Int\u00e9gration (H\u00f4te Jetable & Conteneurs)', targets: [{ name: 'Docker & OCI (Images, Registries, Compose & Container Swap)', evidence: '8-Operation Lifecycle & Compose Smoke Gate Tested in CI' }, { name: 'Windows, Linux, SSH-VPS & DirectAdmin (Restricted SSH/Archive Fallback)', evidence: 'Real 8-Operation Disposable Target Drill, Tar/SHA-256 Backup & Rollback Verified' }] },
+        { tier: 'adapter-available', badgeEn: 'Stage 2 \u00b7 Adapter-Implemented (Live Provider Receipts Pending)', badgeFr: '\u00c9tape 2 \u00b7 Adaptateur Impl\u00e9ment\u00e9 (Re\u00e7us Fournisseur en Attente)', targets: [{ name: 'Google Cloud, Microsoft Azure & Kubernetes REST API', evidence: 'Authenticated HTTPS Transport & Fail-Closed Guards Implemented \u00b7 Live Cloud Receipts Pending' }, { name: 'macOS, cPanel/WHM, Plesk/CyberPanel/ISPConfig/HestiaCP/CloudPanel & On-Premises', evidence: 'Authenticated Drivers & Negotiated Secure Fallback Implemented \u00b7 Live Host Receipts Pending' }] }
       ];
 
       var FALLBACK_CHANGELOG = {
@@ -690,8 +692,8 @@
           unavailable.setAttribute('role', 'status');
           unavailable.className = 'plan-desc';
           unavailable.textContent = currentLang === 'fr'
-            ? 'Les tarifs en direct sont temporairement indisponibles auprès d’AeroBill. Aucun prix estimé ou local n’est affiché.'
-            : 'Live pricing is temporarily unavailable from AeroBill. No estimated or locally stored price is displayed.';
+            ? 'Les tarifs en direct sont temporairement indisponibles. Aucun prix estimé ou local n’est affiché.'
+            : 'Current subscription pricing is temporarily unavailable. No estimated or locally stored price is displayed.';
           grid.appendChild(unavailable);
           return;
         }
@@ -737,11 +739,7 @@
           desc.className = 'plan-desc';
           desc.textContent = String(item.description || (currentLang === 'fr' ? ed.descFr : ed.descEn));
           card.appendChild(desc);
-          var checkoutUrl = null;
-          try {
-            var candidateUrl = new URL(String(item.checkoutUrl || ''));
-            if (candidateUrl.protocol === 'https:' && candidateUrl.hostname === 'billing.airroofers.eu') checkoutUrl = candidateUrl.href;
-          } catch (_) {}
+          var checkoutUrl = (typeof item.checkoutPath === 'string' && item.checkoutPath.indexOf('/api/checkout.php') === 0) ? item.checkoutPath : null;
           if (checkoutUrl && priceAdded) {
             var cta = document.createElement('a');
             cta.className = 'btn ' + (item.featured === true ? 'btn-primary' : 'btn-secondary');
@@ -763,8 +761,8 @@
           mismatch.setAttribute('role', 'status');
           mismatch.className = 'plan-desc';
           mismatch.textContent = currentLang === 'fr'
-            ? 'Le catalogue AeroBill ne fournit aucune correspondance avec les cinq éditions canoniques Ugondu. Aucun prix ni plan de remplacement n’est inventé.'
-            : 'The AeroBill catalogue returned no mapping to the five canonical Ugondu editions. No price or replacement plan is invented.';
+            ? 'Le catalogue de tarification ne fournit aucune correspondance active pour le moment. Aucun prix ni plan de remplacement n’est inventé.'
+            : 'Current edition pricing could not be matched at this moment. No price or replacement plan is invented.';
           grid.appendChild(mismatch);
         }
       }
@@ -958,6 +956,14 @@
         }
       }).catch(function () {});
 
+      var scrollBtn = document.getElementById('scroll-top-btn');
+      if (scrollBtn) {
+        var toggleScroll = function () { scrollBtn.classList.toggle('visible', (window.scrollY || document.documentElement.scrollTop || 0) > 260); };
+        window.addEventListener('scroll', toggleScroll, { passive: true });
+        toggleScroll();
+        scrollBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      }
+
       // Authoritative capability matrix & plain-language changelog fetch
       fetch('/capability-matrix.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (m) {
         if (m && Array.isArray(m.tiers)) { loadedMatrix = m.tiers; renderMatrix(); }
@@ -967,8 +973,8 @@
         if (c && c.highlights) { loadedChangelog = c.highlights; renderChangelog(); }
       }).catch(function () {});
 
-      // Live server-authoritative pricing proxy. No browser-side AeroBill credential and no local price fallback.
-      fetch('https://api.ugondu.airroofers.eu/v1/catalog?product=ugondu', { cache: 'no-store', headers: { Accept: 'application/json' } })
+      // Live same-origin server pricing endpoint (no hardcoded fallback)
+      fetch('/api/pricing.php', { cache: 'no-store', headers: { Accept: 'application/json' } })
         .then(function (r) {
           if (!r.ok) throw new Error('UGONDU_CATALOG_HTTP_' + r.status);
           return r.json();
@@ -978,12 +984,12 @@
           livePricingCatalog = cat;
           pricingLoadState = 'ready';
           var badge = document.getElementById('pricing-sync-badge');
-          if (badge) badge.textContent = 'AeroBill Live';
+          if (badge) badge.textContent = 'Live Pricing';
           renderPricing();
         }).catch(function () {
           pricingLoadState = 'unavailable';
           var badge = document.getElementById('pricing-sync-badge');
-          if (badge) badge.textContent = 'AeroBill unavailable';
+          if (badge) badge.textContent = 'Pricing unavailable';
           renderPricing();
         });
 
@@ -993,9 +999,10 @@
         .then(function (reg) {
           var arr = (reg && Array.isArray(reg.products)) ? reg.products : (Array.isArray(reg) ? reg : null);
           if (!arr) return;
+          var publicSlugs = { akpati: 1, nein: 1, dumcholu: 1, wazobiakey: 1, 'azerty-plus': 1, ukwuanikey: 1 };
           var mapped = arr.filter(function (p) {
             var slug = String(p.slug || p.code || '').toLowerCase();
-            return slug && slug !== 'ugondu' && p.public_release !== false;
+            return Boolean(publicSlugs[slug]) && p.public_release !== false;
           }).slice(0, 8).map(function (p) {
             return {
               slug: p.slug || p.code,

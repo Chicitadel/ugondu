@@ -119,14 +119,11 @@ export interface UanNotificationBundle {
 }
 
 export interface CentralizedEditionPriceItem {
-  editionId: 'free' | 'starter' | 'pro' | 'team' | 'enterprise';
+  editionId: 'community' | 'professional' | 'business' | 'enterprise' | 'sovereign';
   displayName: string;
-  aerobillPlanCode: string;
-  currency: 'EUR';
-  billingCycleDays: 30;
-  serverAuthorityUrl: string;
-  referencePriceEur: number;
-  cartCheckoutUrl: string;
+  priceSource: 'server-authoritative';
+  pricingEndpoint: string;
+  checkoutEndpoint: string;
   preventDuplicateActiveSubscription: true;
   activeSubscriberPolicy: 'EXTEND_OR_UPGRADE_ONLY';
   capabilitiesSummary: string;

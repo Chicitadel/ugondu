@@ -9,21 +9,8 @@
  * Last Modified  : 2026-10-21
  * Classification : ENTERPRISE
  *
- * Governance:
- * - Corporate Policy Governed
- * - Security Reviewed
- * - Architecture Controlled
- * - Protocol Frozen
- * - Modularization Enforced
- *
- * Standards:
- * - ISO 27001 / SOC 2 / OWASP ASVS 5.0 / NIST SP 800-53
- *
- * Signatures:
- * - Architecture Authority : Ujomor Systems Engineering
- * - Security Authority     : Ujomor Systems Governance
- * - Governance Authority   : Air Roofers Corporate Governance
- *
+ * Governance     : Corporate Policy Governed | Security Reviewed | Architecture Controlled | Protocol Frozen
+ * Standards      : ISO 27001 / SOC 2 / OWASP ASVS 5.0 / NIST SP 800-53
  * Copyright (c) 2026 Air Roofers. All Rights Reserved.
  ******************************************************************************/
 
@@ -488,8 +475,8 @@ export function createDeployRouter(
         leaseManager.releaseLease(executionId, 'engine-core', lease.leaseId);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      res.status(500).json({ error: __t('internal_err', msg) });
+      Logger.error(__t('ui.responses.unknown_error'), { route: 'deploy/resolve', diagnostic: Logger.redact(err instanceof Error ? { message: err.message } : { value: String(err) }) });
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: 'An unexpected internal error occurred.' });
     }
   });
 

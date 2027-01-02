@@ -32,7 +32,7 @@
  ******************************************************************************/
 
 // @ts-ignore
-import { __t } from '@ugondu/shared';
+import { __t, Logger } from '@ugondu/shared';
 import { Router, Request, Response } from 'express';
 import { PassportCompiler } from '../compiler/passport-compiler';
 import { IntentParser } from '../parser/intent-parser';
@@ -52,9 +52,13 @@ export function setupPassportEndpoints(router: Router): void {
         data: passport
       });
     } catch (error) {
+      Logger.warn(__t('ui.responses.unknown_error'), {
+        route: 'passport/compile',
+        diagnostic: Logger.redact(error instanceof Error ? { message: error.message } : { value: String(error) }),
+      });
       res.status(400).json({
         success: false,
-        error: error instanceof Error ? error.message: __t('ui.responses.unknown_error')
+        error: __t('ui.responses.unknown_error')
       });
     }
   });
@@ -76,9 +80,13 @@ export function setupPassportEndpoints(router: Router): void {
         data: passport
       });
     } catch (error) {
+      Logger.error(__t('ui.responses.unknown_error'), {
+        route: 'passport/inspect',
+        diagnostic: Logger.redact(error instanceof Error ? { message: error.message } : { value: String(error) }),
+      });
       res.status(500).json({
         success: false,
-        error: error instanceof Error ? error.message: __t('ui.responses.unknown_error')
+        error: __t('ui.responses.unknown_error')
       });
     }
   });

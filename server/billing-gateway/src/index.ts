@@ -36,6 +36,8 @@ import { createHash } from 'crypto';
 import {
     __t,
     Logger,
+    createPublicExpressErrorHandler,
+    createPublicNotFoundHandler,
     telemetryContextMiddleware,
     ProductRegistry,
 } from '@ugondu/shared';
@@ -477,6 +479,8 @@ app.post(
 );
 
 const PORT = process.env.PORT || ProductRegistry.getServiceConfig('billing_gateway').port;
+app.use(createPublicNotFoundHandler());
+app.use(createPublicExpressErrorHandler('billing-gateway'));
 export let serverInstance: any = null;
 
 if (require.main === module) {
