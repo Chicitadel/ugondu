@@ -38,7 +38,7 @@
 /.github/workflows/                     @Chicitadel
 /docs/audits/                           @Chicitadel
 
-# Independent governance review ownership (AR-GOV-UGSP-001)
+# Independent governance review ownership (AR-GOV-UGSP-001 / AR-GOV-REV-001)
 /.agent/ @OlimpusCoder
 /.github/workflows/ @OlimpusCoder
 /.governance/change-control/ @OlimpusCoder

@@ -1,24 +1,24 @@
-# Governance change-impact record — Chicitadel/ugondu v1.7.0 rollout
+# Governance change-impact record — Chicitadel/ugondu v1.8.0 / AR-GOV-REV-001 rollout
 
 ## Change identity and objective
 
-- Change-ID: `AR-UGSP-ROLLOUT-UGONDU-2027-01-02`
+- Change-ID: `AR-GOV-REV-ROLLOUT-UGONDU-2027-01-02`
 - Base-Commit: `60eee24d8c5bd6f518263ffb210ad392721537ff`
 - Candidate-Branch: `cor/governance-v1.7.0-rollout-2027-01-02`
-- Requirement source: Air Roofers central governance directive (`AR-GOV-EXEC-001` v1.7.0, `AR-GOV-UGSP-001` v1.0.0) published on `Chicitadel/airroofers.eu@master` commit `f321cd6e07b675e4bdc96e53aa3bbb964cefae53`.
+- Requirement source: Air Roofers central governance directive (`AR-GOV-EXEC-001` v1.8.0, `AR-GOV-REV-001` v1.0.0, `AR-GOV-UGSP-001` v1.0.0) published on `Chicitadel/airroofers.eu@master` commit `de4c65d9ae833a564de20431b1969952bc1fdedc`.
 - Repository: `Chicitadel/ugondu` (`main`)
-- Objective: Install the exact canonical `v1.7.0` always-on adapter, SHA-pinned central reusable CI workflow, cross-tool entrypoints, and independent `CODEOWNERS` governance coverage without modifying application source code.
+- Objective: Refresh the repository's draft governance rollout PR to exact canonical `v1.8.0` (including `AR-GOV-REV-001` independent review & evidence standard and schema URL), pin the central workflow to `de4c65d9ae833a564de20431b1969952bc1fdedc`, and align cross-tool pointers and `CODEOWNERS` with zero application source modifications.
 
 ## Baseline and reuse analysis
 
-- Reuses exact canonical `.agent/rules/airroofers-universal-execution-governance.md` and `.github/workflows/reusable-governance-gate.yml@f321cd6e07b675e4bdc96e53aa3bbb964cefae53` from `Chicitadel/airroofers.eu@master` instead of duplicating verifier logic locally.
-- Existing repository baseline `main` at `60eee24d8c5bd6f518263ffb210ad392721537ff` was inspected before creating this branch; existing product-specific files and `CODEOWNERS` rules were preserved.
+- Reuses exact canonical `.agent/rules/airroofers-universal-execution-governance.md` and central governance verification pinned to `Chicitadel/airroofers.eu@de4c65d9ae833a564de20431b1969952bc1fdedc` instead of duplicating verifier logic locally.
+- Existing repository baseline `main` at `60eee24d8c5bd6f518263ffb210ad392721537ff` preserved; existing `CODEOWNERS` rules preserved on `ugondu`.
 - Zero application source files, APIs, database schemas, or product release artifacts are modified.
 
 ## Behaviour and interface preservation
 
 - Existing application code, tests, product manifests, and non-governance CI workflows remain untouched.
-- Governance workflow enforces live canonical preflight and full-history source-preservation, anti-bypass, and weakened-test checks on pull requests, pushes, scheduled drift runs, and manual dispatches.
+- Governance workflow enforces live canonical `v1.8.0` preflight, `AR-GOV-REV-001` review-evidence verifier self-test, and full-history source-preservation, anti-bypass, and weakened-test checks.
 - Triggered control paths covered by this change:
   - `.agent/rules/airroofers-universal-execution-governance.md`
   - `.github/CODEOWNERS`
@@ -29,15 +29,15 @@
 
 ## Rationale for replacement or large change
 
-- Following merge of `Chicitadel/airroofers.eu` PR #106 (`f321cd6e07b675e4bdc96e53aa3bbb964cefae53`), legacy (`< v1.7.0`) inline child governance adapters intentionally fail closed.
-- Migrating to the exact canonical `v1.7.0` adapter and SHA-pinned reusable gate eliminates per-repository drift and enforces `AR-GOV-UGSP-001` controls uniformly across the ecosystem.
+- Following merge of `Chicitadel/airroofers.eu` PR #107 (`de4c65d9ae833a564de20431b1969952bc1fdedc`), `master` requires `AR-GOV-EXEC-001` v1.8.0 and both `AR-GOV-REV-001` standard and schema URLs in adapters.
+- Refreshing all 37 draft rollout PRs in lockstep prevents compatibility breakage and rolls out `AR-GOV-UGSP-001` + `AR-GOV-REV-001` together in a single reviewed PR per repository.
 
 ## Verification and regression evidence
 
-- Exact-head GitHub Actions run triggered by this draft pull request executes live canonical verification (`verify_execution_governance.py --workspace`) and full-history change-preservation analysis (`verify_change_preservation.py`).
-- Repository-specific rollout notes:
-- RULESET_CHECK_CONTEXT: after independent approval and merge, update Ruleset `29316346` required status check context from `governance-preflight` to `governance-preflight / governance-preflight` (reusable workflow check name).
-- No merge or certification is performed prior to green exact-head CI and independent review.
+- Exact-head GitHub Actions run executes live canonical verification (`verify_execution_governance.py --workspace`), `verify_review_evidence.py --self-test`, and full-history change-preservation analysis.
+- Repository-specific notes:
+- PUBLIC_CALLER_PIN: `ugondu` uses direct SHA-pinned central checkout to preserve exact `governance-preflight` check context for Ruleset `29316346`.
+- No merge or certification is performed prior to green exact-head CI and substantive independent `AR-GOV-REV-001` review.
 
 ## Rollback and residual risk
 
@@ -46,4 +46,4 @@
 
 ## Independent review
 
-- Status: `PENDING` — independent review by `@OlimpusCoder` (or designated governance authority) bound to the exact candidate head SHA is required prior to merge.
+- Status: `PENDING` — substantive independent review by `@OlimpusCoder` (`>= 40` char body + `AR-GOV-REV-001` evidence JSON) bound to the exact candidate head SHA is required prior to merge.

@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Chicitadel/airroofers.eu
-          ref: f321cd6e07b675e4bdc96e53aa3bbb964cefae53
+          ref: de4c65d9ae833a564de20431b1969952bc1fdedc
           path: .airroofers-governance-authority
           token: ${{ secrets.AIRROOFERS_GOVERNANCE_TOKEN }}
       - name: Set up Python
@@ -45,6 +45,12 @@ jobs:
           python3 .airroofers-governance-authority/scripts/ci/verify_execution_governance.py \
             --root "${GITHUB_WORKSPACE}" --workspace --json > artifacts/governance/caller-preflight.json
           cat artifacts/governance/caller-preflight.json
+      - name: Run AR-GOV-REV-001 review-evidence verifier self-test
+        run: |
+          python3 .airroofers-governance-authority/scripts/ci/verify_review_evidence.py \
+            --schema .airroofers-governance-authority/.governance/schemas/AR-GOV-REV-001-review-evidence.schema.json \
+            --self-test > artifacts/governance/review-verifier-selftest.json
+          cat artifacts/governance/review-verifier-selftest.json
       - name: Enforce source-preservation, anti-bypass, and weakened-test diff gate
         env:
           EVENT_NAME: ${{ github.event_name }}
